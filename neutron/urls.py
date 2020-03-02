@@ -19,12 +19,22 @@ from django.urls import path, include
 
 from rest_framework import routers
 
-from forms import views as form_views
-from buyers import views as buyer_views
+from forms.api import viewsets as form_views
+from buyers.api import viewsets as buyer_views
+from clients.api import viewsets as client_views
+from organizations.api import viewsets as organization_views
+from partners.api import viewsets as partner_views
 
 router = routers.DefaultRouter()
 router.register(r'forms', form_views.FormViewSet)
 router.register(r'offers', buyer_views.OfferViewSet)
+router.register(r'buyers', buyer_views.BuyerContractViewSet)
+router.register(r'organizations', organization_views.OrganizationViewSet)
+router.register(r'partners', partner_views.PartnerContractViewSet)
+router.register(r'campaigns', partner_views.CampaignViewSet)
+router.register(r'clients', client_views.ClientViewSet)
+
+
 
 
 urlpatterns = [

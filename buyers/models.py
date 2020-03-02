@@ -6,7 +6,6 @@ from forms.models import Form
 
 
 class BuyerContract(BuyerContractFormMixin, Contract):
-    name = models.CharField(max_length=255, verbose_name='Buyer Contract Name')
 
     def __str__(self):
         return 'Buyer Contract: {}'.format(self.name)
@@ -36,6 +35,10 @@ class Offer(models.Model):
 
     def __str__(self):
         return 'Offer: {}'.format(self.name)
+
+    @property
+    def active(self):
+        pass
 
     @property
     def form(self):

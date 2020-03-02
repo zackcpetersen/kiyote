@@ -1,7 +1,7 @@
 from rest_framework import viewsets
 
 from forms.models import Form
-from forms.serializers import FormSerializer
+from forms.api.serializers import FormSerializer
 
 
 class FormViewSet(viewsets.ModelViewSet):

@@ -6,7 +6,6 @@ from partners.mixins import PartnerContractFormMixin
 
 
 class PartnerContract(PartnerContractFormMixin, Contract):
-    name = models.CharField(max_length=255, verbose_name='Partner Contract Name')
 
     def __str__(self):
         return 'Partner Contract: {}'.format(self.name)
@@ -17,6 +16,9 @@ class Campaign(models.Model):
 
     name = models.CharField(max_length=255, verbose_name='Campaign Name')
     code = models.CharField(max_length=255, verbose_name='Campaign Code')
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return 'Campaign {}'.format(self.name)
