@@ -1,0 +1,209 @@
+from django.db import models
+from django import forms as django_forms
+from forms import constants
+
+
+# Base Fields
+class BaseField(models.Model):
+    name = models.CharField(verbose_name='Form Field Name', max_length=255)
+    label = models.CharField(verbose_name='Form Field Label', max_length=255)
+    description = models.CharField(verbose_name='Form Field Description',
+                                   max_length=510)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return 'BaseField: {}'.format(self.name)
+
+
+class BaseTextField(BaseField):
+    type = models.CharField(
+        max_length=255, choices=constants.TEXT_FIELD_TYPE_CHOICES)
+
+    def __str__(self):
+        return 'BaseTextField: {}'.format(self.name)
+
+
+class BaseOptionField(BaseField):
+    type = models.CharField(
+        choices=constants.OPTION_FIELD_TYPE_CHOICES, max_length=255)
+
+    def __str__(self):
+        return 'BaseOptionField: {}'.format(self.name)
+
+
+class BaseOption(models.Model):
+    field = models.ForeignKey(BaseOptionField, on_delete=models.CASCADE,
+                              related_name='base_options')
+    label = models.CharField(max_length=255)
+    value = models.CharField(max_length=255)
+    order = models.PositiveIntegerField(default=999)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return 'BaseOption: {} for {}'.format(self.value, self.field)
+
+
+# Form and Fields
+class Form(models.Model):
+
+    def __str__(self):
+        return 'Form: {} ({})'.format(self.pk, len(self.fields.all()))
+
+    def generate(self):
+        django_form = django_forms.Form()
+        for field in self.fields.all():
+            the_field = field.generate()
+            django_form.fields[field.get_base_field.name] = the_field
+        return django_form
+
+
+class Field(models.Model):
+
+    form = models.ForeignKey(Form, on_delete=models.CASCADE,
+                             related_name='fields')
+    label = models.CharField(max_length=1020, null=True, blank=True)
+    mapping = models.CharField(max_length=2048, null=True, blank=True)
+    deliver = models.BooleanField(default=True)
+
+    def __str__(self):
+        return 'Field: {} Mapping: {} for '.format(self.label, self.mapping,
+                                                   self.form)
+
+    @property
+    def get_base_field(self):
+        if hasattr(self, 'textfield'):
+            return self.textfield
+        elif hasattr(self, 'optionfield'):
+            return self.optionfield
+        else:
+            return None
+
+    def generate(self):
+        return self.get_base_field.generate()
+
+    def generate_scrub_field(self):
+        return self.get_base_field.generate_scrub_field()
+
+
+class TextField(Field):
+    base_field = models.ForeignKey('forms.BaseTextField',
+                                   on_delete=models.PROTECT)
+
+    def __str__(self):
+        return 'TextField: {} Mapping: {} for '.format(self.label, self.mapping,
+                                                       self.form)
+
+    @classmethod
+    def clone_base_field(cls, form, base_field):
+        if not isinstance(base_field, BaseTextField):
+            raise ValueError('base_field parameter must be an instance of '
+                             'BaseTextField')
+
+        return cls.objects.create(base_field=base_field,
+                                  form=form,
+                                  label=base_field.label,
+                                  mapping=base_field.label)
+
+    @property
+    def base_field_type(self):
+        return self.base_field.type
+
+    @property
+    def base_field_name(self):
+        return self.base_field.name
+
+    def generate(self):
+        return django_forms.CharField(label=self.label,
+                                      help_text=self.base_field.description,
+                                      required=True)
+
+    def generate_scrub_field(self):
+        return self.generate()
+
+
+class OptionField(Field):
+    base_field = models.ForeignKey('forms.BaseOptionField',
+                                   on_delete=models.PROTECT)
+
+    def __str__(self):
+        return 'OptionField: {} Mapping: {} for '.format(self.label,
+                                                         self.mapping,
+                                                         self.form)
+
+    @property
+    def base_field_type(self):
+        return self.base_field.type
+
+    @property
+    def base_field_name(self):
+        return self.base_field.name
+
+    def generate(self):
+        return django_forms.ChoiceField(
+            choices=[(option.base_option.value, option.label)
+                     for option in self.options.all()],
+            label=self.label,
+            help_text=self.base_field.description, required=True)
+
+    def generate_scrub_field(self):
+        return django_forms.ChoiceField(
+            choices=[(option.base_option.value, option.label)
+                     for option in self.options.filter(scrub=False)],
+            label=self.label,
+            help_text=self.base_field.description, required=True)
+
+    def generate_search_field(self):
+        return django_forms.ChoiceField(
+            choices=[(option.base_option.value, option.label)
+                     for option in self.options.filter(scrub=False)],
+            label=self.label,
+            help_text=self.base_field.description, required=False)
+
+    @classmethod
+    def clone_base_field(cls, form, base_field):
+        if not isinstance(base_field, BaseOptionField):
+            raise ValueError('base_field parameter must be an instance of '
+                             'BaseOptionField')
+
+        field = cls.objects.create(base_field=base_field,
+                                   form=form,
+                                   label=base_field.label,
+                                   mapping=base_field.label)
+
+        base_options = BaseOption.objects.filter(field=base_field)
+
+        for base_option in base_options:
+            field.option_set.create(base_option=base_option,
+                                    field=field,
+                                    order=base_option.order,
+                                    label=base_option.label,
+                                    mapping=base_option.value)
+
+        return field
+
+
+class Option(models.Model):
+    field = models.ForeignKey(OptionField, on_delete=models.CASCADE,
+                              related_name='options')
+
+    base_option = models.ForeignKey('forms.BaseOption',
+                                    on_delete=models.PROTECT)
+
+    order = models.PositiveSmallIntegerField(default=0)
+    label = models.CharField(max_length=255, null=True, blank=True)
+    mapping = models.CharField(max_length=255, null=True, blank=True)
+    scrub = models.BooleanField(default=False)
+    hide = models.BooleanField(default=False)
+
+    @property
+    def base_option_value(self):
+        return self.base_option.value
+
+    def __str__(self):
+        return 'Option: {} Mapping: {} for {} for '.format(self.label,
+                                                           self.mapping,
+                                                           self.field)

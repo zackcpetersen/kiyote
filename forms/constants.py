@@ -1,0 +1,15 @@
+FIELD_TYPE_TEXT = 'text'
+FIELD_TYPE_TEXTAREA = 'textarea'
+
+TEXT_FIELD_TYPE_CHOICES = (
+    (FIELD_TYPE_TEXTAREA, 'Text Area'),
+    (FIELD_TYPE_TEXT, 'Text'),
+)
+
+FIELD_TYPE_SELECT = 'select'
+FIELD_TYPE_RADIO = 'radio'
+
+OPTION_FIELD_TYPE_CHOICES = (
+    (FIELD_TYPE_SELECT, 'Select'),
+    (FIELD_TYPE_RADIO, 'Radio'),
+)

@@ -1,0 +1,43 @@
+from rest_framework import serializers
+
+from forms.models import TextField, OptionField, Form, Option
+
+
+class OptionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Option
+        fields = ['label', 'base_option_value']
+
+
+class TextFieldSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TextField
+        fields = ['label', 'base_field_name', 'base_field_type']
+
+
+class OptionFieldSerializer(serializers.ModelSerializer):
+    options = OptionSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = OptionField
+        fields = ['label', 'base_field_name', 'base_field_type', 'options']
+
+
+class FieldRelatedField(serializers.RelatedField):
+    def to_representation(self, field):
+        if isinstance(field.get_base_field, TextField):
+            serializer = TextFieldSerializer(field.get_base_field)
+        elif isinstance(field.get_base_field, OptionField):
+            serializer = OptionFieldSerializer(field.get_base_field)
+        else:
+            raise Exception('Unexpected subclass type of Field object')
+
+        return serializer.data
+
+
+class FormSerializer(serializers.ModelSerializer):
+    fields = FieldRelatedField(many=True, read_only=True)
+
+    class Meta:
+        model = Form
+        fields = ['fields']
