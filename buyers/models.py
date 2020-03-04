@@ -23,6 +23,21 @@ class BuyerContract(BuyerContractFormMixin, Contract):
                 form_fields.extend(ancestor.form.fields.all())
         return form_fields
 
+    def check_inherited_form_rules(self):
+        ancestors = self.get_ancestors(include_self=False)
+        base_form_fields = [field.get_base_field.base_field
+                            for field in self.form.fields.all()]
+        for ancestor in ancestors:
+            for ancestor_field in ancestor.form.fields.all():
+                if ancestor_field.get_base_field.base_field in base_form_fields:
+                    raise TypeError("{} Already exists in {}.".format(
+                        ancestor_field.get_base_field.base_field.name, ancestor)
+                    )
+
+    def save(self, *args, **kwargs):
+        self.check_inherited_form_rules()
+        super(BuyerContract, self).save(*args, **kwargs)
+
 
 class Offer(models.Model):
     name = models.CharField(max_length=255, verbose_name='Offer Name')

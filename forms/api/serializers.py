@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from forms.models import TextField, OptionField, Form, Option
+from forms.models import TextField, OptionField, Form, Option, BaseTextField, BaseOptionField, BaseOption
 
 
 class OptionSerializer(serializers.ModelSerializer):
@@ -41,3 +41,24 @@ class FormSerializer(serializers.ModelSerializer):
     class Meta:
         model = Form
         fields = ['fields']
+
+
+# Base Field Serializers
+class BaseOptionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BaseOption
+        fields = '__all__'
+
+
+class BaseOptionFieldSerializer(serializers.ModelSerializer):
+    base_options = BaseOptionSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = BaseOptionField
+        fields = '__all__'
+
+
+class BaseTextFieldSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BaseTextField
+        fields = '__all__'

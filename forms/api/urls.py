@@ -1,0 +1,10 @@
+from rest_framework import routers
+
+from forms.api import viewsets as form_views
+
+router = routers.DefaultRouter()
+
+router.register(r'forms', form_views.FormViewSet)
+router.register(r'base-text-fields', form_views.BaseTextFieldFormSet)
+router.register(r'base-option-fields', form_views.BaseOptionFieldFormSet)
+router.register(r'base-option', form_views.BaseOptionFormSet)

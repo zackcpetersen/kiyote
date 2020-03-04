@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from buyers.models import Offer, BuyerContract
-from forms.api.serializers import FieldRelatedField
+from forms.api.serializers import FieldRelatedField, FormSerializer
 
 
 class OfferSerializer(serializers.ModelSerializer):
@@ -13,7 +13,8 @@ class OfferSerializer(serializers.ModelSerializer):
 
 
 class BuyerContractSerializer(serializers.ModelSerializer):
+    form = FormSerializer(many=False, read_only=True)
 
     class Meta:
         model = BuyerContract
-        fields = ['name', 'client']
+        fields = ['name', 'client', 'form', 'parent']

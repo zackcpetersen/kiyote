@@ -19,32 +19,26 @@ from django.urls import path, include
 
 from rest_framework import routers
 
-from forms.api import viewsets as form_views
-from buyers.api import viewsets as buyer_views
-from clients.api import viewsets as client_views
-from organizations.api import viewsets as organization_views
-from partners.api import viewsets as partner_views
+from buyers.api.urls import router as buyers_router
+from clients.api.urls import router as clients_router
+from forms.api.urls import router as forms_router
+from organizations.api.urls import router as organizations_router
+from partners.api.urls import router as partners_router
+from products.api.urls import router as products_router
 
 router = routers.DefaultRouter()
-router.register(r'forms', form_views.FormViewSet)
-router.register(r'offers', buyer_views.OfferViewSet)
-router.register(r'buyers', buyer_views.BuyerContractViewSet)
-router.register(r'organizations', organization_views.OrganizationViewSet)
-router.register(r'partners', partner_views.PartnerContractViewSet)
-router.register(r'campaigns', partner_views.CampaignViewSet)
-router.register(r'clients', client_views.ClientViewSet)
-
-
-
+router.registry.extend(buyers_router.registry)
+router.registry.extend(clients_router.registry)
+router.registry.extend(forms_router.registry)
+router.registry.extend(organizations_router.registry)
+router.registry.extend(partners_router.registry)
+router.registry.extend(products_router.registry)
 
 urlpatterns = [
-    path('', include(router.urls)),
+    path('api/', include(router.urls)),
+    path('admin/', admin.site.urls),
     path('api-auth/', include('rest_framework.urls', namespace='rest_framework'))
 ]
-
-urlpatterns = [
-    path('admin/', admin.site.urls),
-] + urlpatterns
 
 # if settings.DEBUG:
 #     import debug_toolbar

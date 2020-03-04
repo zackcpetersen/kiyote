@@ -70,8 +70,8 @@ class Field(models.Model):
     deliver = models.BooleanField(default=True)
 
     def __str__(self):
-        return 'Field: {} Mapping: {} for '.format(self.label, self.mapping,
-                                                   self.form)
+        return 'Field: {} Mapping: {} for {}'.format(self.label, self.mapping,
+                                                   self.form.pk)
 
     @property
     def get_base_field(self):
@@ -94,8 +94,8 @@ class TextField(Field):
                                    on_delete=models.PROTECT)
 
     def __str__(self):
-        return 'TextField: {} Mapping: {} for '.format(self.label, self.mapping,
-                                                       self.form)
+        return 'TextField: {} Mapping: {} for {}'.format(self.label, self.mapping,
+                                                       self.form.pk)
 
     @classmethod
     def clone_base_field(cls, form, base_field):
@@ -130,9 +130,9 @@ class OptionField(Field):
                                    on_delete=models.PROTECT)
 
     def __str__(self):
-        return 'OptionField: {} Mapping: {} for '.format(self.label,
+        return 'OptionField: {} Mapping: {} for {}'.format(self.label,
                                                          self.mapping,
-                                                         self.form)
+                                                         self.form.pk)
 
     @property
     def base_field_type(self):
