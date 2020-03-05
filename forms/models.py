@@ -53,11 +53,11 @@ class Form(models.Model):
     def __str__(self):
         return 'Form: {} ({})'.format(self.pk, len(self.fields.all()))
 
-    def generate(self):
-        django_form = django_forms.Form()
+    def generate(self, data=None):
+        django_form = django_forms.Form(data=data)
         for field in self.fields.all():
             the_field = field.generate()
-            django_form.fields[field.get_base_field.name] = the_field
+            django_form.fields[field.get_base_field.base_field.name] = the_field
         return django_form
 
 

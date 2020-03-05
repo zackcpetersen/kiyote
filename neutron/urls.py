@@ -26,6 +26,8 @@ from organizations.api.urls import router as organizations_router
 from partners.api.urls import router as partners_router
 from products.api.urls import router as products_router
 
+from search.api.urls import urlpatterns as search_url_patterns
+
 router = routers.DefaultRouter()
 router.registry.extend(buyers_router.registry)
 router.registry.extend(clients_router.registry)
@@ -34,7 +36,9 @@ router.registry.extend(organizations_router.registry)
 router.registry.extend(partners_router.registry)
 router.registry.extend(products_router.registry)
 
+
 urlpatterns = [
+    path('api/', include(search_url_patterns)),
     path('api/', include(router.urls)),
     path('admin/', admin.site.urls),
     path('api-auth/', include('rest_framework.urls', namespace='rest_framework'))

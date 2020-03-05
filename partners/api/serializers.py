@@ -6,7 +6,7 @@ from partners.models import PartnerContract, Campaign
 class CampaignSerializer(serializers.ModelSerializer):
     class Meta:
         model = Campaign
-        fields = ['name', 'code']
+        fields = '__all__'
 
 
 class PartnerContractSerializer(serializers.ModelSerializer):
