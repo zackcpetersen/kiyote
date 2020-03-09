@@ -1,3 +1,11 @@
 from django.contrib import admin
 
-# Register your models here.
+from leads.models import Lead
+
+
+class LeadsAdmin(admin.ModelAdmin):
+    pass
+
+
+admin.site.register(Lead, LeadsAdmin)
+

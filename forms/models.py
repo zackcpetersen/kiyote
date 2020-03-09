@@ -60,6 +60,20 @@ class Form(models.Model):
             django_form.fields[field.get_base_field.base_field.name] = the_field
         return django_form
 
+    def generate_search_form(self, data=None):
+        django_form = django_forms.Form(data=data)
+        for field in self.fields.all():
+            the_field = field.generate_search_field()
+            django_form.fields[field.get_base_field.base_field.name] = the_field
+        return django_form
+
+    def generate_scrub_form(self, data=None):
+        django_form = django_forms.Form(data=data)
+        for field in self.fields.all():
+            the_field = field.generate_scrub_field()
+            django_form.fields[field.get_base_field.base_field.name] = the_field
+        return django_form
+
 
 class Field(models.Model):
 
@@ -87,6 +101,9 @@ class Field(models.Model):
 
     def generate_scrub_field(self):
         return self.get_base_field.generate_scrub_field()
+
+    def generate_search_field(self):
+        return self.get_base_field.generate_search_field()
 
 
 class TextField(Field):
@@ -123,6 +140,11 @@ class TextField(Field):
 
     def generate_scrub_field(self):
         return self.generate()
+
+    def generate_search_field(self):
+        return django_forms.CharField(label=self.label,
+                                      help_text=self.base_field.description,
+                                      required=False)
 
 
 class OptionField(Field):

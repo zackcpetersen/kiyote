@@ -1,12 +1,75 @@
 from django.db import models
 
+from caps.models import Caps
 from forms.models import Form
+from leads.models import Lead
+import datetime
 
 
 class BuyerContractFormMixin(models.Model):
     form = models.OneToOneField(Form, on_delete=models.SET_NULL, null=True,
                                 default=None, blank=True,
                                 related_name='buyer_contract')
+
+    class Meta:
+        abstract = True
+
+
+class BuyerContractCapsMixin(models.Model):
+    caps = models.OneToOneField(Caps, on_delete=models.SET_NULL, null=True,
+                                default=None, blank=True,
+                                related_name='buyer_contract')
+
+    @property
+    def is_capped(self):
+        if self.caps:
+            now = datetime.datetime.now()
+            if self.month_cap_is_capped(now):
+                return True
+            else:
+                if self.day_cap_is_capped(now):
+                    return True
+        return False
+
+    def month_cap_is_capped(self, date):
+        try:
+            month_cap = self.caps.monthcap_set.get(month__month=date.month)
+            leads = Lead.objects.filter(offer__contract__in=self.get_descendants(),
+                                        created_at__month=date.month,
+                                        created_at__year=date.year).count()
+
+            if leads >= month_cap.limit:
+                print("Month Cap {} more than or equal to leads total {}".format(
+                    month_cap.limit,
+                    leads))
+                return True
+            else:
+                print("Month Cap {} less than leads total {}".format(month_cap.limit,
+                                                                leads))
+                return False
+
+        except models.ObjectDoesNotExist:
+            print("No Month Cap")
+            return False
+
+    def day_cap_is_capped(self, date):
+        try:
+            day_cap = self.caps.daycap_set.get(day=date)
+            leads = Lead.objects.filter(offer__contract__in=self.get_descendants(),
+                                        created_at__day=date.day).count()
+            if leads >= day_cap.limit:
+                print("Day Cap {} more than or equal to leads total {}".format(day_cap.limit,
+                    leads))
+                return True
+            else:
+                print("Day Cap {} less than leads total {}".format(
+                    day_cap.limit,
+                    leads))
+                return False
+
+        except models.ObjectDoesNotExist:
+            print("No Day Cap")
+            return False
 
     class Meta:
         abstract = True
