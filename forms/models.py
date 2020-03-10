@@ -112,7 +112,7 @@ class TextField(Field):
                                    on_delete=models.PROTECT)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=['base_field'], name='unique_TextField_for_Form')]
+        constraints = [models.UniqueConstraint(fields=['base_field', 'form'], name='unique_TextField_for_Form')]
 
     def __str__(self):
         return 'TextField: {} Mapping: {} for {}'.format(self.label, self.mapping,
