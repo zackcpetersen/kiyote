@@ -15,6 +15,12 @@ class BuyerContractFormMixin(models.Model):
         abstract = True
 
 
+class BuyerContractSuppressionMixin:
+    def is_suppressed(self, partner_contract):
+        return self.partner_contract_relation.filter(
+            partner_contract=partner_contract, suppressed=True).exists()
+
+
 class BuyerContractCapsMixin(models.Model):
     caps = models.OneToOneField(Caps, on_delete=models.SET_NULL, null=True,
                                 default=None, blank=True,

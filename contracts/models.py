@@ -15,3 +15,18 @@ class Contract(MPTTModel):
 
     class Meta:
         abstract = True
+
+
+class ContractRelationship(models.Model):
+    buyer_contract = models.ForeignKey('buyers.BuyerContract',
+                                       related_name='partner_contract_relation',
+                                       on_delete=models.PROTECT)
+    partner_contract = models.ForeignKey('partners.PartnerContract',
+                                         related_name='buyer_contract_relation',
+                                         on_delete=models.PROTECT)
+
+    suppressed = models.BooleanField(default=False)
+
+    def __str__(self):
+        return 'Contract Relation: {} and {}'.format(self.buyer_contract,
+                                                     self.partner_contract)

@@ -7,11 +7,14 @@ class FormAdmin(admin.ModelAdmin):
     pass
 
 
+class BaseFormAdmin(admin.ModelAdmin):
+    pass
 
-admin.site.register(BaseField, FormAdmin)
-admin.site.register(BaseTextField, FormAdmin)
-admin.site.register(BaseOptionField, FormAdmin)
-admin.site.register(BaseOption, FormAdmin)
+
+admin.site.register(BaseField, BaseFormAdmin)
+admin.site.register(BaseTextField, BaseFormAdmin)
+admin.site.register(BaseOptionField, BaseFormAdmin)
+admin.site.register(BaseOption, BaseFormAdmin)
 
 admin.site.register(Form, FormAdmin)
 admin.site.register(Field, FormAdmin)

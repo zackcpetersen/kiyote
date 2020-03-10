@@ -1,3 +1,10 @@
 from django.contrib import admin
 
-# Register your models here.
+from contracts.models import ContractRelationship
+
+
+class ContractsAdmin(admin.ModelAdmin):
+    pass
+
+
+admin.site.register(ContractRelationship, ContractsAdmin)

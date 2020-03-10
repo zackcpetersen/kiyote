@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     'clients',
     'contracts',
     'forms',
+    'geos',
     'leads',
     'organizations',
     'partners',

@@ -1,11 +1,11 @@
 from django.db import models
 
-from buyers.mixins import BuyerContractFormMixin, BuyerContractCapsMixin
+from buyers.mixins import BuyerContractFormMixin, BuyerContractCapsMixin, BuyerContractSuppressionMixin
 from contracts.models import Contract
 from forms.models import Form
 
 
-class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin, Contract):
+class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin, BuyerContractSuppressionMixin, Contract):
 
     def __str__(self):
         return 'Buyer Contract: {}'.format(self.name)
