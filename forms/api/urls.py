@@ -8,3 +8,8 @@ router.register(r'forms', form_views.FormViewSet)
 router.register(r'base-text-fields', form_views.BaseTextFieldFormSet)
 router.register(r'base-option-fields', form_views.BaseOptionFieldFormSet)
 router.register(r'base-option', form_views.BaseOptionFormSet)
+
+router.register(r'text-field', form_views.TextFieldFormSet)
+router.register(r'option-field', form_views.OptionFieldFormSet)
+router.register(r'option', form_views.OptionFormSet)
+

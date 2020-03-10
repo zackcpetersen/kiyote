@@ -6,13 +6,13 @@ from forms.models import TextField, OptionField, Form, Option, BaseTextField, Ba
 class OptionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Option
-        fields = ['label', 'base_option_value']
+        fields = '__all__'
 
 
 class TextFieldSerializer(serializers.ModelSerializer):
     class Meta:
         model = TextField
-        fields = ['label', 'base_field_name', 'base_field_type']
+        fields = '__all__'
 
 
 class OptionFieldSerializer(serializers.ModelSerializer):
@@ -20,7 +20,7 @@ class OptionFieldSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = OptionField
-        fields = ['label', 'base_field_name', 'base_field_type', 'options']
+        fields = '__all__'
 
 
 class FieldRelatedField(serializers.RelatedField):
