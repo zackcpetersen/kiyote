@@ -1,4 +1,5 @@
 from django.db import models
+
 from django import forms as django_forms
 from forms import constants
 
@@ -110,6 +111,9 @@ class TextField(Field):
     base_field = models.ForeignKey('forms.BaseTextField',
                                    on_delete=models.PROTECT)
 
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['base_field'], name='unique_TextField_for_Form')]
+
     def __str__(self):
         return 'TextField: {} Mapping: {} for {}'.format(self.label, self.mapping,
                                                        self.form.pk)
@@ -148,11 +152,14 @@ class TextField(Field):
 
 
 class OptionField(Field):
-    base_field = models.ForeignKey('forms.BaseOptionField',
-                                   on_delete=models.PROTECT)
+    base_field = models.ForeignKey('forms.BaseOptionField',  on_delete=models.PROTECT)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['base_field'], name='unique_OptionField_form')]
 
     def __str__(self):
-        return 'OptionField: {} Mapping: {} for {}'.format(self.label,
+        return 'OptionField: {} - {} Mapping: {} for {}'.format(
+            self.pk, self.label,
                                                          self.mapping,
                                                          self.form.pk)
 
