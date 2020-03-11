@@ -33,7 +33,7 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin, BuyerContrac
                     raise TypeError("{} Already exists in {}.".format(
                         ancestor_field.get_base_field.base_field.name, ancestor)
                     )
-
+                
     def save(self, *args, **kwargs):
         if self.pk:
             self.check_inherited_form_rules()
