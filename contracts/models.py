@@ -17,7 +17,7 @@ class Contract(MPTTModel):
         abstract = True
 
 
-class ContractRelationship(models.Model):
+class ContractRelation(models.Model):
     buyer_contract = models.ForeignKey('buyers.BuyerContract',
                                        related_name='partner_contract_relation',
                                        on_delete=models.PROTECT)

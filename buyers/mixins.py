@@ -11,6 +11,16 @@ class BuyerContractFormMixin(models.Model):
                                 default=None, blank=True,
                                 related_name='buyer_contract')
 
+    def search_form_is_valid(self, data):
+        if self.form:
+            form = self.form.generate_search_form(data)
+            if form.is_valid():
+                return True
+            else:
+                return False
+        else:
+            return True
+
     class Meta:
         abstract = True
 
