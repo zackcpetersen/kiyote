@@ -25,10 +25,10 @@ class OptionFieldSerializer(serializers.ModelSerializer):
 
 class FieldRelatedField(serializers.RelatedField):
     def to_representation(self, field):
-        if isinstance(field.get_base_field, TextField):
-            serializer = TextFieldSerializer(field.get_base_field)
-        elif isinstance(field.get_base_field, OptionField):
-            serializer = OptionFieldSerializer(field.get_base_field)
+        if isinstance(field.get_type_field, TextField):
+            serializer = TextFieldSerializer(field.get_type_field)
+        elif isinstance(field.get_type_field, OptionField):
+            serializer = OptionFieldSerializer(field.get_type_field)
         else:
             raise Exception('Unexpected subclass type of Field object')
 

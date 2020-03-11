@@ -25,13 +25,13 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin, BuyerContrac
 
     def check_inherited_form_rules(self):
         ancestors = self.get_ancestors(include_self=False)
-        base_form_fields = [field.get_base_field.base_field
+        base_form_fields = [field.get_type_field.base_field
                             for field in self.form.fields.all()]
         for ancestor in ancestors:
             for ancestor_field in ancestor.form.fields.all():
-                if ancestor_field.get_base_field.base_field in base_form_fields:
+                if ancestor_field.get_type_field.base_field in base_form_fields:
                     raise TypeError("{} Already exists in {}.".format(
-                        ancestor_field.get_base_field.base_field.name, ancestor)
+                        ancestor_field.get_type_field.base_field.name, ancestor)
                     )
 
     def is_vendable(self, data, partner_contract):
