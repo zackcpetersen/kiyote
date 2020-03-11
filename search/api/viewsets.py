@@ -42,11 +42,10 @@ class SearchView(views.APIView):
 
     def check_valid_contracts(self, data, buyer_contracts, partner_contract, valid_buyer_contracts):
         for buyer_contract in buyer_contracts:
-            if not buyer_contract.is_suppressed(partner_contract):
-                if not buyer_contract.is_capped:
-                    if buyer_contract.search_form_is_valid(data):
-                        valid_buyer_contracts.add(buyer_contract.pk)
-                        children = buyer_contract.get_children()
-                        self.check_valid_contracts(data, children, partner_contract, valid_buyer_contracts)
+            if buyer_contract.is_vendable(data, partner_contract):
+                valid_buyer_contracts.add(buyer_contract.pk)
+                children = buyer_contract.get_children()
+                self.check_valid_contracts(data, children, partner_contract,
+                                           valid_buyer_contracts)
             else:
                 print("Partner contract {} suppressed for {}".format(partner_contract, buyer_contract))

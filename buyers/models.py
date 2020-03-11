@@ -33,7 +33,15 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin, BuyerContrac
                     raise TypeError("{} Already exists in {}.".format(
                         ancestor_field.get_base_field.base_field.name, ancestor)
                     )
-                
+
+    def is_vendable(self, data, partner_contract):
+
+        rules = [not self.is_suppressed(partner_contract),
+                 not self.is_capped,
+                 self.search_form_is_valid(data)]
+
+        return all(rules)
+
     def save(self, *args, **kwargs):
         if self.pk:
             self.check_inherited_form_rules()
