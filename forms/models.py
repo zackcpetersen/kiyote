@@ -57,22 +57,22 @@ class Form(models.Model):
     def generate(self, data=None):
         django_form = django_forms.Form(data=data)
         for field in self.fields.all():
-            the_field = field.generate()
-            django_form.fields[field.get_base_field.base_field.name] = the_field
+            generated_field = field.generate()
+            django_form.fields[field.get_type_field.base_field.name] = generated_field
         return django_form
 
     def generate_search_form(self, data=None):
         django_form = django_forms.Form(data=data)
         for field in self.fields.all():
-            the_field = field.generate_search_field()
-            django_form.fields[field.get_base_field.base_field.name] = the_field
+            generated_field = field.generate_search_field()
+            django_form.fields[field.get_type_field.base_field.name] = generated_field
         return django_form
 
     def generate_scrub_form(self, data=None):
         django_form = django_forms.Form(data=data)
         for field in self.fields.all():
-            the_field = field.generate_scrub_field()
-            django_form.fields[field.get_base_field.base_field.name] = the_field
+            generated_field = field.generate_scrub_field()
+            django_form.fields[field.get_type_field.base_field.name] = generated_field
         return django_form
 
 
@@ -89,7 +89,7 @@ class Field(models.Model):
                                                    self.form.pk)
 
     @property
-    def get_base_field(self):
+    def get_type_field(self):
         if hasattr(self, 'textfield'):
             return self.textfield
         elif hasattr(self, 'optionfield'):
@@ -98,13 +98,13 @@ class Field(models.Model):
             return None
 
     def generate(self):
-        return self.get_base_field.generate()
+        return self.get_type_field.generate()
 
     def generate_scrub_field(self):
-        return self.get_base_field.generate_scrub_field()
+        return self.get_type_field.generate_scrub_field()
 
     def generate_search_field(self):
-        return self.get_base_field.generate_search_field()
+        return self.get_type_field.generate_search_field()
 
 
 class TextField(Field):
