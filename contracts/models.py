@@ -27,6 +27,11 @@ class ContractRelation(models.Model):
 
     suppressed = models.BooleanField(default=False)
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['buyer_contract', 'partner_contract'], name='unique_contract_relation')
+        ]
+
     def __str__(self):
         return 'Contract Relation: {} and {}'.format(self.buyer_contract,
                                                      self.partner_contract)
