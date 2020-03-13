@@ -111,3 +111,55 @@ class CreateTextFieldApiTest(TestCase):
              "form": 1,
              "base_field": 1}
         )
+
+
+class CreateOptionFieldApiTest(TestCase):
+    def setUp(self):
+        self.form = Form.objects.create()
+        self.base_option_field = BaseOptionField.objects.create(
+            name='option-field-1',
+            label='Option Field 1',
+            description='Option Field 1',
+            type=constants.FIELD_TYPE_SELECT)
+        self.base_option1 = BaseOption.objects.create(
+            field=self.base_option_field,
+            label="Base Option 1",
+            value="base-option-1",
+            order=1,
+            created_at=datetime.now(),
+            updated_at=datetime.now())
+        self.base_option2 = BaseOption.objects.create(
+            field=self.base_option_field,
+            label="Base Option 2",
+            value="base-option-2",
+            order=2,
+            created_at=datetime.now(),
+            updated_at=datetime.now())
+        self.base_option3 = BaseOption.objects.create(
+            field=self.base_option_field,
+            label="Base Option 3",
+            value="base-option-3",
+            order=3,
+            created_at=datetime.now(),
+            updated_at=datetime.now())
+        User.objects.create_user(username='test', email=None, password='test')
+
+    def test_api_option_field_create(self):
+        c = Client()
+        c.login(username='test', password='test')
+        option_field_create_response = c.post('/api/option-field/', {
+            'label': 'Option Test Field 1',
+            'mapping': 'option-test-field-1',
+            'deliver': True,
+            'form': self.form,
+            'base_field': self.base_option_field})
+        self.assertEqual(
+            json.loads(option_field_create_response.content.decode('utf-8')),
+            {"id": 1,
+             "options": [],
+             "label": "Option Test Field 1",
+             "mapping": "option-test-field-1",
+             "deliver": True,
+             "form": 1,
+             "base_field": 1}
+        )
