@@ -41,7 +41,7 @@ class ContractRelationSuppressionUpdateTest(TestCase):
 
     def contract_relation_response(self, suppressed):
         contract_relation = ContractRelation.objects.get(buyer_contract=self.buyer_contract_parent.pk,
-                                                            partner_contract=self.partner_contract_parent.pk)
+                                                         partner_contract=self.partner_contract_parent.pk)
 
         suppression_response = self.c.patch('/api/partner-suppressions/{}/'.format(contract_relation.pk),
                                             content_type='application/json', data={
