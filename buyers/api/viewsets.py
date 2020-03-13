@@ -27,8 +27,13 @@ class PartnerSuppressionViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows partner suppressions to be viewed and edited.
     """
-    authentication_classes = [SessionAuthentication, BasicAuthentication]
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
     permission_classes = [IsAuthenticated]
 
     queryset = ContractRelation.objects.all()
     serializer_class = PartnerSuppressionSerializer
+
+    def get_queryset(self):
+        queryset = super(PartnerSuppressionViewSet, self).get_queryset()
+        # return queryset.filter(buyer_contract__client__organization=self.request.user.organization)
+        return queryset.filter(buyer_contract__client__organization=1)
