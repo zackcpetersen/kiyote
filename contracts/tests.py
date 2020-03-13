@@ -27,7 +27,11 @@ class ContractRelationSuppressionUpdateTest(TestCase):
         """
         User.objects.create_user('zack', email=None, password='test')
         self.c = Client()
-        self.c.login(username='zack', password='test')
+
+
+        # self.c.login(username='zack', password='test')
+        self.login_response = self.c.post('/api/accounts/login/', data={'username': 'zack', 'password': 'test'})
+        self.key = json.loads(self.login_response.content.decode('utf-8'))['key']
 
         add_suppression = self.contract_relation_response(True)
         self.assertEqual(add_suppression, {
@@ -44,7 +48,8 @@ class ContractRelationSuppressionUpdateTest(TestCase):
                                                          partner_contract=self.partner_contract_parent.pk)
 
         suppression_response = self.c.patch('/api/partner-suppressions/{}/'.format(contract_relation.pk),
-                                            content_type='application/json', data={
+                                            content_type='application/json',
+                                            headers={'Authorization': 'Token {}'.format(self.key)}, data={
                 # Can use either 'id' OR buyer_contract.pk AND partner_contract.pk to change suppression
                 'buyer_contract': self.buyer_contract_parent.pk,
                 'partner_contract': self.partner_contract_parent.pk,
