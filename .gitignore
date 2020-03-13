@@ -137,10 +137,3 @@ dmypy.json
 
 # pytype static type analyzer
 .pytype/
-
-# Local Files
-/neutron/settings/
-.python-version
-.Pipfile
-.Pipfile.lock
-venv/
