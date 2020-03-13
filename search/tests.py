@@ -25,7 +25,7 @@ class SearchAPITest(TestCase):
         self.product = Product.objects.create(name='test product')
         self.offer = Offer.objects.create(name='test offer', contract=self.buyer_contract_parent, product=self.product)
 
-    def test_search_api(self):
+    def test_search_api_suppressions(self):
         """Test SearchAPI For BuyerContractSuppressionMixin.is_suppressed"""
         User.objects.create_user('zack', email=None, password='test')
         c = Client()
@@ -33,18 +33,18 @@ class SearchAPITest(TestCase):
 
         non_suppressed_response = c.get('/api/search/', {'campaign': self.campaign.code})
 
-        # Suppress Contract Relation to test the difference in response
-        relationship = ContractRelation.objects.get(pk=1)
-        relationship.suppressed = True
-        relationship.save()
-        suppressed_response = c.get('/api/search/', {'campaign': self.campaign.code})
-
         # Assert that non suppressed offers return correct response
         self.assertEqual(json.loads(non_suppressed_response.content.decode('utf-8')), {
             'offers': [{
                 'name': 'test offer', 'pk': 1, 'contract': 1, 'form': [], 'product': 1
             }]
         })
+
+        # Suppress Contract Relation to test the difference in response
+        relationship = ContractRelation.objects.get(pk=1)
+        relationship.suppressed = True
+        relationship.save()
+        suppressed_response = c.get('/api/search/', {'campaign': self.campaign.code})
 
         # Assert that suppressed response doesn't return anything
         self.assertEqual(json.loads(suppressed_response.content.decode('utf-8')), {

@@ -1,7 +1,10 @@
 from rest_framework import viewsets
+from rest_framework.authentication import SessionAuthentication, BasicAuthentication
+from rest_framework.permissions import IsAuthenticated
 
+from buyers.api.serializers import OfferSerializer, BuyerContractSerializer, PartnerSuppressionSerializer
 from buyers.models import Offer, BuyerContract
-from buyers.api.serializers import OfferSerializer, BuyerContractSerializer
+from contracts.models import ContractRelation
 
 
 class OfferViewSet(viewsets.ModelViewSet):
@@ -18,3 +21,14 @@ class BuyerContractViewSet(viewsets.ModelViewSet):
     """
     queryset = BuyerContract.objects.all()
     serializer_class = BuyerContractSerializer
+
+
+class PartnerSuppressionViewSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows partner suppressions to be viewed and edited.
+    """
+    authentication_classes = [SessionAuthentication, BasicAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    queryset = ContractRelation.objects.all()
+    serializer_class = PartnerSuppressionSerializer
