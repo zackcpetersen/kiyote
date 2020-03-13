@@ -76,7 +76,7 @@ class CreateFormApiTest(TestCase):
         c.login(username='testing_testerson', password='test')
         form_create_response = c.post('/api/forms/', {})
         self.assertEqual(
-            json.loads(form_create_response.content.decode('utf-8')),
+            json.loads(form_create_response.json()),
             {
                 "fields": []
             }
@@ -103,7 +103,7 @@ class CreateTextFieldApiTest(TestCase):
             'form': self.form.pk,
             'base_field': self.base_text_field.pk})
         self.assertEqual(
-            json.loads(text_field_create_response.content.decode('utf-8')),
+            json.loads(text_field_create_response.json()),
             {"id": 1,
              "label": "Text Test Field 1",
              "mapping": "text-test-field-1",
@@ -154,7 +154,7 @@ class CreateOptionFieldApiTest(TestCase):
             'form': self.form,
             'base_field': self.base_option_field})
         self.assertEqual(
-            json.loads(option_field_create_response.content.decode('utf-8')),
+            json.loads(option_field_create_response.json()),
             {"id": 1,
              "options": [],
              "label": "Option Test Field 1",
