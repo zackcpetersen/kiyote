@@ -11,7 +11,11 @@ class BuyerContractFormMixin(models.Model):
                                 default=None, blank=True,
                                 related_name='buyer_contract')
 
-    def search_form_is_valid(self, data):
+    def search_form_is_valid(self, data, check_ancestors=True):
+        if check_ancestors:
+            the_ansc = [ancestor.search_form_is_valid(data, False) for ancestor in self.get_ancestors(ascending=True, include_self=True)]
+            return all(the_ansc)
+
         if self.form:
             form = self.form.generate_search_form(data)
             if form.is_valid():
@@ -26,7 +30,11 @@ class BuyerContractFormMixin(models.Model):
 
 
 class BuyerContractSuppressionMixin:
-    def is_suppressed(self, partner_contract):
+    def is_suppressed(self, partner_contract, check_ancestors=True):
+        if check_ancestors:
+            the_ansc = [ancestor.is_suppressed(partner_contract, False) for ancestor in self.get_ancestors(ascending=True, include_self=True)]
+            return all(the_ansc)
+
         return self.partner_contract_relation.filter(
             partner_contract=partner_contract, suppressed=True).exists()
 
@@ -36,8 +44,11 @@ class BuyerContractCapsMixin(models.Model):
                                 default=None, blank=True,
                                 related_name='buyer_contract')
 
-    @property
-    def is_capped(self):
+    def is_capped(self, check_ancestors=True):
+        if check_ancestors:
+            the_ansc = [ancestor.is_capped(False) for ancestor in self.get_ancestors(ascending=True, include_self=True)]
+            return all(the_ansc)
+
         if self.caps:
             now = datetime.datetime.now()
             if self.month_cap_is_capped(now):

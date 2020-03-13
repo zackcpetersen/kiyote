@@ -35,12 +35,11 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin, BuyerContrac
                     )
 
     def is_vendable(self, data, partner_contract):
+        vendability_checks = [not self.is_suppressed(partner_contract, False),
+                              not self.is_capped(False),
+                              self.search_form_is_valid(data, False)]
 
-        rules = [not self.is_suppressed(partner_contract),
-                 not self.is_capped,
-                 self.search_form_is_valid(data)]
-
-        return all(rules)
+        return all(vendability_checks)
 
     def save(self, *args, **kwargs):
         if self.pk:
