@@ -40,7 +40,10 @@ INSTALLED_APPS = [
 
     'mptt',
     'rest_framework',
+    'rest_framework.authtoken',
+    'rest_auth',
 
+    'accounts',
     'buyers',
     'caps',
     'clients',
@@ -141,7 +144,7 @@ STATIC_URL = '/static/'
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
-        'rest_framework.authentication.BasicAuthentication',
         'rest_framework.authentication.SessionAuthentication',
+        'rest_framework.authentication.TokenAuthentication',
     ]
 }
