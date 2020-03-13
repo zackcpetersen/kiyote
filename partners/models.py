@@ -2,10 +2,10 @@ from django.db import models
 
 from contracts.models import Contract
 from forms.models import Form
-from partners.mixins import PartnerContractFormMixin
+from partners.mixins import PartnerContractFormMixin, PartnerContractSuppressionMixin
 
 
-class PartnerContract(PartnerContractFormMixin, Contract):
+class PartnerContract(PartnerContractFormMixin, PartnerContractSuppressionMixin, Contract):
 
     def __str__(self):
         return 'Partner Contract: {}'.format(self.name)
@@ -22,4 +22,3 @@ class Campaign(models.Model):
 
     def __str__(self):
         return 'Campaign {}'.format(self.name)
-
