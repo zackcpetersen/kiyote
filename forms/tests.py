@@ -1,5 +1,8 @@
+import json
+
 from datetime import datetime
-from django.test import TestCase
+from django.contrib.auth.models import User
+from django.test import Client, TestCase
 from forms import constants
 from forms.models import Form, BaseOption, BaseOptionField, BaseTextField, OptionField, TextField
 
@@ -61,3 +64,50 @@ class CloneOptionFieldTest(TestCase):
         self.assertIsInstance(self.option_field, OptionField)
         self.assertEqual(self.base_option_field.name,
                          self.option_field.base_field_name)
+
+
+class CreateFormApiTest(TestCase):
+    def setUp(self):
+        User.objects.create_user('testing_testerson', email=None,
+                                 password='test')
+
+    def test_api_form_create(self):
+        c = Client()
+        c.login(username='testing_testerson', password='test')
+        form_create_response = c.post('/api/forms/', {})
+        self.assertEqual(
+            json.loads(form_create_response.content.decode('utf-8')),
+            {
+                "fields": []
+            }
+        )
+
+
+class CreateTextFieldApiTest(TestCase):
+    def setUp(self):
+        self.form = Form.objects.create()
+        self.base_text_field = BaseTextField.objects.create(
+            name='text-field-1',
+            label='Text Field 1',
+            description='Text Field 1',
+            type=constants.FIELD_TYPE_TEXT)
+        User.objects.create_user(username='test', email=None, password='test')
+
+    def test_api_text_field_create(self):
+        c = Client()
+        c.login(username='test', password='test')
+        text_field_create_response = c.post('/api/text-field/', {
+            'label': 'Text Test Field 1',
+            'mapping': 'text-test-field-1',
+            'deliver': True,
+            'form': self.form.pk,
+            'base_field': self.base_text_field.pk})
+        self.assertEqual(
+            json.loads(text_field_create_response.content.decode('utf-8')),
+            {"id": 1,
+             "label": "Text Test Field 1",
+             "mapping": "text-test-field-1",
+             "deliver": True,
+             "form": 1,
+             "base_field": 1}
+        )
