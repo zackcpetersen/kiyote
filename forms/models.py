@@ -124,7 +124,7 @@ class TextField(Field):
         return cls.objects.create(base_field=base_field,
                                   form=form,
                                   label=base_field.label,
-                                  mapping=base_field.label)
+                                  mapping=None)
 
     @property
     def base_field_type(self):
@@ -195,7 +195,7 @@ class OptionField(Field):
         field = cls.objects.create(base_field=base_field,
                                    form=form,
                                    label=base_field.label,
-                                   mapping=base_field.label)
+                                   mapping=None)
 
         base_options = BaseOption.objects.filter(field=base_field)
 

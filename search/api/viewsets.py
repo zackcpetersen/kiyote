@@ -4,8 +4,7 @@ from rest_framework import views
 from rest_framework.response import Response
 
 from buyers.models import BuyerContract, Offer
-from buyers.api.serializers import BuyerContractSerializer, OfferSerializer
-from partners.api.serializers import CampaignSerializer
+from buyers.api.serializers import OfferSerializer
 from search.forms import SearchForm
 
 
@@ -17,35 +16,30 @@ class SearchView(views.APIView):
         form = SearchForm(data=request.GET)
         if form.is_valid():
             campaign = form.cleaned_data.get('campaign')
-            # suppressed_buyer_contracts = set(campaign.contract.buyer_contract_relation.filter(suppressed=True).values_list('buyer_contract', flat=True))
-            # need to filter top level contracts on broad / fast attributes
-            # ie. status, not archived?, etc...
             partner_contract = campaign.contract
-            #got all buyer contracts which have no parents (top level)
-            buyer_contracts = BuyerContract.objects.filter(parent__isnull=True)
 
-            valid_buyer_contracts_pks = set()
+            parent_buyer_contracts = BuyerContract.objects.filter(parent__isnull=True)
 
-            self.check_valid_contracts(request.GET, buyer_contracts, partner_contract,
-                                       valid_buyer_contracts_pks)
+            vendable_buyer_contracts_pks = set()
+            self.find_vendable_buyer_contracts(request.GET, parent_buyer_contracts,
+                                               partner_contract, vendable_buyer_contracts_pks)
 
             buyer_contracts = BuyerContract.objects.filter(
-                pk__in=valid_buyer_contracts_pks)
+                pk__in=vendable_buyer_contracts_pks)
 
-            available_offers = Offer.objects.filter(contract__in=buyer_contracts)
+            vendable_offers = Offer.objects.filter(contract__in=buyer_contracts)
 
-            serializer = OfferSerializer(available_offers, many=True)
+            serializer = OfferSerializer(vendable_offers, many=True)
 
             return Response({"offers": serializer.data})
 
         return Response(status=400, data=form.errors)
 
-    def check_valid_contracts(self, data, buyer_contracts, partner_contract, valid_buyer_contracts):
+    def find_vendable_buyer_contracts(self, data, buyer_contracts, partner_contract, vendable_buyer_contracts_pks):
         for buyer_contract in buyer_contracts:
             if buyer_contract.is_vendable(data, partner_contract):
-                valid_buyer_contracts.add(buyer_contract.pk)
+                vendable_buyer_contracts_pks.add(buyer_contract.pk)
                 children = buyer_contract.get_children()
-                self.check_valid_contracts(data, children, partner_contract,
-                                           valid_buyer_contracts)
-            else:
-                print("Partner contract {} suppressed for {}".format(partner_contract, buyer_contract))
+                self.find_vendable_buyer_contracts(data, children,
+                                                   partner_contract,
+                                                   vendable_buyer_contracts_pks)
