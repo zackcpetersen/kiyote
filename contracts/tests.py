@@ -27,11 +27,8 @@ class ContractRelationSuppressionUpdateTest(TestCase):
         """
         User.objects.create_user('zack', email=None, password='test')
         self.c = Client()
-
-
-        # self.c.login(username='zack', password='test')
         self.login_response = self.c.post('/api/accounts/login/', data={'username': 'zack', 'password': 'test'})
-        self.key = json.loads(self.login_response.content.decode('utf-8'))['key']
+        self.key = self.login_response.json()['key']
 
         add_suppression = self.contract_relation_response(True)
         self.assertEqual(add_suppression, {

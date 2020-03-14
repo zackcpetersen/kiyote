@@ -1,5 +1,5 @@
 from rest_framework import viewsets
-from rest_framework.authentication import SessionAuthentication, BasicAuthentication, TokenAuthentication
+from rest_framework.authentication import SessionAuthentication, TokenAuthentication
 from rest_framework.permissions import IsAuthenticated
 
 from buyers.api.serializers import OfferSerializer, BuyerContractSerializer, PartnerSuppressionSerializer
@@ -11,6 +11,9 @@ class OfferViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows offers to be viewed.
     """
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
     queryset = Offer.objects.all()
     serializer_class = OfferSerializer
 
@@ -19,6 +22,9 @@ class BuyerContractViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows buyer contracts to be viewed.
     """
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
     queryset = BuyerContract.objects.all()
     serializer_class = BuyerContractSerializer
 
