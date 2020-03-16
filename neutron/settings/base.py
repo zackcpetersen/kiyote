@@ -96,17 +96,6 @@ STATIC_URL = '/static/'
 # Database
 # https://docs.djangoproject.com/en/3.0/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'neutron',
-        'USER': 'neutron',
-        'PASSWORD': 'neutron',
-        'HOST': '0.0.0.0',
-        'PORT': '5432'
-    }
-}
-
 
 # Password validation
 # https://docs.djangoproject.com/en/3.0/ref/settings/#auth-password-validators
