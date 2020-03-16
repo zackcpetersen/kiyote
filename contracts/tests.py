@@ -1,4 +1,4 @@
-from django.test import Client, TestCase
+from django.test import Client, TestCase, TransactionTestCase
 from django.contrib.auth.models import User
 
 from clients.models import Client as ClientModel
@@ -10,7 +10,9 @@ from partners.models import PartnerContract
 import json
 
 
-class ContractRelationSuppressionUpdateTest(TestCase):
+class ContractRelationSuppressionUpdateTest(TransactionTestCase):
+    reset_sequences = True
+
     def setUp(self):
         self.organization = Organization.objects.create(name='Neutron', slug='neutron')
         self.client = ClientModel.objects.create(organization=self.organization, name='Powerlifting Gyms',

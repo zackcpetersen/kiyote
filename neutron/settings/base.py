@@ -98,8 +98,12 @@ STATIC_URL = '/static/'
 
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': os.path.join(BASE_DIR, '../db.sqlite3'),
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': 'neutron',
+        'USER': 'neutron',
+        'PASSWORD': 'neutron',
+        'HOST': '0.0.0.0',
+        'PORT': '5432'
     }
 }
 
