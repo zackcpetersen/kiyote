@@ -10,6 +10,17 @@ MIDDLEWARE += [
     'debug_toolbar.middleware.DebugToolbarMiddleware'
 ]
 
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': 'neutron',
+        'USER': 'neutron',
+        'PASSWORD': 'neutron',
+        'HOST': '0.0.0.0',
+        'PORT': '5432'
+    }
+}
+
 try:
     from neutron.settings.dev_local import *
 except ImportError:

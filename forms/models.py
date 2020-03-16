@@ -112,8 +112,9 @@ class TextField(Field):
                                    on_delete=models.PROTECT)
 
     def __str__(self):
-        return 'TextField: {} Mapping: {} for {}'.format(self.label, self.mapping,
-                                                       self.form.pk)
+        return 'TextField: {} Mapping: {} for {}'.format(self.label,
+                                                         self.mapping,
+                                                         self.form.pk)
 
     @classmethod
     def clone_base_field(cls, form, base_field):
@@ -149,13 +150,14 @@ class TextField(Field):
 
 
 class OptionField(Field):
-    base_field = models.ForeignKey('forms.BaseOptionField',  on_delete=models.PROTECT)
+    base_field = models.ForeignKey('forms.BaseOptionField',
+                                   on_delete=models.PROTECT)
 
     def __str__(self):
-        return 'OptionField: {} - {} Mapping: {} for {}'.format(
-            self.pk, self.label,
-                                                         self.mapping,
-                                                         self.form.pk)
+        return 'OptionField: {} - {} Mapping: {} for {}'.format(self.pk,
+                                                                self.label,
+                                                                self.mapping,
+                                                                self.form.pk)
 
     @property
     def base_field_type(self):
@@ -200,11 +202,11 @@ class OptionField(Field):
         base_options = BaseOption.objects.filter(field=base_field)
 
         for base_option in base_options:
-            field.option_set.create(base_option=base_option,
-                                    field=field,
-                                    order=base_option.order,
-                                    label=base_option.label,
-                                    mapping=base_option.value)
+            field.options.create(base_option=base_option,
+                                 field=field,
+                                 order=base_option.order,
+                                 label=base_option.label,
+                                 mapping=base_option.value)
 
         return field
 
