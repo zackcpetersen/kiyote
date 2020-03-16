@@ -12,6 +12,7 @@ django-mptt = "*"
 djangorestframework = "*"
 django-rest-auth = "*"
 requests = "*"
+psycopg2 = "*"
 
 [requires]
 python_version = "3.8"
