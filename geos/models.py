@@ -5,7 +5,7 @@ from mptt.models import MPTTModel, TreeForeignKey
 from geos import constants
 
 
-class Location:
+class Location(MPTTModel):
     parent = TreeForeignKey('self', on_delete=models.CASCADE, null=True,
                             blank=True, related_name='children')
 

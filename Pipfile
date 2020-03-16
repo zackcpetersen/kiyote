@@ -10,6 +10,8 @@ django-debug-toolbar = "*"
 django = "*"
 django-mptt = "*"
 djangorestframework = "*"
+django-rest-auth = "*"
+requests = "*"
 
 [requires]
 python_version = "3.8"

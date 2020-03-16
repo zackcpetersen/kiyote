@@ -18,7 +18,6 @@ from django.contrib import admin
 from django.urls import path, include
 
 from rest_framework import routers
-
 from buyers.api.urls import router as buyers_router
 from clients.api.urls import router as clients_router
 from forms.api.urls import router as forms_router
@@ -26,6 +25,7 @@ from organizations.api.urls import router as organizations_router
 from partners.api.urls import router as partners_router
 from products.api.urls import router as products_router
 
+from accounts.api.urls import urlpatterns as accounts_url_patterns
 from search.api.urls import urlpatterns as search_url_patterns
 
 router = routers.DefaultRouter()
@@ -36,16 +36,18 @@ router.registry.extend(organizations_router.registry)
 router.registry.extend(partners_router.registry)
 router.registry.extend(products_router.registry)
 
+api_url_patterns = router.urls +\
+                   search_url_patterns +\
+                   accounts_url_patterns
 
 urlpatterns = [
-    path('api/', include(search_url_patterns)),
-    path('api/', include(router.urls)),
+    path('api/', include(api_url_patterns)),
     path('admin/', admin.site.urls),
-    path('api-auth/', include('rest_framework.urls', namespace='rest_framework'))
+    path('api-auth/', include('rest_framework.urls', namespace='rest_framework')),
 ]
 
-# if settings.DEBUG:
-#     import debug_toolbar
-#     urlpatterns = [
-#         path('__debug__/', include(debug_toolbar.urls)),
-#     ] + urlpatterns
+if settings.DEBUG:
+    import debug_toolbar
+    urlpatterns = [
+        path('__debug__/', include(debug_toolbar.urls)),
+    ] + urlpatterns
