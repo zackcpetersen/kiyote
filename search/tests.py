@@ -29,8 +29,9 @@ class SearchAPITest(TransactionTestCase):
 
     def test_search_api_suppressions(self):
         """Test SearchAPI For BuyerContractSuppressionMixin.is_suppressed"""
-        User.objects.create_user('zack', email=None, password='test')
+        user = User.objects.create_user('zack', email=None, password='test')
         self.c = Client()
+        self.c.force_login(user)
 
         non_suppressed_response = self.c.get('/api/search/', {'campaign': self.campaign.code})
 
