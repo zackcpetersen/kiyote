@@ -9,9 +9,8 @@ from search.forms import SearchForm
 
 
 class SearchView(views.APIView):
-    # I think we still need some auth here - waiting to remove this until I'm sure
-    # authentication_classes = [SessionAuthentication, BasicAuthentication]
-    # permission_classes = [IsAuthenticated]
+    authentication_classes = [SessionAuthentication, BasicAuthentication]
+    permission_classes = [IsAuthenticated]
 
     def get(self, request):
         form = SearchForm(data=request.GET)
