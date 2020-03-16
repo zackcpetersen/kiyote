@@ -29,13 +29,8 @@ class SearchAPITest(TestCase):
         """Test SearchAPI For BuyerContractSuppressionMixin.is_suppressed"""
         User.objects.create_user('zack', email=None, password='test')
         self.c = Client()
-        # Does this need to even have token Auth? search may not need it
-        self.login_response = self.c.post('/api/accounts/login/', data={'username': 'zack', 'password': 'test'})
-        self.key = self.login_response.json()['key']
 
-        non_suppressed_response = self.c.get('/api/search/', {'campaign': self.campaign.code}, headers={
-            'Authorization': 'Token {}'.format(self.key)
-        })
+        non_suppressed_response = self.c.get('/api/search/', {'campaign': self.campaign.code})
 
         # Assert that non suppressed offers return correct response
         self.assertEqual(json.loads(non_suppressed_response.content.decode('utf-8')), {
@@ -48,9 +43,7 @@ class SearchAPITest(TestCase):
         relationship = ContractRelation.objects.get(pk=1)
         relationship.suppressed = True
         relationship.save()
-        suppressed_response = self.c.get('/api/search/', {'campaign': self.campaign.code}, headers={
-            'Authorization': 'Token {}'.format(self.key)
-        })
+        suppressed_response = self.c.get('/api/search/', {'campaign': self.campaign.code})
 
         # Assert that suppressed response doesn't return anything
         self.assertEqual(json.loads(suppressed_response.content.decode('utf-8')), {
