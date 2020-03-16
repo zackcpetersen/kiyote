@@ -27,6 +27,8 @@ DEBUG = False
 
 ALLOWED_HOSTS = []
 
+# Auth User Model
+AUTH_USER_MODEL = 'accounts.User'
 
 # Application definition
 
