@@ -18,6 +18,7 @@ from django.contrib import admin
 from django.urls import path, include
 
 from rest_framework import routers
+from accounts.api.urls import router as accounts_router
 from buyers.api.urls import router as buyers_router
 from clients.api.urls import router as clients_router
 from forms.api.urls import router as forms_router
@@ -29,6 +30,7 @@ from accounts.api.urls import urlpatterns as accounts_url_patterns
 from search.api.urls import urlpatterns as search_url_patterns
 
 router = routers.DefaultRouter()
+router.registry.extend(accounts_router.registry)
 router.registry.extend(buyers_router.registry)
 router.registry.extend(clients_router.registry)
 router.registry.extend(forms_router.registry)

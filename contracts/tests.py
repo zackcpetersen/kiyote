@@ -1,5 +1,5 @@
 from django.test import Client, TestCase, TransactionTestCase
-from django.contrib.auth.models import User
+from accounts.models import User
 
 from clients.models import Client as ClientModel
 from contracts.models import ContractRelation
@@ -22,14 +22,17 @@ class ContractRelationSuppressionUpdateTest(TransactionTestCase):
         self.contract_relation = ContractRelation.objects.create(buyer_contract=self.buyer_contract_parent,
                                                                  partner_contract=self.partner_contract_parent,
                                                                  suppressed=False)
+        self.user = User.objects.create(first_name='zack', last_name='test', email='test@gmail.com', password='test',
+                                        organization=self.organization, is_staff=True)
 
     def test_update_contract_relation_suppression(self):
         """
         Test PartnerSuppressionViewSet to update suppressions
         """
-        User.objects.create_user('zack', email=None, password='test')
         self.c = Client()
-        self.login_response = self.c.post('/api/accounts/login/', data={'username': 'zack', 'password': 'test'})
+        self.login_response = self.c.post('/api/accounts/login/', data={
+            'username': self.user.email, 'password': self.user.password
+        })
         self.key = self.login_response.json()['key']
 
         add_suppression = self.contract_relation_response(True)
