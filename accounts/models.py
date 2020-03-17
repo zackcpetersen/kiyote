@@ -2,7 +2,7 @@ from django.db import models
 from organizations import models as organization_models
 
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
-from django.contrib.auth.models import User
+
 
 
 class CustomUserManager(BaseUserManager):

@@ -1,5 +1,5 @@
 from django.test import Client, TestCase, TransactionTestCase
-from django.contrib.auth.models import User
+from accounts.models import User
 
 from clients.models import Client as ClientModel
 from contracts.models import ContractRelation
@@ -29,7 +29,7 @@ class SearchAPITest(TransactionTestCase):
 
     def test_search_api_suppressions(self):
         """Test SearchAPI For BuyerContractSuppressionMixin.is_suppressed"""
-        user = User.objects.create_user('zack', email=None, password='test')
+        user = User.objects.create_user(email='test@gmail.com', first_name='zack', last_name='test', password='test')
         self.c = Client()
         self.c.force_login(user)
 

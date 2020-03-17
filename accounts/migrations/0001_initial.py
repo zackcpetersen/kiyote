@@ -8,6 +8,10 @@ class Migration(migrations.Migration):
 
     initial = True
 
+    run_before = [
+        ('authtoken', '0001_initial'),
+    ]
+
     dependencies = [
         ('organizations', '0001_initial'),
         ('auth', '0011_update_proxy_permissions'),
