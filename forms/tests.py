@@ -1,7 +1,7 @@
 import json
 
 from datetime import datetime
-from django.contrib.auth.models import User
+from accounts.models import User
 from django.test import Client, TransactionTestCase
 from forms import constants
 from forms.models import Form, BaseOption, BaseOptionField, BaseTextField
@@ -11,9 +11,9 @@ class CreateFormApiTest(TransactionTestCase):
     reset_sequences = True
 
     def setUp(self):
-        User.objects.create_user('test', email=None, password='test')
+        User.objects.create_user(email='test@gmail.com', first_name='test', last_name='test', password='test')
         self.c = Client()
-        self.c.login(username='test', password='test')
+        self.c.login(username='test@gmail.com', password='test')
 
     def test_api_form_create(self):
         form_create_response = self.c.post('/api/forms/', {})
@@ -29,9 +29,9 @@ class CreateTextFieldApiTest(TransactionTestCase):
     reset_sequences = True
 
     def setUp(self):
-        User.objects.create_user(username='test', email=None, password='test')
+        User.objects.create_user(email='test@gmail.com', first_name='test', last_name='test', password='test')
         self.c = Client()
-        self.c.login(username='test', password='test')
+        self.c.login(username='test@gmail.com', password='test')
         self.form = Form.objects.create()
         self.base_text_field = BaseTextField.objects.create(
             name='text-field-1',
@@ -61,9 +61,9 @@ class CreateOptionFieldApiTest(TransactionTestCase):
     reset_sequences = True
 
     def setUp(self):
-        User.objects.create_user(username='test', email=None, password='test')
+        User.objects.create_user(email='test@gmail.com', first_name='test', last_name='test', password='test')
         self.c = Client()
-        self.c.login(username='test', password='test')
+        self.c.login(username='test@gmail.com', password='test')
         self.form = Form.objects.create()
         self.base_option_field = BaseOptionField.objects.create(
             name='option-field-1',

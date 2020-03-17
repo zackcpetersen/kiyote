@@ -1,4 +1,4 @@
-from django.test import Client, TestCase, TransactionTestCase
+from django.test import Client, TransactionTestCase
 from accounts.models import User
 
 from clients.models import Client as ClientModel
@@ -22,8 +22,7 @@ class ContractRelationSuppressionUpdateTest(TransactionTestCase):
         self.contract_relation = ContractRelation.objects.create(buyer_contract=self.buyer_contract_parent,
                                                                  partner_contract=self.partner_contract_parent,
                                                                  suppressed=False)
-        self.user = User.objects.create(first_name='zack', last_name='test', email='test@gmail.com', password='test',
-                                        organization=self.organization, is_staff=True)
+        self.user = User.objects.create_user(email='test@gmail.com', first_name='zack', last_name='test', password='test')
 
     def test_update_contract_relation_suppression(self):
         """
@@ -31,7 +30,7 @@ class ContractRelationSuppressionUpdateTest(TransactionTestCase):
         """
         self.c = Client()
         self.login_response = self.c.post('/api/accounts/login/', data={
-            'username': self.user.email, 'password': self.user.password
+            'username': 'test@gmail.com', 'password': 'test'
         })
         self.key = self.login_response.json()['key']
 

@@ -14,15 +14,16 @@ class AccountsCreationtest(TransactionTestCase):
 
     def test_user_creation(self):
         self.c = Client()
-        self.creation_response = self.c.post('/api/accounts/',  data={
-            'first_name': 'test',
-            'last_name': 'last test',
-            'email': 'test@gmail.com',
-            'organization': self.organization.pk,
-            'is_staff': True,
-            'password': 'changeme123'
-        })
-        print(self.creation_response)
+        self.creation_response = self.c.post('/api/users/',
+                                             content_type='application/json',
+                                             data={
+                                                'first_name': 'test',
+                                                'last_name': 'last test',
+                                                'email': 'test@gmail.com',
+                                                'organization': self.organization.pk,
+                                                'is_staff': True,
+                                                'password': 'changeme123'})
+        
         self.assertEqual(self.creation_response.json(), {
             'first_name': 'test',
             'last_name': 'last test',
