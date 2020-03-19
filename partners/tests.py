@@ -1,10 +1,8 @@
-from django.test import TestCase
 from django_tenants.test.cases import TenantTestCase
 
 from clients.models import Client
 from contracts.models import ContractRelation
 from buyers.models import BuyerContract
-from organizations.models import Organization
 from partners.models import PartnerContract
 
 

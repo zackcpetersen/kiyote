@@ -1,9 +1,6 @@
-from django.test import Client, TestCase, TransactionTestCase
-
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
-from organizations.models import Organization
 from clients.models import Client as ClientModel
 
 

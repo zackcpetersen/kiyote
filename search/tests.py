@@ -1,5 +1,3 @@
-from django.test import Client, TestCase, TransactionTestCase
-
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
@@ -7,7 +5,6 @@ from accounts.models import User
 from clients.models import Client as ClientModel
 from contracts.models import ContractRelation
 from buyers.models import BuyerContract, Offer
-from organizations.models import Organization
 from partners.models import Campaign, PartnerContract
 from products.models import Product
 
@@ -16,29 +13,40 @@ import json
 
 class SearchAPITest(TenantTestCase):
     def setUp(self):
-        self.client = ClientModel.objects.create(name='Powerlifting Gyms',
-                                            slug='powerlifting-gym')
-        self.buyer_contract_parent = BuyerContract.objects.create(client=self.client, name='Utah Gyms')
-        self.partner_contract_parent = PartnerContract.objects.create(client=self.client, name='Meatheads of Utah')
-        self.contract_relation = ContractRelation.objects.create(buyer_contract=self.buyer_contract_parent,
-                                                                 partner_contract=self.partner_contract_parent)
-        self.campaign = Campaign.objects.create(contract=self.partner_contract_parent, name='powerlift',
-                                                code='123_powerlift')
+        self.client = ClientModel.objects.create(
+            name='Powerlifting Gyms', slug='powerlifting-gym')
+        self.buyer_contract_parent = BuyerContract.objects.create(
+            client=self.client, name='Utah Gyms')
+        self.partner_contract_parent = PartnerContract.objects.create(
+            client=self.client, name='Meatheads of Utah')
+        self.contract_relation = ContractRelation.objects.create(
+            buyer_contract=self.buyer_contract_parent,
+            partner_contract=self.partner_contract_parent)
+        self.campaign = Campaign.objects.create(
+            contract=self.partner_contract_parent, name='powerlift',
+            code='123_powerlift')
         self.product = Product.objects.create(name='test product')
-        self.offer = Offer.objects.create(name='test offer', contract=self.buyer_contract_parent, product=self.product)
+        self.offer = Offer.objects.create(name='test offer',
+                                          contract=self.buyer_contract_parent,
+                                          product=self.product)
 
     def test_search_api_suppressions(self):
         """Test SearchAPI For BuyerContractSuppressionMixin.is_suppressed"""
-        user = User.objects.create_user(email='test@gmail.com', first_name='zack', last_name='test', password='test')
+        user = User.objects.create_user(email='test@gmail.com',
+                                        first_name='zack', last_name='test',
+                                        password='test')
         self.c = TenantClient(self.tenant)
         self.c.force_login(user)
 
-        non_suppressed_response = self.c.get('/api/search/', {'campaign': self.campaign.code})
+        non_suppressed_response = self.c.get('/api/search/',
+                                             {'campaign': self.campaign.code})
 
         # Assert that non suppressed offers return correct response
-        self.assertEqual(json.loads(non_suppressed_response.content.decode('utf-8')), {
+        self.assertEqual(json.loads(
+            non_suppressed_response.content.decode('utf-8')), {
             'offers': [{
-                'name': 'test offer', 'pk': 1, 'contract': 1, 'form': [], 'product': 1
+                'name': 'test offer', 'pk': 1, 'contract': 1, 'form': [],
+                'product': 1
             }]
         })
 
@@ -46,8 +54,10 @@ class SearchAPITest(TenantTestCase):
         relationship = ContractRelation.objects.get(pk=1)
         relationship.suppressed = True
         relationship.save()
-        suppressed_response = self.c.get('/api/search/', {'campaign': self.campaign.code})
+        suppressed_response = self.c.get('/api/search/',
+                                         {'campaign': self.campaign.code})
 
         # Assert that suppressed response doesn't return anything
-        self.assertEqual(json.loads(suppressed_response.content.decode('utf-8')), {
-            'offers': []})
+        self.assertEqual(
+            json.loads(suppressed_response.content.decode('utf-8')),
+            {'offers': []})

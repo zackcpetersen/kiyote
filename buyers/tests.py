@@ -1,16 +1,12 @@
-from django.test import Client, TestCase
-from django.contrib.auth.models import User
+from django_tenants.test.cases import TenantTestCase
+from django_tenants.test.client import TenantClient
 
 from clients.models import Client as ClientModel
 from contracts.models import ContractRelation
 from buyers.models import BuyerContract
-from organizations.models import Organization
 from partners.models import PartnerContract
 
 import json
-
-from django_tenants.test.cases import TenantTestCase
-from django_tenants.test.client import TenantClient
 
 
 class BuyerContractSuppressionTest(TenantTestCase):
