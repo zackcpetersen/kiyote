@@ -41,6 +41,7 @@ AUTH_USER_MODEL = 'accounts.User'
 # Application definition
 SHARED_APPS = [
     'django_tenants',
+
     'organizations'
 ]
 
@@ -71,7 +72,7 @@ TENANT_APPS = [
     'search',
 ]
 
-INSTALLED_APPS = SHARED_APPS + TENANT_APPS
+INSTALLED_APPS = list(set(SHARED_APPS + TENANT_APPS))
 
 MIDDLEWARE = [
     # Django Tenants Schemas Middleware
