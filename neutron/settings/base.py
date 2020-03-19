@@ -27,12 +27,25 @@ DEBUG = False
 
 ALLOWED_HOSTS = []
 
+# Django Tenants Database Settings
+
+DATABASE_ROUTERS = ('django_tenants.routers.TenantSyncRouter',)
+
+# Django Tenants  Model
+TENANT_MODEL = "organizations.Organization"
+TENANT_DOMAIN_MODEL = "organizations.Domain"
+
 # Auth User Model
 AUTH_USER_MODEL = 'accounts.User'
 
 # Application definition
+SHARED_APPS = [
+    'django_tenants',
+    'organizations'
+]
 
-INSTALLED_APPS = [
+
+TENANT_APPS = [
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -53,14 +66,17 @@ INSTALLED_APPS = [
     'forms',
     'geos',
     'leads',
-    'organizations',
     'partners',
     'products',
     'search',
-
 ]
 
+INSTALLED_APPS = SHARED_APPS + TENANT_APPS
+
 MIDDLEWARE = [
+    # Django Tenants Schemas Middleware
+    'django_tenants.middleware.main.TenantMainMiddleware',
+
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -83,6 +99,8 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'django.template.context_processors.request',
+
             ],
         },
     },
@@ -143,3 +161,5 @@ REST_FRAMEWORK = {
         'rest_framework.authentication.TokenAuthentication',
     ]
 }
+
+

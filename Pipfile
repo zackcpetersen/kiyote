@@ -13,6 +13,7 @@ djangorestframework = "*"
 django-rest-auth = "*"
 requests = "*"
 psycopg2 = "*"
+django-tenants = "*"
 
 [requires]
 python_version = "3.8"

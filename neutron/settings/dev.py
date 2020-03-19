@@ -12,7 +12,7 @@ MIDDLEWARE += [
 
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.postgresql',
+        'ENGINE': 'django_tenants.postgresql_backend',
         'NAME': 'neutron',
         'USER': 'neutron',
         'PASSWORD': 'neutron',
