@@ -1,6 +1,9 @@
 from django.test import Client, TestCase, TransactionTestCase
-from accounts.models import User
 
+from django_tenants.test.cases import TenantTestCase
+from django_tenants.test.client import TenantClient
+
+from accounts.models import User
 from clients.models import Client as ClientModel
 from contracts.models import ContractRelation
 from buyers.models import BuyerContract, Offer
@@ -11,12 +14,9 @@ from products.models import Product
 import json
 
 
-class SearchAPITest(TransactionTestCase):
-    reset_sequences = True
-
+class SearchAPITest(TenantTestCase):
     def setUp(self):
-        self.organization = Organization.objects.create(name='Neutron', slug='neutron')
-        self.client = ClientModel.objects.create(organization=self.organization, name='Powerlifting Gyms',
+        self.client = ClientModel.objects.create(name='Powerlifting Gyms',
                                             slug='powerlifting-gym')
         self.buyer_contract_parent = BuyerContract.objects.create(client=self.client, name='Utah Gyms')
         self.partner_contract_parent = PartnerContract.objects.create(client=self.client, name='Meatheads of Utah')
@@ -30,7 +30,7 @@ class SearchAPITest(TransactionTestCase):
     def test_search_api_suppressions(self):
         """Test SearchAPI For BuyerContractSuppressionMixin.is_suppressed"""
         user = User.objects.create_user(email='test@gmail.com', first_name='zack', last_name='test', password='test')
-        self.c = Client()
+        self.c = TenantClient(self.tenant)
         self.c.force_login(user)
 
         non_suppressed_response = self.c.get('/api/search/', {'campaign': self.campaign.code})
