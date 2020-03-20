@@ -73,9 +73,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
 ]
 
-CORS_ORIGIN_WHITELIST = [
-    'http://localhost:8080',
-]
+CORS_ORIGIN_WHITELIST = []
 
 ROOT_URLCONF = 'neutron.urls'
 

@@ -10,6 +10,10 @@ MIDDLEWARE += [
     'debug_toolbar.middleware.DebugToolbarMiddleware'
 ]
 
+CORS_ORIGIN_WHITELIST = [
+    'http://localhost:8080',
+]
+
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
