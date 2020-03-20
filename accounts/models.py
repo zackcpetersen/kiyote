@@ -38,6 +38,5 @@ class User(AbstractBaseUser, PermissionsMixin):
     last_name = models.CharField(max_length=255)
     email = models.EmailField(verbose_name='Email Address', max_length=255,
                               unique=True, db_index=True, )
-    organization = models.ForeignKey(organization_models.Organization,
-                                     blank=True, null=True, on_delete=models.PROTECT)
+
     is_staff = models.BooleanField(default=False)

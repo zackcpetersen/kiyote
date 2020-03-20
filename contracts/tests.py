@@ -1,21 +1,19 @@
-from django.test import Client, TransactionTestCase
-from accounts.models import User
+from django_tenants.test.cases import TenantTestCase
+from django_tenants.test.client import TenantClient
 
+from accounts.models import User
 from clients.models import Client as ClientModel
 from contracts.models import ContractRelation
 from buyers.models import BuyerContract
-from organizations.models import Organization
 from partners.models import PartnerContract
 
 import json
 
 
-class ContractRelationSuppressionUpdateTest(TransactionTestCase):
-    reset_sequences = True
+class ContractRelationSuppressionUpdateTest(TenantTestCase):
 
     def setUp(self):
-        self.organization = Organization.objects.create(name='Neutron', slug='neutron')
-        self.client = ClientModel.objects.create(organization=self.organization, name='Powerlifting Gyms',
+        self.client = ClientModel.objects.create(name='Powerlifting Gyms',
                                                  slug='powerlifting-gym')
         self.buyer_contract_parent = BuyerContract.objects.create(client=self.client, name='Utah Gyms')
         self.partner_contract_parent = PartnerContract.objects.create(client=self.client, name='Meatheads of Utah')
@@ -28,7 +26,7 @@ class ContractRelationSuppressionUpdateTest(TransactionTestCase):
         """
         Test PartnerSuppressionViewSet to update suppressions
         """
-        self.c = Client()
+        self.c = TenantClient(self.tenant)
         self.login_response = self.c.post('/api/accounts/login/', data={
             'username': 'test@gmail.com', 'password': 'test'
         })

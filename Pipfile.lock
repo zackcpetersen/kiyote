@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "c99dcd299f6b744f4efcf2e61c7f3247b65c8f138b147ff411b90dde4c97a5fc"
+            "sha256": "1824fda150a4a06ca055aa79fd90642ffa4485eb028fe6fe9dc997585c5d4d91"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -74,6 +74,13 @@
             ],
             "index": "pypi",
             "version": "==0.9.5"
+        },
+        "django-tenants": {
+            "hashes": [
+                "sha256:10b4b0fc78a0f826952450daf0b92cd1964c33e12b0106a345905e01c2e36a3f"
+            ],
+            "index": "pypi",
+            "version": "==3.0.1"
         },
         "djangorestframework": {
             "hashes": [

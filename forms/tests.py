@@ -1,18 +1,19 @@
-import json
+from django_tenants.test.cases import TenantTestCase
+from django_tenants.test.client import TenantClient
 
-from datetime import datetime
 from accounts.models import User
-from django.test import Client, TransactionTestCase
+from datetime import datetime
 from forms import constants
 from forms.models import Form, BaseOption, BaseOptionField, BaseTextField
 
+import json
 
-class CreateFormApiTest(TransactionTestCase):
-    reset_sequences = True
+
+class CreateFormApiTest(TenantTestCase):
 
     def setUp(self):
         User.objects.create_user(email='test@gmail.com', first_name='test', last_name='test', password='test')
-        self.c = Client()
+        self.c = TenantClient(self.tenant)
         self.c.login(username='test@gmail.com', password='test')
 
     def test_api_form_create(self):
@@ -25,12 +26,11 @@ class CreateFormApiTest(TransactionTestCase):
         )
 
 
-class CreateTextFieldApiTest(TransactionTestCase):
-    reset_sequences = True
+class CreateTextFieldApiTest(TenantTestCase):
 
     def setUp(self):
         User.objects.create_user(email='test@gmail.com', first_name='test', last_name='test', password='test')
-        self.c = Client()
+        self.c = TenantClient(self.tenant)
         self.c.login(username='test@gmail.com', password='test')
         self.form = Form.objects.create()
         self.base_text_field = BaseTextField.objects.create(
@@ -57,12 +57,11 @@ class CreateTextFieldApiTest(TransactionTestCase):
         )
 
 
-class CreateOptionFieldApiTest(TransactionTestCase):
-    reset_sequences = True
+class CreateOptionFieldApiTest(TenantTestCase):
 
     def setUp(self):
         User.objects.create_user(email='test@gmail.com', first_name='test', last_name='test', password='test')
-        self.c = Client()
+        self.c = TenantClient(self.tenant)
         self.c.login(username='test@gmail.com', password='test')
         self.form = Form.objects.create()
         self.base_option_field = BaseOptionField.objects.create(
