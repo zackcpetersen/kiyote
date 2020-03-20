@@ -41,9 +41,9 @@ AUTH_USER_MODEL = 'accounts.User'
 # Application definition
 SHARED_APPS = [
     'django_tenants',
-    
+
     'locations',
-    'organizations'
+    'organizations',
 ]
 
 
@@ -68,7 +68,6 @@ TENANT_APPS = [
     'forms',
     'geos',
     'leads',
-    'organizations',
     'partners',
     'products',
     'search',
