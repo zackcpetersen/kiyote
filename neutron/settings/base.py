@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     'forms',
     'geos',
     'leads',
+    'locations',
     'organizations',
     'partners',
     'products',
