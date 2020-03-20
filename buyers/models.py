@@ -15,10 +15,6 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin, BuyerContrac
         return len(self.offer_set.all())
 
     @property
-    def organization(self):
-        return self.client.organization.pk
-
-    @property
     def inherited_form(self):
         ancestors = self.get_ancestors(include_self=True)
         form_fields = []
