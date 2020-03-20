@@ -44,6 +44,7 @@ SHARED_APPS = [
 
     'locations',
     'organizations',
+
 ]
 
 

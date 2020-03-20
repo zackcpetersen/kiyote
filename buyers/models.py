@@ -2,7 +2,6 @@ from django.db import models
 
 from buyers.mixins import BuyerContractFormMixin, BuyerContractCapsMixin, BuyerContractSuppressionMixin
 from contracts.models import Contract
-from forms.models import Form
 
 
 class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin, BuyerContractSuppressionMixin, Contract):
