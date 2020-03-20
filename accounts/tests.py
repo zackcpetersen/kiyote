@@ -1,26 +1,23 @@
-from django.test import Client, TestCase, TransactionTestCase
+from django_tenants.test.cases import TenantTestCase
+from django_tenants.test.client import TenantClient
 
-from organizations.models import Organization
 from clients.models import Client as ClientModel
 
 
-class AccountsCreationtest(TransactionTestCase):
-    reset_sequences = True
+class AccountsCreationtest(TenantTestCase):
 
     def setUp(self):
-        self.organization = Organization.objects.create(name='Neutron', slug='neutron')
-        self.client = ClientModel.objects.create(organization=self.organization, name='Powerlifting Gyms',
+        self.client = ClientModel.objects.create(name='Powerlifting Gyms',
                                                  slug='powerlifting-gym')
 
     def test_user_creation(self):
-        self.c = Client()
+        self.c = TenantClient(self.tenant)
         self.creation_response = self.c.post('/api/users/',
                                              content_type='application/json',
                                              data={
                                                 'first_name': 'test',
                                                 'last_name': 'last test',
                                                 'email': 'test@gmail.com',
-                                                'organization': self.organization.pk,
                                                 'is_staff': True,
                                                 'password': 'changeme123'})
         
@@ -28,6 +25,5 @@ class AccountsCreationtest(TransactionTestCase):
             'first_name': 'test',
             'last_name': 'last test',
             'email': 'test@gmail.com',
-            'organization': 1,
             'is_staff': True,
         })
