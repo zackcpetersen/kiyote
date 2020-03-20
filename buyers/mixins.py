@@ -1,9 +1,10 @@
+import datetime
+
 from django.db import models
 
 from caps.models import Caps
 from forms.models import Form
 from leads.models import Lead
-import datetime
 
 
 class BuyerContractFormMixin(models.Model):
@@ -13,7 +14,8 @@ class BuyerContractFormMixin(models.Model):
 
     def search_form_is_valid(self, data, check_ancestors=True):
         if check_ancestors:
-            the_ansc = [ancestor.search_form_is_valid(data, False) for ancestor in self.get_ancestors(ascending=True, include_self=True)]
+            the_ansc = [ancestor.search_form_is_valid(data, False) for ancestor in
+                        self.get_ancestors(ascending=True, include_self=True)]
             return all(the_ansc)
 
         if self.form:
@@ -32,7 +34,8 @@ class BuyerContractFormMixin(models.Model):
 class BuyerContractSuppressionMixin:
     def is_suppressed(self, partner_contract, check_ancestors=True):
         if check_ancestors:
-            the_ansc = [ancestor.is_suppressed(partner_contract, False) for ancestor in self.get_ancestors(ascending=True, include_self=True)]
+            the_ansc = [ancestor.is_suppressed(partner_contract, False) for ancestor in
+                        self.get_ancestors(ascending=True, include_self=True)]
             return all(the_ansc)
 
         return self.partner_contract_relation.filter(
@@ -61,9 +64,7 @@ class BuyerContractCapsMixin(models.Model):
     def month_cap_is_capped(self, date):
         try:
             month_cap = self.caps.monthcap_set.get(month__month=date.month)
-            leads = Lead.objects.filter(offer__contract__in=self.get_descendants(),
-                                        created_at__month=date.month,
-                                        created_at__year=date.year).count()
+            leads = self.get_month_cap_leads(month_cap)
 
             if leads >= month_cap.limit:
                 print("Month Cap {} more than or equal to leads total {}".format(
@@ -72,21 +73,21 @@ class BuyerContractCapsMixin(models.Model):
                 return True
             else:
                 print("Month Cap {} less than leads total {}".format(month_cap.limit,
-                                                                leads))
+                                                                     leads))
                 return False
 
         except models.ObjectDoesNotExist:
-            print("No Month Cap")
+            # print("No Month Cap")
             return False
 
     def day_cap_is_capped(self, date):
         try:
             day_cap = self.caps.daycap_set.get(day=date)
-            leads = Lead.objects.filter(offer__contract__in=self.get_descendants(),
-                                        created_at__day=date.day).count()
+            leads = self.get_day_cap_leads(day_cap)
+
             if leads >= day_cap.limit:
                 print("Day Cap {} more than or equal to leads total {}".format(day_cap.limit,
-                    leads))
+                                                                               leads))
                 return True
             else:
                 print("Day Cap {} less than leads total {}".format(
@@ -100,3 +101,14 @@ class BuyerContractCapsMixin(models.Model):
 
     class Meta:
         abstract = True
+
+    def get_month_cap_leads(self, month_cap):
+        leads = Lead.objects.filter(offer__contract__in=self.get_descendants(include_self=True),
+                                    created_at__month=month_cap.month.month,
+                                    created_at__year=month_cap.month.year).count()
+        return leads
+
+    def get_day_cap_leads(self, day_cap):
+        leads = Lead.objects.filter(offer__contract__in=self.get_descendants(include_self=True),
+                                    created_at__day=day_cap.day.day).count()
+        return leads

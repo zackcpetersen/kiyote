@@ -1,5 +1,7 @@
 from django.db import models
 
+from caps import constants
+
 
 class Caps(models.Model):
     def __str__(self):
@@ -8,11 +10,24 @@ class Caps(models.Model):
             self.daycap_set.count(),
         )
 
+    @property
+    def day_caps(self):
+        return self.daycap_set.all()
+
+    @property
+    def month_caps(self):
+        return self.monthcap_set.all()
+
 
 class DayCap(models.Model):
     parent = models.ForeignKey(Caps, on_delete=models.CASCADE)
     day = models.DateField()
-    limit = models.IntegerField()
+    limit = models.IntegerField(null=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['day', 'parent'], name='unique_contract_day')
+        ]
 
     def __str__(self):
         return 'Day Cap {} {} Limit {}'.format(
@@ -24,8 +39,13 @@ class DayCap(models.Model):
 
 class MonthCap(models.Model):
     parent = models.ForeignKey(Caps, on_delete=models.CASCADE)
-    month = models.DateField()
-    limit = models.IntegerField()
+    month = models.DateField(choices=constants.MONTH_CAP_OPTIONS)
+    limit = models.IntegerField(null=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['month', 'parent'], name='unique_contract_month')
+        ]
 
     def __str__(self):
         return 'Month Cap {} {} Limit {}'.format(
@@ -33,4 +53,3 @@ class MonthCap(models.Model):
             self.month,
             self.limit
         )
-
