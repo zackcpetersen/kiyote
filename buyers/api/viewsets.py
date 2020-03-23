@@ -142,9 +142,9 @@ class BuyerContractCapsViewSet(views.APIView):
             'day').annotate(leads=Count('id')).values('day', 'leads')
 
         # convert dictionary values to keys
-        new_list = list(map(lambda dict: {dict['day'].date(): dict['leads']}, leads))
-        new_dict = dict()
-        for lead in new_list:
-            new_dict.update(lead)
+        leads_list = list(map(lambda lead: {lead['day'].date(): lead['leads']}, leads))
+        leads_dict = dict()
+        for lead in leads_list:
+            leads_dict.update(lead)
 
-        return new_dict
+        return leads_dict
