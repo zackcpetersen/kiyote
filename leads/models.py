@@ -17,6 +17,13 @@ class Lead(models.Model):
     offer = models.ForeignKey(
         'buyers.Offer', null=True, blank=True, on_delete=models.PROTECT)
 
+    def __str__(self):
+        return "Lead {} {}".format(
+            self.pk, self.data.get('email',
+                                   '{} {}'.format(self.data.get('first_name'),
+                                                  self.data.get('last_name')
+                                                  )))
+
 
 class Transaction(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
@@ -26,7 +33,8 @@ class Transaction(models.Model):
     status = models.CharField(
         max_length=40, choices=leads_constants.TRANSACTION_STATUS_CHOICES)
 
-    lead = models.ForeignKey(Lead, null=True, blank=True, on_delete=models.PROTECT)
+    lead = models.ForeignKey(Lead, null=True, blank=True,
+                             on_delete=models.PROTECT)
 
 
 class FormTransaction(Transaction):
@@ -34,4 +42,12 @@ class FormTransaction(Transaction):
 
 
 class DuplicateTransaction(Transaction):
+    response = models.TextField(null=True, blank=True)
+
+
+class CapTransaction(Transaction):
+    response = models.TextField(null=True, blank=True)
+
+
+class SuppressionTransaction(Transaction):
     response = models.TextField(null=True, blank=True)
