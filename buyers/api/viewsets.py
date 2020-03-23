@@ -2,6 +2,8 @@ import calendar
 import datetime
 
 from dateutil.relativedelta import relativedelta
+from django.db.models import Count
+from django.db.models.functions import TruncDay
 from rest_framework import views, viewsets
 from rest_framework.authentication import SessionAuthentication, TokenAuthentication
 from rest_framework.permissions import IsAuthenticated
@@ -13,6 +15,7 @@ from caps.api.serializers import MonthCapGenericSerializer
 from caps.forms import CapsForm
 from caps.models import MonthCap, DayCap
 from contracts.models import ContractRelation
+from leads.models import Lead
 
 
 class OfferViewSet(viewsets.ModelViewSet):
@@ -64,10 +67,11 @@ class BuyerContractCapsViewSet(views.APIView):
 
     # Create day caps of "None" if there is not currently a day cap that exists in the database - ghost object
     class DayCapGeneric:
-        def __init__(self, day, limit, leads=None):
+        def __init__(self, day, limit, leads=None, is_capped=False):
             self.day = day
             self.limit = limit
             self.leads = leads
+            self.is_capped = is_capped
 
         def __str__(self):
             return '{} - {}'.format(self.date, self.limit)
@@ -77,50 +81,70 @@ class BuyerContractCapsViewSet(views.APIView):
         if form.is_valid():
             buyer_contract = form.cleaned_data.get('buyer_contract')
             serializer = self.generate_caps(buyer_contract)
+            # need to add contract is_capped on this level - new serializer?
             return Response({"month_caps": serializer.data})
 
-    def generate_caps(self, buyer_contract, months=6):
+    def generate_caps(self, buyer_contract, months=1):
         caps = buyer_contract.caps
         new_caps = []
-        date_range = self.month_range(months)
+        month_range = self.month_range(months)
+        leads = self.query_range(months)
 
-        for month, year in date_range.items():
-            current = datetime.date(year, month, 1)
+        for date in month_range:
             try:
-                month_cap = caps.monthcap_set.get(month=current)
-                generic_month_cap = self.MonthCapGeneric(date=current,
+                month_cap = caps.monthcap_set.get(month=date.replace(day=1))
+                generic_month_cap = self.MonthCapGeneric(date=date.replace(day=1),
                                                          limit=month_cap.limit,
                                                          leads=buyer_contract.get_month_cap_leads(month_cap),
-                                                         is_capped=buyer_contract.month_cap_is_capped(date=current))
+                                                         is_capped=buyer_contract.month_cap_is_capped(
+                                                             date=date.replace(day=1)))
             except MonthCap.DoesNotExist:
-                generic_month_cap = self.MonthCapGeneric(date=current, limit=None)
+                generic_month_cap = self.MonthCapGeneric(date=date.replace(day=1), limit=None)
                 generic_month_cap.leads = buyer_contract.get_month_cap_leads(generic_month_cap)
-                generic_month_cap.is_capped = buyer_contract.month_cap_is_capped(date=current)
+                generic_month_cap.is_capped = buyer_contract.month_cap_is_capped(date=date.replace(day=1))
 
-            for day in range(1, calendar.monthrange(year, month)[1] + 1):
-                date = datetime.date(year, month, day)
+            for day in range(1, calendar.monthrange(date.year, date.month)[1] + 1):
+                date = datetime.date(date.year, date.month, day)
+                day_leads = leads.get(date, 0)
+
                 try:
                     day_cap = caps.daycap_set.get(day=date)
                     generic_day_cap = self.DayCapGeneric(day=day_cap.day, limit=day_cap.limit,
-                                                         leads=buyer_contract.get_day_cap_leads(day_cap))
+                                                         leads=day_leads,
+                                                         is_capped=buyer_contract.day_cap_is_capped(date=date))
                 except DayCap.DoesNotExist:
                     generic_day_cap = self.DayCapGeneric(day=date, limit=None)
-                    generic_day_cap.leads = buyer_contract.get_day_cap_leads(generic_day_cap)
+                    generic_day_cap.leads = day_leads
+                    generic_day_cap.is_capped = buyer_contract.day_cap_is_capped(date=date)
 
                 generic_month_cap.day_caps.append(generic_day_cap)
             new_caps.append(generic_month_cap)
         serializer = MonthCapGenericSerializer(new_caps, many=True)
         return serializer
 
-    def month_range(self, months):
-        # will need to add functionality for months ahead as well!
-        result = dict()
-        today = datetime.date.today()
-        months_lower = today - relativedelta(months=months)
-        while months_lower <= today:
-            result.update({
-                months_lower.month: months_lower.year,
-            })
+    @staticmethod
+    def month_range(months):
+        months_lower = datetime.date.today().replace(day=1) - relativedelta(months=months)
+        months_upper = datetime.date.today().replace(day=1) + relativedelta(months=months)
+        result = list()
+        while months_lower <= datetime.date.today().replace(day=1) <= months_upper:
+            result.append(months_lower)
+            result.append(months_upper)
             months_lower += relativedelta(months=1)
+            months_upper -= relativedelta(months=1)
 
-        return result
+        return sorted(list(set(result)))
+
+    @staticmethod
+    def query_range(months):
+        date_lower = datetime.date.today().replace(day=1) - relativedelta(months=months)
+        leads = Lead.objects.filter(created_at__gte=date_lower).annotate(day=TruncDay('created_at')).values(
+            'day').annotate(leads=Count('id')).values('day', 'leads')
+
+        # convert dictionary values to keys
+        new_list = list(map(lambda dict: {dict['day'].date(): dict['leads']}, leads))
+        new_dict = dict()
+        for lead in new_list:
+            new_dict.update(lead)
+
+        return new_dict
