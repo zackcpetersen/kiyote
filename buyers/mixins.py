@@ -63,7 +63,7 @@ class BuyerContractCapsMixin(models.Model):
 
     def month_cap_is_capped(self, date):
         try:
-            month_cap = self.caps.monthcap_set.get(month__month=date.month)
+            month_cap = self.caps.monthcap_set.get(date__month=date.month)
             leads = self.get_month_cap_leads(month_cap)
 
             if leads >= month_cap.limit:
@@ -82,7 +82,7 @@ class BuyerContractCapsMixin(models.Model):
 
     def day_cap_is_capped(self, date):
         try:
-            day_cap = self.caps.daycap_set.get(day=date)
+            day_cap = self.caps.daycap_set.get(date=date)
             leads = self.get_day_cap_leads(day_cap)
 
             if leads >= day_cap.limit:
@@ -104,11 +104,11 @@ class BuyerContractCapsMixin(models.Model):
 
     def get_month_cap_leads(self, month_cap):
         leads = Lead.objects.filter(offer__contract__in=self.get_descendants(include_self=True),
-                                    created_at__month=month_cap.month.month,
-                                    created_at__year=month_cap.month.year).count()
+                                    created_at__month=month_cap.date.month,
+                                    created_at__year=month_cap.date.year).count()
         return leads
 
     def get_day_cap_leads(self, day_cap):
         leads = Lead.objects.filter(offer__contract__in=self.get_descendants(include_self=True),
-                                    created_at__day=day_cap.day.day).count()
+                                    created_at__day=day_cap.date.day).count()
         return leads

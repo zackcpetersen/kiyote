@@ -21,7 +21,7 @@ class Caps(models.Model):
 
 class DayCap(models.Model):
     parent = models.ForeignKey(Caps, on_delete=models.CASCADE)
-    day = models.DateField()
+    date = models.DateField()
     limit = models.IntegerField(null=False)
 
     class Meta:
@@ -32,14 +32,14 @@ class DayCap(models.Model):
     def __str__(self):
         return 'Day Cap {} {} Limit {}'.format(
             self.parent,
-            self.day,
+            self.date,
             self.limit
         )
 
 
 class MonthCap(models.Model):
     parent = models.ForeignKey(Caps, on_delete=models.CASCADE)
-    month = models.DateField(choices=constants.MONTH_CAP_OPTIONS)
+    date = models.DateField(choices=constants.MONTH_CAP_OPTIONS)
     limit = models.IntegerField(null=False)
 
     class Meta:
@@ -50,6 +50,6 @@ class MonthCap(models.Model):
     def __str__(self):
         return 'Month Cap {} {} Limit {}'.format(
             self.parent,
-            self.month,
+            self.date,
             self.limit
         )

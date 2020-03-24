@@ -25,14 +25,14 @@ class CapsSerializer(serializers.ModelSerializer):
 
 
 class DayCapGenericSerializer(serializers.Serializer):
-    day = serializers.DateField()
+    date = serializers.DateField()
     limit = serializers.IntegerField()
     leads = serializers.IntegerField()
     is_capped = serializers.BooleanField()
 
 
 class MonthCapGenericSerializer(serializers.Serializer):
-    month = serializers.DateField()
+    date = serializers.DateField()
     limit = serializers.IntegerField()
     leads = serializers.IntegerField()
     is_capped = serializers.BooleanField()
