@@ -2,6 +2,7 @@ from django.db import models
 
 from caps.models import Caps
 from forms.models import Form
+from geos.models import Geo
 from leads.models import Lead
 import datetime
 
@@ -97,6 +98,27 @@ class BuyerContractCapsMixin(models.Model):
         except models.ObjectDoesNotExist:
             print("No Day Cap")
             return False
+
+    class Meta:
+        abstract = True
+
+
+class BuyerContractGeosMixin(models.Model):
+    geo = models.OneToOneField(Geo, on_delete=models.SET_NULL, null=True,
+                               default=None, blank=True,
+                               related_name='buyer_contract')
+
+    def has_postal_code(self, postal_code, check_ancestors=True):
+        if check_ancestors:
+            the_ansc = [ancestor.has_postal_code(postal_code, False) for
+                        ancestor in
+                        self.get_ancestors(ascending=True, include_self=True)]
+            return any(the_ansc)
+
+        if self.geo.check_postal_code(postal_code).exists():
+            return True
+
+        return False
 
     class Meta:
         abstract = True
