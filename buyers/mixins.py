@@ -6,6 +6,7 @@ from django.db.models import Count
 
 from caps.models import Caps
 from forms.models import Form
+from geos.models import Geo
 from leads.models import Lead
 
 from django.db.models.functions import TruncDay, TruncMonth
@@ -19,6 +20,14 @@ class BuyerContractFormMixin(models.Model):
                                 blank=True,
                                 related_name='buyer_contract')
 
+    class Meta:
+        abstract = True
+
+    def save(self, *args, **kwargs):
+        if not self.form:
+            self.form = Form.objects.create()
+        super(BuyerContractFormMixin, self).save(*args, **kwargs)
+
     def search_form_is_valid(self, data, check_ancestors=True):
         if check_ancestors:
             the_ansc = [ancestor.search_form_is_valid(data, False)
@@ -31,21 +40,34 @@ class BuyerContractFormMixin(models.Model):
             if form.is_valid():
                 return True
             else:
+                print(form.errors)
                 return False
         else:
             return True
 
-    class Meta:
-        abstract = True
+    def scrub_form_is_valid(self, data, check_ancestors=True):
+        if check_ancestors:
+            the_ansc = [ancestor.scrub_form_is_valid(data, False) for ancestor in self.get_ancestors(ascending=True, include_self=True)]
+            return all(the_ansc)
+
+        if self.form:
+            form = self.form.generate_scrub_form(data)
+            if form.is_valid():
+                return True
+            else:
+                print(form.errors)
+                return False
+        else:
+            return True
 
 
 class BuyerContractSuppressionMixin:
     def is_suppressed(self, partner_contract, check_ancestors=True):
         if check_ancestors:
-            the_ansc = [
-                ancestor.is_suppressed(partner_contract, False) for ancestor in
-                self.get_ancestors(ascending=True, include_self=True)]
-            return all(the_ansc)
+            the_ansc = [ancestor.is_suppressed(partner_contract, False) for
+                        ancestor in
+                        self.get_ancestors(ascending=True, include_self=True)]
+            return any(the_ansc)
 
         return self.partner_contract_relation.filter(
             partner_contract=partner_contract, suppressed=True).exists()
@@ -59,11 +81,19 @@ class BuyerContractCapsMixin(models.Model):
                                 blank=True,
                                 related_name='buyer_contract')
 
+    class Meta:
+        abstract = True
+
+    def save(self, *args, **kwargs):
+        if not self.caps:
+            self.caps = Caps.objects.create()
+        super(BuyerContractCapsMixin, self).save(*args, **kwargs)
+
     def is_capped(self, check_ancestors=True):
         if check_ancestors:
             the_ansc = [ancestor.is_capped(False) for ancestor in
                         self.get_ancestors(ascending=True, include_self=True)]
-            return all(the_ansc)
+            return any(the_ansc)
 
         if self.caps:
             now = datetime.datetime.now()
@@ -134,9 +164,6 @@ class BuyerContractCapsMixin(models.Model):
             'lead_date').annotate(leads=Count('id')).values(
             'lead_date', 'leads')
 
-    class Meta:
-        abstract = True
-
     def get_month_cap_leads(self, month_cap):
         leads = Lead.objects.filter(
             offer__contract__in=self.get_descendants(include_self=True),
@@ -149,3 +176,28 @@ class BuyerContractCapsMixin(models.Model):
             offer__contract__in=self.get_descendants(include_self=True),
             created_at__day=day_cap.date.day).count()
         return leads
+
+
+class BuyerContractGeosMixin(models.Model):
+    geo = models.OneToOneField(Geo, on_delete=models.SET_NULL, null=True,
+                               default=None, blank=True,
+                               related_name='buyer_contract')
+
+    class Meta:
+        abstract = True
+
+    def save(self, *args, **kwargs):
+        if not self.geo:
+            self.geo = Geo.objects.create()
+        super(BuyerContractGeosMixin, self).save(*args, **kwargs)
+
+    def has_postal_code(self, postal_code, check_ancestors=True):
+        if check_ancestors:
+            the_ansc = [ancestor.has_postal_code(postal_code, False) for
+                        ancestor in
+                        self.get_ancestors(ascending=True, include_self=True)]
+            return any(the_ansc)
+
+        if self.geo.check_postal_code(postal_code).exists():
+            return True
+        return False

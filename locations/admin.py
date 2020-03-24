@@ -1,3 +1,9 @@
 from django.contrib import admin
+from locations.models import Location
 
-# Register your models here.
+
+class LocationsAdmin(admin.ModelAdmin):
+    pass
+
+
+admin.site.register(Location, LocationsAdmin)

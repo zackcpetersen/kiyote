@@ -17,6 +17,7 @@ class SearchView(views.APIView):
         if form.is_valid():
             campaign = form.cleaned_data.get('campaign')
             partner_contract = campaign.contract
+            postal_code = form.cleaned_data.get('postal_code')
 
             parent_buyer_contracts = BuyerContract.objects.filter(
                 parent__isnull=True)
@@ -24,7 +25,7 @@ class SearchView(views.APIView):
             vendable_buyer_contracts_pks = set()
             self.find_vendable_buyer_contracts(request.GET,
                                                parent_buyer_contracts,
-                                               partner_contract,
+                                               partner_contract, postal_code,
                                                vendable_buyer_contracts_pks)
 
             buyer_contracts = BuyerContract.objects.filter(
@@ -39,12 +40,12 @@ class SearchView(views.APIView):
         return Response(status=400, data=form.errors)
 
     def find_vendable_buyer_contracts(self, data, buyer_contracts,
-                                      partner_contract,
+                                      partner_contract, postal_code,
                                       vendable_buyer_contracts_pks):
         for buyer_contract in buyer_contracts:
-            if buyer_contract.is_vendable(data, partner_contract):
+            if buyer_contract.is_vendable(data, postal_code, partner_contract):
                 vendable_buyer_contracts_pks.add(buyer_contract.pk)
                 children = buyer_contract.get_children()
                 self.find_vendable_buyer_contracts(data, children,
-                                                   partner_contract,
+                                                   partner_contract, postal_code,
                                                    vendable_buyer_contracts_pks)
