@@ -1,9 +1,11 @@
 from django.contrib import admin
 
+from django_tenants.admin import TenantAdminMixin
+
 from organizations.models import Organization
 
 
-class OrganizationAdmin(admin.ModelAdmin):
+class OrganizationAdmin(TenantAdminMixin, admin.ModelAdmin):
     pass
 
 

@@ -2,7 +2,6 @@ from django.db import models
 
 from buyers.mixins import BuyerContractFormMixin, BuyerContractCapsMixin, BuyerContractSuppressionMixin
 from contracts.models import Contract
-from forms.models import Form
 
 
 class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin, BuyerContractSuppressionMixin, Contract):
@@ -13,10 +12,6 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin, BuyerContrac
     @property
     def offers(self):
         return len(self.offer_set.all())
-
-    @property
-    def organization(self):
-        return self.client.organization.pk
 
     @property
     def inherited_form(self):

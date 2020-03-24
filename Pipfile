@@ -14,6 +14,8 @@ django-rest-auth = "*"
 requests = "*"
 psycopg2 = "*"
 python-dateutil = "*"
+django-cors-headers = "*"
+django-tenants = "*"
 
 [requires]
 python_version = "3.8"
