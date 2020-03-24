@@ -65,7 +65,8 @@ class MonthCap(models.Model):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=['month', 'parent'], name='unique_contract_month')
+            models.UniqueConstraint(fields=['date', 'parent'],
+                                    name='unique_contract_month')
         ]
 
     def __str__(self):
