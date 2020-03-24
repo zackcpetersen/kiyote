@@ -26,6 +26,11 @@ class BuyerContractFormMixin(models.Model):
         else:
             return True
 
+    def save(self, *args, **kwargs):
+        if not self.form:
+            self.form = Form.objects.create()
+        super(BuyerContractFormMixin, self).save(*args, **kwargs)
+
     class Meta:
         abstract = True
 
@@ -99,6 +104,11 @@ class BuyerContractCapsMixin(models.Model):
             print("No Day Cap")
             return False
 
+    def save(self, *args, **kwargs):
+        if not self.caps:
+            self.caps = Caps.objects.create()
+        super(BuyerContractCapsMixin, self).save(*args, **kwargs)
+
     class Meta:
         abstract = True
 
@@ -119,6 +129,11 @@ class BuyerContractGeosMixin(models.Model):
             return True
 
         return False
+
+    def save(self, *args, **kwargs):
+        if not self.geo:
+            self.geo = Geo.objects.create()
+        super(BuyerContractGeosMixin, self).save(*args, **kwargs)
 
     class Meta:
         abstract = True

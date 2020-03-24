@@ -36,10 +36,11 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin,
                         ancestor_field.get_type_field.base_field.name, ancestor)
                     )
 
-    def is_vendable(self, data, partner_contract):
+    def is_vendable(self, data, postal_code, partner_contract):
         vendability_checks = [not self.is_suppressed(partner_contract, False),
                               not self.is_capped(False),
-                              self.search_form_is_valid(data, False)]
+                              self.search_form_is_valid(data, False),
+                              self.has_postal_code(postal_code, False)]
 
         return all(vendability_checks)
 

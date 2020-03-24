@@ -8,6 +8,9 @@ class Geo(models.Model):
     locations = models.ManyToManyField('locations.Location', blank=True,
                                        null=True)
 
+    def __bool__(self):
+        return self.locations.exists()
+
     @staticmethod
     def get_locations_by_codes(codes):
         world = Location.objects.get(scope=locations_constants.SCOPE_PLANET)
