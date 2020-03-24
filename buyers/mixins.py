@@ -63,7 +63,7 @@ class BuyerContractCapsMixin(models.Model):
     def is_capped(self, check_ancestors=True):
         if check_ancestors:
             the_ansc = [ancestor.is_capped(False) for ancestor in self.get_ancestors(ascending=True, include_self=True)]
-            return not all(the_ansc)
+            return any(the_ansc)
 
         if self.caps:
             now = datetime.datetime.now()
@@ -77,9 +77,10 @@ class BuyerContractCapsMixin(models.Model):
     def month_cap_is_capped(self, date):
         try:
             month_cap = self.caps.monthcap_set.get(month__month=date.month)
-            leads = Lead.objects.filter(offer__contract__in=self.get_descendants(),
-                                        created_at__month=date.month,
-                                        created_at__year=date.year).count()
+            leads = Lead.objects.filter(
+                offer__contract__in=self.get_descendants(),
+                created_at__month=date.month,
+                created_at__year=date.year).count()
 
             if leads >= month_cap.limit:
                 print("Month Cap {} more than or equal to leads total {}".format(
@@ -98,8 +99,10 @@ class BuyerContractCapsMixin(models.Model):
     def day_cap_is_capped(self, date):
         try:
             day_cap = self.caps.daycap_set.get(day=date)
-            leads = Lead.objects.filter(offer__contract__in=self.get_descendants(),
-                                        created_at__day=date.day).count()
+            leads = Lead.objects.filter(
+                offer__contract__in=self.get_descendants(),
+                created_at__day=date.day).count()
+
             if leads >= day_cap.limit:
                 print("Day Cap {} more than or equal to leads total {}".format(day_cap.limit,
                     leads))
@@ -116,3 +119,5 @@ class BuyerContractCapsMixin(models.Model):
 
     class Meta:
         abstract = True
+
+
