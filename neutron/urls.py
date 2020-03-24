@@ -27,6 +27,7 @@ from partners.api.urls import router as partners_router
 from products.api.urls import router as products_router
 
 from accounts.api.urls import urlpatterns as accounts_url_patterns
+from leads.api.urls import urlpatterns as leads_url_patterns
 from search.api.urls import urlpatterns as search_url_patterns
 
 router = routers.DefaultRouter()
@@ -40,7 +41,8 @@ router.registry.extend(products_router.registry)
 
 api_url_patterns = router.urls +\
                    search_url_patterns +\
-                   accounts_url_patterns
+                   accounts_url_patterns +\
+                   leads_url_patterns
 
 urlpatterns = [
     path('api/', include(api_url_patterns)),
