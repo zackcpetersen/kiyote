@@ -46,8 +46,8 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin, BuyerContrac
         return all(vendability_checks)
 
     def save(self, *args, **kwargs):
-        if self.pk:
-            self.check_inherited_form_rules()
+        # if self.pk:
+        #         #     self.check_inherited_form_rules()
         super(BuyerContract, self).save(*args, **kwargs)
 
 
