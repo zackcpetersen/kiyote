@@ -1,3 +1,9 @@
 from django.contrib import admin
+from geos.models import Geo
 
-# Register your models here.
+
+class GeosAdmin(admin.ModelAdmin):
+    pass
+
+
+admin.site.register(Geo, GeosAdmin)

@@ -54,6 +54,9 @@ class Form(models.Model):
     def __str__(self):
         return 'Form: {} ({})'.format(self.pk, len(self.fields.all()))
 
+    def __bool__(self):
+        return self.fields.exists()
+
     def generate(self, data=None):
         django_form = django_forms.Form(data=data)
         for field in self.fields.all():

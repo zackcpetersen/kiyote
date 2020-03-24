@@ -2,6 +2,7 @@ from django.db import models
 
 from caps.models import Caps
 from forms.models import Form
+from geos.models import Geo
 from leads.models import Lead
 import datetime
 
@@ -13,6 +14,11 @@ class BuyerContractFormMixin(models.Model):
 
     class Meta:
         abstract = True
+
+    def save(self, *args, **kwargs):
+        if not self.form:
+            self.form = Form.objects.create()
+        super(BuyerContractFormMixin, self).save(*args, **kwargs)
 
     def search_form_is_valid(self, data, check_ancestors=True):
         if check_ancestors:
@@ -59,6 +65,14 @@ class BuyerContractCapsMixin(models.Model):
     caps = models.OneToOneField(Caps, on_delete=models.SET_NULL, null=True,
                                 default=None, blank=True,
                                 related_name='buyer_contract')
+
+    class Meta:
+        abstract = True
+
+    def save(self, *args, **kwargs):
+        if not self.caps:
+            self.caps = Caps.objects.create()
+        super(BuyerContractCapsMixin, self).save(*args, **kwargs)
 
     def is_capped(self, check_ancestors=True):
         if check_ancestors:
@@ -117,7 +131,27 @@ class BuyerContractCapsMixin(models.Model):
             print("No Day Cap")
             return False
 
+
+class BuyerContractGeosMixin(models.Model):
+    geo = models.OneToOneField(Geo, on_delete=models.SET_NULL, null=True,
+                               default=None, blank=True,
+                               related_name='buyer_contract')
+
     class Meta:
         abstract = True
 
+    def save(self, *args, **kwargs):
+        if not self.geo:
+            self.geo = Geo.objects.create()
+        super(BuyerContractGeosMixin, self).save(*args, **kwargs)
 
+    def has_postal_code(self, postal_code, check_ancestors=True):
+        if check_ancestors:
+            the_ansc = [ancestor.has_postal_code(postal_code, False) for
+                        ancestor in
+                        self.get_ancestors(ascending=True, include_self=True)]
+            return any(the_ansc)
+
+        if self.geo.check_postal_code(postal_code).exists():
+            return True
+        return False
