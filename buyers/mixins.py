@@ -66,6 +66,14 @@ class BuyerContractCapsMixin(models.Model):
                                 default=None, blank=True,
                                 related_name='buyer_contract')
 
+    class Meta:
+        abstract = True
+
+    def save(self, *args, **kwargs):
+        if not self.caps:
+            self.caps = Caps.objects.create()
+        super(BuyerContractCapsMixin, self).save(*args, **kwargs)
+
     def is_capped(self, check_ancestors=True):
         if check_ancestors:
             the_ansc = [ancestor.is_capped(False) for ancestor in self.get_ancestors(ascending=True, include_self=True)]
@@ -123,19 +131,19 @@ class BuyerContractCapsMixin(models.Model):
             print("No Day Cap")
             return False
 
-    def save(self, *args, **kwargs):
-        if not self.caps:
-            self.caps = Caps.objects.create()
-        super(BuyerContractCapsMixin, self).save(*args, **kwargs)
-
-    class Meta:
-        abstract = True
-
 
 class BuyerContractGeosMixin(models.Model):
     geo = models.OneToOneField(Geo, on_delete=models.SET_NULL, null=True,
                                default=None, blank=True,
                                related_name='buyer_contract')
+
+    class Meta:
+        abstract = True
+
+    def save(self, *args, **kwargs):
+        if not self.geo:
+            self.geo = Geo.objects.create()
+        super(BuyerContractGeosMixin, self).save(*args, **kwargs)
 
     def has_postal_code(self, postal_code, check_ancestors=True):
         if check_ancestors:
@@ -146,15 +154,4 @@ class BuyerContractGeosMixin(models.Model):
 
         if self.geo.check_postal_code(postal_code).exists():
             return True
-
         return False
-
-    def save(self, *args, **kwargs):
-        if not self.geo:
-            self.geo = Geo.objects.create()
-        super(BuyerContractGeosMixin, self).save(*args, **kwargs)
-
-    class Meta:
-        abstract = True
-
-
