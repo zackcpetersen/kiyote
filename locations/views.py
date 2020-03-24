@@ -1,6 +1,7 @@
 import csv
 
 from locations import constants
+from locations.models import Location
 
 
 class GeoPostcodesCsvImporter(object):
@@ -47,8 +48,10 @@ class GeoPostcodesCsvImporter(object):
         return name, code
 
     def get_scope_data(self, row, scope):
-        # find associated helper method for getting scope data from row
-        # (ie get_city)
+        """
+        find associated helper method for getting scope data from row
+        (ie get_city)
+        """
         return getattr(self, 'get_{}'.format(scope))(row)
 
     def get_row_dict(self, row, scopes):
@@ -82,3 +85,57 @@ class GeoPostcodesCsvImporter(object):
 
             name_code = self.split_name_code(row[self.scopes[-1]])
             locations_tree_dict.add(name_code)
+
+
+class LocationHandler(object):
+    def __init__(self, world_id=None):
+        self.top_scope = constants.SCOPE_PLANET
+        self.scopes = constants.SCOPE_HIERARCHY_CITIES[1:]
+        if not world_id:
+            self.world = Location.get_or_create_earth()
+        else:
+            self.world = Location.objects.get(pk=world_id,
+                                              scope=constants.SCOPE_PLANET)
+        csv_importer = GeoPostcodesCsvImporter(constants.CSV_FILE_PATH)
+        csv_importer.get_locations_tree_dict()
+        self.locations_tree_dict = csv_importer.locations
+
+    def generate_locations(self):
+        parent = self.world
+        self.recurse_locations(parent, self.locations_tree_dict)
+
+    def recurse_locations(self, parent, locations_tree_dict):
+        scope = self.get_child_scope(parent)
+
+        for name_code in locations_tree_dict:
+            name, code = GeoPostcodesCsvImporter.split_name_code(name_code)
+            if isinstance(locations_tree_dict, dict):
+                new_parent = self._action_create_location(name, code, scope,
+                                                          parent)
+                if new_parent:
+                    new_locations = locations_tree_dict[name_code]
+                    self.recurse_locations(new_parent, new_locations)
+            else:
+                self._action_create_location(name, code, scope, parent)
+
+    def get_child_scope(self, parent):
+        if isinstance(parent, tuple):
+            _, parent_scope = parent
+        elif hasattr(parent, 'scope'):
+            parent_scope = parent.scope
+        else:
+            parent_scope = parent
+
+        if parent_scope == self.top_scope:
+            return self.scopes[0]
+        else:
+            return self.scopes[self.scopes.index(parent_scope)+1]
+
+    def _action_create_location(self, name, code, scope, parent):
+        new_location = Location.objects.create(name=name, code=code,
+                                               scope=scope, parent=parent,
+                                               world=self.world)
+        loc_str = (name, code, scope, parent.name)
+        msg = constants.CREATE_LOCATION_MESSAGE
+        print(msg.format(loc_str, parent))
+        return new_location

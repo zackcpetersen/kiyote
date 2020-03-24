@@ -21,3 +21,6 @@ SCOPE_HIERARCHY_CITIES = (
     SCOPE_CITY,
     SCOPE_POSTAL_CODE,
 )
+
+CSV_FILE_PATH = '/home/mickey/Downloads/GeoPC_US_Places/GeoPC_US_Places.csv'
+CREATE_LOCATION_MESSAGE = 'Creating {} under {}'
