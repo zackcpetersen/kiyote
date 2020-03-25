@@ -5,7 +5,7 @@ from caps import constants
 from dateutil.relativedelta import relativedelta
 import datetime
 from django.db.models.functions import TruncDay, TruncMonth
-from django.db.models import Count, Sum
+from django.db.models import Sum
 
 
 class Caps(models.Model):
@@ -46,7 +46,7 @@ class DayCap(models.Model):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=['day', 'parent'],
+            models.UniqueConstraint(fields=['date', 'parent'],
                                     name='unique_contract_day')
         ]
 
