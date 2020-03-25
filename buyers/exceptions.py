@@ -12,3 +12,12 @@ class BuyerContractIsCappedException(BuyerContractException):
         return '{} | Leads Count: {} | {}'.format(self.cap,
                                                   self.leads_count,
                                                   self.contract)
+
+
+class BuyerContractIsSuppressedException(BuyerContractException):
+    def __init__(self, buyer_contract, partner_contract):
+        self.buyer_contract = buyer_contract
+        self.partner_contract = partner_contract
+
+    def __str__(self):
+        return '{} - {}'.format(self.buyer_contract, self.partner_contract)

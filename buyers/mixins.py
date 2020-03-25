@@ -8,7 +8,8 @@ from caps.models import Caps
 from forms.models import Form
 from geos.models import Geo
 from leads.models import Lead
-from buyers.exceptions import BuyerContractIsCappedException
+from buyers.exceptions import BuyerContractIsCappedException, \
+    BuyerContractIsSuppressedException
 
 from django.db.models.functions import TruncDay, TruncMonth
 
@@ -70,10 +71,13 @@ class BuyerContractSuppressionMixin:
             the_ansc = [ancestor.is_suppressed(partner_contract, False) for
                         ancestor in
                         self.get_ancestors(ascending=True, include_self=True)]
-            return any(the_ansc)
+            return any(the_ansc), BuyerContractIsSuppressedException(
+                self, partner_contract)
 
         return self.partner_contract_relation.filter(
-            partner_contract=partner_contract, suppressed=True).exists()
+            partner_contract=partner_contract,
+            suppressed=True).exists(), BuyerContractIsSuppressedException(
+            self, partner_contract)
 
 
 class BuyerContractCapsMixin(models.Model):
@@ -109,7 +113,8 @@ class BuyerContractCapsMixin(models.Model):
             month_cap = self.caps.monthcap_set.get(date__month=date.month)
             leads = self.month_cap_leads_count(month_cap)
             if leads >= month_cap.limit:
-                raise BuyerContractIsCappedException(month_cap, self, leads)
+                return True, BuyerContractIsCappedException(month_cap, self,
+                                                            leads)
             else:
                 return False
 
@@ -121,7 +126,8 @@ class BuyerContractCapsMixin(models.Model):
             day_cap = self.caps.daycap_set.get(date=date)
             leads = self.get_day_cap_leads(day_cap)
             if leads >= day_cap.limit:
-                raise BuyerContractIsCappedException(day_cap, self, leads)
+                return True, BuyerContractIsCappedException(day_cap, self,
+                                                            leads)
             else:
                 return False
 
