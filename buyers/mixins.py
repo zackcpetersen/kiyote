@@ -68,16 +68,20 @@ class BuyerContractFormMixin(models.Model):
 class BuyerContractSuppressionMixin:
     def is_suppressed(self, partner_contract, check_ancestors=True):
         if check_ancestors:
-            the_ansc = [ancestor.is_suppressed(partner_contract, False) for
-                        ancestor in
-                        self.get_ancestors(ascending=True, include_self=True)]
-            return any(the_ansc), BuyerContractIsSuppressedException(
-                self, partner_contract)
+            vendability = []
+            exceptions = []
+            the_ansc = [ancestor.is_suppressed(
+                partner_contract, False) for ancestor in self.get_ancestors(
+                ascending=True, include_self=True)]
+            for is_vendable, exceptions in the_ansc:
+                vendability.append(is_vendable)
+                exceptions.extend(exceptions)
+            return any(vendability), exceptions
 
         return self.partner_contract_relation.filter(
             partner_contract=partner_contract,
-            suppressed=True).exists(), BuyerContractIsSuppressedException(
-            self, partner_contract)
+            suppressed=True).exists(), [BuyerContractIsSuppressedException(
+                self, partner_contract)]
 
 
 class BuyerContractCapsMixin(models.Model):
@@ -117,14 +121,13 @@ class BuyerContractCapsMixin(models.Model):
         else:
             return False, []
 
-
     def month_cap_is_capped(self, date):
         try:
             month_cap = self.caps.monthcap_set.get(date__month=date.month)
             leads = self.month_cap_leads_count(month_cap)
             if leads >= month_cap.limit:
                 return True, [BuyerContractIsCappedException(month_cap, self,
-                                                            leads)]
+                                                             leads)]
             else:
                 return False, []
 
@@ -137,7 +140,7 @@ class BuyerContractCapsMixin(models.Model):
             leads = self.get_day_cap_leads(day_cap)
             if leads >= day_cap.limit:
                 return True, [BuyerContractIsCappedException(day_cap, self,
-                                                            leads)]
+                                                             leads)]
             else:
                 return False, []
 
