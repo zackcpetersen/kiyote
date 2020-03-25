@@ -48,7 +48,9 @@ class BuyerContractFormMixin(models.Model):
 
     def scrub_form_is_valid(self, data, check_ancestors=True):
         if check_ancestors:
-            the_ansc = [ancestor.scrub_form_is_valid(data, False) for ancestor in self.get_ancestors(ascending=True, include_self=True)]
+            the_ansc = [ancestor.scrub_form_is_valid(data, False)
+                        for ancestor in self.get_ancestors(
+                    ascending=True, include_self=True)]
             return all(the_ansc)
 
         if self.form:
