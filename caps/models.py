@@ -54,8 +54,7 @@ class DayCap(models.Model):
         ]
 
     def __str__(self):
-        return 'Day Cap {} {} Limit {}'.format(
-            self.parent,
+        return 'Day Cap for {} Limit {}'.format(
             self.date,
             self.limit
         )
@@ -73,7 +72,7 @@ class MonthCap(models.Model):
         ]
 
     def __str__(self):
-        return 'Month Cap: {} Limit: {}'.format(
-            self.date,
+        return 'Month Cap for {} Limit: {}'.format(
+            '{}-{}'.format(self.date.strftime('%b'), self.date.year),
             self.limit
         )

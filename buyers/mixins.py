@@ -8,7 +8,7 @@ from caps.models import Caps
 from forms.models import Form
 from geos.models import Geo
 from leads.models import Lead
-from buyers.exceptions import BuyerContractCapsException
+from buyers.exceptions import BuyerContractIsCappedException
 
 from django.db.models.functions import TruncDay, TruncMonth
 
@@ -98,48 +98,32 @@ class BuyerContractCapsMixin(models.Model):
 
         if self.caps:
             now = datetime.datetime.now()
-            if self.month_cap_is_capped(now):
-                return True
-            else:
-                if self.day_cap_is_capped(now):
-                    return True
+            self.month_cap_is_capped(now)
+            self.day_cap_is_capped(now)
         return False
 
     def month_cap_is_capped(self, date):
         try:
             month_cap = self.caps.monthcap_set.get(date__month=date.month)
-            leads = self.get_month_cap_leads(month_cap)
-
+            leads = self.month_cap_leads_count(month_cap)
             if leads >= month_cap.limit:
-                print(
-                    "Month Cap {} more than or equal to leads total {}".format(
-                        month_cap.limit, leads))
-                raise BuyerContractCapsException(month_cap, self, leads)
+                raise BuyerContractIsCappedException(month_cap, self, leads)
             else:
-                print("Month Cap {} less than leads total {}".format(
-                    month_cap.limit, leads))
                 return False
 
         except models.ObjectDoesNotExist:
-            print("No Month Cap")
             return False
 
     def day_cap_is_capped(self, date):
         try:
             day_cap = self.caps.daycap_set.get(date=date)
             leads = self.get_day_cap_leads(day_cap)
-
             if leads >= day_cap.limit:
-                print("Day Cap {} more than or equal to leads total {}".format(
-                    day_cap.limit, leads))
-                return True
+                raise BuyerContractIsCappedException(day_cap, self, leads)
             else:
-                print("Day Cap {} less than leads total {}".format(
-                    day_cap.limit, leads))
                 return False
 
         except models.ObjectDoesNotExist:
-            print("No Day Cap")
             return False
 
     @staticmethod
