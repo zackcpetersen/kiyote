@@ -98,25 +98,35 @@ class BuyerContractCapsMixin(models.Model):
 
     def is_capped(self, check_ancestors=True):
         if check_ancestors:
+            vendability = []
+            exceptions = []
             the_ansc = [ancestor.is_capped(False) for ancestor in
                         self.get_ancestors(ascending=True, include_self=True)]
-            return any(the_ansc)
+            for is_vendable, exceptions in the_ansc:
+                vendability.append(is_vendable)
+                exceptions.append(exceptions)
+            return any(vendability), exceptions
 
         if self.caps:
             now = datetime.datetime.now()
-            self.month_cap_is_capped(now)
-            self.day_cap_is_capped(now)
-        return False
+            month_cap_result, month_exceptions = self.month_cap_is_capped(now)
+            day_cap_result, day_exceptions = self.day_cap_is_capped(now)
+            return any(
+                [month_cap_result, day_cap_result]
+            ), month_exceptions + day_exceptions
+        else:
+            return False, []
+
 
     def month_cap_is_capped(self, date):
         try:
             month_cap = self.caps.monthcap_set.get(date__month=date.month)
             leads = self.month_cap_leads_count(month_cap)
             if leads >= month_cap.limit:
-                return True, BuyerContractIsCappedException(month_cap, self,
-                                                            leads)
+                return True, [BuyerContractIsCappedException(month_cap, self,
+                                                            leads)]
             else:
-                return False
+                return False, []
 
         except models.ObjectDoesNotExist:
             return False
@@ -126,10 +136,10 @@ class BuyerContractCapsMixin(models.Model):
             day_cap = self.caps.daycap_set.get(date=date)
             leads = self.get_day_cap_leads(day_cap)
             if leads >= day_cap.limit:
-                return True, BuyerContractIsCappedException(day_cap, self,
-                                                            leads)
+                return True, [BuyerContractIsCappedException(day_cap, self,
+                                                            leads)]
             else:
-                return False
+                return False, []
 
         except models.ObjectDoesNotExist:
             return False
