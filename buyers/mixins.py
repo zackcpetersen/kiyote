@@ -6,6 +6,7 @@ from django.db.models import Count
 
 from caps.models import Caps
 from forms.models import Form
+from geos.exceptions import GeoLocationNotFoundException
 from geos.models import Geo
 from leads.models import Lead
 from buyers.exceptions import BuyerContractCapsException
@@ -201,4 +202,4 @@ class BuyerContractGeosMixin(models.Model):
 
         if self.geo.check_postal_code(postal_code).exists():
             return True
-        return False
+        raise GeoLocationNotFoundException(postal_code, self)
