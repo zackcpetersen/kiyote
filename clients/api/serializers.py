@@ -6,4 +6,4 @@ from clients.models import Client
 class ClientSerializer(serializers.ModelSerializer):
     class Meta:
         model = Client
-        fields = '__all__'
+        fields = ['name', 'id', 'slug', 'buyercontract_set', 'partnercontract_set']
