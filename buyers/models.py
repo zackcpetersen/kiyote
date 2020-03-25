@@ -10,7 +10,7 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin,
                     Contract):
 
     def __str__(self):
-        return 'Buyer Contract: {}'.format(self.name)
+        return '{} ({})'.format(self.name, self.pk)
 
     @property
     def offers(self):
