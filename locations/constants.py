@@ -13,3 +13,14 @@ SCOPE_CHOICES = (
     (SCOPE_CITY, 'City'),
     (SCOPE_POSTAL_CODE, 'Postal Code'),
 )
+
+SCOPE_HIERARCHY_CITIES = (
+    SCOPE_PLANET,
+    SCOPE_COUNTRY,
+    SCOPE_REGION,
+    SCOPE_CITY,
+    SCOPE_POSTAL_CODE,
+)
+
+CSV_FILE_PATH = '/home/mickey/Downloads/GeoPC_US_Places/GeoPC_US_Places.csv'
+CREATE_LOCATION_MESSAGE = 'Creating {} under {}'

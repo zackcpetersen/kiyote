@@ -1,0 +1,31 @@
+from rest_framework.authentication import SessionAuthentication, BasicAuthentication
+from rest_framework.permissions import IsAuthenticated
+from rest_framework import views
+from rest_framework.response import Response
+
+from leads.constants import TRANSACTION_ORDER
+from leads.controllers import LeadSubmissionController
+from leads.forms import LeadSubmitForm
+from leads.models import Lead
+
+
+class SubmissionView(views.APIView):
+    authentication_classes = [SessionAuthentication, BasicAuthentication]
+
+    def post(self, request):
+        form = LeadSubmitForm(request.data)
+        if form.is_valid():
+            # CREATE LEAD
+            lead = Lead.objects.create(
+                offer=form.cleaned_data.get('offer'),
+                campaign=form.cleaned_data.get('campaign'),
+                data=request.data)
+
+            stages = TRANSACTION_ORDER
+            controller = LeadSubmissionController(lead=lead, stages=stages)
+            return Response(status=200)
+
+        else:
+            print("INVALUD")
+
+            return Response(status=400)

@@ -15,6 +15,9 @@ class Caps(models.Model):
             self.daycap_set.count(),
         )
 
+    def __bool__(self):
+        return self.daycap_set.exists() or self.monthcap_set.exists()
+
     @property
     def day_caps(self):
         return self.daycap_set.all()
