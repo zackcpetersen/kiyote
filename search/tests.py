@@ -1,22 +1,34 @@
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
+from locations import constants as loc_constants
+
 from accounts.models import User
 from clients.models import Client as ClientModel
 from contracts.models import ContractRelation
 from buyers.models import BuyerContract, Offer
+from geos.models import Geo
 from partners.models import Campaign, PartnerContract
 from products.models import Product
+from locations.models import Location
 
 import json
 
 
 class SearchAPITest(TenantTestCase):
     def setUp(self):
+        self.world = Location.objects.create(name='Earth', code='earth',
+                                             scope=loc_constants.SCOPE_PLANET)
+        self.location = Location.objects.create(name='SLC', code='84103',
+                                                scope=loc_constants.SCOPE_POSTAL_CODE,
+                                                world=self.world)
+        self.geo = Geo.objects.create()
+        self.geo.locations.add(self.location)
+        self.geo.save()
         self.client = ClientModel.objects.create(
             name='Powerlifting Gyms', slug='powerlifting-gym')
         self.buyer_contract_parent = BuyerContract.objects.create(
-            client=self.client, name='Utah Gyms')
+            client=self.client, name='Utah Gyms', geo=self.geo)
         self.partner_contract_parent = PartnerContract.objects.create(
             client=self.client, name='Meatheads of Utah')
         self.contract_relation = ContractRelation.objects.create(
@@ -30,6 +42,7 @@ class SearchAPITest(TenantTestCase):
                                           contract=self.buyer_contract_parent,
                                           product=self.product)
 
+
     def test_search_api_suppressions(self):
         """Test SearchAPI For BuyerContractSuppressionMixin.is_suppressed"""
         user = User.objects.create_user(email='test@gmail.com',
@@ -39,7 +52,8 @@ class SearchAPITest(TenantTestCase):
         self.c.force_login(user)
 
         non_suppressed_response = self.c.get('/api/search/',
-                                             {'campaign': self.campaign.code})
+                                             {'campaign': self.campaign.code,
+                                              'postal_code': 84103})
 
         # Assert that non suppressed offers return correct response
         self.assertEqual(json.loads(
@@ -55,7 +69,8 @@ class SearchAPITest(TenantTestCase):
         relationship.suppressed = True
         relationship.save()
         suppressed_response = self.c.get('/api/search/',
-                                         {'campaign': self.campaign.code})
+                                         {'campaign': self.campaign.code,
+                                          'postal_code': 84103})
 
         # Assert that suppressed response doesn't return anything
         self.assertEqual(

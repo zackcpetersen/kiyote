@@ -23,4 +23,5 @@ class BuyerContractSuppressionTest(TenantTestCase):
         """
         Test BuyerContractSuppressionMixin.is_suppressed
         """
-        self.assertTrue(self.buyer_contract_parent.is_suppressed(self.partner_contract_parent))
+        self.assertTrue(self.buyer_contract_parent.is_suppressed(
+            self.partner_contract_parent))
