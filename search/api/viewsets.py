@@ -45,7 +45,7 @@ class SearchView(views.APIView):
         for buyer_contract in buyer_contracts:
             is_vendable, exceptions = buyer_contract.is_vendable(
                 data, postal_code, partner_contract)
-            print(exceptions)
+            print('{} - {}'.format(buyer_contract, exceptions))
             if is_vendable:
                 vendable_buyer_contracts_pks.add(buyer_contract.pk)
                 children = buyer_contract.get_children()

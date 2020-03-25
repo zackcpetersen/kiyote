@@ -5,7 +5,7 @@ from locations import constants as locations_constants
 
 
 class Geo(models.Model):
-    locations = models.ManyToManyField('locations.Location', blank=True)
+    locations = models.ManyToManyField('locations.Location')
 
     def __bool__(self):
         return self.locations.exists()
@@ -22,6 +22,5 @@ class Geo(models.Model):
         self.save()
 
     def check_postal_code(self, postal_code):
-        postal_code_location = Location.objects.get(code=postal_code)
-        found_postal_code = self.locations.filter(pk=postal_code_location.pk)
+        found_postal_code = self.locations.filter(pk=postal_code.pk)
         return found_postal_code

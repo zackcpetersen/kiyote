@@ -75,10 +75,12 @@ class BuyerContractSuppressionMixin:
             return any(the_ansc), BuyerContractIsSuppressedException(
                 self, partner_contract)
 
-        return self.partner_contract_relation.filter(
+        if self.partner_contract_relation.filter(
             partner_contract=partner_contract,
-            suppressed=True).exists(), BuyerContractIsSuppressedException(
-            self, partner_contract)
+            suppressed=True).exists():
+            return True, [BuyerContractIsSuppressedException(self, partner_contract)]
+
+        return False, []
 
 
 class BuyerContractCapsMixin(models.Model):
@@ -105,7 +107,7 @@ class BuyerContractCapsMixin(models.Model):
                         self.get_ancestors(ascending=True, include_self=True)]
             for is_vendable, exceptions in the_ansc:
                 vendability.append(is_vendable)
-                exceptions.append(exceptions)
+                exceptions.extend(exceptions)
             return any(vendability), exceptions
 
         if self.caps:
@@ -115,9 +117,8 @@ class BuyerContractCapsMixin(models.Model):
             return any(
                 [month_cap_result, day_cap_result]
             ), month_exceptions + day_exceptions
-        else:
-            return False, []
 
+        return False, []
 
     def month_cap_is_capped(self, date):
         try:
