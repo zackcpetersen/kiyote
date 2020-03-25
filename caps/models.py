@@ -1,11 +1,11 @@
-from django.db import models
-
-from caps import constants
+import datetime
 
 from dateutil.relativedelta import relativedelta
-import datetime
-from django.db.models.functions import TruncDay, TruncMonth
+from django.db import models
 from django.db.models import Sum
+from django.db.models.functions import TruncDay, TruncMonth
+
+from caps import constants
 
 
 class Caps(models.Model):

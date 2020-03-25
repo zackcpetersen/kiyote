@@ -151,7 +151,7 @@ class BuyerContractCapsMixin(models.Model):
             'lead_date').annotate(leads=Count('id')).values(
             'lead_date', 'leads')
 
-    def get_month_cap_leads(self, month_cap):
+    def month_cap_leads_count(self, month_cap):
         leads = Lead.objects.filter(
             offer__contract__in=self.get_descendants(include_self=True),
             created_at__month=month_cap.date.month,
