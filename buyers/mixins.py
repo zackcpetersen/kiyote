@@ -6,6 +6,7 @@ from django.db.models import Count
 
 from caps.models import Caps
 from forms.models import Form
+from geos.exceptions import GeoLocationNotFoundException
 from geos.models import Geo
 from leads.models import Lead
 from buyers.exceptions import BuyerContractIsCappedException, \
@@ -78,10 +79,12 @@ class BuyerContractSuppressionMixin:
                 exceptions.extend(exceptions)
             return any(vendability), exceptions
 
-        return self.partner_contract_relation.filter(
+        if self.partner_contract_relation.filter(
             partner_contract=partner_contract,
-            suppressed=True).exists(), [BuyerContractIsSuppressedException(
-                self, partner_contract)]
+            suppressed=True).exists():
+            return True, [BuyerContractIsSuppressedException(self, partner_contract)]
+
+        return False, []
 
 
 class BuyerContractCapsMixin(models.Model):
@@ -108,7 +111,7 @@ class BuyerContractCapsMixin(models.Model):
                         self.get_ancestors(ascending=True, include_self=True)]
             for is_vendable, exceptions in the_ansc:
                 vendability.append(is_vendable)
-                exceptions.append(exceptions)
+                exceptions.extend(exceptions)
             return any(vendability), exceptions
 
         if self.caps:
@@ -118,8 +121,8 @@ class BuyerContractCapsMixin(models.Model):
             return any(
                 [month_cap_result, day_cap_result]
             ), month_exceptions + day_exceptions
-        else:
-            return False, []
+
+        return False, []
 
     def month_cap_is_capped(self, date):
         try:
@@ -199,11 +202,16 @@ class BuyerContractGeosMixin(models.Model):
 
     def has_postal_code(self, postal_code, check_ancestors=True):
         if check_ancestors:
+            vendability = []
+            exceptions = []
             the_ansc = [ancestor.has_postal_code(postal_code, False) for
                         ancestor in
                         self.get_ancestors(ascending=True, include_self=True)]
-            return any(the_ansc)
+            for is_vendable, exception in the_ansc:
+                vendability.append(is_vendable)
+                exceptions.extend(exception)
+            return any(vendability), exceptions
 
         if self.geo.check_postal_code(postal_code).exists():
-            return True
-        return False
+            return True, []
+        return False, [GeoLocationNotFoundException(postal_code, self)]
