@@ -187,11 +187,16 @@ class BuyerContractGeosMixin(models.Model):
 
     def has_postal_code(self, postal_code, check_ancestors=True):
         if check_ancestors:
+            vendability = []
+            exceptions = []
             the_ansc = [ancestor.has_postal_code(postal_code, False) for
                         ancestor in
                         self.get_ancestors(ascending=True, include_self=True)]
-            return any(the_ansc)
+            for is_vendable, exception in the_ansc:
+                vendability.append(is_vendable)
+                exceptions.extend(exception)
+            return any(vendability), exceptions
 
         if self.geo.check_postal_code(postal_code).exists():
-            return True
-        raise GeoLocationNotFoundException(postal_code, self)
+            return True, []
+        return False, [GeoLocationNotFoundException(postal_code, self)]
