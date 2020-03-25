@@ -8,6 +8,7 @@ from caps.models import Caps
 from forms.models import Form
 from geos.models import Geo
 from leads.models import Lead
+from buyers.exceptions import BuyerContractCapsException
 
 from django.db.models.functions import TruncDay, TruncMonth
 
@@ -113,7 +114,7 @@ class BuyerContractCapsMixin(models.Model):
                 print(
                     "Month Cap {} more than or equal to leads total {}".format(
                         month_cap.limit, leads))
-                return True
+                raise BuyerContractCapsException(month_cap, self, leads)
             else:
                 print("Month Cap {} less than leads total {}".format(
                     month_cap.limit, leads))

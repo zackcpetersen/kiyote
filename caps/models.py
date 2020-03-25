@@ -73,8 +73,7 @@ class MonthCap(models.Model):
         ]
 
     def __str__(self):
-        return 'Month Cap {} {} Limit {}'.format(
-            self.parent,
+        return 'Month Cap: {} Limit: {}'.format(
             self.date,
             self.limit
         )
