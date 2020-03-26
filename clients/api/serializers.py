@@ -2,11 +2,13 @@ from rest_framework import serializers
 
 from clients.models import Client
 from buyers.api.serializers import BuyerContractSerializer
+from partners.api.serializers import PartnerContractSerializer
 
 
 class ClientSerializer(serializers.ModelSerializer):
     buyercontract_set = BuyerContractSerializer(many=True)
     partnercontract_set = PartnerContractSerializer(many=True)
+
     class Meta:
         model = Client
         fields = ['name', 'slug', 'buyercontract_set', 'partnercontract_set']
