@@ -8,6 +8,9 @@ class Caps(models.Model):
             self.daycap_set.count(),
         )
 
+    def __bool__(self):
+        return self.daycap_set.exists() or self.monthcap_set.exists()
+
 
 class DayCap(models.Model):
     parent = models.ForeignKey(Caps, on_delete=models.CASCADE)
