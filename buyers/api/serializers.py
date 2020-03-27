@@ -1,9 +1,9 @@
 from rest_framework import serializers
 
 from buyers.models import Offer, BuyerContract
+from caps.api.serializers import CapsSerializer
 from contracts.models import ContractRelation
 from forms.api.serializers import FieldRelatedField, FormSerializer
-from partners.models import PartnerContract
 
 
 class OfferSerializer(serializers.ModelSerializer):
@@ -16,10 +16,11 @@ class OfferSerializer(serializers.ModelSerializer):
 
 class BuyerContractSerializer(serializers.ModelSerializer):
     form = FormSerializer(many=False, read_only=True)
+    caps = CapsSerializer(many=False, read_only=True)
 
     class Meta:
         model = BuyerContract
-        fields = ['name', 'client', 'form', 'parent']
+        fields = ['name', 'client', 'form', 'parent', 'caps']
 
 
 class PartnerSuppressionSerializer(serializers.ModelSerializer):
