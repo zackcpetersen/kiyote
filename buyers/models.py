@@ -1,10 +1,13 @@
 from django.db import models
 
-from buyers.mixins import BuyerContractFormMixin, BuyerContractCapsMixin, BuyerContractSuppressionMixin
+from buyers.mixins import BuyerContractFormMixin, BuyerContractCapsMixin, \
+    BuyerContractSuppressionMixin, BuyerContractGeosMixin
 from contracts.models import Contract
 
 
-class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin, BuyerContractSuppressionMixin, Contract):
+class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin,
+                    BuyerContractSuppressionMixin, BuyerContractGeosMixin,
+                    Contract):
 
     def __str__(self):
         return 'Buyer Contract: {}'.format(self.name)
@@ -33,16 +36,17 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin, BuyerContrac
                         ancestor_field.get_type_field.base_field.name, ancestor)
                     )
 
-    def is_vendable(self, data, partner_contract):
+    def is_vendable(self, data, postal_code, partner_contract):
         vendability_checks = [not self.is_suppressed(partner_contract, False),
                               not self.is_capped(False),
-                              self.search_form_is_valid(data, False)]
+                              self.search_form_is_valid(data, False),
+                              self.has_postal_code(postal_code, False)]
 
         return all(vendability_checks)
 
     def save(self, *args, **kwargs):
-        if self.pk:
-            self.check_inherited_form_rules()
+        # if self.pk:
+        #         #     self.check_inherited_form_rules()
         super(BuyerContract, self).save(*args, **kwargs)
 
 
