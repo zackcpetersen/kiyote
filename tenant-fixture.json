@@ -1,10 +1,11 @@
 [
 {
-  "model": "sessions.session",
-  "pk": "v9dk6bc6o0qjjlr61255zcrkd9vopgvn",
+  "model": "products.product",
+  "pk": 1,
   "fields": {
-    "session_data": "OGJmY2E0ZmZmYTViMDRiNDVhMjk1MTYwYWNkNmY4NTIwMDZkODJhZjp7Il9hdXRoX3VzZXJfaWQiOiIxIiwiX2F1dGhfdXNlcl9iYWNrZW5kIjoiZGphbmdvLmNvbnRyaWIuYXV0aC5iYWNrZW5kcy5Nb2RlbEJhY2tlbmQiLCJfYXV0aF91c2VyX2hhc2giOiJhYzkzODVkNDYyNmU3YjY4MDE0MmVhMmNhYTZmN2Q1MTNkNDUzNzM2In0=",
-    "expire_date": "2020-04-10T17:36:04.405Z"
+    "name": "Quarantine Muscle Egg",
+    "created_at": "2020-03-27T17:34:57.831Z",
+    "updated_at": "2020-03-27T17:34:57.831Z"
   }
 },
 {
@@ -1490,6 +1491,182 @@
   }
 },
 {
+  "model": "contracts.contractrelation",
+  "pk": 1,
+  "fields": {
+    "buyer_contract": 1,
+    "partner_contract": 1,
+    "suppressed": true
+  }
+},
+{
+  "model": "sessions.session",
+  "pk": "qbyn1bhcelo5gszs8wjcsr0h40r7q3iy",
+  "fields": {
+    "session_data": "OTlmZTYwOWM3OTBmYjlmMmEzZThhY2YwNzQ0YTg1NjhiZjlmN2UzNDp7Il9hdXRoX3VzZXJfaWQiOiIyIiwiX2F1dGhfdXNlcl9iYWNrZW5kIjoiZGphbmdvLmNvbnRyaWIuYXV0aC5iYWNrZW5kcy5Nb2RlbEJhY2tlbmQiLCJfYXV0aF91c2VyX2hhc2giOiI2YmIyNTgyYWM4ZDNkNDBlMzhhZTMzYTU4OWFjNjgwYTU1Y2FlMGE4In0=",
+    "expire_date": "2020-04-10T20:44:58.764Z"
+  }
+},
+{
+  "model": "sessions.session",
+  "pk": "v9dk6bc6o0qjjlr61255zcrkd9vopgvn",
+  "fields": {
+    "session_data": "OGJmY2E0ZmZmYTViMDRiNDVhMjk1MTYwYWNkNmY4NTIwMDZkODJhZjp7Il9hdXRoX3VzZXJfaWQiOiIxIiwiX2F1dGhfdXNlcl9iYWNrZW5kIjoiZGphbmdvLmNvbnRyaWIuYXV0aC5iYWNrZW5kcy5Nb2RlbEJhY2tlbmQiLCJfYXV0aF91c2VyX2hhc2giOiJhYzkzODVkNDYyNmU3YjY4MDE0MmVhMmNhYTZmN2Q1MTNkNDUzNzM2In0=",
+    "expire_date": "2020-04-10T17:36:04.405Z"
+  }
+},
+{
+  "model": "clients.client",
+  "pk": 1,
+  "fields": {
+    "name": "Powerlifting Gyms",
+    "slug": "powerlifting-gym",
+    "created_at": "2020-03-27T17:34:57.668Z",
+    "updated_at": "2020-03-27T17:34:57.668Z"
+  }
+},
+{
+  "model": "partners.partnercontract",
+  "pk": 1,
+  "fields": {
+    "client": 1,
+    "name": "Meatheads of Utah",
+    "created_at": "2020-03-27T17:34:57.682Z",
+    "updated_at": "2020-03-27T17:34:57.682Z",
+    "parent": null,
+    "form": null,
+    "lft": 1,
+    "rght": 2,
+    "tree_id": 1,
+    "level": 0
+  }
+},
+{
+  "model": "partners.partnercontract",
+  "pk": 2,
+  "fields": {
+    "client": 1,
+    "name": "Powerlifters of Utah",
+    "created_at": "2020-03-27T17:34:57.690Z",
+    "updated_at": "2020-03-27T17:34:57.690Z",
+    "parent": null,
+    "form": null,
+    "lft": 1,
+    "rght": 2,
+    "tree_id": 2,
+    "level": 0
+  }
+},
+{
+  "model": "partners.campaign",
+  "pk": 1,
+  "fields": {
+    "contract": 2,
+    "name": "Operation Quarantine Get-Swole",
+    "code": "get-swole",
+    "created_at": "2020-03-27T17:34:57.795Z",
+    "updated_at": "2020-03-27T17:34:57.795Z"
+  }
+},
+{
+  "model": "partners.campaign",
+  "pk": 2,
+  "fields": {
+    "contract": 1,
+    "name": "Operation Lose All My Gains",
+    "code": "gains-gone",
+    "created_at": "2020-03-27T17:34:57.805Z",
+    "updated_at": "2020-03-27T17:34:57.805Z"
+  }
+},
+{
+  "model": "buyers.buyercontract",
+  "pk": 1,
+  "fields": {
+    "client": 1,
+    "name": "Not-As-Cool Utah Gyms",
+    "created_at": "2020-03-27T17:34:57.736Z",
+    "updated_at": "2020-03-27T17:34:57.736Z",
+    "parent": null,
+    "form": 1,
+    "caps": 1,
+    "geo": 1,
+    "lft": 1,
+    "rght": 2,
+    "tree_id": 1,
+    "level": 0
+  }
+},
+{
+  "model": "buyers.buyercontract",
+  "pk": 2,
+  "fields": {
+    "client": 1,
+    "name": "Cool Utah Gyms",
+    "created_at": "2020-03-27T17:34:57.763Z",
+    "updated_at": "2020-03-27T17:34:57.763Z",
+    "parent": null,
+    "form": 2,
+    "caps": 2,
+    "geo": 2,
+    "lft": 1,
+    "rght": 2,
+    "tree_id": 2,
+    "level": 0
+  }
+},
+{
+  "model": "buyers.buyercontract",
+  "pk": 3,
+  "fields": {
+    "client": 1,
+    "name": "Cool, but Capped Utah Gyms",
+    "created_at": "2020-03-27T17:34:57.790Z",
+    "updated_at": "2020-03-27T17:34:57.790Z",
+    "parent": null,
+    "form": 3,
+    "caps": 3,
+    "geo": 3,
+    "lft": 1,
+    "rght": 2,
+    "tree_id": 3,
+    "level": 0
+  }
+},
+{
+  "model": "buyers.offer",
+  "pk": 1,
+  "fields": {
+    "name": "Swole Delivery To Your Door",
+    "contract": 2,
+    "product": 1,
+    "created_at": "2020-03-27T17:34:57.841Z",
+    "updated_at": "2020-03-27T17:34:57.841Z"
+  }
+},
+{
+  "model": "buyers.offer",
+  "pk": 2,
+  "fields": {
+    "name": "CAPPED Swole Delivery To Your Door",
+    "contract": 3,
+    "product": 1,
+    "created_at": "2020-03-27T17:34:57.850Z",
+    "updated_at": "2020-03-27T17:34:57.850Z"
+  }
+},
+{
+  "model": "buyers.offer",
+  "pk": 3,
+  "fields": {
+    "name": "SUPPRESSED Swole Delivery To Your Door",
+    "contract": 1,
+    "product": 1,
+    "created_at": "2020-03-27T17:34:57.857Z",
+    "updated_at": "2020-03-27T17:34:57.858Z"
+  }
+},
+{
   "model": "forms.form",
   "pk": 1,
   "fields": {}
@@ -1503,27 +1680,6 @@
   "model": "forms.form",
   "pk": 3,
   "fields": {}
-},
-{
-  "model": "geos.geo",
-  "pk": 1,
-  "fields": {
-    "locations": []
-  }
-},
-{
-  "model": "geos.geo",
-  "pk": 2,
-  "fields": {
-    "locations": []
-  }
-},
-{
-  "model": "geos.geo",
-  "pk": 3,
-  "fields": {
-    "locations": []
-  }
 },
 {
   "model": "caps.caps",
@@ -1838,172 +1994,165 @@
   }
 },
 {
-  "model": "contracts.contractrelation",
+  "model": "geos.geo",
   "pk": 1,
   "fields": {
-    "buyer_contract": 1,
-    "partner_contract": 1,
-    "suppressed": true
+    "locations": [
+      96686,
+      96687,
+      96688,
+      96689,
+      96690,
+      96691,
+      96692,
+      96693,
+      96694,
+      96695,
+      96696,
+      96697,
+      96698,
+      96699,
+      96700,
+      96701,
+      96702,
+      96703,
+      96704,
+      96705,
+      96706,
+      96707,
+      96708,
+      96709,
+      96710,
+      96711,
+      96712,
+      96713,
+      96714,
+      96715,
+      96716,
+      96717,
+      96718,
+      96719,
+      96720,
+      96721,
+      96722,
+      96723
+    ]
   }
 },
 {
-  "model": "clients.client",
-  "pk": 1,
-  "fields": {
-    "name": "Powerlifting Gyms",
-    "slug": "powerlifting-gym",
-    "created_at": "2020-03-27T17:34:57.668Z",
-    "updated_at": "2020-03-27T17:34:57.668Z"
-  }
-},
-{
-  "model": "products.product",
-  "pk": 1,
-  "fields": {
-    "name": "Quarantine Muscle Egg",
-    "created_at": "2020-03-27T17:34:57.831Z",
-    "updated_at": "2020-03-27T17:34:57.831Z"
-  }
-},
-{
-  "model": "partners.partnercontract",
-  "pk": 1,
-  "fields": {
-    "client": 1,
-    "name": "Meatheads of Utah",
-    "created_at": "2020-03-27T17:34:57.682Z",
-    "updated_at": "2020-03-27T17:34:57.682Z",
-    "parent": null,
-    "form": null,
-    "lft": 1,
-    "rght": 2,
-    "tree_id": 1,
-    "level": 0
-  }
-},
-{
-  "model": "partners.partnercontract",
+  "model": "geos.geo",
   "pk": 2,
   "fields": {
-    "client": 1,
-    "name": "Powerlifters of Utah",
-    "created_at": "2020-03-27T17:34:57.690Z",
-    "updated_at": "2020-03-27T17:34:57.690Z",
-    "parent": null,
-    "form": null,
-    "lft": 1,
-    "rght": 2,
-    "tree_id": 2,
-    "level": 0
+    "locations": [
+      6891,
+      6892,
+      6893,
+      6894
+    ]
   }
 },
 {
-  "model": "partners.campaign",
-  "pk": 1,
-  "fields": {
-    "contract": 2,
-    "name": "Operation Quarantine Get-Swole",
-    "code": "get-swole",
-    "created_at": "2020-03-27T17:34:57.795Z",
-    "updated_at": "2020-03-27T17:34:57.795Z"
-  }
-},
-{
-  "model": "partners.campaign",
-  "pk": 2,
-  "fields": {
-    "contract": 1,
-    "name": "Operation Lose All My Gains",
-    "code": "gains-gone",
-    "created_at": "2020-03-27T17:34:57.805Z",
-    "updated_at": "2020-03-27T17:34:57.805Z"
-  }
-},
-{
-  "model": "buyers.buyercontract",
-  "pk": 1,
-  "fields": {
-    "client": 1,
-    "name": "Not-As-Cool Utah Gyms",
-    "created_at": "2020-03-27T17:34:57.736Z",
-    "updated_at": "2020-03-27T17:34:57.736Z",
-    "parent": null,
-    "form": 1,
-    "caps": 1,
-    "geo": 1,
-    "lft": 1,
-    "rght": 2,
-    "tree_id": 1,
-    "level": 0
-  }
-},
-{
-  "model": "buyers.buyercontract",
-  "pk": 2,
-  "fields": {
-    "client": 1,
-    "name": "Cool Utah Gyms",
-    "created_at": "2020-03-27T17:34:57.763Z",
-    "updated_at": "2020-03-27T17:34:57.763Z",
-    "parent": null,
-    "form": 2,
-    "caps": 2,
-    "geo": 2,
-    "lft": 1,
-    "rght": 2,
-    "tree_id": 2,
-    "level": 0
-  }
-},
-{
-  "model": "buyers.buyercontract",
+  "model": "geos.geo",
   "pk": 3,
   "fields": {
-    "client": 1,
-    "name": "Cool, but Capped Utah Gyms",
-    "created_at": "2020-03-27T17:34:57.790Z",
-    "updated_at": "2020-03-27T17:34:57.790Z",
-    "parent": null,
-    "form": 3,
-    "caps": 3,
-    "geo": 3,
-    "lft": 1,
-    "rght": 2,
-    "tree_id": 3,
-    "level": 0
-  }
-},
-{
-  "model": "buyers.offer",
-  "pk": 1,
-  "fields": {
-    "name": "Swole Delivery To Your Door",
-    "contract": 2,
-    "product": 1,
-    "created_at": "2020-03-27T17:34:57.841Z",
-    "updated_at": "2020-03-27T17:34:57.841Z"
-  }
-},
-{
-  "model": "buyers.offer",
-  "pk": 2,
-  "fields": {
-    "name": "CAPPED Swole Delivery To Your Door",
-    "contract": 3,
-    "product": 1,
-    "created_at": "2020-03-27T17:34:57.850Z",
-    "updated_at": "2020-03-27T17:34:57.850Z"
-  }
-},
-{
-  "model": "buyers.offer",
-  "pk": 3,
-  "fields": {
-    "name": "SUPPRESSED Swole Delivery To Your Door",
-    "contract": 1,
-    "product": 1,
-    "created_at": "2020-03-27T17:34:57.857Z",
-    "updated_at": "2020-03-27T17:34:57.858Z"
+    "locations": [
+      63838,
+      63839,
+      63840,
+      63841,
+      63842,
+      63843,
+      63844,
+      63845,
+      63846,
+      63847,
+      63848,
+      63849,
+      63850,
+      63851,
+      63852,
+      63853,
+      63854,
+      63855,
+      63856,
+      63857,
+      63858,
+      63859,
+      63860,
+      63861,
+      63862,
+      63863,
+      63864,
+      63865,
+      63866,
+      63867,
+      63868,
+      63869,
+      63870,
+      63871,
+      63872,
+      63873,
+      63874,
+      63875,
+      63876,
+      63877,
+      63878,
+      63879,
+      63880,
+      63881,
+      63882,
+      63883,
+      63884,
+      63885,
+      63886,
+      63887,
+      63888,
+      63889,
+      63890,
+      63891,
+      63892,
+      63893,
+      63894,
+      63895,
+      63896,
+      63897,
+      63898,
+      63899,
+      63900,
+      63901,
+      63902,
+      63903,
+      63904,
+      63905,
+      63906,
+      63907,
+      63908,
+      63909,
+      63910,
+      63911,
+      63912,
+      63913,
+      63914,
+      63915,
+      63916,
+      63917,
+      63918,
+      63919,
+      63920,
+      63921,
+      63922,
+      63923,
+      63924,
+      63925,
+      63926,
+      63927,
+      63928,
+      63929,
+      63930,
+      63931,
+      63932,
+      63933
+    ]
   }
 },
 {
@@ -2022,11 +2171,33 @@
   }
 },
 {
-  "model": "authtoken.token",
-  "pk": "fa2c893a24e946fef20714ea273935e05d177490",
+  "model": "accounts.user",
+  "pk": 2,
   "fields": {
-    "user": 1,
-    "created": "2020-03-27T17:36:11.268Z"
+    "password": "pbkdf2_sha256$180000$rQkXHi8aYEIR$GZnSDyMeLQTJajPg0/xAkuPDdA1cVp8GSWA9pYecZD8=",
+    "last_login": "2020-03-27T20:44:58.757Z",
+    "is_superuser": true,
+    "first_name": "Mickey",
+    "last_name": "Schwarz",
+    "email": "mickey@neutroninteractive.com",
+    "is_staff": true,
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "accounts.user",
+  "pk": 3,
+  "fields": {
+    "password": "pbkdf2_sha256$180000$s6Eofu1ul4sy$wTQGAHdC8xx/wUqRjeNSPgD6fWXsf8rB6wp48YSE1Xg=",
+    "last_login": null,
+    "is_superuser": true,
+    "first_name": "zack",
+    "last_name": "petersen",
+    "email": "zack@gmail.com",
+    "is_staff": true,
+    "groups": [],
+    "user_permissions": []
   }
 },
 {
@@ -2040,6 +2211,74 @@
     "object_repr": "fa2c893a24e946fef20714ea273935e05d177490",
     "action_flag": 1,
     "change_message": "[{\"added\": {}}]"
+  }
+},
+{
+  "model": "admin.logentry",
+  "pk": 2,
+  "fields": {
+    "action_time": "2020-03-27T19:27:54.188Z",
+    "user": 2,
+    "content_type": 26,
+    "object_id": "2f872f79dfa2ec17de0bc30aa4688319a74532b4",
+    "object_repr": "2f872f79dfa2ec17de0bc30aa4688319a74532b4",
+    "action_flag": 1,
+    "change_message": "[{\"added\": {}}]"
+  }
+},
+{
+  "model": "admin.logentry",
+  "pk": 3,
+  "fields": {
+    "action_time": "2020-03-27T20:51:21.983Z",
+    "user": 2,
+    "content_type": 35,
+    "object_id": "1",
+    "object_repr": "Geo object (1)",
+    "action_flag": 2,
+    "change_message": "[{\"changed\": {\"fields\": [\"Locations\"]}}]"
+  }
+},
+{
+  "model": "admin.logentry",
+  "pk": 4,
+  "fields": {
+    "action_time": "2020-03-27T20:52:18.639Z",
+    "user": 2,
+    "content_type": 35,
+    "object_id": "2",
+    "object_repr": "Geo object (2)",
+    "action_flag": 2,
+    "change_message": "[{\"changed\": {\"fields\": [\"Locations\"]}}]"
+  }
+},
+{
+  "model": "admin.logentry",
+  "pk": 5,
+  "fields": {
+    "action_time": "2020-03-27T20:55:22.352Z",
+    "user": 2,
+    "content_type": 35,
+    "object_id": "3",
+    "object_repr": "Geo object (3)",
+    "action_flag": 2,
+    "change_message": "[{\"changed\": {\"fields\": [\"Locations\"]}}]"
+  }
+},
+{
+  "model": "authtoken.token",
+  "pk": "2f872f79dfa2ec17de0bc30aa4688319a74532b4",
+  "fields": {
+    "user": 2,
+    "created": "2020-03-27T19:27:54.187Z"
+  }
+},
+{
+  "model": "authtoken.token",
+  "pk": "fa2c893a24e946fef20714ea273935e05d177490",
+  "fields": {
+    "user": 1,
+    "created": "2020-03-27T17:36:11.268Z"
   }
 }
 ]
