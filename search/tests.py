@@ -42,7 +42,6 @@ class SearchAPITest(TenantTestCase):
                                           contract=self.buyer_contract_parent,
                                           product=self.product)
 
-
     def test_search_api_suppressions(self):
         """Test SearchAPI For BuyerContractSuppressionMixin.is_suppressed"""
         user = User.objects.create_user(email='test@gmail.com',

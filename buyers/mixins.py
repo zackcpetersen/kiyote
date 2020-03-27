@@ -140,7 +140,7 @@ class BuyerContractCapsMixin(models.Model):
     def day_cap_is_capped(self, date):
         try:
             day_cap = self.caps.daycap_set.get(date=date)
-            leads = self.get_day_cap_leads(day_cap)
+            leads = self.day_cap_leads_count(day_cap)
             if leads >= day_cap.limit:
                 return True, [BuyerContractIsCappedException(day_cap, self,
                                                              leads)]
@@ -155,7 +155,8 @@ class BuyerContractCapsMixin(models.Model):
         return datetime.date.today().replace(day=1) - relativedelta(
             months=months)
 
-    def lead_count_by_day(self, months):
+    # returns queryset of all days in range and the leads associated with them
+    def lead_count_by_day_queryset(self, months):
         return Lead.objects.filter(
             created_at__gte=self.date_lower(months),
             offer__contract__in=self.get_descendants(include_self=True)
@@ -164,7 +165,8 @@ class BuyerContractCapsMixin(models.Model):
             'lead_date').annotate(leads=Count('id')).values(
             'lead_date', 'leads')
 
-    def lead_count_by_month(self, months):
+    # returns queryset of all months in range and the leads associated with them
+    def lead_count_by_month_queryset(self, months):
         return Lead.objects.filter(
             created_at__gte=self.date_lower(months),
             offer__contract__in=self.get_descendants(include_self=True)
@@ -173,18 +175,18 @@ class BuyerContractCapsMixin(models.Model):
             'lead_date').annotate(leads=Count('id')).values(
             'lead_date', 'leads')
 
+    # count of all leads from a given month cap
     def month_cap_leads_count(self, month_cap):
-        leads = Lead.objects.filter(
+        return Lead.objects.filter(
             offer__contract__in=self.get_descendants(include_self=True),
             created_at__month=month_cap.date.month,
             created_at__year=month_cap.date.year).count()
-        return leads
 
-    def get_day_cap_leads(self, day_cap):
-        leads = Lead.objects.filter(
+    # count of all leads from a given day cap
+    def day_cap_leads_count(self, day_cap):
+        return Lead.objects.filter(
             offer__contract__in=self.get_descendants(include_self=True),
             created_at__day=day_cap.date.day).count()
-        return leads
 
 
 class BuyerContractGeosMixin(models.Model):
