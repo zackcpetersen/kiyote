@@ -1,12 +1,14 @@
 import calendar
 import random
 from datetime import date, datetime, timedelta
+import json
 
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
 from buyers.models import Offer, BuyerContract
+from caps.api import constants as caps_constants
 from caps.models import MonthCap, DayCap
 from clients.models import Client
 from contracts.models import ContractRelation
@@ -94,9 +96,9 @@ class CapsCalendarCreationTest(TenantTestCase):
         last_day = calendar.monthrange(year, month)[1]
         # list between last 5 seconds of march and first 5 seconds of april
         self.mar_time_range = perdelta(datetime(year, month, last_day, 23, 59, 55), datetime(
-            year, month+1, 1, 0, 0, 0), timedelta(seconds=1))
-        self.apr_time_range = perdelta(datetime(year, month+1, 1, 0, 0, 0), datetime(
-            year, month+1, 1, 0, 0, 5), timedelta(seconds=1))
+            year, month + 1, 1, 0, 0, 0), timedelta(seconds=1))
+        self.apr_time_range = perdelta(datetime(year, month + 1, 1, 0, 0, 0), datetime(
+            year, month + 1, 1, 0, 0, 5), timedelta(seconds=1))
 
         # Create leads
         for i in range(1, 10):
@@ -146,8 +148,8 @@ class CapsCalendarCreationTest(TenantTestCase):
 
         # create user
         self.user = User.objects.create_user(email='test@gmail.com',
-                                        first_name='zack', last_name='test',
-                                        password='test')
+                                             first_name='zack', last_name='test',
+                                             password='test')
 
     def test_caps_calendar_creation(self):
         """
@@ -161,4 +163,4 @@ class CapsCalendarCreationTest(TenantTestCase):
             'buyer_contract': BuyerContract.objects.get(pk=3).pk
         })
 
-        print(caps_calendar_response)
+        self.assertEqual(caps_calendar_response.json(), caps_constants.calendar)
