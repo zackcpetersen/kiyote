@@ -5,8 +5,7 @@ from locations import constants as locations_constants
 
 
 class Geo(models.Model):
-    locations = models.ManyToManyField('locations.Location', blank=True,
-                                       null=True)
+    locations = models.ManyToManyField('locations.Location')
 
     def __bool__(self):
         return self.locations.exists()
