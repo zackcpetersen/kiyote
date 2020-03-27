@@ -5,6 +5,7 @@ verify_ssl = true
 
 [dev-packages]
 django-debug-toolbar = "*"
+ipython = "*"
 
 [packages]
 django = "*"
@@ -13,6 +14,7 @@ djangorestframework = "*"
 django-rest-auth = "*"
 requests = "*"
 psycopg2 = "*"
+python-dateutil = "*"
 django-cors-headers = "*"
 django-tenants = "*"
 
