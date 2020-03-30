@@ -1,21 +1,19 @@
+import json
+
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
-from locations import constants as loc_constants
-
 from accounts.models import User
+from buyers.models import BuyerContract, Offer
 from clients.models import Client as ClientModel
 from contracts.models import ContractRelation
-from buyers.models import BuyerContract, Offer
-from forms.models import BaseOptionField, BaseOption,\
+from forms.models import BaseOptionField, BaseOption, \
     OptionField, Option
-from locations.models import Location
 from geos.models import Geo
+from locations import constants as loc_constants
+from locations.models import Location
 from partners.models import Campaign, PartnerContract
 from products.models import Product
-from locations.models import Location
-
-import json
 
 
 class SearchAPITest(TenantTestCase):
@@ -103,11 +101,11 @@ class SearchAPITest(TenantTestCase):
                       'mapping': '1996', 'scrub': False,
                       'hide': False, 'field': 1, 'base_option': 2}
                      ],
-                       'label': 'High School Grad year',
-                       'mapping': 'hsgradyear',
-                       'deliver': True,
-                       'form': 1,
-                       'base_field': 1}],
+                          'label': 'High School Grad year',
+                          'mapping': 'hsgradyear',
+                          'deliver': True,
+                          'form': 1,
+                          'base_field': 1}],
                 'product': 1
             }]
         })
