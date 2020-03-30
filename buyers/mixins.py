@@ -108,7 +108,6 @@ class BuyerContractCapsMixin(models.Model):
         try:
             month_cap = self.caps.monthcap_set.get(date__month=date.month)
             leads = self.get_month_cap_leads(month_cap)
-
             if leads >= month_cap.limit:
                 print(
                     "Month Cap {} more than or equal to leads total {}".format(
