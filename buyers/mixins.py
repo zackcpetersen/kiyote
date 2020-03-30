@@ -6,8 +6,11 @@ from django.db.models import Count
 
 from caps.models import Caps
 from forms.models import Form
+from geos.exceptions import GeoLocationNotFoundException
 from geos.models import Geo
 from leads.models import Lead
+from buyers.exceptions import BuyerContractIsCappedException, \
+    BuyerContractIsSuppressedException
 
 from django.db.models.functions import TruncDay, TruncMonth
 
@@ -47,7 +50,9 @@ class BuyerContractFormMixin(models.Model):
 
     def scrub_form_is_valid(self, data, check_ancestors=True):
         if check_ancestors:
-            the_ansc = [ancestor.scrub_form_is_valid(data, False) for ancestor in self.get_ancestors(ascending=True, include_self=True)]
+            the_ansc = [ancestor.scrub_form_is_valid(data, False)
+                        for ancestor in self.get_ancestors(
+                    ascending=True, include_self=True)]
             return all(the_ansc)
 
         if self.form:
@@ -64,13 +69,22 @@ class BuyerContractFormMixin(models.Model):
 class BuyerContractSuppressionMixin:
     def is_suppressed(self, partner_contract, check_ancestors=True):
         if check_ancestors:
-            the_ansc = [ancestor.is_suppressed(partner_contract, False) for
-                        ancestor in
-                        self.get_ancestors(ascending=True, include_self=True)]
-            return any(the_ansc)
+            vendability = []
+            exceptions = []
+            the_ansc = [ancestor.is_suppressed(
+                partner_contract, False) for ancestor in self.get_ancestors(
+                ascending=True, include_self=True)]
+            for is_vendable, exceptions in the_ansc:
+                vendability.append(is_vendable)
+                exceptions.extend(exceptions)
+            return any(vendability), exceptions
 
-        return self.partner_contract_relation.filter(
-            partner_contract=partner_contract, suppressed=True).exists()
+        if self.partner_contract_relation.filter(
+            partner_contract=partner_contract,
+            suppressed=True).exists():
+            return True, [BuyerContractIsSuppressedException(self, partner_contract)]
+
+        return False, []
 
 
 class BuyerContractCapsMixin(models.Model):
@@ -91,54 +105,49 @@ class BuyerContractCapsMixin(models.Model):
 
     def is_capped(self, check_ancestors=True):
         if check_ancestors:
+            vendability = []
+            exceptions = []
             the_ansc = [ancestor.is_capped(False) for ancestor in
                         self.get_ancestors(ascending=True, include_self=True)]
-            return any(the_ansc)
+            for is_vendable, exceptions in the_ansc:
+                vendability.append(is_vendable)
+                exceptions.extend(exceptions)
+            return any(vendability), exceptions
 
         if self.caps:
             now = datetime.datetime.now()
-            if self.month_cap_is_capped(now):
-                return True
-            else:
-                if self.day_cap_is_capped(now):
-                    return True
-        return False
+            month_cap_result, month_exceptions = self.month_cap_is_capped(now)
+            day_cap_result, day_exceptions = self.day_cap_is_capped(now)
+            return any(
+                [month_cap_result, day_cap_result]
+            ), month_exceptions + day_exceptions
+
+        return False, []
 
     def month_cap_is_capped(self, date):
         try:
             month_cap = self.caps.monthcap_set.get(date__month=date.month)
-            leads = self.get_month_cap_leads(month_cap)
-
+            leads = self.month_cap_leads_count(month_cap)
             if leads >= month_cap.limit:
-                print(
-                    "Month Cap {} more than or equal to leads total {}".format(
-                        month_cap.limit, leads))
-                return True
+                return True, [BuyerContractIsCappedException(month_cap, self,
+                                                             leads)]
             else:
-                print("Month Cap {} less than leads total {}".format(
-                    month_cap.limit, leads))
-                return False
+                return False, []
 
         except models.ObjectDoesNotExist:
-            print("No Month Cap")
             return False
 
     def day_cap_is_capped(self, date):
         try:
             day_cap = self.caps.daycap_set.get(date=date)
             leads = self.get_day_cap_leads(day_cap)
-
             if leads >= day_cap.limit:
-                print("Day Cap {} more than or equal to leads total {}".format(
-                    day_cap.limit, leads))
-                return True
+                return True, [BuyerContractIsCappedException(day_cap, self,
+                                                             leads)]
             else:
-                print("Day Cap {} less than leads total {}".format(
-                    day_cap.limit, leads))
-                return False
+                return False, []
 
         except models.ObjectDoesNotExist:
-            print("No Day Cap")
             return False
 
     @staticmethod
@@ -164,7 +173,7 @@ class BuyerContractCapsMixin(models.Model):
             'lead_date').annotate(leads=Count('id')).values(
             'lead_date', 'leads')
 
-    def get_month_cap_leads(self, month_cap):
+    def month_cap_leads_count(self, month_cap):
         leads = Lead.objects.filter(
             offer__contract__in=self.get_descendants(include_self=True),
             created_at__month=month_cap.date.month,
@@ -193,11 +202,16 @@ class BuyerContractGeosMixin(models.Model):
 
     def has_postal_code(self, postal_code, check_ancestors=True):
         if check_ancestors:
+            vendability = []
+            exceptions = []
             the_ansc = [ancestor.has_postal_code(postal_code, False) for
                         ancestor in
                         self.get_ancestors(ascending=True, include_self=True)]
-            return any(the_ansc)
+            for is_vendable, exception in the_ansc:
+                vendability.append(is_vendable)
+                exceptions.extend(exception)
+            return any(vendability), exceptions
 
         if self.geo.check_postal_code(postal_code).exists():
-            return True
-        return False
+            return True, []
+        return False, [GeoLocationNotFoundException(postal_code, self)]

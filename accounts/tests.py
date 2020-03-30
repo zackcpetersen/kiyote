@@ -3,18 +3,22 @@ from django_tenants.test.client import TenantClient
 
 from accounts.models import User
 from clients.models import Client as ClientModel
+from accounts.models import User
 
 
-class AccountsCreationtest(TenantTestCase):
+class AccountsCreationTest(TenantTestCase):
 
     def setUp(self):
         self.client = ClientModel.objects.create(name='Powerlifting Gyms',
                                                  slug='powerlifting-gym')
+        self.user = User.objects.create_user(email='test@gmail.com',
+                                             first_name='test',
+                                             last_name='test',
+                                             password='test')
 
     def test_user_creation(self):
         self.c = TenantClient(self.tenant)
-        user = User.objects.create_user(email='test@gmail.com', first_name='test', last_name='test', password='test')
-        self.c.force_login(user)
+        self.c.force_login(self.user)
         self.creation_response = self.c.post('/api/users/',
                                              content_type='application/json',
                                              data={

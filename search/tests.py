@@ -1,6 +1,8 @@
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
+from locations import constants as loc_constants
+
 from accounts.models import User
 from clients.models import Client as ClientModel
 from contracts.models import ContractRelation
@@ -9,12 +11,21 @@ from locations.models import Location
 from geos.models import Geo
 from partners.models import Campaign, PartnerContract
 from products.models import Product
+from locations.models import Location
 
 import json
 
 
 class SearchAPITest(TenantTestCase):
     def setUp(self):
+        self.world = Location.objects.create(name='Earth', code='earth',
+                                             scope=loc_constants.SCOPE_PLANET)
+        self.location = Location.objects.create(name='SLC', code='84103',
+                                                scope=loc_constants.SCOPE_POSTAL_CODE,
+                                                world=self.world)
+        self.geo = Geo.objects.create()
+        self.geo.locations.add(self.location)
+        self.geo.save()
         self.client = ClientModel.objects.create(
             name='Powerlifting Gyms', slug='powerlifting-gym')
 
@@ -40,6 +51,7 @@ class SearchAPITest(TenantTestCase):
         self.offer = Offer.objects.create(name='test offer',
                                           contract=self.buyer_contract_parent,
                                           product=self.product)
+
 
     def test_search_api_suppressions(self):
         """Test SearchAPI For BuyerContractSuppressionMixin.is_suppressed"""
