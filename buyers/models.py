@@ -39,12 +39,13 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin,
     def is_vendable(self, data, postal_code, partner_contract):
         is_suppressed, suppression_exceptions = self.is_suppressed(partner_contract, False)
         is_capped, caps_exceptions = self.is_capped(False)
-        # is_form_valid, forms_exceptions = self.search_form_is_valid(data, False)
+        is_form_valid, forms_exceptions = self.search_form_is_valid(data, False)
         has_postal_code, geos_exceptions = self.has_postal_code(postal_code, False)
-        vendability = all([not is_suppressed,
+        vendability = all([is_form_valid,
+                           not is_suppressed,
                            not is_capped,
                            has_postal_code])
-        exceptions = suppression_exceptions + caps_exceptions + geos_exceptions
+        exceptions = forms_exceptions, suppression_exceptions + caps_exceptions + geos_exceptions
         return vendability, exceptions
 
     def save(self, *args, **kwargs):

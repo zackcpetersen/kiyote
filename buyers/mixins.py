@@ -33,37 +33,47 @@ class BuyerContractFormMixin(models.Model):
 
     def search_form_is_valid(self, data, check_ancestors=True):
         if check_ancestors:
+            vendability = []
+            exceptions = []
             the_ansc = [ancestor.search_form_is_valid(data, False)
                         for ancestor in
                         self.get_ancestors(ascending=True, include_self=True)]
-            return all(the_ansc)
+            for is_vendable, exceptions in the_ansc:
+                vendability.append(is_vendable)
+                exceptions.extend(exceptions)
+
+            return all(vendability), exceptions
 
         if self.form:
             form = self.form.generate_search_form(data)
             if form.is_valid():
-                return True
+                return True, []
             else:
-                print(form.errors)
-                return False
+                return False, [form.errors]
         else:
-            return True
+            return True, []
 
     def scrub_form_is_valid(self, data, check_ancestors=True):
         if check_ancestors:
+            vendability = []
+            exceptions = []
             the_ansc = [ancestor.scrub_form_is_valid(data, False)
                         for ancestor in self.get_ancestors(
                     ascending=True, include_self=True)]
-            return all(the_ansc)
+            for is_vendable, exceptions in the_ansc:
+                vendability.append(is_vendable)
+                exceptions.extend(exceptions)
+
+            return all(vendability), [exceptions]
 
         if self.form:
             form = self.form.generate_scrub_form(data)
             if form.is_valid():
-                return True
+                return True, []
             else:
-                print(form.errors)
-                return False
+                return False, form.errors
         else:
-            return True
+            return True, []
 
 
 class BuyerContractSuppressionMixin:
