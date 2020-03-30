@@ -94,20 +94,12 @@ class CreateOptionFieldApiTest(TenantTestCase):
         option2 = Option.objects.create(
             field=option_field, base_option=self.base_option2, order=1,
             label='Option 2', mapping='option2', scrub=False, hide=False)
-
+        self.maxDiff = None
         option_field_get_response = self.c.get('/api/option-field/')
         self.assertEqual(
             json.loads(json.dumps(option_field_get_response.json())),
             [{"id": 1,
              "options": [
-                 {"id": 2,
-                  "order": 1,
-                  "label": "Option 2",
-                  "mapping": "option2",
-                  "scrub": False,
-                  "hide": False,
-                  "field": 1,
-                  "base_option": 2},
                  {"id": 1,
                   "order": 0,
                   "label": "Option 1",
@@ -115,7 +107,15 @@ class CreateOptionFieldApiTest(TenantTestCase):
                   "scrub": False,
                   "hide": False,
                   "field": 1,
-                  "base_option": 1}
+                  "base_option": 1},
+                 {"id": 2,
+                  "order": 1,
+                  "label": "Option 2",
+                  "mapping": "option2",
+                  "scrub": False,
+                  "hide": False,
+                  "field": 1,
+                  "base_option": 2}
              ],
              "label": "Option Test Field 1",
              "mapping": "option-test-field-1",

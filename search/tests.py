@@ -5,6 +5,8 @@ from accounts.models import User
 from clients.models import Client as ClientModel
 from contracts.models import ContractRelation
 from buyers.models import BuyerContract, Offer
+from locations.models import Location
+from geos.models import Geo
 from partners.models import Campaign, PartnerContract
 from products.models import Product
 
@@ -15,8 +17,17 @@ class SearchAPITest(TenantTestCase):
     def setUp(self):
         self.client = ClientModel.objects.create(
             name='Powerlifting Gyms', slug='powerlifting-gym')
+
+        self.location = Location.objects.create(parent=None, world=None,
+                                                name='84105', code='84105',
+                                                scope='postal_code')
+        self.geo = Geo.objects.create()
+        self.geo.locations.add(self.location)
+        self.geo.save()
+
         self.buyer_contract_parent = BuyerContract.objects.create(
-            client=self.client, name='Utah Gyms')
+            client=self.client, name='Utah Gyms', geo=self.geo)
+
         self.partner_contract_parent = PartnerContract.objects.create(
             client=self.client, name='Meatheads of Utah')
         self.contract_relation = ContractRelation.objects.create(
@@ -39,7 +50,8 @@ class SearchAPITest(TenantTestCase):
         self.c.force_login(user)
 
         non_suppressed_response = self.c.get('/api/search/',
-                                             {'campaign': self.campaign.code})
+                                             {'campaign': self.campaign.code,
+                                              'postal_code': self.location.code})
 
         # Assert that non suppressed offers return correct response
         self.assertEqual(json.loads(
@@ -55,7 +67,8 @@ class SearchAPITest(TenantTestCase):
         relationship.suppressed = True
         relationship.save()
         suppressed_response = self.c.get('/api/search/',
-                                         {'campaign': self.campaign.code})
+                                         {'campaign': self.campaign.code,
+                                          'postal_code': self.location.code})
 
         # Assert that suppressed response doesn't return anything
         self.assertEqual(
