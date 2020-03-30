@@ -213,9 +213,6 @@ class OptionField(Field):
 
         return field
 
-    class Meta:
-        ordering = ['order']
-
 
 class Option(models.Model):
     field = models.ForeignKey(OptionField, on_delete=models.CASCADE,
