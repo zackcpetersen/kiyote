@@ -181,7 +181,7 @@ class CapsCalendarCreationTest(TenantTestCase):
                         day_leads = day['leads']
                         day_is_capped = day['is_capped']
 
-        # test month_cap_is_capped & day-_cap_is_capped vs caps calendar
+        # test month_cap_is_capped & day_cap_is_capped vs caps calendar
         self.assertEqual(capped_bc.month_cap_is_capped(month_date)[0], month_is_capped)
         self.assertEqual(capped_bc.day_cap_is_capped(day_date)[0], day_is_capped)
 
