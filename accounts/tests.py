@@ -21,16 +21,16 @@ class AccountsCreationTest(TenantTestCase):
         self.creation_response = self.c.post('/api/users/',
                                              content_type='application/json',
                                              data={
-                                                 'first_name': 'test',
-                                                 'last_name': 'test',
-                                                 'email': 'test2@gmail.com',
-                                                 'is_staff': True,
-                                                 'password': 'test'})
-
+                                                'first_name': 'test',
+                                                'last_name': 'last test',
+                                                'email': 'test1@gmail.com',
+                                                'is_staff': True,
+                                                'password': 'changeme123'})
+        
         self.assertEqual(self.creation_response.json(), {
-            'email': 'test2@gmail.com',
             'first_name': 'test',
-            'last_name': 'test',
+            'last_name': 'last test',
+            'email': 'test1@gmail.com',
             'is_staff': True,
             'id': 2
         })
