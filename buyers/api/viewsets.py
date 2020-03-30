@@ -49,10 +49,6 @@ class PartnerSuppressionViewSet(viewsets.ModelViewSet):
     queryset = ContractRelation.objects.all()
     serializer_class = PartnerSuppressionSerializer
 
-    def get_queryset(self):
-        queryset = super(PartnerSuppressionViewSet, self).get_queryset()
-        return queryset.filter(buyer_contract__client__organization=1)
-
 
 class BuyerContractCapsViewSet(views.APIView):
     # Create month caps of "None" if there is not currently a month cap that

@@ -227,6 +227,9 @@ class Option(models.Model):
     scrub = models.BooleanField(default=False)
     hide = models.BooleanField(default=False)
 
+    class Meta:
+        ordering = ['order']
+
     @property
     def base_option_value(self):
         return self.base_option.value
