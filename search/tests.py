@@ -56,12 +56,12 @@ class SearchAPITest(TenantTestCase):
             deliver=True,
             form=self.buyer_contract_parent.form)
 
-        self.hs_grad_year_field_option = Option.objects.create(
+        self.hs_grad_year_field_option_1 = Option.objects.create(
             order=0, label='1995', mapping='1995', scrub=True,
             field=self.hs_grad_year_field, base_option=self.base_hs_grad_year_option_1)
 
-        self.hs_grad_year_field_option = Option.objects.create(
-            order=0, label='1996', mapping='1996', scrub=False,
+        self.hs_grad_year_field_option_2 = Option.objects.create(
+            order=1, label='1996', mapping='1996', scrub=False,
             field=self.hs_grad_year_field, base_option=self.base_hs_grad_year_option_2)
 
         self.partner_contract_parent = PartnerContract.objects.create(
@@ -99,7 +99,7 @@ class SearchAPITest(TenantTestCase):
                     [{'id': 1, 'order': 0, 'label': '1995',
                       'mapping': '1995', 'scrub': True,
                       'hide': False, 'field': 1, 'base_option': 1},
-                     {'id': 2, 'order': 0, 'label': '1996',
+                     {'id': 2, 'order': 1, 'label': '1996',
                       'mapping': '1996', 'scrub': False,
                       'hide': False, 'field': 1, 'base_option': 2}
                      ],
