@@ -1,8 +1,8 @@
 import calendar
 import random
 from datetime import date, datetime, timedelta
-import json
 
+import pytz
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
@@ -95,10 +95,10 @@ class CapsCalendarCreationTest(TenantTestCase):
 
         last_day = calendar.monthrange(year, month)[1]
         # list between last 5 seconds of march and first 5 seconds of april
-        self.mar_time_range = perdelta(datetime(year, month, last_day, 23, 59, 55), datetime(
-            year, month + 1, 1, 0, 0, 0), timedelta(seconds=1))
-        self.apr_time_range = perdelta(datetime(year, month + 1, 1, 0, 0, 0), datetime(
-            year, month + 1, 1, 0, 0, 5), timedelta(seconds=1))
+        self.mar_time_range = perdelta(datetime(year, month, last_day, 23, 59, 55, 000000, tzinfo=pytz.UTC), datetime(
+            year, month + 1, 1, 0, 0, 0, 000000, tzinfo=pytz.UTC), timedelta(seconds=1))
+        self.apr_time_range = perdelta(datetime(year, month + 1, 1, 0, 0, 0, 000000, tzinfo=pytz.UTC), datetime(
+            year, month + 1, 1, 0, 0, 5, 999999, tzinfo=pytz.UTC), timedelta(seconds=1))
 
         # Create leads
         for i in range(1, 10):
@@ -147,7 +147,7 @@ class CapsCalendarCreationTest(TenantTestCase):
                 lead.save()
 
         # create user
-        self.user = User.objects.create_user(email='test@gmail.com',
+        self.user = User.objects.create_user(email='caps-test@gmail.com',
                                              first_name='zack', last_name='test',
                                              password='test')
 
