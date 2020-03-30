@@ -21,3 +21,12 @@ class BuyerContractIsSuppressedException(BuyerContractException):
 
     def __str__(self):
         return '{} - {}'.format(self.buyer_contract, self.partner_contract)
+
+
+class BuyerContractFormException(BuyerContractException):
+    def __init__(self, buyer_contract, form_errors):
+        self.buyer_contract = buyer_contract
+        self.form_errors = form_errors
+
+    def __str__(self):
+        return '{} - {}'.format(self.buyer_contract, self.form_errors)
