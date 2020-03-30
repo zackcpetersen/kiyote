@@ -1,20 +1,33 @@
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
+from locations import constants as loc_constants
+
 from accounts.models import User
 from clients.models import Client as ClientModel
 from contracts.models import ContractRelation
 from buyers.models import BuyerContract, Offer
+from forms.models import BaseOptionField, BaseOption,\
+    OptionField, Option
 from locations.models import Location
 from geos.models import Geo
 from partners.models import Campaign, PartnerContract
 from products.models import Product
+from locations.models import Location
 
 import json
 
 
 class SearchAPITest(TenantTestCase):
     def setUp(self):
+        self.world = Location.objects.create(name='Earth', code='earth',
+                                             scope=loc_constants.SCOPE_PLANET)
+        self.location = Location.objects.create(name='SLC', code='84103',
+                                                scope=loc_constants.SCOPE_POSTAL_CODE,
+                                                world=self.world)
+        self.geo = Geo.objects.create()
+        self.geo.locations.add(self.location)
+        self.geo.save()
         self.client = ClientModel.objects.create(
             name='Powerlifting Gyms', slug='powerlifting-gym')
 
@@ -25,8 +38,31 @@ class SearchAPITest(TenantTestCase):
         self.geo.locations.add(self.location)
         self.geo.save()
 
+        self.base_hs_grad_year_field = BaseOptionField.objects.create(
+            label='High School Grad Year', name='hs_grad_year',
+            description='High School Grad Year', type='select')
+        self.base_hs_grad_year_option_1 = BaseOption.objects.create(
+            label='1995', value='1995', order='0', field=self.base_hs_grad_year_field)
+        self.base_hs_grad_year_option_2 = BaseOption.objects.create(
+            label='1996', value='1996', order='1', field=self.base_hs_grad_year_field)
+
         self.buyer_contract_parent = BuyerContract.objects.create(
             client=self.client, name='Utah Gyms', geo=self.geo)
+
+        self.hs_grad_year_field = OptionField.objects.create(
+            base_field=self.base_hs_grad_year_field,
+            label='High School Grad year',
+            mapping='hsgradyear',
+            deliver=True,
+            form=self.buyer_contract_parent.form)
+
+        self.hs_grad_year_field_option_1 = Option.objects.create(
+            order=0, label='1995', mapping='1995', scrub=True,
+            field=self.hs_grad_year_field, base_option=self.base_hs_grad_year_option_1)
+
+        self.hs_grad_year_field_option_2 = Option.objects.create(
+            order=1, label='1996', mapping='1996', scrub=False,
+            field=self.hs_grad_year_field, base_option=self.base_hs_grad_year_option_2)
 
         self.partner_contract_parent = PartnerContract.objects.create(
             client=self.client, name='Meatheads of Utah')
@@ -51,13 +87,27 @@ class SearchAPITest(TenantTestCase):
 
         non_suppressed_response = self.c.get('/api/search/',
                                              {'campaign': self.campaign.code,
-                                              'postal_code': self.location.code})
-
+                                              'postal_code': self.location.code,
+                                              'hs_grad_year': '1996'})
+        self.maxDiff = None
         # Assert that non suppressed offers return correct response
         self.assertEqual(json.loads(
             non_suppressed_response.content.decode('utf-8')), {
             'offers': [{
-                'name': 'test offer', 'pk': 1, 'contract': 1, 'form': [],
+                'name': 'test offer', 'pk': 1, 'contract': 1,
+                'form': [{'id': 1, 'options':
+                    [{'id': 1, 'order': 0, 'label': '1995',
+                      'mapping': '1995', 'scrub': True,
+                      'hide': False, 'field': 1, 'base_option': 1},
+                     {'id': 2, 'order': 1, 'label': '1996',
+                      'mapping': '1996', 'scrub': False,
+                      'hide': False, 'field': 1, 'base_option': 2}
+                     ],
+                       'label': 'High School Grad year',
+                       'mapping': 'hsgradyear',
+                       'deliver': True,
+                       'form': 1,
+                       'base_field': 1}],
                 'product': 1
             }]
         })
