@@ -213,6 +213,9 @@ class OptionField(Field):
 
         return field
 
+    class Meta:
+        ordering = ['order']
+
 
 class Option(models.Model):
     field = models.ForeignKey(OptionField, on_delete=models.CASCADE,
@@ -226,6 +229,9 @@ class Option(models.Model):
     mapping = models.CharField(max_length=255, null=True, blank=True)
     scrub = models.BooleanField(default=False)
     hide = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['order']
 
     @property
     def base_option_value(self):
