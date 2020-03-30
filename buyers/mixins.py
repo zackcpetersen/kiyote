@@ -10,7 +10,7 @@ from geos.exceptions import GeoLocationNotFoundException
 from geos.models import Geo
 from leads.models import Lead
 from buyers.exceptions import BuyerContractIsCappedException, \
-    BuyerContractIsSuppressedException
+    BuyerContractIsSuppressedException, BuyerContractFormException
 
 from django.db.models.functions import TruncDay, TruncMonth
 
@@ -49,7 +49,7 @@ class BuyerContractFormMixin(models.Model):
             if form.is_valid():
                 return True, []
             else:
-                return False, [form.errors]
+                return False, [BuyerContractFormException(self, form.errors)]
         else:
             return True, []
 
@@ -71,7 +71,7 @@ class BuyerContractFormMixin(models.Model):
             if form.is_valid():
                 return True, []
             else:
-                return False, form.errors
+                return False, [BuyerContractFormException(self, form.errors)]
         else:
             return True, []
 
