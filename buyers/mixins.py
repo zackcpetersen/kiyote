@@ -212,6 +212,6 @@ class BuyerContractGeosMixin(models.Model):
                 exceptions.extend(exception)
             return any(vendability), exceptions
 
-        if self.geo.check_postal_code(postal_code).exists():
+        if not self.geo or self.geo.check_postal_code(postal_code).exists():
             return True, []
         return False, [GeoLocationNotFoundException(postal_code, self)]

@@ -22,5 +22,5 @@ class Geo(models.Model):
         self.save()
 
     def check_postal_code(self, postal_code):
-        found_postal_code = self.locations.filter(pk=postal_code.pk)
+        found_postal_code = self.locations.filter(code=postal_code.code)
         return found_postal_code
