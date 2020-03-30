@@ -1,7 +1,7 @@
 from django.contrib import admin
 
 from buyers.models import BuyerContract, Offer
-
+from forms.models import Form
 from mptt.admin import DraggableMPTTAdmin
 
 
@@ -12,4 +12,10 @@ admin.site.register(BuyerContract, DraggableMPTTAdmin,
                     list_display_links=('indented_title', 'client', 'form'),
                     )
 
-admin.site.register(Offer, admin.ModelAdmin)
+admin.site.register(Offer, admin.ModelAdmin,
+                    list_display=('name', 'contract', 'product'))
+
+
+admin.site.register(Form, admin.ModelAdmin,
+                    list_display=('pk', 'buyer_contract')
+                    )
