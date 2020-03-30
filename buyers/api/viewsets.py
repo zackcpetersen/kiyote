@@ -137,9 +137,9 @@ class BuyerContractCapsViewSet(views.APIView):
 
     def leads_query(self, months, buyer_contract):
         day = BuyerContract.objects.get(
-            pk=buyer_contract.pk).lead_count_by_day(months)
+            pk=buyer_contract.pk).lead_count_by_day_queryset(months)
         month = BuyerContract.objects.get(
-            pk=buyer_contract.pk).lead_count_by_month(months)
+            pk=buyer_contract.pk).lead_count_by_month_queryset(months)
 
         day_leads = self.queryset_to_dict(day, ['lead_date', 'leads'])
         month_leads = self.queryset_to_dict(month, ['lead_date', 'leads'])
