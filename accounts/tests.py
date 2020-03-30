@@ -31,6 +31,5 @@ class AccountsCreationTest(TenantTestCase):
             'first_name': 'test',
             'last_name': 'last test',
             'email': 'test1@gmail.com',
-            'is_staff': True,
             'id': 2
         })
