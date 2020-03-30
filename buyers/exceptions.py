@@ -4,9 +4,9 @@ class BuyerContractException(Exception):
 
 class BuyerContractIsCappedException(BuyerContractException):
     def __init__(self, cap, contract, leads_count):
-        self.cap = cap
         self.contract = contract
         self.leads_count = leads_count
+        self.cap = cap
 
     def __str__(self):
         return '{} | Leads Count: {} | {}'.format(self.contract,
