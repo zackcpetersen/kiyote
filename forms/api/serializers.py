@@ -7,6 +7,7 @@ class OptionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Option
         fields = '__all__'
+        ordering = ['-order']
 
 
 class TextFieldSerializer(serializers.ModelSerializer):
