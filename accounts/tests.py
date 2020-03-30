@@ -1,6 +1,7 @@
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
+from accounts.models import User
 from clients.models import Client as ClientModel
 from accounts.models import User
 

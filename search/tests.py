@@ -1,18 +1,17 @@
+import json
+
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
-from locations import constants as loc_constants
-
 from accounts.models import User
+from buyers.models import BuyerContract, Offer
 from clients.models import Client as ClientModel
 from contracts.models import ContractRelation
-from buyers.models import BuyerContract, Offer
 from geos.models import Geo
+from locations import constants as loc_constants
+from locations.models import Location
 from partners.models import Campaign, PartnerContract
 from products.models import Product
-from locations.models import Location
-
-import json
 
 
 class SearchAPITest(TenantTestCase):
@@ -27,8 +26,17 @@ class SearchAPITest(TenantTestCase):
         self.geo.save()
         self.client = ClientModel.objects.create(
             name='Powerlifting Gyms', slug='powerlifting-gym')
+
+        self.location = Location.objects.create(parent=None, world=None,
+                                                name='84105', code='84105',
+                                                scope='postal_code')
+        self.geo = Geo.objects.create()
+        self.geo.locations.add(self.location)
+        self.geo.save()
+
         self.buyer_contract_parent = BuyerContract.objects.create(
             client=self.client, name='Utah Gyms', geo=self.geo)
+
         self.partner_contract_parent = PartnerContract.objects.create(
             client=self.client, name='Meatheads of Utah')
         self.contract_relation = ContractRelation.objects.create(
@@ -52,7 +60,7 @@ class SearchAPITest(TenantTestCase):
 
         non_suppressed_response = self.c.get('/api/search/',
                                              {'campaign': self.campaign.code,
-                                              'postal_code': 84103})
+                                              'postal_code': self.location.code})
 
         # Assert that non suppressed offers return correct response
         self.assertEqual(json.loads(
@@ -69,7 +77,7 @@ class SearchAPITest(TenantTestCase):
         relationship.save()
         suppressed_response = self.c.get('/api/search/',
                                          {'campaign': self.campaign.code,
-                                          'postal_code': 84103})
+                                          'postal_code': self.location.code})
 
         # Assert that suppressed response doesn't return anything
         self.assertEqual(
