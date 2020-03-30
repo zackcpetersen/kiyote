@@ -4,7 +4,7 @@ from django_tenants.test.client import TenantClient
 from accounts.models import User
 from datetime import datetime
 from forms import constants
-from forms.models import Form, BaseOption, BaseOptionField, BaseTextField
+from forms.models import Form, BaseOption, BaseOptionField, BaseTextField, Option, OptionField
 
 import json
 
@@ -73,38 +73,53 @@ class CreateOptionFieldApiTest(TenantTestCase):
             field=self.base_option_field,
             label="Base Option 1",
             value="base-option-1",
-            order=1,
-            created_at=datetime.now(),
-            updated_at=datetime.now())
+            order=0)
         self.base_option2 = BaseOption.objects.create(
             field=self.base_option_field,
             label="Base Option 2",
             value="base-option-2",
-            order=2,
-            created_at=datetime.now(),
-            updated_at=datetime.now())
-        self.base_option3 = BaseOption.objects.create(
-            field=self.base_option_field,
-            label="Base Option 3",
-            value="base-option-3",
-            order=3,
-            created_at=datetime.now(),
-            updated_at=datetime.now())
+            order=1)
 
     def test_api_option_field_create(self):
-        option_field_create_response = self.c.post('/api/option-field/', {
+        option_field_create = self.c.post('/api/option-field/', {
             'label': 'Option Test Field 1',
             'mapping': 'option-test-field-1',
             'deliver': True,
             'form': self.form.pk,
             'base_field': self.base_option_field.pk})
+        option_field = OptionField.objects.first()
+        option1 = Option.objects.create(
+            field=option_field, base_option=self.base_option1, order=0,
+            label='Option 1', mapping='option1', scrub=False, hide=False)
+        option2 = Option.objects.create(
+            field=option_field, base_option=self.base_option2, order=1,
+            label='Option 2', mapping='option2', scrub=False, hide=False)
+        self.maxDiff = None
+        option_field_get_response = self.c.get('/api/option-field/')
         self.assertEqual(
-            json.loads(json.dumps(option_field_create_response.json())),
-            {"id": 1,
-             "options": [],
+            json.loads(json.dumps(option_field_get_response.json())),
+            [{"id": 1,
+             "options": [
+                 {"id": 1,
+                  "order": 0,
+                  "label": "Option 1",
+                  "mapping": "option1",
+                  "scrub": False,
+                  "hide": False,
+                  "field": 1,
+                  "base_option": 1},
+                 {"id": 2,
+                  "order": 1,
+                  "label": "Option 2",
+                  "mapping": "option2",
+                  "scrub": False,
+                  "hide": False,
+                  "field": 1,
+                  "base_option": 2}
+             ],
              "label": "Option Test Field 1",
              "mapping": "option-test-field-1",
              "deliver": True,
              "form": 1,
-             "base_field": 1}
+             "base_field": 1}]
         )
