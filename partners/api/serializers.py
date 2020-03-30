@@ -12,5 +12,5 @@ class CampaignSerializer(serializers.ModelSerializer):
 class PartnerContractSerializer(serializers.ModelSerializer):
     class Meta:
         model = PartnerContract
-        fields = ['name', 'client']
+        fields = '__all__'
 
