@@ -1,6 +1,6 @@
 from django.contrib import admin
 from forms.models import BaseField, BaseTextField, BaseOptionField, BaseOption
-from forms.models import Form, Field, TextField, OptionField, Option
+from forms.models import Field, TextField, OptionField, Option
 
 
 class FormAdmin(admin.ModelAdmin):
@@ -16,7 +16,6 @@ admin.site.register(BaseTextField, BaseFormAdmin)
 admin.site.register(BaseOptionField, BaseFormAdmin)
 admin.site.register(BaseOption, BaseFormAdmin)
 
-admin.site.register(Form, FormAdmin)
 admin.site.register(Field, FormAdmin)
 admin.site.register(TextField, FormAdmin)
 admin.site.register(OptionField, FormAdmin)
