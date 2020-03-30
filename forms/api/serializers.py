@@ -21,7 +21,7 @@ class OptionFieldSerializer(serializers.ModelSerializer):
     class Meta:
         model = OptionField
         fields = '__all__'
-        ordering = ['order']
+        ordering = ['-order']
 
 
 class FieldRelatedField(serializers.RelatedField):
