@@ -30,3 +30,13 @@ class BuyerContractFormException(BuyerContractException):
 
     def __str__(self):
         return '{} - {}'.format(self.buyer_contract, self.form_errors)
+
+
+class BuyerContractGeoNotAllowedException(BuyerContractException):
+    def __init__(self, geo):
+        self.geo = geo
+
+    def __str__(self):
+        return 'Geo locations not allowed for {}. Parent/Child ' \
+               'BuyerContract of {} has geo with locations.'.format(
+                self.geo, self.geo.buyer_contract)
