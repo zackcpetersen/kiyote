@@ -10,9 +10,10 @@ from caps import constants
 
 class Caps(models.Model):
     def __str__(self):
-        return 'Caps: Month Caps {} Day Caps {}'.format(
+        return 'Caps: Month Caps {} Day Caps {} ({})'.format(
             self.monthcap_set.count(),
             self.daycap_set.count(),
+            self.pk
         )
 
     def __bool__(self):
