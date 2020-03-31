@@ -25,16 +25,6 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin,
                 form_fields.extend(ancestor.form.fields.all())
         return form_fields
 
-    def check_inherited_form_rules(self):
-        ancestors = self.get_ancestors(include_self=False)
-        base_form_fields = [field.get_type_field.base_field
-                            for field in self.form.fields.all()]
-        for ancestor in ancestors:
-            for ancestor_field in ancestor.form.fields.all():
-                if ancestor_field.get_type_field.base_field in base_form_fields:
-                    raise TypeError("{} Already exists in {}.".format(
-                        ancestor_field.get_type_field.base_field.name, ancestor)
-                    )
 
     def is_vendable(self, data, postal_code, partner_contract):
         is_suppressed, suppression_exceptions = self.is_suppressed(partner_contract, False)
@@ -49,8 +39,6 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin,
         return vendability, exceptions
 
     def save(self, *args, **kwargs):
-        # if self.pk:
-        #         #     self.check_inherited_form_rules()
         super(BuyerContract, self).save(*args, **kwargs)
 
 

@@ -10,7 +10,8 @@ from geos.exceptions import GeoLocationNotFoundException
 from geos.models import Geo
 from leads.models import Lead
 from buyers.exceptions import BuyerContractIsCappedException, \
-    BuyerContractIsSuppressedException, BuyerContractFormException
+    BuyerContractIsSuppressedException, BuyerContractFormException,\
+    BuyerContractDuplicateFieldException
 
 from django.db.models.functions import TruncDay, TruncMonth
 
@@ -29,7 +30,20 @@ class BuyerContractFormMixin(models.Model):
     def save(self, *args, **kwargs):
         if not self.form:
             self.form = Form.objects.create()
+        else:
+            self.check_inherited_form_rules()
+
         super(BuyerContractFormMixin, self).save(*args, **kwargs)
+
+    def check_inherited_form_rules(self):
+        ancestors = self.get_ancestors(include_self=False)
+        base_form_fields = [field.get_type_field.base_field
+                            for field in self.form.fields.all()]
+        for ancestor in ancestors:
+            for ancestor_field in ancestor.form.fields.all():
+                if ancestor_field.get_type_field.base_field in base_form_fields:
+                    raise BuyerContractDuplicateFieldException(self, ancestor,
+                                                               ancestor_field.get_type_field.base_field.name)
 
     def search_form_is_valid(self, data, check_ancestors=True):
         if check_ancestors:
