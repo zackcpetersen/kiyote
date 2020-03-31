@@ -8,7 +8,7 @@ from partners.mixins import PartnerContractFormMixin, PartnerContractSuppression
 class PartnerContract(PartnerContractFormMixin, PartnerContractSuppressionMixin, Contract):
 
     def __str__(self):
-        return 'Partner Contract: {}'.format(self.name)
+        return '{} ({})'.format(self.name, self.pk)
 
 
 class Campaign(models.Model):

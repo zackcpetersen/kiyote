@@ -20,7 +20,7 @@ DATABASES = {
         'NAME': 'neutron',
         'USER': 'neutron',
         'PASSWORD': 'neutron',
-        'HOST': '0.0.0.0',
+        'HOST': 'localhost',
         'PORT': '5432'
     }
 }

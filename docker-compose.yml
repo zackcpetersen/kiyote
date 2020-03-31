@@ -6,8 +6,11 @@ services:
     ports:
       - 5432:5432
     volumes:
-       - ${POSTGRES_VOLUME}:/var/lib/postgresql/data/
+       - postgres-data:/var/lib/postgresql/data/
     environment:
       - POSTGRES_USER=neutron
       - POSTGRES_PASSWORD=neutron
       - POSTGRES_DB=neutron
+
+volumes:
+  postgres-data:
