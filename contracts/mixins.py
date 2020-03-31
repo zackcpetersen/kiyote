@@ -55,13 +55,13 @@ class ContractRelationCapsMixin(models.Model):
             return False, []
 
     def month_cap_leads_count(self, month_cap):
-        leads = Lead.objects.filter(offer__buyer_contract__in=self.buyer_contract,
-                                    campaign__partner_contract__in=self.buyer_contract,
+        leads = Lead.objects.filter(offer__buyer_contract__in=self.buyer_contract.get_descendants(include_self=True),
+                                    campaign__partner_contract__in=self.partner_contract.get_descendants(include_self=True),
                                     created_at=month_cap.date).count()
         return leads
 
     def day_cap_leads_count(self, day_cap):
-        leads = Lead.objects.filter(offer__buyer_contract__in=self.get_descendants(include_self=True),
-                                    campaign__partner_contract__in=self.get_descendants(include_self=True),
+        leads = Lead.objects.filter(offer__buyer_contract__in=self.buyer_contract.get_descendants(include_self=True),
+                                    campaign__partner_contract__in=self.partner_contract.get_descendants(include_self=True),
                                     created_at=day_cap.date).count()
         return leads
