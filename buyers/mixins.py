@@ -144,7 +144,7 @@ class BuyerContractCapsMixin(models.Model):
                 return False, []
 
         except models.ObjectDoesNotExist:
-            return False
+            return False, []
 
     def day_cap_is_capped(self, date):
         try:
@@ -156,7 +156,7 @@ class BuyerContractCapsMixin(models.Model):
                 return False, []
 
         except models.ObjectDoesNotExist:
-            return False
+            return False, []
 
     @staticmethod
     def date_lower(months):
