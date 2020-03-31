@@ -1,6 +1,7 @@
 from django.db import models
-
 from mptt.models import MPTTModel, TreeForeignKey
+
+from contracts.mixins import ContractRelationCapsMixin
 
 
 class Contract(MPTTModel):
@@ -17,7 +18,7 @@ class Contract(MPTTModel):
         abstract = True
 
 
-class ContractRelation(models.Model):
+class ContractRelation(ContractRelationCapsMixin):
     buyer_contract = models.ForeignKey('buyers.BuyerContract',
                                        related_name='partner_contract_relation',
                                        on_delete=models.PROTECT)
