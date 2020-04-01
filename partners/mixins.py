@@ -1,7 +1,6 @@
 from django.db import models
 
 from caps.models import Caps
-from forms.models import Form
 
 
 class PartnerContractSuppressionMixin:
