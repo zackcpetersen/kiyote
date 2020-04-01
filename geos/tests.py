@@ -97,7 +97,7 @@ class GeoVendabilityTests(TenantTestCase):
 
         self.bc1 = BuyerContract.objects.create(
             name='BuyerContract1', client=self.client1, parent=None)
-        self.bc1.geo.locations.set([self.location2])
+        self.bc1.geo.locations.add(self.location2)
         self.bc1.save()
 
         product1 = Product.objects.create(name='Product1')
@@ -129,7 +129,7 @@ class GeoVendabilityTests(TenantTestCase):
             name='BuyerContract2', client=self.client1, parent=None)
         self.bc3 = BuyerContract.objects.create(
             name='BuyerContract3', client=self.client1, parent=self.bc2)
-        self.bc3.geo.locations.set([self.location3])
+        self.bc3.geo.locations.add(self.location3)
         self.bc3.save()
 
         product2 = Product.objects.create(name='Product2')
