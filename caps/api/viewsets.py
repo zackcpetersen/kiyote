@@ -61,25 +61,8 @@ class ContractCapsViewSet(views.APIView):
         def __str__(self):
             return '{} - {}'.format(self.date, self.limit)
 
-    # def get(self, request):
-    #     # THIS MAY NEED TO LIVE WITH IT'S RESPECTIVE CONTRACT (BUYER CONTRACT,
-    #     # PARTNER CONTRACT, CONTRACT RELATION)
-    #     form = CapsForm(data=request.GET)
-    #     if form.is_valid():
-    #         date = form.cleaned_data.get('date', datetime.date.today().replace(day=1))
-    #         months = form.cleaned_data.get('months', 1)
-    #         # attempt to fill contract - may not work
-    #         contract = form.cleaned_data.get(
-    #             'buyer_contract', form.cleaned_data.get(
-    #                 'partner_contract', form.cleaned_data.get(
-    #                     'contract_relation')))
-    #         serializer = self.generate_caps(contract, months, date)
-    #         # need to add contract is_capped on this level - new serializer?
-    #         return Response({"month_caps": serializer.data})
-
     def generate_caps(self, contract, months, date):
         month_range = self.month_range(months, date)
-        # next two lines may need to live in respective contract folders
         day_leads, month_leads = self.leads_query(months, contract, date)
         day_caps, month_caps = self.caps_query(months, contract, date)
         new_caps = []

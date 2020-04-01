@@ -40,11 +40,13 @@ class PartnerContractCapsMixin(models.Model):
             self.caps = Caps.objects.create()
         super(PartnerContractCapsMixin, self).save(*args, **kwargs)
 
-    def is_capped(self, check_ancestors=True):
+    def is_capped(self, check_ancestors=True, date=None):
+        if date is None:
+            date = datetime.datetime.now()
         if check_ancestors:
             vendability = []
             exceptions = []
-            the_ansc = [ancestor.is_capped(False) for ancestor in
+            the_ansc = [ancestor.is_capped(check_ancestors=False) for ancestor in
                         self.get_ancestors(ascending=True, include_self=True)]
             for is_vendable, exceptions in the_ansc:
                 vendability.append(is_vendable)
@@ -52,9 +54,8 @@ class PartnerContractCapsMixin(models.Model):
             return any(vendability), exceptions
 
         if self.caps:
-            now = datetime.datetime.now()
-            month_cap_result, month_exceptions = self.month_cap_is_capped(now)
-            day_cap_result, day_exceptions = self.day_cap_is_capped(now)
+            month_cap_result, month_exceptions = self.month_cap_is_capped(date=date)
+            day_cap_result, day_exceptions = self.day_cap_is_capped(date=date)
             return any(
                 [month_cap_result, day_cap_result]
             ), month_exceptions + day_exceptions

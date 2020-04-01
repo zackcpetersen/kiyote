@@ -19,11 +19,12 @@ class ContractRelationCapsMixin(models.Model):
             self.caps = Caps.objects.create()
         super(ContractRelationCapsMixin, self).save(*args, **kwargs)
 
-    def is_capped(self):
+    def is_capped(self, date=None):
+        if date is None:
+            date = datetime.datetime.now()
         if self.caps:
-            now = datetime.datetime.now()
-            month_cap_result, month_exceptions = self.month_cap_is_capped(now)
-            day_cap_result, day_exceptions = self.day_cap_is_capped(now)
+            month_cap_result, month_exceptions = self.month_cap_is_capped(date=date)
+            day_cap_result, day_exceptions = self.day_cap_is_capped(date=date)
             return any(
                 [month_cap_result, day_cap_result]
             ), month_exceptions + day_exceptions

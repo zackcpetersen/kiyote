@@ -38,7 +38,7 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin,
 
     def is_vendable(self, data, postal_code, partner_contract):
         is_suppressed, suppression_exceptions = self.is_suppressed(partner_contract, False)
-        bc_is_capped, bc_caps_exceptions = self.is_capped(False)
+        bc_is_capped, bc_caps_exceptions = self.is_capped(check_ancestors=False)
         cr_is_capped, cr_caps_exceptions = self.get_contract_relation_caps(partner_contract)
         is_form_valid, forms_exceptions = self.search_form_is_valid(data, False)
         has_postal_code, geos_exceptions = self.has_postal_code(postal_code, False)
@@ -52,7 +52,8 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin,
 
     def get_contract_relation_caps(self, partner_contract):
         try:
-            is_capped, exceptions = self.partner_contract_relation.get(partner_contract=partner_contract).is_capped()
+            is_capped, exceptions = self.partner_contract_relation.get(
+                partner_contract=partner_contract).is_capped()
             return is_capped, exceptions
         except models.ObjectDoesNotExist:
             return False, []
