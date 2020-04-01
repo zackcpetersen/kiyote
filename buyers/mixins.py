@@ -3,7 +3,10 @@ import datetime
 from dateutil.relativedelta import relativedelta
 from django.db import models
 from django.db.models import Count
+<<<<<<< HEAD
 from django.db.models.functions import TruncDay, TruncMonth
+=======
+>>>>>>> 7b5825c5935f1d676191a8166bf4a01e2128affa
 from django.db.models.signals import pre_save
 from django.dispatch import receiver
 
@@ -14,7 +17,7 @@ from geos.models import Geo
 from leads.models import Lead
 from buyers.exceptions import BuyerContractIsCappedException, \
     BuyerContractIsSuppressedException, BuyerContractFormException,\
-    BuyerContractDuplicateFieldException
+    BuyerContractDuplicateFieldException, BuyerContractGeoNotAllowedException
 
 
 @receiver(pre_save, sender=OptionField)
@@ -26,7 +29,6 @@ def check_duplicate_option_field(sender, instance, **kwargs):
         raise BuyerContractDuplicateFieldException(instance.form.buyer_contract,
                                                    duplicate_field.form.buyer_contract,
                                                    duplicate_field.base_field.name)
-
 
 pre_save.connect(check_duplicate_option_field, sender=OptionField)
 
@@ -42,6 +44,20 @@ def check_duplicate_text_field(sender, instance, **kwargs):
                                                    duplicate_field.base_field.name)
 
 pre_save.connect(check_duplicate_text_field, sender=TextField)
+
+
+@receiver(pre_save, sender=Geo)
+def check_contract_family_locations(sender, instance, **kwargs):
+    if instance.pk:
+        contracts_with_locations = instance.buyer_contract.get_family().filter(
+            geo__locations__isnull=False).exclude(
+            pk=instance.buyer_contract.pk).distinct()
+        if contracts_with_locations:
+            raise BuyerContractGeoNotAllowedException(
+                instance, contracts_with_locations)
+
+
+pre_save.connect(check_contract_family_locations, sender=Geo)
 
 
 class BuyerContractFormMixin(models.Model):
@@ -181,8 +197,7 @@ class BuyerContractCapsMixin(models.Model):
             month_cap = self.caps.monthcap_set.get(date__month=date.month)
             leads = self.month_cap_leads_count(month_cap)
             if leads >= month_cap.limit:
-                return True, [BuyerContractIsCappedException(month_cap, self,
-                                                             leads)]
+                return True, [BuyerContractIsCappedException(self, leads, month_cap)]
             else:
                 return False, []
 
@@ -192,10 +207,9 @@ class BuyerContractCapsMixin(models.Model):
     def day_cap_is_capped(self, date):
         try:
             day_cap = self.caps.daycap_set.get(date=date)
-            leads = self.get_day_cap_leads(day_cap)
+            leads = self.day_cap_leads_count(day_cap)
             if leads >= day_cap.limit:
-                return True, [BuyerContractIsCappedException(day_cap, self,
-                                                             leads)]
+                return True, [BuyerContractIsCappedException(self, leads, day_cap)]
             else:
                 return False, []
 
@@ -207,7 +221,8 @@ class BuyerContractCapsMixin(models.Model):
         return datetime.date.today().replace(day=1) - relativedelta(
             months=months)
 
-    def lead_count_by_day(self, months):
+    # returns queryset of all days in range and the leads associated with them
+    def lead_count_by_day_queryset(self, months):
         return Lead.objects.filter(
             created_at__gte=self.date_lower(months),
             offer__contract__in=self.get_descendants(include_self=True)
@@ -216,7 +231,8 @@ class BuyerContractCapsMixin(models.Model):
             'lead_date').annotate(leads=Count('id')).values(
             'lead_date', 'leads')
 
-    def lead_count_by_month(self, months):
+    # returns queryset of all months in range and the leads associated with them
+    def lead_count_by_month_queryset(self, months):
         return Lead.objects.filter(
             created_at__gte=self.date_lower(months),
             offer__contract__in=self.get_descendants(include_self=True)
@@ -225,18 +241,18 @@ class BuyerContractCapsMixin(models.Model):
             'lead_date').annotate(leads=Count('id')).values(
             'lead_date', 'leads')
 
+    # count of all leads from a given month cap
     def month_cap_leads_count(self, month_cap):
-        leads = Lead.objects.filter(
+        return Lead.objects.filter(
             offer__contract__in=self.get_descendants(include_self=True),
             created_at__month=month_cap.date.month,
             created_at__year=month_cap.date.year).count()
-        return leads
 
-    def get_day_cap_leads(self, day_cap):
-        leads = Lead.objects.filter(
+    # count of all leads from a given day cap
+    def day_cap_leads_count(self, day_cap):
+        return Lead.objects.filter(
             offer__contract__in=self.get_descendants(include_self=True),
             created_at__day=day_cap.date.day).count()
-        return leads
 
 
 class BuyerContractGeosMixin(models.Model):

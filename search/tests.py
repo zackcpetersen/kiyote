@@ -1,42 +1,36 @@
+import json
+
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
-from locations import constants as loc_constants
-
 from accounts.models import User
+from buyers.models import BuyerContract, Offer
 from clients.models import Client as ClientModel
 from contracts.models import ContractRelation
-from buyers.models import BuyerContract, Offer
-from forms.models import BaseOptionField, BaseOption,\
+from forms.models import BaseOptionField, BaseOption, \
     OptionField, Option
-from locations.models import Location
 from geos.models import Geo
+from locations import constants as loc_constants
+from locations.models import Location
 from partners.models import Campaign, PartnerContract
 from products.models import Product
-from locations.models import Location
-
-import json
 
 
 class SearchAPITest(TenantTestCase):
     def setUp(self):
         self.world = Location.objects.create(name='Earth', code='earth',
                                              scope=loc_constants.SCOPE_PLANET)
-        self.location = Location.objects.create(name='SLC', code='84103',
-                                                scope=loc_constants.SCOPE_POSTAL_CODE,
-                                                world=self.world)
-        self.geo = Geo.objects.create()
-        self.geo.locations.add(self.location)
-        self.geo.save()
+        self.location = Location.objects.create(
+            name='84105', code='84105', scope=loc_constants.SCOPE_POSTAL_CODE,
+            world=self.world)
+
         self.client = ClientModel.objects.create(
             name='Powerlifting Gyms', slug='powerlifting-gym')
 
-        self.location = Location.objects.create(parent=None, world=None,
-                                                name='84105', code='84105',
-                                                scope='postal_code')
-        self.geo = Geo.objects.create()
-        self.geo.locations.add(self.location)
-        self.geo.save()
+        self.buyer_contract_parent = BuyerContract.objects.create(
+            client=self.client, name='Utah Gyms')
+        self.buyer_contract_parent.geo.locations.add(self.location)
+        self.buyer_contract_parent.geo.save()
 
         self.base_hs_grad_year_field = BaseOptionField.objects.create(
             label='High School Grad Year', name='hs_grad_year',
@@ -45,9 +39,6 @@ class SearchAPITest(TenantTestCase):
             label='1995', value='1995', order='0', field=self.base_hs_grad_year_field)
         self.base_hs_grad_year_option_2 = BaseOption.objects.create(
             label='1996', value='1996', order='1', field=self.base_hs_grad_year_field)
-
-        self.buyer_contract_parent = BuyerContract.objects.create(
-            client=self.client, name='Utah Gyms', geo=self.geo)
 
         self.hs_grad_year_field = OptionField.objects.create(
             base_field=self.base_hs_grad_year_field,
@@ -103,11 +94,11 @@ class SearchAPITest(TenantTestCase):
                       'mapping': '1996', 'scrub': False,
                       'hide': False, 'field': 1, 'base_option': 2}
                      ],
-                       'label': 'High School Grad year',
-                       'mapping': 'hsgradyear',
-                       'deliver': True,
-                       'form': 1,
-                       'base_field': 1}],
+                          'label': 'High School Grad year',
+                          'mapping': 'hsgradyear',
+                          'deliver': True,
+                          'form': 1,
+                          'base_field': 1}],
                 'product': 1
             }]
         })

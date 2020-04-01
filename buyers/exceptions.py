@@ -3,15 +3,15 @@ class BuyerContractException(Exception):
 
 
 class BuyerContractIsCappedException(BuyerContractException):
-    def __init__(self, cap, contract, leads_count):
-        self.cap = cap
+    def __init__(self, contract, leads_count, cap):
         self.contract = contract
         self.leads_count = leads_count
+        self.cap = cap
 
     def __str__(self):
-        return '{} | Leads Count: {} | {}'.format(self.cap,
+        return '{} | Leads Count: {} | {}'.format(self.contract,
                                                   self.leads_count,
-                                                  self.contract)
+                                                  self.cap)
 
 
 class BuyerContractIsSuppressedException(BuyerContractException):
@@ -40,3 +40,14 @@ class BuyerContractDuplicateFieldException(BuyerContractFormException):
 
     def __str__(self):
         return '{} - {} - {}'.format(self.buyer_contract, self.ancestor, self.field)
+
+
+class BuyerContractGeoNotAllowedException(BuyerContractException):
+    def __init__(self, geo, contracts_with_locations):
+        self.geo = geo
+        self.contracts_with_locations = [bc for bc in contracts_with_locations]
+
+    def __str__(self):
+        return 'Geo locations not allowed for {}. Family BuyerContract {} ' \
+               'already has locations'.format(
+                self.geo, self.contracts_with_locations)
