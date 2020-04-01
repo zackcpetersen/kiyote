@@ -88,7 +88,7 @@ class GeoPostcodesCsvImporter(object):
 
 
 class LocationHandler(object):
-    def __init__(self, world_id=None):
+    def __init__(self, filepath, world_id=None):
         self.top_scope = constants.SCOPE_PLANET
         self.scopes = constants.SCOPE_HIERARCHY_CITIES[1:]
         if not world_id:
@@ -96,7 +96,7 @@ class LocationHandler(object):
         else:
             self.world = Location.objects.get(pk=world_id,
                                               scope=constants.SCOPE_PLANET)
-        csv_importer = GeoPostcodesCsvImporter(constants.CSV_FILE_PATH)
+        csv_importer = GeoPostcodesCsvImporter(filepath)
         csv_importer.get_locations_tree_dict()
         self.locations_tree_dict = csv_importer.locations
 

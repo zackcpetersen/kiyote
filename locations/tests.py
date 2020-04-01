@@ -1,3 +1,19 @@
-from django.test import TestCase
+import os
+from django.conf import settings
+from django_tenants.test.cases import TenantTestCase
 
-# Create your tests here.
+from locations.models import Location
+from locations.views import LocationHandler
+
+
+class LocationCreationTests(TenantTestCase):
+    def setUp(self):
+        self.maxDiff = None
+        location_handler = LocationHandler(os.path.join(settings.PROJECT_ROOT,
+                                                        'locations/test_locations.csv'))
+        location_handler.generate_locations()
+
+    def test_location_creation(self):
+        locations = Location.objects.all()
+
+        self.assertEqual(locations.count(), 24)
