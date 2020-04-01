@@ -3,6 +3,8 @@ import datetime
 from dateutil.relativedelta import relativedelta
 from django.db import models
 from django.db.models import Count
+from django.db.models.signals import pre_save
+from django.dispatch import receiver
 
 from caps.models import Caps
 from forms.models import Form
@@ -10,9 +12,24 @@ from geos.exceptions import GeoLocationNotFoundException
 from geos.models import Geo
 from leads.models import Lead
 from buyers.exceptions import BuyerContractIsCappedException, \
-    BuyerContractIsSuppressedException, BuyerContractFormException
+    BuyerContractIsSuppressedException, BuyerContractFormException, \
+    BuyerContractGeoNotAllowedException
 
 from django.db.models.functions import TruncDay, TruncMonth
+
+
+@receiver(pre_save, sender=Geo)
+def check_contract_family_locations(sender, instance, **kwargs):
+    if instance.pk:
+        contracts_with_locations = instance.buyer_contract.get_family().filter(
+            geo__locations__isnull=False).exclude(
+            pk=instance.buyer_contract.pk).distinct()
+        if contracts_with_locations:
+            raise BuyerContractGeoNotAllowedException(
+                instance, contracts_with_locations)
+
+
+pre_save.connect(check_contract_family_locations, sender=Geo)
 
 
 class BuyerContractFormMixin(models.Model):

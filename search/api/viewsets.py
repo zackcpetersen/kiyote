@@ -55,11 +55,6 @@ class SearchView(views.APIView):
                 self.find_vendable_buyer_contracts(
                     data, children, partner_contract, postal_code,
                     vendable_buyer_contracts_pks)
-            else:
-                children = buyer_contract.get_children()
-                self.find_vendable_buyer_contracts(
-                    data, children, partner_contract, postal_code,
-                    vendable_buyer_contracts_pks)
 
     def check_geos(self, postal_code, vendable_buyer_contract_pks):
         vendable_buyer_contracts = BuyerContract.objects.filter(
