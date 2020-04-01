@@ -1,18 +1,23 @@
-from django.db import models
-
 import datetime
+
+from dateutil.relativedelta import relativedelta
+from django.db import models
+from django.db.models import Count
+from django.db.models.functions import TruncDay, TruncMonth
 
 from caps.models import Caps
 from forms.models import Form
 from leads.models import Lead
-from django.db.models.functions import TruncDay, TruncMonth
-from django.db.models import Count
-from dateutil.relativedelta import relativedelta
+from partners.exceptions import PartnerContractIsCappedException, \
+    PartnerContractIsSuppressedException
 
 
 class PartnerContractFormMixin(models.Model):
-    form = models.OneToOneField(Form, on_delete=models.SET_NULL, null=True,
-                                default=None, blank=True,
+    form = models.OneToOneField(Form,
+                                on_delete=models.SET_NULL,
+                                null=True,
+                                default=None,
+                                blank=True,
                                 related_name='partner_contract')
 
     class Meta:
@@ -21,7 +26,12 @@ class PartnerContractFormMixin(models.Model):
 
 class PartnerContractSuppressionMixin:
     def is_suppressed(self, buyer_contract):
-        return self.buyer_contract_relation.filter(buyer_contract=buyer_contract, suppressed=True).exists()
+        if self.buyer_contract_relation.filter(
+                buyer_contract=buyer_contract, suppressed=True).exists():
+            return True, [PartnerContractIsSuppressedException(
+                self, buyer_contract)]
+
+        return False, []
 
 
 class PartnerContractCapsMixin(models.Model):
@@ -46,16 +56,19 @@ class PartnerContractCapsMixin(models.Model):
         if check_ancestors:
             vendability = []
             exceptions = []
-            the_ansc = [ancestor.is_capped(check_ancestors=False) for ancestor in
-                        self.get_ancestors(ascending=True, include_self=True)]
+            the_ansc = [ancestor.is_capped(check_ancestors=False)
+                        for ancestor in self.get_ancestors(ascending=True,
+                                                           include_self=True)]
             for is_vendable, exceptions in the_ansc:
                 vendability.append(is_vendable)
                 exceptions.extend(exceptions)
             return any(vendability), exceptions
 
         if self.caps:
-            month_cap_result, month_exceptions = self.month_cap_is_capped(date=date)
-            day_cap_result, day_exceptions = self.day_cap_is_capped(date=date)
+            month_cap_result, month_exceptions = self.month_cap_is_capped(
+                date=date)
+            day_cap_result, day_exceptions = self.day_cap_is_capped(
+                date=date)
             return any(
                 [month_cap_result, day_cap_result]
             ), month_exceptions + day_exceptions
@@ -67,7 +80,8 @@ class PartnerContractCapsMixin(models.Model):
             month_cap = self.caps.monthcap_set.get(date=date)
             leads = self.month_cap_leads_count(month_cap)
             if leads >= month_cap.limit:
-                return True, []  # PartnerContractIsCappedException(self, leads, month_cap)
+                return True, [PartnerContractIsCappedException(
+                    self, leads, month_cap)]
             else:
                 return False, []
 
@@ -79,7 +93,8 @@ class PartnerContractCapsMixin(models.Model):
             day_cap = self.caps.daycap_set.get(date=date)
             leads = self.day_cap_leads_count(day_cap)
             if leads >= day_cap.limit:
-                return True, []  # PartnerContractIsCappedException(self, leads, day_cap)
+                return True, [PartnerContractIsCappedException(
+                    self, leads, day_cap)]
             else:
                 return False, []
 
@@ -112,14 +127,16 @@ class PartnerContractCapsMixin(models.Model):
             'lead_date', 'leads')
 
     def month_cap_leads_count(self, month_cap):
-        leads = Lead.objects.filter(campaign__contract__in=self.get_descendants(include_self=True),
-                                    created_at__month=month_cap.date.month,
-                                    created_at__year=month_cap.date.year).count()
+        leads = Lead.objects.filter(
+            campaign__contract__in=self.get_descendants(include_self=True),
+            created_at__month=month_cap.date.month,
+            created_at__year=month_cap.date.year).count()
         return leads
 
     def day_cap_leads_count(self, day_cap):
-        leads = Lead.objects.filter(campaign__contract__in=self.get_descendants(include_self=True),
-                                    created_at__year=day_cap.date.year,
-                                    created_at__month=day_cap.date.month,
-                                    created_at__day=day_cap.date.day).count()
+        leads = Lead.objects.filter(
+            campaign__contract__in=self.get_descendants(include_self=True),
+            created_at__year=day_cap.date.year,
+            created_at__month=day_cap.date.month,
+            created_at__day=day_cap.date.day).count()
         return leads

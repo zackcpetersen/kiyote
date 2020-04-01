@@ -1,0 +1,23 @@
+class PartnerContractException(Exception):
+    pass
+
+
+class PartnerContractIsCappedException(PartnerContractException):
+    def __init__(self, contract, leads_count, cap):
+        self.contract = contract
+        self.leads_count = leads_count
+        self.cap = cap
+
+    def __str__(self):
+        return '{} | Leads Count: {} | {}'.format(self.contract,
+                                                  self.leads_count,
+                                                  self.cap)
+
+
+class PartnerContractIsSuppressedException(PartnerContractException):
+    def __init__(self, partner_contract, buyer_contract):
+        self.partner_contract = partner_contract
+        self.buyer_contract = buyer_contract
+
+    def __str__(self):
+        return '{} - {}'.format(self.partner_contract, self.buyer_contract)
