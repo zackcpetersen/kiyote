@@ -19,15 +19,16 @@ from django.db.models.functions import TruncDay, TruncMonth
 
 
 @receiver(pre_save, sender=Geo)
-def check_contract_locations(sender, instance, **kwargs):
+def check_contract_family_locations(sender, instance, **kwargs):
     if instance.pk:
-        if any(bc.geo.locations for bc in instance.buyer_contract.get_ancestors(
-                include_self=False)) or any(bc.geo.locations for bc in instance.buyer_contract.get_descendants(
-                include_self=False)):
-            raise BuyerContractGeoNotAllowedException(instance)
+        contracts_with_locations = instance.buyer_contract.get_family().filter(
+            geo__locations__isnull=False)
+        if contracts_with_locations:
+            raise BuyerContractGeoNotAllowedException(instance,
+                                                      contracts_with_locations)
 
 
-pre_save.connect(check_contract_locations, sender=Geo)
+pre_save.connect(check_contract_family_locations, sender=Geo)
 
 
 class BuyerContractFormMixin(models.Model):
