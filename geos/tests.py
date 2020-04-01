@@ -14,10 +14,11 @@ from products.models import Product
 class GeoVendabilityTests(TenantTestCase):
     def setUp(self):
         self.maxDiff = None
-        User.objects.create_user(email='test@gmail.com', first_name='test',
-                                 last_name='test', password='test')
+        user = User.objects.create_user(email='test@gmail.com',
+                                        first_name='test', last_name='test',
+                                        password='test')
         self.c = TenantClient(self.tenant)
-        self.c.login(username='test@gmail.com', password='test')
+        self.c.force_login(user)
 
         self.earth = Location.objects.create(
             name='Earth', code='earth',
