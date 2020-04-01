@@ -32,6 +32,16 @@ class BuyerContractFormException(BuyerContractException):
         return '{} - {}'.format(self.buyer_contract, self.form_errors)
 
 
+class BuyerContractDuplicateFieldException(BuyerContractFormException):
+    def __init__(self, buyer_contract, ancestor, field):
+        self.buyer_contract = buyer_contract
+        self.ancestor = ancestor
+        self.field = field
+
+    def __str__(self):
+        return '{} - {} - {}'.format(self.buyer_contract, self.ancestor, self.field)
+
+
 class BuyerContractGeoNotAllowedException(BuyerContractException):
     def __init__(self, geo, contracts_with_locations):
         self.geo = geo
