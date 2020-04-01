@@ -156,8 +156,7 @@ class BuyerContractCapsMixin(models.Model):
             month_cap = self.caps.monthcap_set.get(date__month=date.month)
             leads = self.month_cap_leads_count(month_cap)
             if leads >= month_cap.limit:
-                return True, [BuyerContractIsCappedException(month_cap, self,
-                                                             leads)]
+                return True, [BuyerContractIsCappedException(self, leads, month_cap)]
             else:
                 return False, []
 
@@ -169,8 +168,7 @@ class BuyerContractCapsMixin(models.Model):
             day_cap = self.caps.daycap_set.get(date=date)
             leads = self.day_cap_leads_count(day_cap)
             if leads >= day_cap.limit:
-                return True, [BuyerContractIsCappedException(day_cap, self,
-                                                             leads)]
+                return True, [BuyerContractIsCappedException(self, leads, day_cap)]
             else:
                 return False, []
 
