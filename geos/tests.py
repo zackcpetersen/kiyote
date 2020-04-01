@@ -45,14 +45,10 @@ class GeoSaveTests(TenantTestCase):
         self.assertEqual(self.buyer_contract1.geo.locations.first(),
                          self.location1)
 
-        try:
-            self.buyer_contract2.geo.locations.add(self.location2)
+        self.buyer_contract2.geo.locations.add(self.location2)
+
+        with self.assertRaises(BuyerContractGeoNotAllowedException):
             self.buyer_contract2.geo.save()
-        except BuyerContractGeoNotAllowedException as e:
-            self.assertEqual(str(e), 'Geo locations not allowed for Geo '
-                                     'object (2). Family BuyerContract '
-                                     '[<BuyerContract: BuyerContract1 (1)>] '
-                                     'already has locations')
 
 
 class GeoVendabilityTests(TenantTestCase):
