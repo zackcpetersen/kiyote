@@ -31,12 +31,12 @@ class Caps(models.Model):
     def date_lower(months, date):
         return date - relativedelta(months=months)
 
-    def caps_count_by_day(self, months, date):
+    def caps_count_by_day_queryset(self, months, date):
         return self.daycap_set.filter(date__gte=self.date_lower(
             months, date)).annotate(cap_date=TruncDay('date')).values(
             'cap_date').annotate(limit=Sum('limit')).values('cap_date', 'limit')
 
-    def caps_count_by_month(self, months, date):
+    def caps_count_by_month_queryset(self, months, date):
         return self.monthcap_set.filter(date__gte=self.date_lower(
             months, date)).annotate(cap_date=TruncMonth('date')).values(
             'cap_date').annotate(limit=Sum('limit')).values('cap_date', 'limit')
