@@ -194,6 +194,8 @@ class BuyerContractCapsMixin(models.Model):
     def day_cap_leads_count(self, day_cap):
         return Lead.objects.filter(
             offer__contract__in=self.get_descendants(include_self=True),
+            created_at__year=day_cap.date.year,
+            created_at__month=day_cap.date.month,
             created_at__day=day_cap.date.day).count()
 
 
