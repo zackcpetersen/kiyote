@@ -21,5 +21,5 @@ class LocationCreationTests(TenantTestCase):
         self.assertEqual(locations.first().parent, None)
         self.assertEqual(locations.last().scope, 'postal_code')
         self.assertEqual(locations.last().code, '36091')
-        self.assertEqual(locations.last().parent.code, 'Verbena')
+        self.assertEqual(locations.last().parent.code, 'verbena')
         self.assertEqual(locations.count(), 24)

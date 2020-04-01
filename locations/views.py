@@ -33,7 +33,9 @@ class GeoPostcodesCsvImporter(object):
 
     def get_city(self, row):
         name_column = 'locality'
-        return row[name_column]
+        name = row[name_column]
+        code = row[name_column].lower()
+        return name, code
 
     def get_postal_code(self, row):
         code_column = 'postcode'
