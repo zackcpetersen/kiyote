@@ -16,4 +16,8 @@ class LocationCreationTests(TenantTestCase):
     def test_location_creation(self):
         locations = Location.objects.all()
 
+        self.assertEqual(locations.first().scope, 'planet')
+        self.assertEqual(locations.first().code, 'earth')
+        self.assertEqual(locations.last().scope, 'postal_code')
+        self.assertEqual(locations.last().code, '36091')
         self.assertEqual(locations.count(), 24)
