@@ -3,10 +3,7 @@ import datetime
 from dateutil.relativedelta import relativedelta
 from django.db import models
 from django.db.models import Count
-<<<<<<< HEAD
 from django.db.models.functions import TruncDay, TruncMonth
-=======
->>>>>>> 7b5825c5935f1d676191a8166bf4a01e2128affa
 from django.db.models.signals import pre_save
 from django.dispatch import receiver
 
