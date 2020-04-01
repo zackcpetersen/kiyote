@@ -31,6 +31,7 @@ from partners.api.urls import router as partners_router
 from partners.api.urls import urlpatterns as partner_url_patterns
 from products.api.urls import router as products_router
 from search.api.urls import urlpatterns as search_url_patterns
+from contracts.api.urls import urlpatterns as contract_relation_url_patterns
 
 router = routers.DefaultRouter()
 router.registry.extend(accounts_router.registry)
@@ -44,8 +45,9 @@ router.registry.extend(products_router.registry)
 
 api_url_patterns = accounts_url_patterns + \
                    buyer_url_patterns + \
-                   leads_url_patterns +\
-                   partner_url_patterns +\
+                   contract_relation_url_patterns + \
+                   leads_url_patterns + \
+                   partner_url_patterns + \
                    router.urls + \
                    search_url_patterns
 

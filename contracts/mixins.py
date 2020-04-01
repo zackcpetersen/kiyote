@@ -1,14 +1,21 @@
-from django.db import models
 import datetime
 
-from contracts.exceptions import ContractRelationIsCappedException
+from dateutil.relativedelta import relativedelta
+from django.db import models
+from django.db.models import Count
+from django.db.models.functions import TruncDay, TruncMonth
 
 from caps.models import Caps
+from contracts.exceptions import ContractRelationIsCappedException
 from leads.models import Lead
 
 
 class ContractRelationCapsMixin(models.Model):
-    caps = models.OneToOneField(Caps, on_delete=models.SET_NULL, null=True, default=True, blank=True,
+    caps = models.OneToOneField(Caps,
+                                on_delete=models.SET_NULL,
+                                null=True,
+                                default=True,
+                                blank=True,
                                 related_name='caps_contract_relation')
 
     class Meta:
@@ -23,8 +30,10 @@ class ContractRelationCapsMixin(models.Model):
         if date is None:
             date = datetime.datetime.now()
         if self.caps:
-            month_cap_result, month_exceptions = self.month_cap_is_capped(date=date)
-            day_cap_result, day_exceptions = self.day_cap_is_capped(date=date)
+            month_cap_result, month_exceptions = self.month_cap_is_capped(
+                date=date)
+            day_cap_result, day_exceptions = self.day_cap_is_capped(
+                date=date)
             return any(
                 [month_cap_result, day_cap_result]
             ), month_exceptions + day_exceptions
@@ -36,7 +45,8 @@ class ContractRelationCapsMixin(models.Model):
             month_cap = self.caps.monthcap_set.get(date=date)
             leads = self.month_cap_leads_count(month_cap)
             if leads >= month_cap.limit:
-                return True, [ContractRelationIsCappedException(leads, month_cap)]
+                return True, [ContractRelationIsCappedException(
+                    leads, month_cap)]
             else:
                 return False, []
 
@@ -48,22 +58,60 @@ class ContractRelationCapsMixin(models.Model):
             day_cap = self.caps.daycap_set.get(date=date)
             leads = self.day_cap_leads_count(day_cap)
             if leads >= day_cap.limit:
-                return True, [ContractRelationIsCappedException(leads, day_cap)]
+                return True, [ContractRelationIsCappedException(
+                    leads, day_cap)]
             else:
                 return False, []
 
         except models.ObjectDoesNotExist:
             return False, []
 
+    @staticmethod
+    def date_lower(months, date):
+        return date.replace(day=1) - relativedelta(
+            months=months)
+
+    # returns queryset of all days in range and the leads associated with them
+    def lead_count_by_day_queryset(self, months, date):
+        return Lead.objects.filter(
+            created_at__gte=self.date_lower(months, date),
+            offer__contract__in=self.buyer_contract.get_descendants(
+                include_self=True),
+            campaign__contract__in=self.partner_contract.get_descendants(
+                include_self=True)
+        ).annotate(
+            lead_date=TruncDay('created_at')).values(
+            'lead_date').annotate(leads=Count('id')).values(
+            'lead_date', 'leads')
+
+    # returns queryset of all months in range and the leads associated with them
+    def lead_count_by_month_queryset(self, months, date):
+        return Lead.objects.filter(
+            created_at__gte=self.date_lower(months, date),
+            offer__contract__in=self.buyer_contract.get_descendants(
+                include_self=True),
+            campaign__contract__in=self.partner_contract.get_descendants(
+                include_self=True)
+        ).annotate(
+            lead_date=TruncMonth('created_at')).values(
+            'lead_date').annotate(leads=Count('id')).values(
+            'lead_date', 'leads')
+
     def month_cap_leads_count(self, month_cap):
-        return Lead.objects.filter(offer__contract__in=self.buyer_contract.get_descendants(include_self=True),
-                                   campaign__contract__in=self.partner_contract.get_descendants(include_self=True),
-                                   created_at__month=month_cap.date.month,
-                                   created_at__year=month_cap.date.year).count()
+        return Lead.objects.filter(
+            offer__contract__in=self.buyer_contract.get_descendants(
+                include_self=True),
+            campaign__contract__in=self.partner_contract.get_descendants(
+                include_self=True),
+            created_at__month=month_cap.date.month,
+            created_at__year=month_cap.date.year).count()
 
     def day_cap_leads_count(self, day_cap):
-        return Lead.objects.filter(offer__contract__in=self.buyer_contract.get_descendants(include_self=True),
-                                   campaign__contract__in=self.partner_contract.get_descendants(include_self=True),
-                                   created_at__year=day_cap.date.year,
-                                   created_at__month=day_cap.date.month,
-                                   created_at__day=day_cap.date.day).count()
+        return Lead.objects.filter(
+            offer__contract__in=self.buyer_contract.get_descendants(
+                include_self=True),
+            campaign__contract__in=self.partner_contract.get_descendants(
+                include_self=True),
+            created_at__year=day_cap.date.year,
+            created_at__month=day_cap.date.month,
+            created_at__day=day_cap.date.day).count()
