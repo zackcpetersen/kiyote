@@ -21,11 +21,11 @@ from django.db.models.functions import TruncDay, TruncMonth
 @receiver(pre_save, sender=Geo)
 def check_contract_family_locations(sender, instance, **kwargs):
     if instance.pk:
-        contracts_with_locations = instance.buyer_contract.get_family().filter(
+        contract_with_locations = instance.buyer_contract.get_family().get(
             geo__locations__isnull=False)
-        if contracts_with_locations:
+        if contract_with_locations:
             raise BuyerContractGeoNotAllowedException(instance,
-                                                      contracts_with_locations)
+                                                      contract_with_locations)
 
 
 pre_save.connect(check_contract_family_locations, sender=Geo)
