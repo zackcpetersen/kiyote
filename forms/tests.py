@@ -2,6 +2,9 @@ from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
+from buyers.exceptions import BuyerContractDuplicateFieldException
+from buyers.models import BuyerContract
+from clients.models import Client
 from datetime import datetime
 from forms import constants
 from forms.models import Form, BaseOption, BaseOptionField, BaseTextField, Option, OptionField
@@ -32,7 +35,8 @@ class CreateTextFieldApiTest(TenantTestCase):
         User.objects.create_user(email='test@gmail.com', first_name='test', last_name='test', password='test')
         self.c = TenantClient(self.tenant)
         self.c.login(username='test@gmail.com', password='test')
-        self.form = Form.objects.create()
+        self.client = Client.objects.create(name='test_client')
+        self.buyer_contract = BuyerContract.objects.create(client=self.client, name='buyer contract 1')
         self.base_text_field = BaseTextField.objects.create(
             name='text-field-1',
             label='Text Field 1',
@@ -44,7 +48,7 @@ class CreateTextFieldApiTest(TenantTestCase):
             'label': 'Text Test Field 1',
             'mapping': 'text-test-field-1',
             'deliver': True,
-            'form': self.form.pk,
+            'form': self.buyer_contract.form.pk,
             'base_field': self.base_text_field.pk})
         self.assertEqual(
             json.loads(json.dumps(text_field_create_response.json())),
@@ -57,13 +61,65 @@ class CreateTextFieldApiTest(TenantTestCase):
         )
 
 
+class DuplicateFieldExceptionTest(TenantTestCase):
+    def setUp(self):
+        User.objects.create_user(email='test@gmail.com', first_name='test', last_name='test', password='test')
+        self.c = TenantClient(self.tenant)
+        self.c.login(username='test@gmail.com', password='test')
+        self.client = Client.objects.create(name='test_client')
+        self.buyer_contract = BuyerContract.objects.create(client=self.client, name='buyer contract 1')
+        self.base_text_field = BaseTextField.objects.create(
+            name='text-field-1',
+            label='Text Field 1',
+            description='Text Field 1',
+            type=constants.FIELD_TYPE_TEXT)
+        self.base_option_field = BaseOptionField.objects.create(
+            name='option-field-1',
+            label='Option Field 1',
+            description='Option Field 1',
+            type=constants.FIELD_TYPE_SELECT)
+
+    def test_duplicate_option_field_exception(self):
+        option_field_create_response = self.c.post('/api/option-field/', {
+            'label': 'Option Test Field 1',
+            'mapping': 'option-test-field-1',
+            'deliver': True,
+            'form': self.buyer_contract.form.pk,
+            'base_field': self.base_option_field.pk})
+
+        with self.assertRaises(BuyerContractDuplicateFieldException):
+            option_field_create_response = self.c.post('/api/option-field/', {
+                'label': 'Option Test Field 1',
+                'mapping': 'option-test-field-1',
+                'deliver': True,
+                'form': self.buyer_contract.form.pk,
+                'base_field': self.base_option_field.pk})
+
+    def test_duplicate_text_field_exception(self):
+        text_field_create_response = self.c.post('/api/text-field/', {
+            'label': 'Text Test Field 1',
+            'mapping': 'text-test-field-1',
+            'deliver': True,
+            'form': self.buyer_contract.form.pk,
+            'base_field': self.base_text_field.pk})
+
+        with self.assertRaises(BuyerContractDuplicateFieldException):
+            text_field_create_response = self.c.post('/api/text-field/', {
+                'label': 'Text Test Field 1',
+                'mapping': 'text-test-field-1',
+                'deliver': True,
+                'form': self.buyer_contract.form.pk,
+                'base_field': self.base_text_field.pk})
+
+
 class CreateOptionFieldApiTest(TenantTestCase):
 
     def setUp(self):
         User.objects.create_user(email='test@gmail.com', first_name='test', last_name='test', password='test')
         self.c = TenantClient(self.tenant)
         self.c.login(username='test@gmail.com', password='test')
-        self.form = Form.objects.create()
+        self.client = Client.objects.create(name='test_client')
+        self.buyer_contract = BuyerContract.objects.create(client=self.client, name='buyer contract 1')
         self.base_option_field = BaseOptionField.objects.create(
             name='option-field-1',
             label='Option Field 1',
@@ -85,7 +141,7 @@ class CreateOptionFieldApiTest(TenantTestCase):
             'label': 'Option Test Field 1',
             'mapping': 'option-test-field-1',
             'deliver': True,
-            'form': self.form.pk,
+            'form': self.buyer_contract.form.pk,
             'base_field': self.base_option_field.pk})
         option_field = OptionField.objects.first()
         option1 = Option.objects.create(

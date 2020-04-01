@@ -1,12 +1,12 @@
 from django.db import models
 
 from contracts.models import Contract
-from forms.models import Form
-from partners.mixins import PartnerContractFormMixin, PartnerContractSuppressionMixin, PartnerContractCapsMixin
+from partners.mixins import PartnerContractFormMixin, PartnerContractSuppressionMixin, \
+    PartnerContractCapsMixin
 
 
-class PartnerContract(PartnerContractCapsMixin, PartnerContractFormMixin, PartnerContractSuppressionMixin, Contract):
-
+class PartnerContract(PartnerContractCapsMixin, PartnerContractFormMixin,
+                      PartnerContractSuppressionMixin, Contract):
     def __str__(self):
         return '{} ({})'.format(self.name, self.pk)
 
