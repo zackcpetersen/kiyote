@@ -159,14 +159,14 @@ class BuyerContractCapsMixin(models.Model):
             return False, []
 
     @staticmethod
-    def date_lower(months):
-        return datetime.date.today().replace(day=1) - relativedelta(
+    def date_lower(months, date):
+        return date.replace(day=1) - relativedelta(
             months=months)
 
     # returns queryset of all days in range and the leads associated with them
-    def lead_count_by_day_queryset(self, months):
+    def lead_count_by_day_queryset(self, months, date):
         return Lead.objects.filter(
-            created_at__gte=self.date_lower(months),
+            created_at__gte=self.date_lower(months, date),
             offer__contract__in=self.get_descendants(include_self=True)
         ).annotate(
             lead_date=TruncDay('created_at')).values(
@@ -174,9 +174,9 @@ class BuyerContractCapsMixin(models.Model):
             'lead_date', 'leads')
 
     # returns queryset of all months in range and the leads associated with them
-    def lead_count_by_month_queryset(self, months):
+    def lead_count_by_month_queryset(self, months, date):
         return Lead.objects.filter(
-            created_at__gte=self.date_lower(months),
+            created_at__gte=self.date_lower(months, date),
             offer__contract__in=self.get_descendants(include_self=True)
         ).annotate(
             lead_date=TruncMonth('created_at')).values(

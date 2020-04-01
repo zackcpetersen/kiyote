@@ -161,14 +161,17 @@ class CapsCalendarCreationTest(TenantTestCase):
         self.c = TenantClient(self.tenant)
         self.c.force_login(self.user)
 
+        day = date(2020, 3, 31)
+
         caps_calendar_response = self.c.get('/api/caps-calendar/', data={
-            'buyer_contract': capped_bc.pk
+            'buyer_contract': capped_bc.pk,
+            'date': day.strftime('%Y-%m-%d')
         })
 
         self.assertEqual(caps_calendar_response.json(), caps_constants.calendar)
 
-        month_date = date(2020, 3, 1)
-        day_date = date(2020, 3, 31)
+        month_date = day.replace(day=1)
+        day_date = day
 
         for month in caps_constants.calendar['month_caps']:
             if month['date'] == month_date.strftime('%Y-%m-%d'):
@@ -186,9 +189,13 @@ class CapsCalendarCreationTest(TenantTestCase):
         self.assertEqual(capped_bc.day_cap_is_capped(day_date)[0], day_is_capped)
 
         # test month_cap_leads_count & day_cap_leads_count vs caps calendar
-        self.assertEqual(capped_bc.month_cap_leads_count(MonthCap.objects.get(date=month_date)), month_leads)
-        self.assertEqual(capped_bc.day_cap_leads_count(DayCap.objects.get(date=day_date)), day_leads)
+        self.assertEqual(capped_bc.month_cap_leads_count(
+            MonthCap.objects.get(date=month_date)), month_leads)
+        self.assertEqual(capped_bc.day_cap_leads_count(
+            DayCap.objects.get(date=day_date)), day_leads)
 
         # test month_cap limit & day_cap limit vs caps calendar
-        self.assertEqual(capped_bc.caps.monthcap_set.get(date__month=month_date.month).limit, month_limit)
-        self.assertEqual(capped_bc.caps.daycap_set.get(date=day_date).limit, day_limit)
+        self.assertEqual(capped_bc.caps.monthcap_set.get(
+            date__month=month_date.month).limit, month_limit)
+        self.assertEqual(capped_bc.caps.daycap_set.get(
+            date=day_date).limit, day_limit)
