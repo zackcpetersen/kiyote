@@ -25,7 +25,6 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin,
                 form_fields.extend(ancestor.form.fields.all())
         return form_fields
 
-
     def is_vendable(self, data, postal_code, partner_contract):
         is_suppressed, suppression_exceptions = self.is_suppressed(partner_contract, False)
         is_capped, caps_exceptions = self.is_capped(False)

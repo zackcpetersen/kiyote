@@ -1,7 +1,7 @@
 from django.db import models
 
 from contracts.models import Contract
-from partners.mixins import PartnerContractFormMixin, PartnerContractSuppressionMixin
+from partners.mixins import PartnerContractSuppressionMixin
 
 
 class PartnerContract(PartnerContractSuppressionMixin, Contract):
