@@ -9,7 +9,7 @@ class BuyerContractIsCappedException(BuyerContractException):
         self.cap = cap
 
     def __str__(self):
-        return '{} | Leads Count: {} | {}'.format(self.contract,
+        return '{} - Leads Count: {} - {}'.format(self.contract,
                                                   self.leads_count,
                                                   self.cap)
 
