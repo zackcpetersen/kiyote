@@ -51,8 +51,8 @@ class PartnerContractCapsMixin(models.Model):
         super(PartnerContractCapsMixin, self).save(*args, **kwargs)
 
     def is_capped(self, check_ancestors=True, date=None):
-        if date is None:
-            date = datetime.datetime.now()
+        date = datetime.datetime.now() if date is None else date
+
         if check_ancestors:
             vendability = []
             exceptions = []

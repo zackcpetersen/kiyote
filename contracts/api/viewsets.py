@@ -1,11 +1,14 @@
-from caps.api.viewsets import ContractCapsViewSet
-from caps.forms import CapsForm
 import datetime
+
+from rest_framework import views
 from rest_framework.response import Response
+
+from caps.controllers import ContractCapsCalendarController
+from caps.forms import CapsForm
 from contracts.models import ContractRelation
 
 
-class ContractRelationCalendar(ContractCapsViewSet):
+class ContractRelationCalendar(ContractCapsCalendarController, views.APIView):
     def get(self, request):
         form = CapsForm(data=request.GET)
         if form.is_valid():

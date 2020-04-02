@@ -1,14 +1,14 @@
-from rest_framework import viewsets
+import datetime
 
-from partners.api.serializers import PartnerContractSerializer, CampaignSerializer
+from rest_framework import viewsets, views
 from rest_framework.authentication import SessionAuthentication, TokenAuthentication
 from rest_framework.permissions import IsAuthenticated
-from caps.api.viewsets import ContractCapsViewSet
-from caps.forms import CapsForm
-from partners.models import PartnerContract, Campaign
-
-import datetime
 from rest_framework.response import Response
+
+from caps.controllers import ContractCapsCalendarController
+from caps.forms import CapsForm
+from partners.api.serializers import PartnerContractSerializer, CampaignSerializer
+from partners.models import PartnerContract, Campaign
 
 
 class CampaignViewSet(viewsets.ModelViewSet):
@@ -33,7 +33,7 @@ class PartnerContractViewSet(viewsets.ModelViewSet):
     serializer_class = PartnerContractSerializer
 
 
-class PartnerContractCalendar(ContractCapsViewSet):
+class PartnerContractCalendar(ContractCapsCalendarController, views.APIView):
     def get(self, request):
         form = CapsForm(data=request.GET)
         if form.is_valid():

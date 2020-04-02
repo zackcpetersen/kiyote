@@ -1,6 +1,6 @@
 import datetime
 
-from rest_framework import viewsets
+from rest_framework import viewsets, views
 from rest_framework.authentication import SessionAuthentication, \
     TokenAuthentication
 from rest_framework.permissions import IsAuthenticated
@@ -9,7 +9,7 @@ from rest_framework.response import Response
 from buyers.api.serializers import OfferSerializer, BuyerContractSerializer, \
     PartnerSuppressionSerializer
 from buyers.models import Offer, BuyerContract
-from caps.api.viewsets import ContractCapsViewSet
+from caps.controllers import ContractCapsCalendarController
 from caps.forms import CapsForm
 from contracts.models import ContractRelation
 
@@ -47,7 +47,7 @@ class PartnerSuppressionViewSet(viewsets.ModelViewSet):
     serializer_class = PartnerSuppressionSerializer
 
 
-class BuyerContractCalendar(ContractCapsViewSet):
+class BuyerContractCalendar(ContractCapsCalendarController, views.APIView):
     def get(self, request):
         form = CapsForm(data=request.GET)
         if form.is_valid():
