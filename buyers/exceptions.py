@@ -51,6 +51,3 @@ class BuyerContractGeoNotAllowedException(BuyerContractException):
         return 'Geo locations not allowed for {}. Family BuyerContract {} ' \
                'already has locations'.format(
                 self.geo, self.contracts_with_locations)
-
-
-
