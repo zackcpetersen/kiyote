@@ -8,6 +8,6 @@ class ContractRelationIsCappedException(ContractRelationException):
         self.cap = cap
 
     def __str__(self):
-        return 'Contract Relation: {} | Leads Count: {} | {}'.format(self,
+        return 'Contract Relation: {} - Leads Count: {} - {}'.format(self,
                                                                      self.leads_count,
                                                                      self.cap)
