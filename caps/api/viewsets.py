@@ -4,10 +4,9 @@ import datetime
 from dateutil.relativedelta import relativedelta
 from rest_framework import views
 from rest_framework import viewsets
-from rest_framework.response import Response
 
-from caps.api.serializers import CapsSerializer, DayCapSerializer, MonthCapSerializer, MonthCapGenericSerializer
-from caps.forms import CapsForm
+from caps.api.serializers import CapsSerializer, DayCapSerializer, \
+    MonthCapSerializer, MonthCapGenericSerializer
 from caps.models import Caps, DayCap, MonthCap
 
 

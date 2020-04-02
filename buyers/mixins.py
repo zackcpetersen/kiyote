@@ -7,14 +7,14 @@ from django.db.models.functions import TruncDay, TruncMonth
 from django.db.models.signals import pre_save
 from django.dispatch import receiver
 
+from buyers.exceptions import BuyerContractIsCappedException, \
+    BuyerContractIsSuppressedException, BuyerContractFormException, \
+    BuyerContractDuplicateFieldException, BuyerContractGeoNotAllowedException
 from caps.models import Caps
 from forms.models import Form, OptionField, TextField
 from geos.exceptions import GeoLocationNotFoundException
 from geos.models import Geo
 from leads.models import Lead
-from buyers.exceptions import BuyerContractIsCappedException, \
-    BuyerContractIsSuppressedException, BuyerContractFormException,\
-    BuyerContractDuplicateFieldException, BuyerContractGeoNotAllowedException
 
 
 @receiver(pre_save, sender=OptionField)
