@@ -49,10 +49,6 @@ class PartnerSuppressionViewSet(viewsets.ModelViewSet):
     queryset = ContractRelation.objects.all()
     serializer_class = PartnerSuppressionSerializer
 
-    def get_queryset(self):
-        queryset = super(PartnerSuppressionViewSet, self).get_queryset()
-        return queryset.filter(buyer_contract__client__organization=1)
-
 
 class BuyerContractCapsViewSet(views.APIView):
     # Create month caps of "None" if there is not currently a month cap that
@@ -141,9 +137,9 @@ class BuyerContractCapsViewSet(views.APIView):
 
     def leads_query(self, months, buyer_contract):
         day = BuyerContract.objects.get(
-            pk=buyer_contract.pk).lead_count_by_day(months)
+            pk=buyer_contract.pk).lead_count_by_day_queryset(months)
         month = BuyerContract.objects.get(
-            pk=buyer_contract.pk).lead_count_by_month(months)
+            pk=buyer_contract.pk).lead_count_by_month_queryset(months)
 
         day_leads = self.queryset_to_dict(day, ['lead_date', 'leads'])
         month_leads = self.queryset_to_dict(month, ['lead_date', 'leads'])

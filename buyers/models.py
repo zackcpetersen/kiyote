@@ -10,7 +10,7 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin,
                     Contract):
 
     def __str__(self):
-        return 'Buyer Contract: {}'.format(self.name)
+        return '{} ({})'.format(self.name, self.pk)
 
     @property
     def offers(self):
@@ -25,28 +25,19 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin,
                 form_fields.extend(ancestor.form.fields.all())
         return form_fields
 
-    def check_inherited_form_rules(self):
-        ancestors = self.get_ancestors(include_self=False)
-        base_form_fields = [field.get_type_field.base_field
-                            for field in self.form.fields.all()]
-        for ancestor in ancestors:
-            for ancestor_field in ancestor.form.fields.all():
-                if ancestor_field.get_type_field.base_field in base_form_fields:
-                    raise TypeError("{} Already exists in {}.".format(
-                        ancestor_field.get_type_field.base_field.name, ancestor)
-                    )
-
     def is_vendable(self, data, postal_code, partner_contract):
-        vendability_checks = [not self.is_suppressed(partner_contract, False),
-                              not self.is_capped(False),
-                              self.search_form_is_valid(data, False),
-                              self.has_postal_code(postal_code, False)]
-
-        return all(vendability_checks)
+        is_suppressed, suppression_exceptions = self.is_suppressed(partner_contract, False)
+        is_capped, caps_exceptions = self.is_capped(False)
+        is_form_valid, forms_exceptions = self.search_form_is_valid(data, False)
+        has_postal_code, geos_exceptions = self.has_postal_code(postal_code, False)
+        vendability = all([is_form_valid,
+                           not is_suppressed,
+                           not is_capped,
+                           has_postal_code])
+        exceptions = forms_exceptions, suppression_exceptions + caps_exceptions + geos_exceptions
+        return vendability, exceptions
 
     def save(self, *args, **kwargs):
-        # if self.pk:
-        #         #     self.check_inherited_form_rules()
         super(BuyerContract, self).save(*args, **kwargs)
 
 
