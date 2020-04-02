@@ -51,7 +51,7 @@ def check_contract_family_locations(sender, instance, **kwargs):
             pk=instance.buyer_contract.pk).distinct()
         if contract_with_locations:
             raise BuyerContractGeoNotAllowedException(
-                instance, contract_with_locations)
+                contract_with_locations, instance)
 
 
 pre_save.connect(check_contract_family_locations, sender=Geo)

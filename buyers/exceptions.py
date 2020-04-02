@@ -43,10 +43,10 @@ class BuyerContractDuplicateFieldException(BuyerContractFormException):
 
 
 class BuyerContractGeoNotAllowedException(BuyerContractException):
-    def __init__(self, geo, contract_with_locations):
+    def __init__(self, buyer_contract, geo):
         self.geo = geo
-        self.contract_with_locations = contract_with_locations
+        self.buyer_contract = buyer_contract
 
     def __str__(self):
         return 'No locations allowed for {}. Contract {} has locations'.format(
-            self.geo, self.contract_with_locations)
+            self.geo, self.buyer_contract)
