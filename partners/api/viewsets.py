@@ -1,9 +1,13 @@
-from rest_framework import viewsets
+import datetime
 
-from partners.api.serializers import PartnerContractSerializer, CampaignSerializer
+from rest_framework import viewsets, views
 from rest_framework.authentication import SessionAuthentication, TokenAuthentication
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 
+from caps.controllers import ContractCapsCalendarController
+from caps.forms import CapsForm
+from partners.api.serializers import PartnerContractSerializer, CampaignSerializer
 from partners.models import PartnerContract, Campaign
 
 
@@ -29,3 +33,26 @@ class PartnerContractViewSet(viewsets.ModelViewSet):
     serializer_class = PartnerContractSerializer
 
 
+class PartnerContractCalendar(ContractCapsCalendarController, views.APIView):
+    def get(self, request):
+        form = CapsForm(data=request.GET)
+        if form.is_valid():
+            partner_contract = form.cleaned_data.get('partner_contract')
+            date = form.cleaned_data.get('date').replace(day=1) if form.cleaned_data.get(
+                'date') else datetime.date.today().replace(day=1)
+            months = form.cleaned_data.get('months') if form.cleaned_data.get(
+                'months') else 1
+            serializer = self.generate_caps(partner_contract, months, date)
+            # need to add contract is_capped on this level - new serializer?
+            return Response({"month_caps": serializer.data})
+
+    def leads_query(self, months, partner_contract, date):
+        day = PartnerContract.objects.get(
+            pk=partner_contract.pk).lead_count_by_day_queryset(months, date)
+        month = PartnerContract.objects.get(
+            pk=partner_contract.pk).lead_count_by_month_queryset(months, date)
+
+        day_leads = self.queryset_to_dict(day, ['lead_date', 'leads'])
+        month_leads = self.queryset_to_dict(month, ['lead_date', 'leads'])
+
+        return day_leads, month_leads

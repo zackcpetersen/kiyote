@@ -1,6 +1,7 @@
 from rest_framework import viewsets
 
-from caps.api.serializers import CapsSerializer, DayCapSerializer, MonthCapSerializer
+from caps.api.serializers import CapsSerializer, DayCapSerializer, \
+    MonthCapSerializer
 from caps.models import Caps, DayCap, MonthCap
 
 

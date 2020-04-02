@@ -27,15 +27,24 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin,
 
     def is_vendable(self, data, postal_code, partner_contract):
         is_suppressed, suppression_exceptions = self.is_suppressed(partner_contract, False)
-        is_capped, caps_exceptions = self.is_capped(False)
+        bc_is_capped, bc_caps_exceptions = self.is_capped(check_ancestors=False)
+        cr_is_capped, cr_caps_exceptions = self.get_contract_relation_caps(partner_contract)
         is_form_valid, forms_exceptions = self.search_form_is_valid(data, False)
         has_postal_code, geos_exceptions = self.has_postal_code(postal_code, False)
         vendability = all([is_form_valid,
                            not is_suppressed,
-                           not is_capped,
+                           not bc_is_capped,
+                           not cr_is_capped,
                            has_postal_code])
-        exceptions = forms_exceptions, suppression_exceptions + caps_exceptions + geos_exceptions
+        exceptions = forms_exceptions + suppression_exceptions + bc_caps_exceptions + cr_caps_exceptions + geos_exceptions
         return vendability, exceptions
+
+    def get_contract_relation_caps(self, partner_contract):
+        try:
+            return self.partner_contract_relation.get(
+                partner_contract=partner_contract).is_capped()
+        except models.ObjectDoesNotExist:
+            return False, []
 
     def save(self, *args, **kwargs):
         super(BuyerContract, self).save(*args, **kwargs)

@@ -10,5 +10,5 @@ router.register(r'buyers', buyer_views.BuyerContractViewSet)
 router.register(r'partner-suppressions', buyer_views.PartnerSuppressionViewSet)
 
 urlpatterns = [
-    path('caps-calendar/', buyer_views.BuyerContractCapsViewSet.as_view()),
+    path('caps-calendar/buyers/', buyer_views.BuyerContractCalendar.as_view()),
 ]
