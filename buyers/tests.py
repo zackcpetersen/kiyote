@@ -1,11 +1,11 @@
-from datetime import datetime, date, timedelta
+from datetime import datetime
 
 import pytz
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
-
 from accounts.models import User
+from buyers.constants import calendar
 from buyers.models import BuyerContract, Offer
 from caps.models import MonthCap, DayCap
 from clients.models import Client
@@ -15,8 +15,6 @@ from leads.models import Lead
 from partners.models import Campaign
 from partners.models import PartnerContract
 from products.models import Product
-
-from buyers.constants import calendar
 
 
 class BuyerContractSuppressionTest(TenantTestCase):

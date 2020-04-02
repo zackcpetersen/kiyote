@@ -172,7 +172,7 @@ class ContractRelationCapsTest(TenantTestCase):
             self.contract_relation.lead_count_by_day_queryset(
                 1, self.day_date.date())[0]['leads'], 5)
 
-    def test_buyer_caps_calendar_creation(self):
+    def test_contract_relation_caps_calendar_creation(self):
         """
         Test Creation Of Buyer Contract Caps Calendar to make sure caps, suppressions,
         is_capped,  and leads all return correct values for month and day
