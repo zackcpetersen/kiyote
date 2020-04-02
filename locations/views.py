@@ -10,12 +10,16 @@ class GeoPostcodesCsvImporter(object):
         self.scopes = constants.SCOPE_HIERARCHY_CITIES[1:]
         self.locations = dict()
 
-    def get_country(self, row):
+    @staticmethod
+    def get_country(row):
         name_column = 'country'
         code_column = 'iso'
-        return row[name_column], row[code_column]
+        name = row[name_column]
+        code = row[code_column]
+        return name, code.lower()
 
-    def get_region(self, row):
+    @staticmethod
+    def get_region(row):
         name_column = 'region1'
         code_column = 'iso2'
         name = row[name_column]
@@ -25,19 +29,20 @@ class GeoPostcodesCsvImporter(object):
         if '-' in code:
             code = code.split('-')[1]
         elif not len(code):
-            return name
+            return name, name.lower()
         else:
             raise ValueError('code handling of region code {} for {}'.format(
                 code, name))
-        return name, code
+        return name, code.lower()
 
-    def get_city(self, row):
+    @staticmethod
+    def get_city(row):
         name_column = 'locality'
         name = row[name_column]
-        code = row[name_column].lower()
-        return name, code
+        return name, name.lower()
 
-    def get_postal_code(self, row):
+    @staticmethod
+    def get_postal_code(row):
         code_column = 'postcode'
         return row[code_column]
 
