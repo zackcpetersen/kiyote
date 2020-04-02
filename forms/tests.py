@@ -5,9 +5,8 @@ from accounts.models import User
 from buyers.exceptions import BuyerContractDuplicateFieldException
 from buyers.models import BuyerContract
 from clients.models import Client
-from datetime import datetime
 from forms import constants
-from forms.models import Form, BaseOption, BaseOptionField, BaseTextField, Option, OptionField
+from forms.models import BaseOption, BaseOptionField, BaseTextField, Option, OptionField, TextField
 
 import json
 
@@ -80,36 +79,26 @@ class DuplicateFieldExceptionTest(TenantTestCase):
             type=constants.FIELD_TYPE_SELECT)
 
     def test_duplicate_option_field_exception(self):
-        option_field_create_response = self.c.post('/api/option-field/', {
-            'label': 'Option Test Field 1',
-            'mapping': 'option-test-field-1',
-            'deliver': True,
-            'form': self.buyer_contract.form.pk,
-            'base_field': self.base_option_field.pk})
+        OptionField.objects.create(label='Option Test Field 1', mapping='option-test-field-1', deliver=True,
+                                   form=self.buyer_contract.form, base_field=self.base_option_field)
 
         with self.assertRaises(BuyerContractDuplicateFieldException):
-            option_field_create_response = self.c.post('/api/option-field/', {
-                'label': 'Option Test Field 1',
-                'mapping': 'option-test-field-1',
-                'deliver': True,
-                'form': self.buyer_contract.form.pk,
-                'base_field': self.base_option_field.pk})
+            OptionField.objects.create(label='Option Test Field 1', mapping='option-test-field-1', deliver=True,
+                                       form=self.buyer_contract.form, base_field=self.base_option_field)
 
     def test_duplicate_text_field_exception(self):
-        text_field_create_response = self.c.post('/api/text-field/', {
-            'label': 'Text Test Field 1',
-            'mapping': 'text-test-field-1',
-            'deliver': True,
-            'form': self.buyer_contract.form.pk,
-            'base_field': self.base_text_field.pk})
+        TextField.objects.create(label='Text Test Field 1',
+                                 mapping='text-test-field-1',
+                                 deliver=True,
+                                 form=self.buyer_contract.form,
+                                 base_field=self.base_text_field)
 
         with self.assertRaises(BuyerContractDuplicateFieldException):
-            text_field_create_response = self.c.post('/api/text-field/', {
-                'label': 'Text Test Field 1',
-                'mapping': 'text-test-field-1',
-                'deliver': True,
-                'form': self.buyer_contract.form.pk,
-                'base_field': self.base_text_field.pk})
+            TextField.objects.create(label='Text Test Field 1',
+                                     mapping='text-test-field-1',
+                                     deliver=True,
+                                     form=self.buyer_contract.form,
+                                     base_field=self.base_text_field)
 
 
 class CreateOptionFieldApiTest(TenantTestCase):

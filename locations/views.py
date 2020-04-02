@@ -10,12 +10,16 @@ class GeoPostcodesCsvImporter(object):
         self.scopes = constants.SCOPE_HIERARCHY_CITIES[1:]
         self.locations = dict()
 
-    def get_country(self, row):
+    @staticmethod
+    def get_country(row):
         name_column = 'country'
         code_column = 'iso'
-        return row[name_column], row[code_column]
+        name = row[name_column]
+        code = row[code_column]
+        return name, code.lower()
 
-    def get_region(self, row):
+    @staticmethod
+    def get_region(row):
         name_column = 'region1'
         code_column = 'iso2'
         name = row[name_column]
@@ -25,17 +29,20 @@ class GeoPostcodesCsvImporter(object):
         if '-' in code:
             code = code.split('-')[1]
         elif not len(code):
-            return name
+            return name, name.lower()
         else:
             raise ValueError('code handling of region code {} for {}'.format(
                 code, name))
-        return name, code
+        return name, code.lower()
 
-    def get_city(self, row):
+    @staticmethod
+    def get_city(row):
         name_column = 'locality'
-        return row[name_column]
+        name = row[name_column]
+        return name, name.lower()
 
-    def get_postal_code(self, row):
+    @staticmethod
+    def get_postal_code(row):
         code_column = 'postcode'
         return row[code_column]
 
@@ -88,7 +95,7 @@ class GeoPostcodesCsvImporter(object):
 
 
 class LocationHandler(object):
-    def __init__(self, world_id=None):
+    def __init__(self, filepath, world_id=None):
         self.top_scope = constants.SCOPE_PLANET
         self.scopes = constants.SCOPE_HIERARCHY_CITIES[1:]
         if not world_id:
@@ -96,7 +103,7 @@ class LocationHandler(object):
         else:
             self.world = Location.objects.get(pk=world_id,
                                               scope=constants.SCOPE_PLANET)
-        csv_importer = GeoPostcodesCsvImporter(constants.CSV_FILE_PATH)
+        csv_importer = GeoPostcodesCsvImporter(filepath)
         csv_importer.get_locations_tree_dict()
         self.locations_tree_dict = csv_importer.locations
 
