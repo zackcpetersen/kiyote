@@ -92,6 +92,12 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
 ]
 
+DEFAULT_PARSER_CLASSES = [
+    'rest_framework.parsers.JSONParser',
+    'rest_framework.parsers.FormParser',
+    'rest_framework.parsers.MultiPartParser'
+]
+
 CORS_ORIGIN_WHITELIST = []
 
 ROOT_URLCONF = 'neutron.urls'
