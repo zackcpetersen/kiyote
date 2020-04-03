@@ -16,6 +16,7 @@ class SearchForm(Form):
 
     def generate_base_fields(self, data):
         for key, val in data.items():
+            # do not generate fields for fields defined explicitly in this form
             if key not in self.fields.keys():
                 try:
                     base_field = BaseField.objects.get(name=key)
