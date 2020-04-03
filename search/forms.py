@@ -1,5 +1,5 @@
 from django.forms import Form, ModelChoiceField
-
+from forms.models import BaseField
 from locations.models import Location
 from partners.models import Campaign
 
@@ -9,3 +9,19 @@ class SearchForm(Form):
                                 to_field_name='code')
     postal_code = ModelChoiceField(queryset=Location.objects.all(),
                                    to_field_name='code')
+
+    def __init__(self, *args, **kwargs):
+        super(SearchForm, self).__init__(*args, **kwargs)
+        self.generate_base_fields(kwargs.get('data'))
+
+    def generate_base_fields(self, data):
+        for key, val in data.items():
+            # do not generate fields for fields defined explicitly in this form
+            if key not in self.fields.keys():
+                try:
+                    base_field = BaseField.objects.get(name=key)
+                    base_type_field = base_field.get_base_type_field
+                    if base_type_field:
+                        self.fields[key] = base_type_field.generate()
+                except BaseField.DoesNotExist:
+                    pass

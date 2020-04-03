@@ -14,6 +14,15 @@ class BaseField(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    @property
+    def get_base_type_field(self):
+        if hasattr(self, 'basetextfield'):
+            return self.basetextfield
+        elif hasattr(self, 'baseoptionfield'):
+            return self.baseoptionfield
+        else:
+            return None
+
     def __str__(self):
         return 'BaseField: {}'.format(self.name)
 
@@ -22,6 +31,11 @@ class BaseTextField(BaseField):
     type = models.CharField(
         max_length=255, choices=constants.TEXT_FIELD_TYPE_CHOICES)
 
+    def generate(self):
+        return django_forms.CharField(label=self.label,
+                                      help_text=self.description,
+                                      required=False)
+
     def __str__(self):
         return 'BaseTextField: {}'.format(self.name)
 
@@ -29,6 +43,13 @@ class BaseTextField(BaseField):
 class BaseOptionField(BaseField):
     type = models.CharField(
         choices=constants.OPTION_FIELD_TYPE_CHOICES, max_length=255)
+
+    def generate(self):
+        return django_forms.ChoiceField(
+            choices=[(base_option.value, base_option.label)
+                     for base_option in self.base_options.all()],
+            label=self.label,
+            help_text=self.description, required=False)
 
     def __str__(self):
         return 'BaseOptionField: {}'.format(self.name)
