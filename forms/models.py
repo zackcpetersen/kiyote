@@ -34,14 +34,6 @@ class BaseTextField(BaseField):
     def generate(self):
         return django_forms.CharField(label=self.label,
                                       help_text=self.description,
-                                      required=True)
-
-    def generate_scrub_field(self):
-        return self.generate()
-
-    def generate_search_field(self):
-        return django_forms.CharField(label=self.label,
-                                      help_text=self.description,
                                       required=False)
 
     def __str__(self):
@@ -56,16 +48,6 @@ class BaseOptionField(BaseField):
         return django_forms.ChoiceField(
             choices=[(base_option.value, base_option.label)
                      for base_option in self.base_options.all()],
-            label=self.label,
-            help_text=self.description, required=True)
-
-    def generate_scrub_field(self):
-        return self.generate()
-
-    def generate_search_field(self):
-        return django_forms.ChoiceField(
-            choices=[(option.base_option.value, option.label)
-                     for option in self.base_options.all()],
             label=self.label,
             help_text=self.description, required=False)
 
