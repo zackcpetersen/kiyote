@@ -67,13 +67,9 @@ class GeoRemoveLocationView(views.APIView):
                 print('Locations list required')
                 return Response(status=400)
 
-            if geo_locations:
-                geo.locations.remove(*geo_locations)
-                geo.save()
-                return Response(status=200)
-            else:
-                print('Locations not found in Geo')
-                return Response(status=400)
+            geo.locations.remove(*geo_locations)
+            geo.save()
+            return Response(status=200)
         else:
             print('Invalid Form')
             return Response(status=400)
