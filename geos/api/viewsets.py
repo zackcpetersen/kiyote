@@ -17,20 +17,25 @@ class GeoAddLocationView(views.APIView):
     def post(self, request):
         form = GeoAddLocationForm(request.data)
         if form.is_valid():
-            locations = None
             geo = Geo.objects.get(pk=request.data.get('geo'))
             if request.data.get('locations'):
                 locations_list = [loc for loc in
                                   request.data.get('locations').split(',')]
-                locations = Location.objects.filter(
+                geo_locations = Location.objects.filter(
                     code__in=locations_list).distinct()
             elif request.data.get('csv_file'):
-                csv_file = request.data['file']
+                location_handler = LocationHandler(request.data.get(
+                    'csv_file'), add_locs_to_geo=True)
+                geo_locations = Location.objects.filter(
+                    code__in=location_handler.locations_list)
             else:
                 print('Locations list or Csv_File required')
                 return Response(status=400)
 
-            geo.locations.add(*locations)
+            if request.data.get('nuke_replace'):
+                geo.locations.clear()
+
+            geo.locations.add(*geo_locations)
             geo.save()
             return Response(status=200)
         else:

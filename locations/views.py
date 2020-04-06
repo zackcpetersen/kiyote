@@ -1,14 +1,17 @@
 import csv
+import io
 
 from locations import constants
 from locations.models import Location
 
 
 class GeoPostcodesCsvImporter(object):
-    def __init__(self, filepath):
+    def __init__(self, filepath, add_locs_to_geo):
         self.filepath = filepath
         self.scopes = constants.SCOPE_HIERARCHY_CITIES[1:]
         self.locations = dict()
+        self.locations_list = list()
+        self.add_locs_to_geo = add_locs_to_geo
 
     @staticmethod
     def get_country(row):
@@ -69,14 +72,25 @@ class GeoPostcodesCsvImporter(object):
         return row_dict
 
     def get_csv_data(self):
-        with open(self.filepath) as csvfile:
-            file_data = csv.DictReader(csvfile, delimiter=';')
+        if self.add_locs_to_geo:
+            file_data = csv.DictReader(
+                io.StringIO(self.filepath.read().decode('utf-8')),
+                delimiter=';')
             csv_data = list()
             for row in file_data:
                 row_dict = self.get_row_dict(row, self.scopes)
                 if row_dict:
                     csv_data.append(row_dict)
             return csv_data
+        else:
+            with open(self.filepath) as csvfile:
+                file_data = csv.DictReader(csvfile, delimiter=';')
+                csv_data = list()
+                for row in file_data:
+                    row_dict = self.get_row_dict(row, self.scopes)
+                    if row_dict:
+                        csv_data.append(row_dict)
+                return csv_data
 
     def get_locations_tree_dict(self):
         csv_data = self.get_csv_data()
@@ -93,9 +107,17 @@ class GeoPostcodesCsvImporter(object):
             name_code = self.split_name_code(row[self.scopes[-1]])
             locations_tree_dict.add(name_code)
 
+    def get_postal_code_list(self):
+        csv_data = self.get_csv_data()
+        locations_list = self.locations_list
+        for row in csv_data:
+            postal_scope = self.scopes[-1]
+            name_code = self.split_name_code(row[postal_scope])
+            locations_list.append(name_code[0])
+
 
 class LocationHandler(object):
-    def __init__(self, filepath, world_id=None):
+    def __init__(self, filepath, add_locs_to_geo=False, world_id=None):
         self.top_scope = constants.SCOPE_PLANET
         self.scopes = constants.SCOPE_HIERARCHY_CITIES[1:]
         if not world_id:
@@ -103,9 +125,13 @@ class LocationHandler(object):
         else:
             self.world = Location.objects.get(pk=world_id,
                                               scope=constants.SCOPE_PLANET)
-        csv_importer = GeoPostcodesCsvImporter(filepath)
-        csv_importer.get_locations_tree_dict()
-        self.locations_tree_dict = csv_importer.locations
+        csv_importer = GeoPostcodesCsvImporter(filepath, add_locs_to_geo)
+        if add_locs_to_geo:
+            csv_importer.get_postal_code_list()
+            self.locations_list = csv_importer.locations_list
+        else:
+            csv_importer.get_locations_tree_dict()
+            self.locations_tree_dict = csv_importer.locations
 
     def generate_locations(self):
         parent = self.world
