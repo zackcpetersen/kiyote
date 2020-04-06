@@ -54,8 +54,9 @@ class FormStage(StageInterface):
 
     def process(self):
         buyer_contract = self.lead.offer.contract
-        if buyer_contract.scrub_form_is_valid(self.lead.data,
-                                              check_ancestors=True):
+        is_valid, exceptions = buyer_contract.scrub_form_is_valid(
+            self.lead.data, check_ancestors=True)
+        if is_valid:
             self.transaction.response = "Form Valid."
             print(self.transaction.response)
             self.transaction.completed_at = datetime.datetime.now()
@@ -64,7 +65,7 @@ class FormStage(StageInterface):
             return Response(status=200)
 
         else:
-            self.transaction.response = "Form Invalid."
+            self.transaction.response = str(exceptions)
             print(self.transaction.response)
             self.transaction.completed_at = datetime.datetime.now()
             self.transaction.status = TRANSACTION_STATUS_FAILED
@@ -80,9 +81,9 @@ class CapStage(StageInterface):
 
     def process(self):
         buyer_contract = self.lead.offer.contract
-        if buyer_contract.is_capped(check_ancestors=True):
-            self.transaction.response = "Buyer Contract {} or ancestor is Capped".format(
-                buyer_contract.pk)
+        is_valid, exceptions = buyer_contract.is_capped(check_ancestors=True)
+        if not is_valid:
+            self.transaction.response = str(exceptions)
             print(self.transaction.response)
             self.transaction.completed_at = datetime.datetime.now()
             self.transaction.status = TRANSACTION_STATUS_FAILED
@@ -108,7 +109,8 @@ class SuppressionStage(StageInterface):
     def process(self):
         buyer_contract = self.lead.offer.contract
         partner_contract = self.lead.campaign.contract
-        if buyer_contract.is_suppressed(partner_contract, check_ancestors=True):
+        is_valid, exceptions = buyer_contract.is_suppressed(partner_contract, check_ancestors=True)
+        if not is_valid:
             self.transaction.response = "Buyer Contract {} or ancestor is suppressed for {}".format(
                 buyer_contract.pk, partner_contract.pk)
             print(self.transaction.response)

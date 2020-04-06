@@ -17,6 +17,9 @@ psycopg2 = "*"
 python-dateutil = "*"
 django-cors-headers = "*"
 django-tenants = "*"
+redis = "*"
+celery = "*"
+flower = "*"
 
 [requires]
 python_version = "3.8"
