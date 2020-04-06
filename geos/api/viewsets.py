@@ -18,7 +18,10 @@ class GeoAddLocationView(views.APIView):
         form = GeoAddLocationForm(request.data)
         if form.is_valid():
             geo = Geo.objects.get(pk=request.data.get('geo'))
-            if request.data.get('locations'):
+            if request.data.get('locations') and request.data.get('csv_file'):
+                print('Please only use one field')
+                return Response(status=400)
+            elif request.data.get('locations'):
                 locations_list = [loc for loc in
                                   request.data.get('locations').split(',')]
                 geo_locations = Location.objects.filter(
