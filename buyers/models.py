@@ -1,13 +1,13 @@
 from django.db import models
 
 from buyers.mixins import BuyerContractFormMixin, BuyerContractCapsMixin, \
-    BuyerContractSuppressionMixin, BuyerContractGeosMixin
+    BuyerContractSuppressionMixin, BuyerContractGeosMixin, BuyerGroupMixin
 from contracts.models import Contract
 
 
 class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin,
                     BuyerContractSuppressionMixin, BuyerContractGeosMixin,
-                    Contract):
+                    BuyerGroupMixin, Contract):
 
     def __str__(self):
         return '{} ({})'.format(self.name, self.pk)
@@ -70,3 +70,11 @@ class Offer(models.Model):
     def form(self):
         return self.contract.inherited_form
 
+
+class BuyerGroup(models.Model):
+    name = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return 'BuyerGroup: {}'.format(self.name)
