@@ -35,9 +35,13 @@ class GeoAddLocationView(views.APIView):
             if request.data.get('nuke_replace'):
                 geo.locations.clear()
 
-            geo.locations.add(*geo_locations)
-            geo.save()
-            return Response(status=200)
+            if geo_locations:
+                geo.locations.add(*geo_locations)
+                geo.save()
+                return Response(status=200)
+            else:
+                print('Locations not found.')
+                return Response(status=400)
         else:
             print('Invalid Form')
             return Response(status=400)
@@ -54,15 +58,19 @@ class GeoRemoveLocationView(views.APIView):
             if request.data.get('locations'):
                 locations_list = [loc for loc in
                                   request.data.get('locations').split(',')]
-                locations = Location.objects.filter(
+                geo_locations = Location.objects.filter(
                     code__in=locations_list).distinct()
             else:
                 print('Locations list required')
                 return Response(status=400)
 
-            geo.locations.remove(*locations)
-            geo.save()
-            return Response(status=200)
+            if geo_locations:
+                geo.locations.remove(*geo_locations)
+                geo.save()
+                return Response(status=200)
+            else:
+                print('Locations not found in Geo')
+                return Response(status=400)
         else:
             print('Invalid Form')
             return Response(status=400)
