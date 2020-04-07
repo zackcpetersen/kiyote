@@ -95,5 +95,12 @@ class GeoDownloadLocationsView(views.APIView):
         writer.writerow(headers)
         for location in locations:
             if location.scope == constants.SCOPE_POSTAL_CODE:
-                writer.writerow(['US', 'United States', location.parent.parent.name, location.parent.name, location.name, 'US-{}'.format(location.parent.parent.code.upper())])
+                writer.writerow([
+                    'US',
+                    'United States',
+                    location.parent.parent.name,
+                    location.parent.name,
+                    location.name,
+                    'US-{}'.format(location.parent.parent.code.upper())
+                ])
         return response
