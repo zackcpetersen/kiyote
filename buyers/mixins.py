@@ -45,7 +45,8 @@ pre_save.connect(check_duplicate_text_field, sender=TextField)
 
 @receiver(pre_save, sender=Geo)
 def check_contract_family_locations(sender, instance, **kwargs):
-    if instance.pk:
+    # need to check for instance buyer_contract due to issue with running db fixtures
+    if instance.pk and instance.buyer_contract:
         contract_with_locations = instance.buyer_contract.get_family().filter(
             geo__locations__isnull=False).exclude(
             pk=instance.buyer_contract.pk).distinct()
