@@ -283,5 +283,4 @@ class BuyerContractGeosMixin(models.Model):
 
         if not self.geo or self.geo.check_postal_code(postal_code).exists():
             return True, []
-        return False, [GeoLocationNotFoundException(self, postal_code)
-        ]
+        return False, [GeoLocationNotFoundException(self, postal_code)]
