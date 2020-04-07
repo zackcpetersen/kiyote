@@ -1,3 +1,5 @@
+BUYER_GROUP_DAYS = 60
+
 calendar = {'month_caps': [{
     'date': '2020-02-01',
     'limit': None,

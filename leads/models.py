@@ -7,6 +7,7 @@ from leads import constants as leads_constants
 class Lead(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    sold_at = models.DateTimeField(null=True)
 
     data = JSONField(null=True)
 

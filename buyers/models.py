@@ -1,8 +1,12 @@
+from datetime import datetime, timedelta
+
 from django.db import models
 
+from buyers import constants as buyer_constants
 from buyers.mixins import BuyerContractFormMixin, BuyerContractCapsMixin, \
     BuyerContractSuppressionMixin, BuyerContractGeosMixin
 from contracts.models import Contract
+from leads.models import Lead
 
 
 class BuyerGroup(models.Model):
@@ -12,9 +16,6 @@ class BuyerGroup(models.Model):
 
     def __str__(self):
         return 'BuyerGroup: {}'.format(self.name)
-
-    def check_buyer_group(self, contract):
-        pass
 
 
 class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin,
@@ -49,7 +50,8 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin,
                            not bc_is_capped,
                            not cr_is_capped,
                            has_postal_code])
-        exceptions = forms_exceptions + suppression_exceptions + bc_caps_exceptions + cr_caps_exceptions + geos_exceptions
+        exceptions = forms_exceptions + suppression_exceptions + bc_caps_exceptions + \
+                     cr_caps_exceptions + geos_exceptions
         return vendability, exceptions
 
     def get_contract_relation_caps(self, partner_contract):
@@ -61,6 +63,15 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin,
 
     def save(self, *args, **kwargs):
         super(BuyerContract, self).save(*args, **kwargs)
+
+    def check_leads_in_buyer_group(self, email):
+        #  returns queryset of leads matching a given email in the last x days in the
+        #  BuyerGroup that BuyerContract belongs to
+        return Lead.objects.filter(
+            data__email=email,
+            sold_at__gte=datetime.now()-timedelta(days=buyer_constants.BUYER_GROUP_DAYS),
+            offer__contract__in=self.buyer_group.buyercontract_set.all().get_descendants(
+                include_self=True))
 
 
 class Offer(models.Model):
