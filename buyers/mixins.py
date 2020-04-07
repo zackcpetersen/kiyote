@@ -10,7 +10,6 @@ from django.dispatch import receiver
 from buyers.exceptions import BuyerContractIsCappedException, \
     BuyerContractIsSuppressedException, BuyerContractFormException, \
     BuyerContractDuplicateFieldException, BuyerContractGeoNotAllowedException
-from buyers.models import BuyerGroup
 from caps.models import Caps
 from forms.models import Form, OptionField, TextField
 from geos.exceptions import GeoLocationNotFoundException
@@ -284,7 +283,3 @@ class BuyerContractGeosMixin(models.Model):
         if not self.geo or self.geo.check_postal_code(postal_code).exists():
             return True, []
         return False, [GeoLocationNotFoundException(postal_code, self)]
-
-
-class BuyerGroupMixin(models.Model):
-    contract = models.ForeignKey(BuyerGroup, on_delete=models.CASCADE)
