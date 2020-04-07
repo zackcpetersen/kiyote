@@ -8,7 +8,8 @@ from rest_framework.authentication import BasicAuthentication, \
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
-from geos.exceptions import GeoLocationNotExists
+from geos.exceptions import GeoLocationNotExists,\
+    GeoAddLocationByCityNotAllowed
 from geos.forms import GeoAddLocationForm, GeoRemoveLocationForm
 from geos.models import Geo
 from locations import constants
@@ -30,7 +31,8 @@ class GeoAddLocationView(views.APIView):
                 locations_list = [loc for loc in
                                   request.data.get('locations').split(',')]
                 geo_locations = Location.objects.filter(
-                    code__in=locations_list).get_descendants(
+                    code__in=locations_list).exclude(
+                    scope=constants.SCOPE_CITY).get_descendants(
                     include_self=True).distinct()
             elif request.data.get('csv_file'):
                 location_handler = LocationHandler(request.data.get(
@@ -49,7 +51,8 @@ class GeoAddLocationView(views.APIView):
                                 data='Locations {} added to {}'.format(
                                     geo_locations, geo))
             else:
-                raise GeoLocationNotExists(locations_list)
+                raise GeoAddLocationByCityNotAllowed(locations_list)
+                # raise GeoLocationNotExists(locations_list)
         else:
             return Response(status=400, data=form.errors)
 
