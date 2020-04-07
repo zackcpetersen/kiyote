@@ -19,26 +19,30 @@ from leads.models import Lead
 
 @receiver(pre_save, sender=OptionField)
 def check_duplicate_option_field(sender, instance, **kwargs):
-    ancestors = instance.form.buyer_contract.get_family()
-    duplicate_field = OptionField.objects.filter(base_field=instance.base_field,
-                                                 form__buyer_contract__in=ancestors).first()
-    if duplicate_field:
-        raise BuyerContractDuplicateFieldException(instance.form.buyer_contract,
-                                                   duplicate_field.form.buyer_contract,
-                                                   duplicate_field.base_field.name)
+    if hasattr(instance, 'form'):
+        ancestors = instance.form.buyer_contract.get_family()
+        duplicate_field = OptionField.objects.filter(base_field=instance.base_field,
+                                                     form__buyer_contract__in=ancestors).first()
+        if duplicate_field:
+            raise BuyerContractDuplicateFieldException(instance.form.buyer_contract,
+                                                       duplicate_field.form.buyer_contract,
+                                                       duplicate_field.base_field.name)
+
 
 pre_save.connect(check_duplicate_option_field, sender=OptionField)
 
 
 @receiver(pre_save, sender=TextField)
 def check_duplicate_text_field(sender, instance, **kwargs):
-    ancestors = instance.form.buyer_contract.get_family()
-    duplicate_field = TextField.objects.filter(base_field=instance.base_field,
-                                               form__buyer_contract__in=ancestors).first()
-    if duplicate_field:
-        raise BuyerContractDuplicateFieldException(instance.form.buyer_contract,
-                                                   duplicate_field.form.buyer_contract,
-                                                   duplicate_field.base_field.name)
+    if hasattr(instance, 'form'):
+        ancestors = instance.form.buyer_contract.get_family()
+        duplicate_field = TextField.objects.filter(base_field=instance.base_field,
+                                                   form__buyer_contract__in=ancestors).first()
+        if duplicate_field:
+            raise BuyerContractDuplicateFieldException(instance.form.buyer_contract,
+                                                       duplicate_field.form.buyer_contract,
+                                                       duplicate_field.base_field.name)
+
 
 pre_save.connect(check_duplicate_text_field, sender=TextField)
 

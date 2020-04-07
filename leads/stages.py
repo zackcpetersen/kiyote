@@ -23,6 +23,7 @@ class DuplicateStage(StageInterface):
 
     def process(self):
         buyer_contract = self.lead.offer.contract
+        # 60 days dupe check
         leads = Lead.objects.filter(
             offer__contract__in=buyer_contract.get_descendants(
                 include_self=True),
@@ -128,3 +129,11 @@ class SuppressionStage(StageInterface):
             self.transaction.save()
             return Response(status=400)
 
+# Sister brand check
+
+# Pre Processors
+
+# Post Delivery
+# set revenue
+
+# Ping back
