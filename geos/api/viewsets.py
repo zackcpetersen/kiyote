@@ -30,13 +30,15 @@ class GeoAddLocationView(views.APIView):
                 locations_list = [loc for loc in
                                   request.data.get('locations').split(',')]
                 geo_locations = Location.objects.filter(
-                    code__in=locations_list).distinct()
+                    code__in=locations_list).get_descendants(
+                    include_self=True).distinct()
             elif request.data.get('csv_file'):
                 location_handler = LocationHandler(request.data.get(
                     'csv_file'), add_locs_to_geo=True)
                 locations_list = location_handler.locations_list
                 geo_locations = Location.objects.filter(
-                    code__in=locations_list)
+                    code__in=locations_list).get_descendants(
+                    include_self=True).distinct()
 
             if geo_locations:
                 if request.data.get('nuke_replace'):
@@ -66,7 +68,8 @@ class GeoRemoveLocationView(views.APIView):
                 locations_list = [loc for loc in
                                   request.data.get('locations').split(',')]
                 geo_locations = Location.objects.filter(
-                    code__in=locations_list).distinct()
+                    code__in=locations_list).get_descendants(
+                    include_self=True).distinct()
 
             if geo_locations:
                 geo.locations.remove(*geo_locations)
