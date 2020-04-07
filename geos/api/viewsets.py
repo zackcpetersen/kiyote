@@ -91,13 +91,13 @@ class GeoDownloadLocationsView(views.APIView):
     def export_to_csv(self, locations, headers):
         response = HttpResponse(content_type='text/csv')
         response['Content-Disposition'] = 'attachment; filename={}_locations.csv'.format(self.geo.buyer_contract)
-        writer = csv.writer(response)
+        writer = csv.writer(response, delimiter=';')
         writer.writerow(headers)
         for location in locations:
             if location.scope == constants.SCOPE_POSTAL_CODE:
                 writer.writerow([
-                    'US',
-                    'United States',
+                    location.parent.parent.parent.code.upper(),
+                    location.parent.parent.parent.name,
                     location.parent.parent.name,
                     location.parent.name,
                     location.name,
