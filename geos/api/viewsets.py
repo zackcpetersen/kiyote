@@ -1,3 +1,7 @@
+import csv
+
+from django.http import HttpResponse
+
 from rest_framework import viewsets, views
 from rest_framework.authentication import BasicAuthentication, \
     SessionAuthentication
@@ -7,6 +11,7 @@ from rest_framework.response import Response
 from geos.exceptions import GeoLocationNotExists
 from geos.forms import GeoAddLocationForm, GeoRemoveLocationForm
 from geos.models import Geo
+from locations import constants
 from locations.models import Location
 from locations.views import LocationHandler
 
@@ -71,3 +76,24 @@ class GeoRemoveLocationView(views.APIView):
                                     geo_locations, geo))
             else:
                 raise GeoLocationNotExists(locations_list)
+
+
+class GeoDownloadLocationsView(views.APIView):
+    authentication_classes = [BasicAuthentication, SessionAuthentication]
+
+    def get(self, request):
+        self.geo = Geo.objects.get(pk=request.GET.get('geo'))
+        locations = self.geo.locations.all()
+        headers = ['iso', 'country', 'region1', 'locality', 'postcode', 'iso2']
+        csv_file = self.export_to_csv(locations, headers)
+        return csv_file
+
+    def export_to_csv(self, locations, headers):
+        response = HttpResponse(content_type='text/csv')
+        response['Content-Disposition'] = 'attachment; filename={}_locations.csv'.format(self.geo.buyer_contract)
+        writer = csv.writer(response)
+        writer.writerow(headers)
+        for location in locations:
+            if location.scope == constants.SCOPE_POSTAL_CODE:
+                writer.writerow(['US', 'United States', location.parent.parent.name, location.parent.name, location.name, 'US-{}'.format(location.parent.parent.code.upper())])
+        return response

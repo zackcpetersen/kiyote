@@ -4,8 +4,7 @@ from geos.models import Geo
 
 
 class GeoAddLocationForm(forms.Form):
-    geo = forms.ModelChoiceField(queryset=Geo.objects.all(),
-                                 to_field_name='pk', required=True)
+    geo = forms.CharField(required=True, widget=forms.HiddenInput())
     locations = forms.CharField(label='Locations', max_length=None,
                                 widget=forms.Textarea(), required=False)
     csv_file = forms.FileField(label='Upload CSV File', max_length=None,
@@ -32,7 +31,6 @@ class GeoAddLocationForm(forms.Form):
 
 
 class GeoRemoveLocationForm(forms.Form):
-    geo = forms.ModelChoiceField(queryset=Geo.objects.all(),
-                                 to_field_name='pk')
+    geo = forms.CharField(required=True, widget=forms.HiddenInput())
     locations = forms.CharField(max_length=None, widget=forms.Textarea(),
                                 required=False)
