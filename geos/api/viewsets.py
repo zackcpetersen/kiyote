@@ -93,14 +93,27 @@ class GeoDownloadLocationsView(views.APIView):
         response['Content-Disposition'] = 'attachment; filename={}_locations.csv'.format(self.geo.buyer_contract)
         writer = csv.writer(response, delimiter=';')
         writer.writerow(headers)
-        for location in locations:
-            if location.scope == constants.SCOPE_POSTAL_CODE:
-                writer.writerow([
-                    location.parent.parent.parent.code.upper(),
-                    location.parent.parent.parent.name,
-                    location.parent.parent.name,
-                    location.parent.name,
-                    location.name,
-                    'US-{}'.format(location.parent.parent.code.upper())
-                ])
+        for loc in locations:
+            if loc.scope == constants.SCOPE_POSTAL_CODE:
+                writer.writerow(self.csv_row_format(loc))
+            else:
+                descendant_locations = loc.get_descendants(include_self=False)
+                for desc_loc in descendant_locations:
+                    if desc_loc.scope == constants.SCOPE_CITY:
+                        for postal_code in desc_loc.children.all():
+                            writer.writerow(self.csv_row_format(postal_code))
+                    elif desc_loc.scope == constants.SCOPE_REGION:
+                        for city in desc_loc.children.all():
+                            for postal_code in city.children.all():
+                                writer.writerow(self.csv_row_format(
+                                    postal_code))
         return response
+
+    @staticmethod
+    def csv_row_format(location):
+        return [location.parent.parent.parent.code.upper(),
+                location.parent.parent.parent.name,
+                location.parent.parent.name,
+                location.parent.name,
+                location.name,
+                'US-{}'.format(location.parent.parent.code.upper())]
