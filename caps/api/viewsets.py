@@ -7,7 +7,7 @@ from caps.models import Caps, DayCap, MonthCap
 
 class CapsViewSet(viewsets.ModelViewSet):
     """
-    API Endpoint to create and view new users
+    API Endpoint to create and view new caps
     """
     queryset = Caps.objects.all()
     serializer_class = CapsSerializer
@@ -15,7 +15,7 @@ class CapsViewSet(viewsets.ModelViewSet):
 
 class DayCapViewSet(viewsets.ModelViewSet):
     """
-    API Endpoint to create and view new users
+    API Endpoint to create and view new day caps
     """
     queryset = DayCap.objects.all()
     serializer_class = DayCapSerializer
@@ -23,7 +23,7 @@ class DayCapViewSet(viewsets.ModelViewSet):
 
 class MonthCapViewSet(viewsets.ModelViewSet):
     """
-    API Endpoint to create and view new users
+    API Endpoint to create and view new month caps
     """
     queryset = MonthCap.objects.all()
     serializer_class = MonthCapSerializer
