@@ -1,4 +1,7 @@
+import os
 import json
+from django.conf import settings
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
@@ -204,6 +207,18 @@ class GeoApiTest(TenantTestCase):
             name='84070', code='84070',
             scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location7,
             world=self.earth)
+        self.location9 = Location.objects.create(
+            name='Alabama', code='al',
+            scope=locations_constants.SCOPE_REGION, parent=self.location1,
+            world=self.earth)
+        self.location10 = Location.objects.create(
+            name='Autaugaville', code='autaugaville',
+            scope=locations_constants.SCOPE_CITY, parent=self.location9,
+            world=self.earth)
+        self.location11 = Location.objects.create(
+            name='36003', code='36003',
+            scope=locations_constants.SCOPE_POSTAL_CODE,
+            parent=self.location10, world=self.earth)
 
     def test_flat_list_add_locations(self):
         locations_flat_list = '{},{},{},{}'.format(self.location4.code,
@@ -263,4 +278,19 @@ class GeoApiTest(TenantTestCase):
             json.loads(json.dumps(remove_locations_response.json())),
             "Locations <TreeQuerySet [<Location: 84101>, <Location: 84105>]> "
             "removed from Geo object (1)"
+        )
+
+    def test_csv_upload_add_locations(self):
+        filepath = os.path.join(settings.PROJECT_ROOT,
+                                'locations/test_locations.csv')
+        csv_content = b'iso;country;region1;locality;postcode;iso2\nUS;United States;Alabama;Autaugaville;36003;US-AL'
+        csv_file = SimpleUploadedFile(name=filepath, content=csv_content,
+                                      content_type='text/csv')
+        add_csv_upload_locations_response = self.c.post(
+            '/api/geo-add-location/', {'geo': self.bc1.geo.pk,
+                                       'csv_file': csv_file})
+        self.assertEqual(
+            json.loads(json.dumps(add_csv_upload_locations_response.json())),
+            "Locations <TreeQuerySet [<Location: 36003>]> added to "
+            "Geo object (1)"
         )
