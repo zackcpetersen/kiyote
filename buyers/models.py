@@ -72,7 +72,7 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin,
     def check_leads_in_buyer_group(self, email):
         #  returns queryset of leads matching a given email in the last x days in the
         #  BuyerGroup that BuyerContract belongs to
-        try:
+        if self.buyer_group:
             leads = Lead.objects.filter(
                 data__email=email,
                 sold_at__gte=datetime.now(tz=pytz.UTC) - timedelta(
@@ -81,9 +81,8 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin,
                     include_self=True))
             if leads:
                 return True, [BuyerGroupDuplicateLeadException(self.buyer_group,
-                                                                       self, email)]
-            return False, []
-        except AttributeError:  # if buyer contract is not part of a buyer group
+                                                               self,
+                                                               email)]
             return False, []
 
 
