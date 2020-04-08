@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from buyers.models import BuyerContract, Offer
+from buyers.models import BuyerContract, Offer, BuyerGroup
 from forms.models import Form
 from mptt.admin import DraggableMPTTAdmin
 
@@ -19,3 +19,5 @@ admin.site.register(Offer, admin.ModelAdmin,
 admin.site.register(Form, admin.ModelAdmin,
                     list_display=('pk', 'buyer_contract')
                     )
+
+admin.site.register(BuyerGroup, admin.ModelAdmin)
