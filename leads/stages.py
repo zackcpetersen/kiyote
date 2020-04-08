@@ -19,7 +19,7 @@ class DuplicateStage(StageInterface):
     def __init__(self, lead):
         super(DuplicateStage, self).__init__(lead)
         self.transaction = DuplicateTransaction(
-            lead=lead, status=TRANSACTION_STATUS_INITIALIZED)
+            lead=self.lead, status=TRANSACTION_STATUS_INITIALIZED)
 
     def process(self):
         buyer_contract = self.lead.offer.contract
@@ -28,7 +28,7 @@ class DuplicateStage(StageInterface):
             offer__contract__in=buyer_contract.get_descendants(
                 include_self=True),
             data=self.lead.data
-        )
+        ).exclude(pk=self.lead.pk)
 
         if leads:
             self.transaction.completed_at = datetime.datetime.now()
@@ -51,7 +51,7 @@ class FormStage(StageInterface):
     def __init__(self, lead):
         super(FormStage, self).__init__(lead)
         self.transaction = FormTransaction(
-            lead=lead, status=TRANSACTION_STATUS_INITIALIZED)
+            lead=self.lead, status=TRANSACTION_STATUS_INITIALIZED)
 
     def process(self):
         buyer_contract = self.lead.offer.contract
@@ -78,7 +78,7 @@ class CapStage(StageInterface):
     def __init__(self, lead):
         super(CapStage, self).__init__(lead)
         self.transaction = CapTransaction(
-            lead=lead, status=TRANSACTION_STATUS_INITIALIZED)
+            lead=self.lead, status=TRANSACTION_STATUS_INITIALIZED)
 
     def process(self):
         buyer_contract = self.lead.offer.contract
@@ -105,7 +105,7 @@ class SuppressionStage(StageInterface):
     def __init__(self, lead):
         super(SuppressionStage, self).__init__(lead)
         self.transaction = SuppressionTransaction(
-            lead=lead, status=TRANSACTION_STATUS_INITIALIZED)
+            lead=self.lead, status=TRANSACTION_STATUS_INITIALIZED)
 
     def process(self):
         buyer_contract = self.lead.offer.contract
