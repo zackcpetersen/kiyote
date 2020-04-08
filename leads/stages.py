@@ -9,7 +9,7 @@ import datetime
 
 class StageInterface:
     def __init__(self, lead):
-        self.lead = lead
+        self.lead = Lead.objects.get(pk=lead)
 
     def process(self):
         raise NotImplementedError
