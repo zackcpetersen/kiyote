@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pytz
 from django_tenants.test.cases import TenantTestCase
@@ -6,7 +6,7 @@ from django_tenants.test.client import TenantClient
 
 from accounts.models import User
 from buyers.constants import calendar
-from buyers.models import BuyerContract, Offer
+from buyers.models import BuyerContract, Offer, BuyerGroup
 from caps.models import MonthCap, DayCap
 from clients.models import Client
 from clients.models import Client as ClientModel
@@ -15,6 +15,81 @@ from leads.models import Lead
 from partners.models import Campaign
 from partners.models import PartnerContract
 from products.models import Product
+
+
+class BuyerGroupDuplicateLeadsTest(TenantTestCase):
+    def setUp(self):
+        # Create Clients
+        self.client_utah = Client.objects.create(name='Powerlifting Gyms Utah',
+                                                 slug='powerlifting-gym-utah')
+        self.client_cali = Client.objects.create(name='Powerlifting Gyms Cali',
+                                                 slug='powerlifting-gym-cali')
+        self.partner_client = Client.objects.create(name='All The Meatheads',
+                                                    slug='meatheads')
+
+        # Create Buyer Group
+        self.buyer_group = BuyerGroup.objects.create(name='National Gyms')
+
+        # Create BuyerContracts
+        self.buyer_contract_utah = BuyerContract.objects.create(
+            client=self.client_utah, name='Utah Gyms', buyer_group=self.buyer_group)
+        self.buyer_contract_cali = BuyerContract.objects.create(
+            client=self.client_cali, name='California Gyms', buyer_group=self.buyer_group)
+
+        # Create Partner Contracts
+        self.partner_contract = PartnerContract.objects.create(
+            client=self.partner_client, name='Meatheads United')
+
+        # Create Campaign object
+        self.campaign = Campaign.objects.create(
+            contract=self.partner_contract,
+            name='Operation Quarantine Get-Swole',
+            code='get-swole')
+
+        # Create Product
+        self.product = Product.objects.create(name='Quarantine Muscle Egg')
+
+        # Create Offers
+        self.offer_utah = Offer.objects.create(
+            name='Swole Delivery To Your Utah Door',
+            contract=self.buyer_contract_utah,
+            product=self.product)
+        self.offer_cali = Offer.objects.create(
+            name='Swole Delivery To Your Cali Door',
+            contract=self.buyer_contract_cali,
+            product=self.product)
+
+    def test_check_leads_in_buyer_group(self):
+        """
+        Test check_leads_in_buyer_group - checks all other leads within buyer contracts in
+        the same buyer group and returns True if duplicate is found
+        """
+        # Test before any leads are created
+        email = 'test_lead_cali1@gmail.com'
+        self.assertEqual(
+            False, self.buyer_contract_utah.check_leads_in_buyer_group(email)[0])
+
+        self.create_leads()
+
+        # Test after leads are created and duplicate email is searched
+        self.assertEqual(
+            True, self.buyer_contract_utah.check_leads_in_buyer_group(email)[0])
+
+    def create_leads(self):
+        for i in range(1, 3):
+            Lead.objects.create(
+                campaign=self.campaign,
+                offer=self.offer_utah,
+                data={'email': 'test_lead_utah{}@gmail.com'.format(i)})
+            Lead.objects.create(
+                campaign=self.campaign,
+                offer=self.offer_cali,
+                data={'email': 'test_lead_cali{}@gmail.com'.format(i)})
+
+        for lead in Lead.objects.filter(campaign=self.campaign):
+            lead.created_at = datetime.now(tz=pytz.UTC) - timedelta(days=10)
+            lead.sold_at = datetime.now(tz=pytz.UTC) - timedelta(days=7)
+            lead.save()
 
 
 class BuyerContractSuppressionTest(TenantTestCase):
