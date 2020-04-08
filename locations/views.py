@@ -83,8 +83,8 @@ class GeoPostcodesCsvImporter(object):
                     csv_data.append(row_dict)
             return csv_data
         else:
-            with open(self.filepath) as csvfile:
-                file_data = csv.DictReader(csvfile, delimiter=';')
+            with open(self.filepath) as csv_file:
+                file_data = csv.DictReader(csv_file, delimiter=';')
                 csv_data = list()
                 for row in file_data:
                     row_dict = self.get_row_dict(row, self.scopes)

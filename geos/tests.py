@@ -150,3 +150,103 @@ class GeoVendabilityTests(TenantTestCase):
                  "form": []}
             ]}
         )
+
+
+class GeoApiTest(TenantTestCase):
+    def setUp(self):
+        self.maxDiff = None
+        user = User.objects.create_user(email='test@gmail.com',
+                                        first_name='test', last_name='test',
+                                        password='test')
+        self.c = TenantClient(self.tenant)
+        self.c.force_login(user)
+
+        self.earth = Location.objects.create(
+            name='Earth', code='earth',
+            scope=locations_constants.SCOPE_PLANET, parent=None)
+        self.earth.world = self.earth
+        self.earth.save()
+
+        self.client1 = Client.objects.create(name='Client1', slug='client1')
+
+        self.bc1 = BuyerContract.objects.create(
+            name='BuyerContract1', client=self.client1, parent=None)
+
+        self.location1 = Location.objects.create(
+            name='United States', code='us',
+            scope=locations_constants.SCOPE_COUNTRY, parent=self.earth,
+            world=self.earth)
+        self.location2 = Location.objects.create(
+            name='Utah', code='ut',
+            scope=locations_constants.SCOPE_REGION, parent=self.location1,
+            world=self.earth)
+        self.location3 = Location.objects.create(
+            name='Salt Lake City', code='salt lake city',
+            scope=locations_constants.SCOPE_CITY, parent=self.location2,
+            world=self.earth)
+        self.location4 = Location.objects.create(
+            name='84101', code='84101',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+        self.location5 = Location.objects.create(
+            name='84105', code='84105',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+        self.location6 = Location.objects.create(
+            name='84111', code='84111',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+        self.location7 = Location.objects.create(
+            name='Sandy', code='sandy',
+            scope=locations_constants.SCOPE_CITY, parent=self.location2,
+            world=self.earth)
+        self.location8 = Location.objects.create(
+            name='84070', code='84070',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location7,
+            world=self.earth)
+
+    def test_flat_list_add_locations(self):
+        locations_flat_list = '{},{},{},{}'.format(self.location4.code,
+                                                   self.location5.code,
+                                                   self.location6.code,
+                                                   self.location8.code)
+        add_locations_response = self.c.post('/api/geo-add-location/', {
+            'geo': self.bc1.geo.pk,
+            'locations': locations_flat_list
+        })
+
+        self.assertEqual(
+            json.loads(json.dumps(add_locations_response.json())),
+            "Locations <TreeQuerySet [<Location: 84101>, <Location: 84105>, "
+            "<Location: 84111>, <Location: 84070>]> added to Geo object (1)"
+        )
+
+    def test_city_not_allowed_add_locations(self):
+        locations_flat_list = '{},{}'.format(self.location3.code,
+                                             self.location7.code)
+        city_not_allowed_response = self.c.post('/api/geo-add-location/', {
+            'geo': self.bc1.geo.pk,
+            'locations': locations_flat_list
+        })
+
+        self.assertEqual(
+            json.loads(json.dumps(city_not_allowed_response.json())),
+            {
+                "detail": "Adding locations by city code not allowed: ['salt "
+                          "lake city', 'sandy']"
+            }
+        )
+
+    def test_flat_list_remove_locations(self):
+        locations_flat_list = '{},{}'.format(self.location4.code,
+                                             self.location5.code)
+        remove_locations_response = self.c.post('/api/geo-remove-location/', {
+            'geo': self.bc1.geo.pk,
+            'locations': locations_flat_list
+        })
+
+        self.assertEqual(
+            json.loads(json.dumps(remove_locations_response.json())),
+            "Locations <TreeQuerySet [<Location: 84101>, <Location: 84105>]> "
+            "removed from Geo object (1)"
+        )

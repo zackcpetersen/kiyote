@@ -6,7 +6,11 @@ from geos.models import Geo
 class GeoAddLocationForm(forms.Form):
     geo = forms.CharField(required=True, widget=forms.HiddenInput())
     locations = forms.CharField(label='Locations', max_length=None,
-                                widget=forms.Textarea(), required=False)
+                                widget=forms.Textarea(), required=False,
+                                help_text='Enter multiple postal, state, or '
+                                          'country separated by return or '
+                                          'comma. States must be entered in '
+                                          'abbreviated format.')
     csv_file = forms.FileField(label='Upload CSV File', max_length=None,
                                widget=forms.FileInput(), required=False)
     nuke_replace = forms.BooleanField(required=False)
