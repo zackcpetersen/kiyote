@@ -47,9 +47,15 @@ class GeoAddLocationView(views.APIView):
                     geo.locations.clear()
                 geo.locations.add(*geo_locations)
                 geo.save()
-                return Response(status=200,
-                                data='Locations {} added to {}'.format(
-                                    geo_locations, geo))
+                if request.data.get('nuke_replace'):
+                    return Response(status=200,
+                                    data='All locations removed for {}. '
+                                         'Locations {} added to {}'.format(
+                                          geo, geo_locations, geo))
+                else:
+                    return Response(status=200,
+                                    data='Locations {} added to {}'.format(
+                                        geo_locations, geo))
             else:
                 raise GeoAddLocationByCityNotAllowed(locations_list)
                 # raise GeoLocationNotExists(locations_list)

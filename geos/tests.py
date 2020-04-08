@@ -221,6 +221,20 @@ class GeoApiTest(TenantTestCase):
             "<Location: 84111>, <Location: 84070>]> added to Geo object (1)"
         )
 
+        nuke_replace_locations_response = self.c.post(
+            '/api/geo-add-location/',
+            {
+                'geo': self.bc1.geo.pk,
+                'locations': self.location8.code,
+                'nuke_replace': True
+            })
+
+        self.assertEqual(
+            json.loads(json.dumps(nuke_replace_locations_response.json())),
+            "All locations removed for Geo object (1). Locations "
+            "<TreeQuerySet [<Location: 84070>]> added to Geo object (1)"
+        )
+
     def test_city_not_allowed_add_locations(self):
         locations_flat_list = '{},{}'.format(self.location3.code,
                                              self.location7.code)
