@@ -73,13 +73,13 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin,
         #  returns queryset of leads matching a given email in the last x days in the
         #  BuyerGroup that BuyerContract belongs to
         if self.buyer_group:
-            leads = Lead.objects.filter(
+            matching_leads = Lead.objects.filter(
                 data__email=email,
                 sold_at__gte=datetime.now(tz=pytz.UTC) - timedelta(
                     days=buyer_constants.BUYER_GROUP_DAYS),
                 offer__contract__in=self.buyer_group.buyercontract_set.all().get_descendants(
                     include_self=True))
-            if leads:
+            if matching_leads:
                 return True, [BuyerGroupDuplicateLeadException(self.buyer_group,
                                                                self,
                                                                email)]
