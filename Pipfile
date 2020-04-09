@@ -6,7 +6,6 @@ verify_ssl = true
 [dev-packages]
 django-debug-toolbar = "*"
 ipython = "*"
-v = {editable = true,version = "*"}
 
 [packages]
 django = "*"
