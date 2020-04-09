@@ -72,7 +72,7 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin,
     def check_leads_in_buyer_group(self, email):
         #  returns queryset of leads matching a given email in the last x days in the
         #  BuyerGroup that BuyerContract belongs to
-        if self.buyer_group:
+        if self.buyer_group is not None:
             matching_leads = Lead.objects.filter(
                 data__email=email,
                 sold_at__gte=datetime.now(tz=pytz.UTC) - timedelta(
@@ -84,6 +84,7 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin,
                                                                self,
                                                                email)]
             return False, []
+        return False, []
 
 
 class Offer(models.Model):

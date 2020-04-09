@@ -46,7 +46,7 @@ class PartnerContractCalendar(ContractCapsCalendarController, views.APIView):
             # need to add contract is_capped on this level - new serializer?
             return Response({"month_caps": serializer.data})
 
-    def leads_query(self, months, partner_contract, date):
+    def sold_leads_query(self, months, partner_contract, date):
         day = PartnerContract.objects.get(
             pk=partner_contract.pk).sold_leads_by_day_queryset(months, date)
         month = PartnerContract.objects.get(
