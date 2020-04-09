@@ -12,6 +12,7 @@ MIDDLEWARE += [
 
 CORS_ORIGIN_WHITELIST = [
     'http://localhost:8080',
+    'http://0.0.0.0:8080'
 ]
 
 DATABASES = {

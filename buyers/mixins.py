@@ -49,6 +49,7 @@ pre_save.connect(check_duplicate_text_field, sender=TextField)
 
 @receiver(pre_save, sender=Geo)
 def check_contract_family_locations(sender, instance, **kwargs):
+    # need to check for instance buyer_contract due to issue with running db fixtures
     if instance.pk and hasattr(instance, 'buyer_contract'):
         contract_with_locations = instance.buyer_contract.get_family().filter(
             geo__locations__isnull=False).exclude(
@@ -286,4 +287,4 @@ class BuyerContractGeosMixin(models.Model):
 
         if not self.geo or self.geo.check_postal_code(postal_code).exists():
             return True, []
-        return False, [GeoLocationNotFoundException(postal_code, self)]
+        return False, [GeoLocationNotFoundException(self, postal_code)]
