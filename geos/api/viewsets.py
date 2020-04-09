@@ -8,7 +8,7 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
 from geos.exceptions import GeoLocationNotExistsException,\
-    GeoAddLocationByCityNotAllowedException, GeoNotFoundException
+    GeoAddLocationByCityNotAllowedException
 from geos.forms import GeoAddLocationForm, GeoRemoveLocationForm, \
     GeoDownloadLocationsForm
 from geos.models import Geo
@@ -100,19 +100,17 @@ class GeoDownloadLocationsView(views.APIView):
     def get(self, request):
         form = GeoDownloadLocationsForm(request.GET)
         if form.is_valid():
-            try:
-                self.geo = Geo.objects.get(pk=request.GET.get('geo'))
-                if self.geo:
-                    locations = self.geo.locations.all()
-                    headers = ['iso', 'country', 'region1', 'locality', 'postcode', 'iso2']
-                    csv_file = self.export_to_csv(locations, headers)
-                    return csv_file
-            except ObjectDoesNotExist:
-                raise GeoNotFoundException(request.GET.get('geo'))
+            geo = form.cleaned_data.get('geo')
+            locations = geo.locations.all()
+            headers = ['iso', 'country', 'region1', 'locality', 'postcode', 'iso2']
+            csv_file = self.export_to_csv(geo, locations, headers)
+            return csv_file
+        else:
+            return Response(status=400, data=form.errors)
 
-    def export_to_csv(self, locations, headers):
+    def export_to_csv(self, geo, locations, headers):
         response = HttpResponse(content_type='text/csv')
-        response['Content-Disposition'] = 'attachment; filename={}_locations.csv'.format(self.geo.buyer_contract)
+        response['Content-Disposition'] = 'attachment; filename={}_locations.csv'.format(geo.buyer_contract)
         writer = csv.writer(response, delimiter=';')
         writer.writerow(headers)
         for loc in locations:

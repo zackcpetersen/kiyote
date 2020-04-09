@@ -41,4 +41,5 @@ class GeoRemoveLocationForm(forms.Form):
 
 
 class GeoDownloadLocationsForm(forms.Form):
-    geo = forms.CharField(required=True, widget=forms.HiddenInput())
+    geo = forms.ModelChoiceField(queryset=Geo.objects.all(), required=True,
+                                 widget=forms.HiddenInput())
