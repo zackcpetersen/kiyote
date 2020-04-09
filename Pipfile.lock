@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "7ff212bfcaa6f72465c1b19079a5db229b85778e85f63070f5dd912bd12075bb"
+            "sha256": "d7b27e4a28be53630227221c096fbea6cec82472a9bcf58b7c4aac3efcfe0aa8"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -203,6 +203,13 @@
                 "sha256:e162203737712307dfe78860cc56c8da8a852ab2ee33750e33aeadf38d12c548"
             ],
             "version": "==0.3.1"
+        },
+        "tenant-schemas-celery": {
+            "hashes": [
+                "sha256:4047089ba06cb74863105b67457fda3edccc725b3b7f2ed7f0431d280a9a0b9f"
+            ],
+            "index": "pypi",
+            "version": "==0.3.0"
         },
         "tornado": {
             "hashes": [
