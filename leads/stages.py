@@ -9,7 +9,7 @@ import datetime
 
 class StageInterface:
     def __init__(self, lead):
-        self.lead = lead
+        self.lead = Lead.objects.get(pk=lead)
 
     def process(self):
         raise NotImplementedError
@@ -19,15 +19,16 @@ class DuplicateStage(StageInterface):
     def __init__(self, lead):
         super(DuplicateStage, self).__init__(lead)
         self.transaction = DuplicateTransaction(
-            lead=lead, status=TRANSACTION_STATUS_INITIALIZED)
+            lead=self.lead, status=TRANSACTION_STATUS_INITIALIZED)
 
     def process(self):
         buyer_contract = self.lead.offer.contract
+        # 60 days dupe check
         leads = Lead.objects.filter(
             offer__contract__in=buyer_contract.get_descendants(
                 include_self=True),
             data=self.lead.data
-        )
+        ).exclude(pk=self.lead.pk)
 
         if leads:
             self.transaction.completed_at = datetime.datetime.now()
@@ -50,12 +51,13 @@ class FormStage(StageInterface):
     def __init__(self, lead):
         super(FormStage, self).__init__(lead)
         self.transaction = FormTransaction(
-            lead=lead, status=TRANSACTION_STATUS_INITIALIZED)
+            lead=self.lead, status=TRANSACTION_STATUS_INITIALIZED)
 
     def process(self):
         buyer_contract = self.lead.offer.contract
-        if buyer_contract.scrub_form_is_valid(self.lead.data,
-                                              check_ancestors=True):
+        is_valid, exceptions = buyer_contract.scrub_form_is_valid(
+            self.lead.data, check_ancestors=True)
+        if is_valid:
             self.transaction.response = "Form Valid."
             print(self.transaction.response)
             self.transaction.completed_at = datetime.datetime.now()
@@ -64,7 +66,7 @@ class FormStage(StageInterface):
             return Response(status=200)
 
         else:
-            self.transaction.response = "Form Invalid."
+            self.transaction.response = str(exceptions)
             print(self.transaction.response)
             self.transaction.completed_at = datetime.datetime.now()
             self.transaction.status = TRANSACTION_STATUS_FAILED
@@ -76,13 +78,13 @@ class CapStage(StageInterface):
     def __init__(self, lead):
         super(CapStage, self).__init__(lead)
         self.transaction = CapTransaction(
-            lead=lead, status=TRANSACTION_STATUS_INITIALIZED)
+            lead=self.lead, status=TRANSACTION_STATUS_INITIALIZED)
 
     def process(self):
         buyer_contract = self.lead.offer.contract
-        if buyer_contract.is_capped(check_ancestors=True):
-            self.transaction.response = "Buyer Contract {} or ancestor is Capped".format(
-                buyer_contract.pk)
+        is_valid, exceptions = buyer_contract.is_capped(check_ancestors=True)
+        if not is_valid:
+            self.transaction.response = str(exceptions)
             print(self.transaction.response)
             self.transaction.completed_at = datetime.datetime.now()
             self.transaction.status = TRANSACTION_STATUS_FAILED
@@ -103,12 +105,13 @@ class SuppressionStage(StageInterface):
     def __init__(self, lead):
         super(SuppressionStage, self).__init__(lead)
         self.transaction = SuppressionTransaction(
-            lead=lead, status=TRANSACTION_STATUS_INITIALIZED)
+            lead=self.lead, status=TRANSACTION_STATUS_INITIALIZED)
 
     def process(self):
         buyer_contract = self.lead.offer.contract
         partner_contract = self.lead.campaign.contract
-        if buyer_contract.is_suppressed(partner_contract, check_ancestors=True):
+        is_valid, exceptions = buyer_contract.is_suppressed(partner_contract, check_ancestors=True)
+        if not is_valid:
             self.transaction.response = "Buyer Contract {} or ancestor is suppressed for {}".format(
                 buyer_contract.pk, partner_contract.pk)
             print(self.transaction.response)
@@ -126,3 +129,11 @@ class SuppressionStage(StageInterface):
             self.transaction.save()
             return Response(status=400)
 
+# Sister brand check
+
+# Pre Processors
+
+# Post Delivery
+# set revenue
+
+# Ping back
