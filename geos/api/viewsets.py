@@ -1,7 +1,6 @@
 import csv
-from django.core.exceptions import ObjectDoesNotExist
 from django.http import HttpResponse
-from rest_framework import viewsets, views
+from rest_framework import views
 from rest_framework.authentication import BasicAuthentication, \
     SessionAuthentication
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -11,7 +10,6 @@ from geos.exceptions import GeoLocationNotExistsException,\
     GeoAddLocationByCityNotAllowedException
 from geos.forms import GeoAddLocationForm, GeoRemoveLocationForm, \
     GeoDownloadLocationsForm
-from geos.models import Geo
 from locations import constants
 from locations.models import Location
 from locations.views import LocationHandler
@@ -27,9 +25,10 @@ class GeoAddLocationView(views.APIView):
             geo = form.cleaned_data.get('geo')
             geo_locations = None
             locations_list = list()
-            if request.data.get('locations'):
+            if form.cleaned_data.get('locations'):
                 locations_list = [loc for loc in
-                                  request.data.get('locations').split(',')]
+                                  form.cleaned_data.get('locations').split(
+                                      ',')]
                 cities = Location.objects.filter(code__in=locations_list,
                                                  scope=constants.SCOPE_CITY)
                 if cities:
@@ -39,8 +38,8 @@ class GeoAddLocationView(views.APIView):
                     code__in=locations_list).exclude(
                     scope=constants.SCOPE_CITY).get_descendants(
                     include_self=True).distinct()
-            elif request.data.get('csv_file'):
-                location_handler = LocationHandler(request.data.get(
+            elif form.cleaned_data.get('csv_file'):
+                location_handler = LocationHandler(form.cleaned_data.get(
                     'csv_file'), add_locs_to_geo=True)
                 locations_list = location_handler.locations_list
                 geo_locations = Location.objects.filter(
@@ -48,11 +47,11 @@ class GeoAddLocationView(views.APIView):
                     include_self=True).distinct()
 
             if geo_locations:
-                if request.data.get('nuke_replace'):
+                if form.cleaned_data.get('nuke_replace'):
                     geo.locations.clear()
                 geo.locations.add(*geo_locations)
                 geo.save()
-                if request.data.get('nuke_replace'):
+                if form.cleaned_data.get('nuke_replace'):
                     return Response(status=200,
                                     data='All locations removed for {}. '
                                          'Locations {} added to {}'.format(
@@ -77,9 +76,10 @@ class GeoRemoveLocationView(views.APIView):
             geo = form.cleaned_data.get('geo')
             geo_locations = None
             locations_list = list()
-            if request.data.get('locations'):
+            if form.cleaned_data.get('locations'):
                 locations_list = [loc for loc in
-                                  request.data.get('locations').split(',')]
+                                  form.cleaned_data.get('locations').split(
+                                      ',')]
                 geo_locations = Location.objects.filter(
                     code__in=locations_list).get_descendants(
                     include_self=True).distinct()
