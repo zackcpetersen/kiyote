@@ -28,4 +28,4 @@ class SubmissionView(views.APIView):
         else:
             print("INVALUD")
 
-            return Response(status=400)
+            return Response(status=400, data=form.errors)
