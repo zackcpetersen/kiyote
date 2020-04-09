@@ -24,7 +24,7 @@ class GeoAddLocationView(views.APIView):
     def post(self, request):
         form = GeoAddLocationForm(request.data)
         if form.is_valid():
-            geo = Geo.objects.get(pk=request.data.get('geo'))
+            geo = form.cleaned_data.get('geo')
             geo_locations = None
             locations_list = list()
             if request.data.get('locations'):
@@ -74,7 +74,7 @@ class GeoRemoveLocationView(views.APIView):
     def post(self, request):
         form = GeoRemoveLocationForm(request.data)
         if form.is_valid():
-            geo = Geo.objects.get(pk=request.data.get('geo'))
+            geo = form.cleaned_data.get('geo')
             geo_locations = None
             locations_list = list()
             if request.data.get('locations'):
@@ -92,6 +92,8 @@ class GeoRemoveLocationView(views.APIView):
                                     geo_locations, geo))
             else:
                 raise GeoLocationNotExistsException(locations_list)
+        else:
+            return Response(status=400, data=form.errors)
 
 
 class GeoDownloadLocationsView(views.APIView):

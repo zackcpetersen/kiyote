@@ -4,7 +4,8 @@ from geos.models import Geo
 
 
 class GeoAddLocationForm(forms.Form):
-    geo = forms.CharField(required=True, widget=forms.HiddenInput())
+    geo = forms.ModelChoiceField(queryset=Geo.objects.all(), required=True,
+                                 widget=forms.HiddenInput())
     locations = forms.CharField(label='Locations', max_length=None,
                                 widget=forms.Textarea(), required=False,
                                 help_text='Enter multiple postal, state, or '
@@ -35,7 +36,8 @@ class GeoAddLocationForm(forms.Form):
 
 
 class GeoRemoveLocationForm(forms.Form):
-    geo = forms.CharField(required=True, widget=forms.HiddenInput())
+    geo = forms.ModelChoiceField(queryset=Geo.objects.all(), required=True,
+                                 widget=forms.HiddenInput())
     locations = forms.CharField(max_length=None, widget=forms.Textarea(),
                                 required=False)
 

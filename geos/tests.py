@@ -229,7 +229,7 @@ class GeoApiTest(TenantTestCase):
         self.assertEqual(
             json.loads(json.dumps(add_locations_response.json())),
             "Locations <TreeQuerySet [<Location: 84101>, <Location: 84105>, "
-            "<Location: 84111>, <Location: 84070>]> added to Geo object (4)"
+            "<Location: 84111>, <Location: 84070>]> added to Geo object (5)"
         )
 
         nuke_replace_locations_response = self.c.post(
@@ -242,8 +242,8 @@ class GeoApiTest(TenantTestCase):
 
         self.assertEqual(
             json.loads(json.dumps(nuke_replace_locations_response.json())),
-            "All locations removed for Geo object (4). Locations "
-            "<TreeQuerySet [<Location: 84070>]> added to Geo object (4)"
+            "All locations removed for Geo object (5). Locations "
+            "<TreeQuerySet [<Location: 84070>]> added to Geo object (5)"
         )
 
     def test_city_not_allowed_add_locations(self):
@@ -290,7 +290,7 @@ class GeoApiTest(TenantTestCase):
         self.assertEqual(
             json.loads(json.dumps(remove_locations_response.json())),
             "Locations <TreeQuerySet [<Location: 84101>, <Location: 84105>]> "
-            "removed from Geo object (5)"
+            "removed from Geo object (6)"
         )
 
     def test_csv_upload_add_locations(self):
@@ -315,7 +315,7 @@ class GeoApiTest(TenantTestCase):
         self.assertEqual(
             json.loads(json.dumps(add_csv_upload_locations_response.json())),
             "Locations <TreeQuerySet [<Location: 36003>]> added to "
-            "Geo object (3)"
+            "Geo object (4)"
         )
 
     def test_csv_download_locations(self):
