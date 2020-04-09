@@ -20,13 +20,13 @@ class GeoAddLocationForm(forms.Form):
         csv_file = self.data.get('csv_file')
         if locations and csv_file:
             msg = forms.ValidationError(
-                'Must pass only one field of following: {}'.format(
+                'Must pass only one of following: {}'.format(
                     ['locations', 'csv_file']))
             self.add_error('locations', msg)
             self.add_error('csv_file', msg)
         elif not locations and not csv_file:
             msg = forms.ValidationError(
-                'Must pass one field of following: {}'.format(
+                'Must pass one of following: {}'.format(
                     ['locations', 'csv_file']))
             self.add_error('locations', msg)
             self.add_error('csv_file', msg)
@@ -38,3 +38,7 @@ class GeoRemoveLocationForm(forms.Form):
     geo = forms.CharField(required=True, widget=forms.HiddenInput())
     locations = forms.CharField(max_length=None, widget=forms.Textarea(),
                                 required=False)
+
+
+class GeoDownloadLocationsForm(forms.Form):
+    geo = forms.CharField(required=True, widget=forms.HiddenInput())
