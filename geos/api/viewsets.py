@@ -38,8 +38,8 @@ class GeoAddLocationView(views.APIView):
                     code__in=locations_list).exclude(
                     scope=constants.SCOPE_CITY).get_descendants(
                     include_self=True).distinct()
-            elif request.data.get('csv_file'):
-                location_handler = LocationHandler(request.data.get(
+            elif form.data.get('csv_file'):
+                location_handler = LocationHandler(form.data.get(
                     'csv_file'), add_locs_to_geo=True)
                 locations_list = location_handler.locations_list
                 geo_locations = Location.objects.filter(
