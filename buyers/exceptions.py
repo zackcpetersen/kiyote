@@ -50,3 +50,18 @@ class BuyerContractGeoNotAllowedException(BuyerContractException):
     def __str__(self):
         return 'No locations allowed for {}. Contract {} has locations'.format(
             self.geo, self.buyer_contract)
+
+
+class BuyerGroupDuplicateLeadException(BuyerContractException):
+    def __init__(self, buyer_group, buyer_contract, email, matching_leads):
+        self.buyer_group = buyer_group
+        self.buyer_contract = buyer_contract
+        self.email = email
+        self.matching_leads = matching_leads
+
+    def __str__(self):
+        return 'Lead \'{}\' already exists in Buyer Group {}. Buyer Contract: {}. All ' \
+               'Matching Leads: {}'.format(self.email,
+                                           self.buyer_group,
+                                           self.buyer_contract,
+                                           self.matching_leads)
