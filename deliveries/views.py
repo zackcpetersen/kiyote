@@ -17,3 +17,8 @@ class HttpPostDelivery(BaseDelivery):
         url = None
         params = None
         request = None
+
+    # TODO keeping this here in case we change the __init__ BUYER_DELIVERY_METHODS
+    # @classmethod
+    # def label(cls):
+    #     return cls.__name__
