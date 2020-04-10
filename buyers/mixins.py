@@ -277,12 +277,16 @@ class BuyerContractGeosMixin(models.Model):
         if check_ancestors:
             vendability = []
             exceptions = []
-            the_ansc = [ancestor.has_location(location, False) for ancestor in
-                        self.get_ancestors(ascending=True, include_self=True)]
-            for is_vendable, exception in the_ansc:
-                vendability.append(is_vendable)
-                exceptions.extend(exception)
-            return any(vendability), exceptions
+            ancestors = self.get_ancestors(ascending=True, include_self=True)
+            for ancestor in ancestors:
+                if not ancestor.geo or ancestor.geo.check_location(location).exists():
+                    vendability.append(True)
+                else:
+                    vendability.append(False)
+                    exceptions.append(GeoLocationNotFoundException(ancestor, location))
+            if any(vendability):
+                return True, []
+            return False, exceptions
 
         if not self.geo or self.geo.check_location(location).exists():
             return True, []
