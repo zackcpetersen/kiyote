@@ -1,8 +1,9 @@
 from rest_framework.response import Response
 
 from leads.constants import TRANSACTION_STATUS_SUCCESS,\
-    TRANSACTION_STATUS_FAILED, TRANSACTION_STATUS_INITIALIZED
-from leads.models import Lead, DuplicateTransaction, FormTransaction, CapTransaction, SuppressionTransaction
+    TRANSACTION_STATUS_FAILED, TRANSACTION_STATUS_INITIALIZED, TRANSACTION_STATUS_DELIVERED
+from leads.models import Lead, DuplicateTransaction, FormTransaction, CapTransaction, \
+    SuppressionTransaction, DeliveryTransaction
 
 import datetime
 
@@ -128,6 +129,32 @@ class SuppressionStage(StageInterface):
             self.transaction.status = TRANSACTION_STATUS_SUCCESS
             self.transaction.save()
             return Response(status=400)
+
+
+class DeliveryStage(StageInterface):
+    def __init__(self, lead):
+        super(DeliveryStage, self).__init__(lead)
+        self.transaction = DeliveryTransaction(lead=self.lead,
+                                               status=TRANSACTION_STATUS_INITIALIZED)
+
+    def process(self):
+        buyer_contract = self.lead.offer.contract
+        is_valid, exceptions = buyer_contract.is_delivered()  # does not exist yet
+        if is_valid:
+            self.transaction.response = 'Lead Delivered'
+            print(self.transaction.response)
+            self.transaction.completed_at = datetime.datetime.now()
+            self.transaction.status = TRANSACTION_STATUS_DELIVERED
+            self.transaction.save()
+            return Response(status=200)
+        else:
+            self.transaction.response = str(exceptions)
+            print(self.transaction.response)
+            self.transaction.completed_at = datetime.datetime.now()
+            self.transaction.status = TRANSACTION_STATUS_FAILED
+            self.transaction.save()
+            return Response(status=400)
+
 
 # Sister brand check
 

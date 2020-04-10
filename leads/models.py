@@ -56,3 +56,8 @@ class SuppressionTransaction(Transaction):
 
 class GeoTransaction(Transaction):
     response = models.TextField(null=True, blank=True)
+
+
+class DeliveryTransaction(Transaction):
+    request = models.TextField(null=True, blank=True)
+    response = models.TextField(null=True, blank=True)
