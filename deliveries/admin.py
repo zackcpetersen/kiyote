@@ -1,3 +1,10 @@
 from django.contrib import admin
 
-# Register your models here.
+from deliveries.models import BuyerDelivery
+
+
+class DeliveriesAdmin(admin.ModelAdmin):
+    pass
+
+
+admin.site.register(BuyerDelivery, DeliveriesAdmin)
