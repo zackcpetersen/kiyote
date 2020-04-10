@@ -84,6 +84,7 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin,
                                                                self,
                                                                email)]
             return False, []
+        return False, []
 
 
 class Offer(models.Model):
