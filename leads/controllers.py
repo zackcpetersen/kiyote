@@ -1,6 +1,7 @@
 from leads.stages import *
 from neutron.celery import celery_app
 
+
 class LeadSubmissionController:
     def __init__(self, lead, stages):
         self.lead = lead

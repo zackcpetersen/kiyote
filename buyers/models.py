@@ -30,12 +30,12 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin,
         bc_is_capped, bc_caps_exceptions = self.is_capped(check_ancestors=False)
         cr_is_capped, cr_caps_exceptions = self.get_contract_relation_caps(partner_contract)
         is_form_valid, forms_exceptions = self.search_form_is_valid(data, False)
-        has_postal_code, geos_exceptions = self.has_postal_code(postal_code, False)
+        has_location, geos_exceptions = self.has_location(postal_code, False)
         vendability = all([is_form_valid,
                            not is_suppressed,
                            not bc_is_capped,
                            not cr_is_capped,
-                           has_postal_code])
+                           has_location])
         exceptions = forms_exceptions + suppression_exceptions + bc_caps_exceptions + cr_caps_exceptions + geos_exceptions
         return vendability, exceptions
 
