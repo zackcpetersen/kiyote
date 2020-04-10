@@ -82,7 +82,8 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin,
             if matching_leads:
                 return True, [BuyerGroupDuplicateLeadException(self.buyer_group,
                                                                self,
-                                                               email)]
+                                                               email,
+                                                               matching_leads)]
             return False, []
         return False, []
 
