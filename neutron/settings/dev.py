@@ -12,6 +12,7 @@ MIDDLEWARE += [
 
 CORS_ORIGIN_WHITELIST = [
     'http://localhost:8080',
+    'http://0.0.0.0:8080'
 ]
 
 DATABASES = {
@@ -24,6 +25,10 @@ DATABASES = {
         'PORT': '5432'
     }
 }
+
+CELERY_BROKER_URL = 'redis://localhost:6379'
+CELERY_RESULT_BACKEND = 'redis://localhost:6379'
+CELERY_TASK_ALWAYS_EAGER = True
 
 try:
     from neutron.settings.dev_local import *

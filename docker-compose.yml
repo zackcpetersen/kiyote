@@ -12,5 +12,15 @@ services:
       - POSTGRES_PASSWORD=neutron
       - POSTGRES_DB=neutron
 
+  redis:
+    image: redis:latest
+    environment:
+      - ALLOW_EMPTY_PASSWORD=yes
+    ports:
+      - 6379:6379
+    volumes:
+      - redis-data:/var/lib/redis/
+
 volumes:
   postgres-data:
+  redis-data:
