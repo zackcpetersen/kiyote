@@ -273,18 +273,21 @@ class BuyerContractGeosMixin(models.Model):
             self.geo = Geo.objects.create()
         super(BuyerContractGeosMixin, self).save(*args, **kwargs)
 
-    def has_postal_code(self, postal_code, check_ancestors=True):
+    def has_location(self, location, check_ancestors=True):
         if check_ancestors:
             vendability = []
             exceptions = []
-            the_ansc = [ancestor.has_postal_code(postal_code, False) for
-                        ancestor in
-                        self.get_ancestors(ascending=True, include_self=True)]
-            for is_vendable, exception in the_ansc:
-                vendability.append(is_vendable)
-                exceptions.extend(exception)
-            return any(vendability), exceptions
+            ancestors = self.get_ancestors(ascending=True, include_self=True)
+            for ancestor in ancestors:
+                if not ancestor.geo or ancestor.geo.check_location(location).exists():
+                    vendability.append(True)
+                else:
+                    vendability.append(False)
+                    exceptions.append(GeoLocationNotFoundException(ancestor, location))
+            if any(vendability):
+                return True, []
+            return False, exceptions
 
-        if not self.geo or self.geo.check_postal_code(postal_code).exists():
+        if not self.geo or self.geo.check_location(location).exists():
             return True, []
-        return False, [GeoLocationNotFoundException(self, postal_code)]
+        return False, [GeoLocationNotFoundException(self, location)]
