@@ -31,3 +31,4 @@ TRANSACTION_ORDER = (
     (TRANSACTION_SUPPRESSIONS, 'Suppressions Check', 'SuppressionStage'),
     # (TRANSACTION_GEOS, 'Geos Check', 'GeoStage'),
     (TRANSACTION_DELIVERIES, 'Lead Delivery', 'DeliveryStage')
+)

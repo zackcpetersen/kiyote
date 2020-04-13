@@ -326,3 +326,15 @@ class BuyerContractGeosMixin(models.Model):
         if not self.geo or self.geo.check_location(location).exists():
             return True, []
         return False, [GeoLocationNotFoundException(self, location)]
+
+
+class BuyerContractDeliveriesMixin:
+    def delivery(self):
+        for delivery in self.buyer_delivery_set.all():
+    # self.clientdelivery_set.all() for each -->
+    # get delivery type and instantiate --> pass in target & type
+    # now will attempt delivery --> will return response
+    # call response parser
+    # build transaction
+    # return response, successful (Bool)
+    pass
