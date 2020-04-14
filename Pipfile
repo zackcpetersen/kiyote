@@ -21,6 +21,7 @@ redis = "*"
 celery = "*"
 flower = "*"
 tenant-schemas-celery = "*"
+pillow = "*"
 
 [requires]
 python_version = "3.8"
