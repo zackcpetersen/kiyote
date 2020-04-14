@@ -30,6 +30,7 @@ class Transaction(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     completed_at = models.DateTimeField(null=True, blank=True)
+    group_uuid = models.CharField(max_length=36, editable=False)
 
     status = models.CharField(
         max_length=40, choices=leads_constants.TRANSACTION_STATUS_CHOICES)
@@ -58,5 +59,6 @@ class SuppressionTransaction(Transaction):
     response = models.TextField(null=True, blank=True)
 
 
-class GeoTransaction(Transaction):
+class BuyerGroupTransaction(Transaction):
     response = models.TextField(null=True, blank=True)
+
