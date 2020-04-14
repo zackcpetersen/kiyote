@@ -165,7 +165,7 @@ class DeliveryStage(StageInterface):
 
     def process(self):
         buyer_contract = self.lead.offer.contract
-        response, successful = buyer_contract.deliver(self.lead)  # does not exist yet
+        response, successful = buyer_contract.attempt_delivery(self.lead)
         if successful:
             # add response here
             self.transaction.response = 'Lead Delivered'

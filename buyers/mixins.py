@@ -16,6 +16,8 @@ from geos.exceptions import GeoLocationNotFoundException
 from geos.models import Geo
 from leads.models import Lead
 
+from deliveries.views import HttpPostDelivery
+
 
 @receiver(pre_save, sender=OptionField)
 def check_duplicate_option_field(sender, instance, **kwargs):
@@ -329,8 +331,14 @@ class BuyerContractGeosMixin(models.Model):
 
 
 class BuyerContractDeliveriesMixin:
-    def delivery(self):
-        for delivery in self.buyer_delivery_set.all():
+    def attempt_delivery(self, lead):
+        for delivery in self.buyerdelivery_set.all():
+            type = delivery.type
+            target = delivery.target
+
+            delivery_type = eval(type)(lead, delivery)
+            response = delivery_type.deliver(target)
+
     # self.clientdelivery_set.all() for each -->
     # get delivery type and instantiate --> pass in target & type
     # now will attempt delivery --> will return response
