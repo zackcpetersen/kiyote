@@ -198,9 +198,9 @@ class BuyerContractCapsMixin(models.Model):
     def month_cap_is_capped(self, date):
         try:
             month_cap = self.caps.monthcap_set.get(date=date)
-            leads = self.month_cap_leads_count(month_cap)
-            if leads >= month_cap.limit:
-                return True, [BuyerContractIsCappedException(self, leads, month_cap)]
+            leads_sold = self.month_cap_leads_sold_count(month_cap)
+            if leads_sold >= month_cap.limit:
+                return True, [BuyerContractIsCappedException(self, leads_sold, month_cap)]
             else:
                 return False, []
 
@@ -210,9 +210,9 @@ class BuyerContractCapsMixin(models.Model):
     def day_cap_is_capped(self, date):
         try:
             day_cap = self.caps.daycap_set.get(date=date)
-            leads = self.day_cap_leads_count(day_cap)
-            if leads >= day_cap.limit:
-                return True, [BuyerContractIsCappedException(self, leads, day_cap)]
+            leads_sold = self.day_cap_leads_sold_count(day_cap)
+            if leads_sold >= day_cap.limit:
+                return True, [BuyerContractIsCappedException(self, leads_sold, day_cap)]
             else:
                 return False, []
 
@@ -259,6 +259,41 @@ class BuyerContractCapsMixin(models.Model):
             created_at__month=day_cap.date.month,
             created_at__day=day_cap.date.day).count()
 
+    # returns queryset of all days in range and the leads associated with them
+    def sold_leads_by_day_queryset(self, months, date):
+        return Lead.objects.filter(
+            sold_at__gte=self.date_lower(months, date),
+            offer__contract__in=self.get_descendants(include_self=True)
+        ).annotate(
+            sold_date=TruncDay('sold_at')).values(
+            'sold_date').annotate(leads=Count('id')).values(
+            'sold_date', 'leads')
+
+    # returns queryset of all months in range and the leads associated with them
+    def sold_leads_by_month_queryset(self, months, date):
+        return Lead.objects.filter(
+            sold_at__gte=self.date_lower(months, date),
+            offer__contract__in=self.get_descendants(include_self=True)
+        ).annotate(
+            sold_date=TruncMonth('sold_at')).values(
+            'sold_date').annotate(leads=Count('id')).values(
+            'sold_date', 'leads')
+
+    # count of all leads from a given month cap
+    def month_cap_leads_sold_count(self, month_cap):
+        return Lead.objects.filter(
+            offer__contract__in=self.get_descendants(include_self=True),
+            sold_at__month=month_cap.date.month,
+            sold_at__year=month_cap.date.year).count()
+
+    # count of all leads from a given day cap
+    def day_cap_leads_sold_count(self, day_cap):
+        return Lead.objects.filter(
+            offer__contract__in=self.get_descendants(include_self=True),
+            sold_at__year=day_cap.date.year,
+            sold_at__month=day_cap.date.month,
+            sold_at__day=day_cap.date.day).count()
+
 
 class BuyerContractGeosMixin(models.Model):
     geo = models.OneToOneField(Geo, on_delete=models.SET_NULL, null=True,
@@ -273,18 +308,21 @@ class BuyerContractGeosMixin(models.Model):
             self.geo = Geo.objects.create()
         super(BuyerContractGeosMixin, self).save(*args, **kwargs)
 
-    def has_postal_code(self, postal_code, check_ancestors=True):
+    def has_location(self, location, check_ancestors=True):
         if check_ancestors:
             vendability = []
             exceptions = []
-            the_ansc = [ancestor.has_postal_code(postal_code, False) for
-                        ancestor in
-                        self.get_ancestors(ascending=True, include_self=True)]
-            for is_vendable, exception in the_ansc:
-                vendability.append(is_vendable)
-                exceptions.extend(exception)
-            return any(vendability), exceptions
+            ancestors = self.get_ancestors(ascending=True, include_self=True)
+            for ancestor in ancestors:
+                if not ancestor.geo or ancestor.geo.check_location(location).exists():
+                    vendability.append(True)
+                else:
+                    vendability.append(False)
+                    exceptions.append(GeoLocationNotFoundException(ancestor, location))
+            if any(vendability):
+                return True, []
+            return False, exceptions
 
-        if not self.geo or self.geo.check_postal_code(postal_code).exists():
+        if not self.geo or self.geo.check_location(location).exists():
             return True, []
-        return False, [GeoLocationNotFoundException(self, postal_code)]
+        return False, [GeoLocationNotFoundException(self, location)]
