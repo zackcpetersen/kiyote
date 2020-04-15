@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from products.models import Brand, Product, Vertical, VerticalAttribute
+from products.models import *
 
 
 class BrandSerializer(serializers.ModelSerializer):
@@ -25,3 +25,9 @@ class VerticalAttributeSerializer(serializers.ModelSerializer):
     class Meta:
         model = VerticalAttribute
         fields = ['name', 'vertical', 'content_type']
+
+
+class VerticalAttributeContentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = VerticalAttributeContent
+        fields = '__all__'

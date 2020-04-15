@@ -1,8 +1,8 @@
 from rest_framework import viewsets
 
-from products.api.serializers import BrandSerializer, ProductSerializer, VerticalSerializer, VerticalAttributeSerializer
+from products.api.serializers import *
 
-from products.models import Brand, Product, Vertical, VerticalAttribute
+from products.models import *
 
 
 class BrandViewSet(viewsets.ModelViewSet):
@@ -35,3 +35,8 @@ class VerticalAttributeViewSet(viewsets.ModelViewSet):
     """
     queryset = VerticalAttribute.objects.all().order_by('-created_at')
     serializer_class = VerticalAttributeSerializer
+
+
+class VerticalAttributeContentViewSet(viewsets.ModelViewSet):
+    queryset = VerticalAttributeContent.objects.all().order_by('-created_at')
+    serializer_class = VerticalAttributeContentSerializer
