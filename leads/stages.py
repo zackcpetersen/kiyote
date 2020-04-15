@@ -165,13 +165,12 @@ class DeliveryStage(StageInterface):
 
     def process(self):
         buyer_contract = self.lead.offer.contract
-        response, successful = buyer_contract.attempt_delivery(self.lead)
-        if successful:
-            # add response here
-            self.transaction.response = 'Lead Delivered'
-            print(self.transaction.response)
+        response, success = buyer_contract.attempt_delivery(self.lead)
+        if success:
+            print('Lead Delivered')
+            self.transaction.response = response
             self.transaction.completed_at = datetime.datetime.now()
-            self.transaction.status = TRANSACTION_STATUS_DELIVERED
+            self.transaction.status = TRANSACTION_STATUS_SUCCESS
             self.transaction.save()
             return Response(status=200)
         else:

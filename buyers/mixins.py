@@ -14,7 +14,8 @@ from caps.models import Caps
 from forms.models import Form, OptionField, TextField
 from geos.exceptions import GeoLocationNotFoundException
 from geos.models import Geo
-from leads.models import Lead
+from leads.models import Lead, DeliveryTransaction
+from leads import constants as lead_constants
 
 from deliveries.views import HttpPostDelivery
 
@@ -333,11 +334,12 @@ class BuyerContractGeosMixin(models.Model):
 class BuyerContractDeliveriesMixin:
     def attempt_delivery(self, lead):
         for delivery in self.buyerdelivery_set.all():
-            type = delivery.type
-            target = delivery.target
+            delivery_type = delivery.type
+            delivery_type = eval(delivery_type)(lead, delivery)
+            response, success = delivery_type.deliver()
 
-            delivery_type = eval(type)(lead, delivery)
-            response = delivery_type.deliver(target)
+            return response, success
+
 
     # self.clientdelivery_set.all() for each -->
     # get delivery type and instantiate --> pass in target & type
@@ -345,4 +347,3 @@ class BuyerContractDeliveriesMixin:
     # call response parser
     # build transaction
     # return response, successful (Bool)
-    pass
