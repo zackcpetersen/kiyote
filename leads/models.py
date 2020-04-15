@@ -56,7 +56,3 @@ class CapTransaction(Transaction):
 
 class SuppressionTransaction(Transaction):
     response = models.TextField(null=True, blank=True)
-
-
-class GeoTransaction(Transaction):
-    response = models.TextField(null=True, blank=True)
