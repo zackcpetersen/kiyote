@@ -1,4 +1,3 @@
-from django.shortcuts import render
 import requests
 
 from deliveries.response_parsers import Proton
@@ -21,6 +20,7 @@ class BaseDelivery:
 
 class HttpPostDelivery(BaseDelivery):
     def deliver(self):
+        # mapping needs to happen somewhere else
         data = {
             'first_name': self.lead.data.get('first_name'),
             'last_name': self.lead.data.get('last_name'),

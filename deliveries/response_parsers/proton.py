@@ -8,4 +8,5 @@ class Proton(BaseResponseParser):
             success = json_response.get('success')
             data = json_response.get('data')
             return data, success
-        return response, False
+
+        return response.json(), False

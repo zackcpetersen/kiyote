@@ -11,13 +11,12 @@ from buyers.exceptions import BuyerContractIsCappedException, \
     BuyerContractIsSuppressedException, BuyerContractFormException, \
     BuyerContractDuplicateFieldException, BuyerContractGeoNotAllowedException
 from caps.models import Caps
+from deliveries.views import HttpPostDelivery
 from forms.models import Form, OptionField, TextField
 from geos.exceptions import GeoLocationNotFoundException
 from geos.models import Geo
-from leads.models import Lead, DeliveryTransaction
-from leads import constants as lead_constants
+from leads.models import Lead
 
-from deliveries.views import HttpPostDelivery
 
 
 @receiver(pre_save, sender=OptionField)

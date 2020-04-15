@@ -1,11 +1,11 @@
+import datetime
+
 from rest_framework.response import Response
 
-from leads.constants import TRANSACTION_STATUS_SUCCESS,\
-    TRANSACTION_STATUS_FAILED, TRANSACTION_STATUS_INITIALIZED, TRANSACTION_STATUS_DELIVERED
+from leads.constants import TRANSACTION_STATUS_SUCCESS, \
+    TRANSACTION_STATUS_FAILED, TRANSACTION_STATUS_INITIALIZED
 from leads.models import Lead, DuplicateTransaction, GeoTransaction, FormTransaction, \
     CapTransaction, SuppressionTransaction, DeliveryTransaction
-
-import datetime
 
 
 class StageInterface:
@@ -168,13 +168,14 @@ class DeliveryStage(StageInterface):
         response, success = buyer_contract.attempt_delivery(self.lead)
         if success:
             print('Lead Delivered')
+            # will want to add request here as well - not sure what to put at this point
             self.transaction.response = response
             self.transaction.completed_at = datetime.datetime.now()
             self.transaction.status = TRANSACTION_STATUS_SUCCESS
             self.transaction.save()
             return Response(status=200)
         else:
-            self.transaction.response = str(response)
+            self.transaction.response = response
             print(self.transaction.response)
             self.transaction.completed_at = datetime.datetime.now()
             self.transaction.status = TRANSACTION_STATUS_FAILED
