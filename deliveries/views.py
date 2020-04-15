@@ -4,7 +4,7 @@ import requests
 from deliveries.response_parsers import Proton
 
 
-class BaseDelivery(object):
+class BaseDelivery:
     def __init__(self, lead, buyer_delivery):
         self.lead = lead
         self.target = buyer_delivery.target
