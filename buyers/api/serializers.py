@@ -20,7 +20,7 @@ class BuyerContractSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = BuyerContract
-        fields = ['name', 'client', 'form', 'parent', 'caps', 'geo']
+        fields = ['name', 'id', 'client', 'form', 'parent', 'caps', 'geo']
 
 
 class PartnerSuppressionSerializer(serializers.ModelSerializer):
