@@ -1,33 +1,28 @@
 from rest_framework import serializers
 
-from products.models import *
+from products.models.core_models import *
+from products.models.education_models import *
 
 
 class BrandSerializer(serializers.ModelSerializer):
     class Meta:
         model = Brand
-        fields = ['name']
+        fields = '__all__'
+
+
+class CampusSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Campus
+        fields = '__all__'
 
 
 class ProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
-        fields = ['name', 'brand']
+        fields = '__all__'
 
 
-class VerticalSerializer(serializers.ModelSerializer):
+class EducationProductSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Vertical
-        fields = ['name', 'product']
-
-
-class VerticalAttributeSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = VerticalAttribute
-        fields = ['name', 'vertical', 'content_type']
-
-
-class VerticalAttributeContentSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = VerticalAttributeContent
+        model = EducationProduct
         fields = '__all__'

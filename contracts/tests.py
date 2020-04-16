@@ -15,7 +15,7 @@ from contracts.models import ContractRelation
 from leads.models import Lead
 from partners.models import Campaign
 from partners.models import PartnerContract
-from products.models import Product
+from products.models.core_models import Product
 
 
 class ContractRelationSuppressionUpdateTest(TenantTestCase):

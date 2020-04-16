@@ -13,7 +13,7 @@ from leads.models import Lead
 from partners.constants import calendar
 from partners.models import Campaign
 from partners.models import PartnerContract
-from products.models import Product
+from products.models.core_models import Product
 
 
 class PartnerContractSuppressionTest(TenantTestCase):

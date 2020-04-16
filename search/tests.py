@@ -9,11 +9,10 @@ from clients.models import Client as ClientModel
 from contracts.models import ContractRelation
 from forms.models import BaseOptionField, BaseOption, \
     OptionField, Option
-from geos.models import Geo
 from locations import constants as loc_constants
 from locations.models import Location
 from partners.models import Campaign, PartnerContract
-from products.models import Product
+from products.models.core_models import Product
 
 
 class SearchAPITest(TenantTestCase):

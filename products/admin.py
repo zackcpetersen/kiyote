@@ -1,6 +1,7 @@
 from django.contrib import admin
 
-from products.models import *
+from products.models.core_models import *
+from products.models.education_models import *
 
 
 class BrandAdmin(admin.ModelAdmin):
@@ -11,20 +12,15 @@ class ProductAdmin(admin.ModelAdmin):
     pass
 
 
-class VerticalAdmin(admin.ModelAdmin):
+class CampusAdmin(admin.ModelAdmin):
     pass
 
 
-class VerticalAttributeAdmin(admin.ModelAdmin):
-    pass
-
-
-class VerticalAttributeContentAdmin(admin.ModelAdmin):
+class EducationProductAdmin(admin.ModelAdmin):
     pass
 
 
 admin.site.register(Brand, BrandAdmin)
 admin.site.register(Product, ProductAdmin)
-admin.site.register(Vertical, VerticalAdmin)
-admin.site.register(VerticalAttribute, VerticalAttributeAdmin)
-admin.site.register(VerticalAttributeContent, VerticalAttributeContentAdmin)
+admin.site.register(Campus, CampusAdmin)
+admin.site.register(EducationProduct, EducationProductAdmin)

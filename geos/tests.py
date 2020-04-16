@@ -12,7 +12,7 @@ from clients.models import Client
 from locations import constants as locations_constants
 from locations.models import Location
 from partners.models import Campaign, PartnerContract
-from products.models import Product
+from products.models.core_models import Product
 
 
 class GeoSaveTests(TenantTestCase):

@@ -13,7 +13,7 @@ from clients.models import Client
 from contracts.models import ContractRelation
 from leads.models import Lead
 from partners.models import Campaign, PartnerContract
-from products.models import Product
+from products.models.core_models import Product
 
 
 class CapsCalendarCreationTest(TenantTestCase):
