@@ -11,7 +11,7 @@ from buyers.exceptions import BuyerContractIsCappedException, \
     BuyerContractIsSuppressedException, BuyerContractFormException, \
     BuyerContractDuplicateFieldException, BuyerContractGeoNotAllowedException
 from caps.models import Caps
-from deliveries.views import HttpPostDelivery
+from deliveries.types import HttpPostDelivery
 from forms.models import Form, OptionField, TextField
 from geos.exceptions import GeoLocationNotFoundException
 from geos.models import Geo

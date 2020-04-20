@@ -1,6 +1,6 @@
 import inspect
 
-from deliveries.views import *
+from deliveries.types import *
 
 BUYER_DELIVERY_METHODS = [
     (m.__name__, m.label()) for m in locals().values() if
