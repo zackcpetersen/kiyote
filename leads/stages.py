@@ -1,5 +1,7 @@
 import datetime
 
+import pytz
+
 from rest_framework.response import Response
 
 from leads.constants import TRANSACTION_STATUS_SUCCESS, \
@@ -32,7 +34,7 @@ class DuplicateStage(StageInterface):
         ).exclude(pk=self.lead.pk)
 
         if leads:
-            self.transaction.completed_at = datetime.datetime.now()
+            self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             self.transaction.response = "Dupe check failed for leads {}".format(
                 leads)
             print(self.transaction.response)
@@ -42,7 +44,7 @@ class DuplicateStage(StageInterface):
         else:
             self.transaction.response = "Dupe check passed."
             print(self.transaction.response)
-            self.transaction.completed_at = datetime.datetime.now()
+            self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             self.transaction.status = TRANSACTION_STATUS_SUCCESS
             self.transaction.save()
             return Response(status=200)
@@ -61,14 +63,14 @@ class GeoStage(StageInterface):
         if has_location:
             self.transaction.response = "Lead Offer Geo Check Passed."
             print(self.transaction.response)
-            self.transaction.completed_at = datetime.datetime.now()
+            self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             self.transaction.status = TRANSACTION_STATUS_SUCCESS
             self.transaction.save()
             return Response(status=200)
         else:
             self.transaction.response = str(exceptions)
             print(self.transaction.response)
-            self.transaction.completed_at = datetime.datetime.now()
+            self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             self.transaction.status = TRANSACTION_STATUS_FAILED
             self.transaction.save()
             return Response(status=400)
@@ -87,7 +89,7 @@ class FormStage(StageInterface):
         if is_valid:
             self.transaction.response = "Form Valid."
             print(self.transaction.response)
-            self.transaction.completed_at = datetime.datetime.now()
+            self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             self.transaction.status = TRANSACTION_STATUS_SUCCESS
             self.transaction.save()
             return Response(status=200)
@@ -95,7 +97,7 @@ class FormStage(StageInterface):
         else:
             self.transaction.response = str(exceptions)
             print(self.transaction.response)
-            self.transaction.completed_at = datetime.datetime.now()
+            self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             self.transaction.status = TRANSACTION_STATUS_FAILED
             self.transaction.save()
             return Response(status=400)
@@ -113,7 +115,7 @@ class CapStage(StageInterface):
         if not is_valid:
             self.transaction.response = str(exceptions)
             print(self.transaction.response)
-            self.transaction.completed_at = datetime.datetime.now()
+            self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             self.transaction.status = TRANSACTION_STATUS_FAILED
             self.transaction.save()
             return Response(status=200)
@@ -122,7 +124,7 @@ class CapStage(StageInterface):
             self.transaction.response = "Buyer Contract {} and ancestors are not Capped".format(
                 buyer_contract.pk)
             print(self.transaction.response)
-            self.transaction.completed_at = datetime.datetime.now()
+            self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             self.transaction.status = TRANSACTION_STATUS_SUCCESS
             self.transaction.save()
             return Response(status=400)
@@ -142,7 +144,7 @@ class SuppressionStage(StageInterface):
             self.transaction.response = "Buyer Contract {} or ancestor is suppressed for {}".format(
                 buyer_contract.pk, partner_contract.pk)
             print(self.transaction.response)
-            self.transaction.completed_at = datetime.datetime.now()
+            self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             self.transaction.status = TRANSACTION_STATUS_FAILED
             self.transaction.save()
             return Response(status=200)
@@ -151,7 +153,7 @@ class SuppressionStage(StageInterface):
             self.transaction.response = "Buyer Contract {} and ancestors are not suppressed for {}".format(
                 buyer_contract.pk, partner_contract.pk)
             print(self.transaction.response)
-            self.transaction.completed_at = datetime.datetime.now()
+            self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             self.transaction.status = TRANSACTION_STATUS_SUCCESS
             self.transaction.save()
             return Response(status=400)
@@ -165,22 +167,31 @@ class DeliveryStage(StageInterface):
 
     def process(self):
         buyer_contract = self.lead.offer.contract
-        response, success = buyer_contract.attempt_delivery(self.lead)
-        if success:
-            print('Lead Delivered')
-            # will want to add request here as well - not sure what to put at this point
-            self.transaction.response = response
-            self.transaction.completed_at = datetime.datetime.now()
-            self.transaction.status = TRANSACTION_STATUS_SUCCESS
-            self.transaction.save()
-            return Response(status=200)
-        else:
-            self.transaction.response = response
-            print(self.transaction.response)
-            self.transaction.completed_at = datetime.datetime.now()
-            self.transaction.status = TRANSACTION_STATUS_FAILED
-            self.transaction.save()
-            return Response(status=400)
+        form = buyer_contract.generate_delivery_form(self.lead.data)
+        if form:
+            response, success = buyer_contract.attempt_delivery(form)
+            if success:
+                print('Lead Delivered')
+                self.transaction.response = response
+                self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
+                self.transaction.status = TRANSACTION_STATUS_SUCCESS
+                self.transaction.save()
+                return Response(status=200)
+
+            else:
+                self.transaction.response = response
+                print(self.transaction.response)
+                self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
+                self.transaction.status = TRANSACTION_STATUS_FAILED
+                self.transaction.save()
+                return Response(status=400)
+
+        # not sure how any of this would work without a form
+        self.transaction.response = None
+        self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
+        self.transaction.status = TRANSACTION_STATUS_FAILED
+        self.transaction.save()
+        return Response(status=400)
 
 
 # Sister brand check

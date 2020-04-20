@@ -137,6 +137,17 @@ class BuyerContractFormMixin(models.Model):
         else:
             return True, []
 
+    def generate_delivery_form(self, data):
+        master_form = {}
+        ansc_forms = [ancestor.form.generate_delivery_data(data) for ancestor in
+                      self.get_ancestors(ascending=True, include_self=True)]
+
+        for form in ansc_forms:
+            if form.fields:
+                master_form.update(form.fields)
+
+        return master_form
+
 
 class BuyerContractSuppressionMixin:
     def is_suppressed(self, partner_contract, check_ancestors=True):
@@ -331,18 +342,9 @@ class BuyerContractGeosMixin(models.Model):
 
 
 class BuyerContractDeliveriesMixin:
-    def attempt_delivery(self, lead):
+    def attempt_delivery(self, form_dict):
+        lead_data = {field: initial.initial for (field, initial) in form_dict.items()}
         for delivery in self.buyerdelivery_set.all():
             delivery_type = delivery.type
-            delivery_type = eval(delivery_type)(lead, delivery)
-            response, success = delivery_type.deliver()
-
-            return response, success
-
-
-    # self.clientdelivery_set.all() for each -->
-    # get delivery type and instantiate --> pass in target & type
-    # now will attempt delivery --> will return response
-    # call response parser
-    # build transaction
-    # return response, successful (Bool)
+            delivery_type = eval(delivery_type)(lead_data, delivery)
+            return delivery_type.deliver()

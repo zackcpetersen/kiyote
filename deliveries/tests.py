@@ -1,3 +1,6 @@
-from django.test import TestCase
+from django_tenants.test.cases import TenantTestCase
 
-# Create your tests here.
+
+class DeliveryTransactionTest(TenantTestCase):
+    def setUp(self):
+        pass
