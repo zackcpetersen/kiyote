@@ -1,7 +1,7 @@
 from rest_framework.response import Response
 
 from leads.constants import TRANSACTION_STATUS_SUCCESS,\
-    TRANSACTION_STATUS_FAILED, TRANSACTION_STATUS_INITIALIZED
+    TRANSACTION_STATUS_FAILED, TRANSACTION_STATUS_INITIALIZED, TRANSACTION_STATUS_SKIPPED
 from leads.models import *
 from neutron.celery import celery_app
 
@@ -185,9 +185,41 @@ class BuyerGroupStage(StageInterface):
             self.transaction.save()
             return True, self.transaction
 
-# Pre Processors
+
+class PingBackStage(StageInterface):
+    def __init__(self, lead, transaction_group_uuid):
+        super(PingBackStage, self).__init__(lead)
+        self.transaction = PingBackTransaction(
+            lead=self.lead, status=TRANSACTION_STATUS_INITIALIZED,
+            group_uuid=transaction_group_uuid)
+
+    def process(self):
+        partner_contract = self.lead.campaign.contract
+
+        try:
+            ping_back, response = partner_contract.ping_back(self.lead)
+        except Exception as e:
+            self.transaction.response = str(e)
+            print(self.transaction.response)
+            self.transaction.completed_at = datetime.datetime.now()
+            self.transaction.status = TRANSACTION_STATUS_FAILED
+            self.transaction.save()
+            return False, self.transaction
+
+        if ping_back:
+            self.transaction.response = str(response)
+            print(self.transaction.response)
+            self.transaction.completed_at = datetime.datetime.now()
+            self.transaction.status = TRANSACTION_STATUS_SUCCESS
+            self.transaction.save()
+            return True, self.transaction
+        else:
+            self.transaction.response = "No ping back found in partner contracts."
+            print(self.transaction.response)
+            self.transaction.completed_at = datetime.datetime.now()
+            self.transaction.status = TRANSACTION_STATUS_SKIPPED
+            self.transaction.save()
+            return True, self.transaction
 
 # Post Delivery
 # set revenue
-
-# Ping back

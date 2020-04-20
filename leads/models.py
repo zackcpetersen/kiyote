@@ -9,6 +9,10 @@ class Lead(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     sold_at = models.DateTimeField(null=True)
 
+    margin = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
+    payout = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
+    revenue = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
+
     data = JSONField(null=True)
 
     campaign = models.ForeignKey(
@@ -62,3 +66,8 @@ class SuppressionTransaction(Transaction):
 class BuyerGroupTransaction(Transaction):
     response = models.TextField(null=True, blank=True)
 
+
+class PingBackTransaction(Transaction):
+    request = models.TextField(null=True, blank=True)
+    response = models.TextField(null=True, blank=True)
+    ping_back_url = models.URLField(null=True, blank=True)
