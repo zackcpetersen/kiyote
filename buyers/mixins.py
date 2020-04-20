@@ -18,7 +18,6 @@ from geos.models import Geo
 from leads.models import Lead
 
 
-
 @receiver(pre_save, sender=OptionField)
 def check_duplicate_option_field(sender, instance, **kwargs):
     if hasattr(instance, 'form'):
@@ -343,8 +342,9 @@ class BuyerContractGeosMixin(models.Model):
 
 class BuyerContractDeliveriesMixin:
     def attempt_delivery(self, form_dict):
-        lead_data = {field: initial.initial for (field, initial) in form_dict.items()}
+        lead_data = {
+            field_name: field.initial for (field_name, field) in form_dict.items()
+        }
         for delivery in self.buyerdelivery_set.all():
-            delivery_type = delivery.type
-            delivery_type = eval(delivery_type)(lead_data, delivery)
+            delivery_type = eval(delivery.type)(lead_data, delivery)
             return delivery_type.deliver()
