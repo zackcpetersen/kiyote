@@ -27,6 +27,6 @@ TRANSACTION_ORDER = (
     (TRANSACTION_FORMS, 'Forms Check', 'FormStage'),
     (TRANSACTION_CAPS, 'Caps Check', 'CapStage'),
     (TRANSACTION_SUPPRESSIONS, 'Suppressions Check', 'SuppressionStage'),
-    # (TRANSACTION_GEOS, 'Geos Check', 'GeoStage'),
+    (TRANSACTION_GEOS, 'Geos Check', 'GeoStage'),
     (TRANSACTION_DELIVERIES, 'Lead Delivery', 'DeliveryStage')
 )

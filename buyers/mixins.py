@@ -142,7 +142,7 @@ class BuyerContractFormMixin(models.Model):
                       self.get_ancestors(ascending=True, include_self=True)]
 
         for form in ansc_forms:
-            if form.fields:
+            if form:
                 master_form.update(form.fields)
 
         return master_form
