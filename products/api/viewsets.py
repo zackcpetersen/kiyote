@@ -14,12 +14,20 @@ class BrandViewSet(viewsets.ModelViewSet):
     serializer_class = BrandSerializer
 
 
-class CampusViewSet(viewsets.ModelViewSet):
+class BrandLogoViewSet(viewsets.ModelViewSet):
     """
-    API endpoint that allows Brands to be viewed or edited.
+    API endpoint that allows BrandLogos to be viewed or edited.
     """
-    queryset = Campus.objects.all().order_by('-created_at')
-    serializer_class = CampusSerializer
+    queryset = BrandLogo.objects.all().order_by('-created_at')
+    serializer_class = BrandLogoSerializer
+
+
+class BrandBannerViewSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows BrandBanners to be viewed or edited.
+    """
+    queryset = BrandBanner.objects.all().order_by('-created_at')
+    serializer_class = BrandBannerSerializer
 
 
 class ProductViewSet(viewsets.ModelViewSet):
@@ -28,6 +36,30 @@ class ProductViewSet(viewsets.ModelViewSet):
     """
     queryset = Product.objects.all().order_by('-created_at')
     serializer_class = ProductSerializer
+
+
+class CampusViewSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows Campuses to be viewed or edited.
+    """
+    queryset = Campus.objects.all().order_by('-created_at')
+    serializer_class = CampusSerializer
+
+
+class CampusLogoViewSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows CampusLogos to be viewed or edited.
+    """
+    queryset = CampusLogo.objects.all().order_by('-created_at')
+    serializer_class = CampusLogoSerializer
+
+
+class CampusBannerViewSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows CampusBanners to be viewed or edited.
+    """
+    queryset = CampusBanner.objects.all().order_by('-created_at')
+    serializer_class = CampusBannerSerializer
 
 
 class EducationProductViewSet(viewsets.ModelViewSet):

@@ -10,15 +10,39 @@ class BrandSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class CampusSerializer(serializers.ModelSerializer):
+class BrandLogoSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Campus
+        model = BrandLogo
+        fields = '__all__'
+
+
+class BrandBannerSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BrandBanner
         fields = '__all__'
 
 
 class ProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
+        fields = '__all__'
+
+
+class CampusSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Campus
+        fields = '__all__'
+
+
+class CampusLogoSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CampusLogo
+        fields = '__all__'
+
+
+class CampusBannerSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CampusBanner
         fields = '__all__'
 
 
