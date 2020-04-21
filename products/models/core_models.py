@@ -8,6 +8,7 @@ from tempfile import NamedTemporaryFile
 
 
 def _get_file_path(self, filename):
+    # dynamically creates image path based on database table name for self
     return os.path.normpath(os.path.join(
         self._meta.db_table, os.path.basename(filename)))
 
