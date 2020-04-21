@@ -72,6 +72,7 @@ class BaseScalingImage(BaseImage):
         return '{0}_{1}{2}'.format(old_name, scale_name, ext)
 
     def create_scales(self):
+        # post_save signals call create_scales
         if hasattr(self, 'scales'):
             for scale_name, ratio in self.scales:
                 new_image = self.scale_image(ratio)
