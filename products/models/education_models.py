@@ -14,6 +14,9 @@ class Campus(BaseProduct):
     phone_extension = models.CharField(max_length=100, null=True, blank=True)
     description = models.CharField(max_length=9999, null=True, blank=True)
 
+    def __str__(self):
+        return 'Campus: {}'.format(self.name)
+
 
 class CampusLogo(BaseScalingImage):
     campus = models.ForeignKey(Campus, related_name='logos',
