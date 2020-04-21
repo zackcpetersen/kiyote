@@ -99,6 +99,15 @@ class Form(models.Model):
             django_form.fields[field.get_type_field.base_field.name] = generated_field
         return django_form
 
+    def generate_delivery_data(self, data=None):
+        django_form = django_forms.Form()
+        for field in self.fields.all():
+            field_name = data.get(field.get_type_field.base_field.name)
+            if field_name:
+                generated_field = field.generate_delivery_field(field_name)
+                django_form.fields[field.mapping] = generated_field
+        return django_form
+
 
 class Field(models.Model):
 
@@ -129,6 +138,9 @@ class Field(models.Model):
 
     def generate_search_field(self):
         return self.get_type_field.generate_search_field()
+
+    def generate_delivery_field(self, value):
+        return self.get_type_field.generate_delivery_field(value)
 
 
 class TextField(Field):
@@ -172,6 +184,9 @@ class TextField(Field):
                                       help_text=self.base_field.description,
                                       required=False)
 
+    def generate_delivery_field(self, value):
+        return django_forms.CharField(initial=value)
+
 
 class OptionField(Field):
     base_field = models.ForeignKey('forms.BaseOptionField',
@@ -211,6 +226,10 @@ class OptionField(Field):
                      for option in self.options.filter(scrub=False)],
             label=self.label,
             help_text=self.base_field.description, required=False)
+
+    def generate_delivery_field(self, value):
+        value_mapping = self.options.get(base_option__value=value)
+        return django_forms.CharField(initial=value_mapping.mapping)
 
     @classmethod
     def clone_base_field(cls, form, base_field):

@@ -11,6 +11,7 @@ from buyers.exceptions import BuyerContractIsCappedException, \
     BuyerContractIsSuppressedException, BuyerContractFormException, \
     BuyerContractDuplicateFieldException, BuyerContractGeoNotAllowedException
 from caps.models import Caps
+from deliveries.types import HttpPostDelivery
 from forms.models import Form, OptionField, TextField
 from geos.exceptions import GeoLocationNotFoundException
 from geos.models import Geo
@@ -134,6 +135,17 @@ class BuyerContractFormMixin(models.Model):
                 return False, [BuyerContractFormException(self, form.errors)]
         else:
             return True, []
+
+    def generate_delivery_form(self, data):
+        master_form = {}
+        ansc_forms = [ancestor.form.generate_delivery_data(data) for ancestor in
+                      self.get_ancestors(ascending=True, include_self=True)]
+
+        for form in ansc_forms:
+            if form:
+                master_form.update(form.fields)
+
+        return master_form
 
 
 class BuyerContractSuppressionMixin:
@@ -326,3 +338,13 @@ class BuyerContractGeosMixin(models.Model):
         if not self.geo or self.geo.check_location(location).exists():
             return True, []
         return False, [GeoLocationNotFoundException(self, location)]
+
+
+class BuyerContractDeliveriesMixin:
+    def attempt_delivery(self, form_dict):
+        lead_data = {
+            field_name: field.initial for (field_name, field) in form_dict.items()
+        }
+        for delivery in self.buyerdelivery_set.all():
+            delivery_type = eval(delivery.type)(lead_data, delivery)
+            return delivery_type.deliver()

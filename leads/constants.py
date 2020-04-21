@@ -21,6 +21,7 @@ TRANSACTION_CAPS = 'caps'
 TRANSACTION_SUPPRESSIONS = 'suppressions'
 TRANSACTION_GEOS = 'geos'
 TRANSACTION_PING_BACK = 'ping_back'
+TRANSACTION_DELIVERIES = 'deliveries'
 
 INTERNAL_SCRUB_ORDER = (
     (TRANSACTION_DUPES, 'Duplicates Check', 'DuplicateStage'),
@@ -28,6 +29,7 @@ INTERNAL_SCRUB_ORDER = (
     (TRANSACTION_GEOS, 'Geos Check', 'GeoStage'),
     (TRANSACTION_FORMS, 'Forms Check', 'FormStage'),
     (TRANSACTION_CAPS, 'Caps Check', 'CapStage'),
-    (TRANSACTION_SUPPRESSIONS, 'Suppression Check', 'SuppressionStage'),
+    (TRANSACTION_SUPPRESSIONS, 'Suppressions Check', 'SuppressionStage'),
+    (TRANSACTION_DELIVERIES, 'Lead Delivery', 'DeliveryStage'),
     (TRANSACTION_PING_BACK, 'Ping Back', 'PingBackStage')
 )

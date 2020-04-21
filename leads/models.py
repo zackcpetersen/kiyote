@@ -71,3 +71,8 @@ class PingBackTransaction(Transaction):
     request = models.TextField(null=True, blank=True)
     response = models.TextField(null=True, blank=True)
     ping_back_url = models.URLField(null=True, blank=True)
+
+
+class DeliveryTransaction(Transaction):
+    request = models.TextField(null=True, blank=True)
+    response = models.TextField(null=True, blank=True)
