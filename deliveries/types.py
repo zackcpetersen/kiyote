@@ -13,6 +13,7 @@ class BaseDelivery:
         self.request = None
         self.parsed_response = None
         self.exception = None
+        self.success = False
 
     def deliver(self):
         raise NotImplementedError('The subclass must override this method.')
@@ -29,7 +30,7 @@ class HttpPostDelivery(BaseDelivery):
             self.request = {'body': self.response.request.body,
                             'url': self.response.request.url}
             response_parser = eval(self.response_parser)()
-            self.parsed_response = response_parser.parse(self.response)
+            self.success, self.parsed_response = response_parser.parse(self.response)
         except Exception as e:
             self.exception = e
 

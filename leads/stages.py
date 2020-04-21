@@ -173,11 +173,11 @@ class DeliveryStage(StageInterface):
             transaction = DeliveryTransaction(lead=self.lead,
                                               status=TRANSACTION_STATUS_INITIALIZED)
 
-            transaction.response = delivery.parsed_response.get('data')
+            transaction.response = delivery.parsed_response
             transaction.request = delivery.request
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
 
-            if delivery.parsed_response.get('success'):
+            if delivery.success:
                 print('Lead Delivered')
                 transaction.status = TRANSACTION_STATUS_SUCCESS
                 transaction.save()
