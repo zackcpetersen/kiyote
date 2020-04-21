@@ -162,8 +162,6 @@ class SuppressionStage(StageInterface):
 class DeliveryStage(StageInterface):
     def __init__(self, lead):
         super(DeliveryStage, self).__init__(lead)
-        # self.transaction = DeliveryTransaction(lead=self.lead,
-        #                                        status=TRANSACTION_STATUS_INITIALIZED)
 
     def process(self):
         buyer_contract = self.lead.offer.contract
