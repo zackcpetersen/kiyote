@@ -18,6 +18,10 @@ class BaseDelivery:
     def deliver(self):
         raise NotImplementedError('The subclass must override this method.')
 
+    def parse_request(self):
+        return 'Body: {}\nURL: {}'.format(self.response.request.body,
+                                          self.response.request.url)
+
     @classmethod
     def label(cls):
         return cls.__name__
@@ -27,8 +31,7 @@ class HttpPostDelivery(BaseDelivery):
     def deliver(self):
         try:
             self.response = requests.post(self.target, data=self.lead_data)
-            self.request = {'body': self.response.request.body,
-                            'url': self.response.request.url}
+            self.request = self.parse_request()
             response_parser = eval(self.response_parser)()
             self.success, self.parsed_response = response_parser.parse(self.response)
         except Exception as e:
