@@ -162,36 +162,35 @@ class SuppressionStage(StageInterface):
 class DeliveryStage(StageInterface):
     def __init__(self, lead):
         super(DeliveryStage, self).__init__(lead)
-        self.transaction = DeliveryTransaction(lead=self.lead,
-                                               status=TRANSACTION_STATUS_INITIALIZED)
+        # self.transaction = DeliveryTransaction(lead=self.lead,
+        #                                        status=TRANSACTION_STATUS_INITIALIZED)
 
     def process(self):
         buyer_contract = self.lead.offer.contract
         form = buyer_contract.generate_delivery_form(self.lead.data)
-        if form:
-            response, success = buyer_contract.attempt_delivery(form)
-            if success:
-                print('Lead Delivered')
-                self.transaction.response = response
-                self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
-                self.transaction.status = TRANSACTION_STATUS_SUCCESS
-                self.transaction.save()
-                return Response(status=200)
+        deliveries = buyer_contract.attempt_delivery(
+            form) if form else buyer_contract.attempt_delivery(self.lead.data)
 
+        for delivery in deliveries:
+            transaction = DeliveryTransaction(lead=self.lead,
+                                              status=TRANSACTION_STATUS_INITIALIZED)
+
+            transaction.response = delivery.parsed_response.get('data')
+            transaction.request = delivery.request
+            transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
+
+            if delivery.parsed_response.get('success'):
+                print('Lead Delivered')
+                transaction.status = TRANSACTION_STATUS_SUCCESS
+                transaction.save()
+                return Response(status=200)
             else:
-                self.transaction.response = response
-                print(self.transaction.response)
-                self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
-                self.transaction.status = TRANSACTION_STATUS_FAILED
-                self.transaction.save()
+                transaction.status = TRANSACTION_STATUS_FAILED
+                transaction.save()
                 return Response(status=400)
 
-        # not sure how any of this would work without a form
-        self.transaction.response = None
-        self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
-        self.transaction.status = TRANSACTION_STATUS_FAILED
-        self.transaction.save()
-        return Response(status=400)
+        if not deliveries:
+            print('No Deliveries Found')
 
 
 # Sister brand check

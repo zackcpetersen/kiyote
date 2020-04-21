@@ -345,6 +345,10 @@ class BuyerContractDeliveriesMixin:
         lead_data = {
             field_name: field.initial for (field_name, field) in form_dict.items()
         }
-        for delivery in self.buyerdelivery_set.all():
-            delivery_type = eval(delivery.type)(lead_data, delivery)
-            return delivery_type.deliver()
+        deliveries = []
+        for ancestor in self.get_ancestors(ascending=True, include_self=True):
+            if ancestor.deliveries.exists():
+                for delivery in ancestor.deliveries.all():
+                    delivery_type = eval(delivery.type)(lead_data, delivery)
+                    deliveries.append(delivery_type.deliver())
+        return deliveries
