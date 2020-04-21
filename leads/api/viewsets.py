@@ -4,7 +4,7 @@ from rest_framework import views
 from rest_framework.response import Response
 
 from leads.constants import INTERNAL_SCRUB_ORDER
-from leads.controllers import LeadSubmissionController
+from leads.controllers import LeadStageController
 from leads.forms import LeadSubmitForm
 from leads.models import Lead
 
@@ -23,7 +23,7 @@ class SubmissionView(views.APIView):
 
             #change to syncrenous stages only
             stages = INTERNAL_SCRUB_ORDER
-            controller = LeadSubmissionController(lead=lead, stages=stages)
+            controller = LeadStageController(lead=lead, stages=stages)
             successful = controller.execute_stages(False)
             if successful:
                 return Response(status=200)
