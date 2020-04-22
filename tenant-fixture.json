@@ -1,52 +1,11 @@
 [
 {
-  "model": "contracts.contractrelation",
-  "pk": 1,
-  "fields": {
-    "caps": 1,
-    "buyer_contract": 1,
-    "partner_contract": 1,
-    "suppressed": true
-  }
-},
-{
-  "model": "sessions.session",
-  "pk": "51riklrsobpf2isqyd5ruqiyh8w3dkvp",
-  "fields": {
-    "session_data": "YWM0MGFlZGVmODAyYTYxNmQyODJkN2JjYmQ1MmM5OTNiZWQ2ZGUxMDp7Il9hdXRoX3VzZXJfaWQiOiI0IiwiX2F1dGhfdXNlcl9iYWNrZW5kIjoiZGphbmdvLmNvbnRyaWIuYXV0aC5iYWNrZW5kcy5Nb2RlbEJhY2tlbmQiLCJfYXV0aF91c2VyX2hhc2giOiJkNDc3NGI1NmI5N2RmNDc5NjFhZWIyNDU1N2U2NzEzZGY5ZTNkMzA3In0=",
-    "expire_date": "2020-04-13T19:33:31.874Z"
-  }
-},
-{
-  "model": "sessions.session",
-  "pk": "9cjxialjw0w590138nzo8981f6kz2nms",
-  "fields": {
-    "session_data": "NWUxZDk3ZDY3ZjA5YTZlNmU3OTM2YmZhMTE4NmFjMWI5MDU4Nzc5Mjp7Il9hdXRoX3VzZXJfaWQiOiI1IiwiX2F1dGhfdXNlcl9iYWNrZW5kIjoiZGphbmdvLmNvbnRyaWIuYXV0aC5iYWNrZW5kcy5Nb2RlbEJhY2tlbmQiLCJfYXV0aF91c2VyX2hhc2giOiIzYmVhMGZlZTRmOWFiNThmODA0OGViOTE5ODM4NmEwMmJiMDdjYjM5In0=",
-    "expire_date": "2020-04-13T22:05:22.444Z"
-  }
-},
-{
-  "model": "sessions.session",
-  "pk": "qbyn1bhcelo5gszs8wjcsr0h40r7q3iy",
-  "fields": {
-    "session_data": "OTlmZTYwOWM3OTBmYjlmMmEzZThhY2YwNzQ0YTg1NjhiZjlmN2UzNDp7Il9hdXRoX3VzZXJfaWQiOiIyIiwiX2F1dGhfdXNlcl9iYWNrZW5kIjoiZGphbmdvLmNvbnRyaWIuYXV0aC5iYWNrZW5kcy5Nb2RlbEJhY2tlbmQiLCJfYXV0aF91c2VyX2hhc2giOiI2YmIyNTgyYWM4ZDNkNDBlMzhhZTMzYTU4OWFjNjgwYTU1Y2FlMGE4In0=",
-    "expire_date": "2020-04-10T20:44:58.764Z"
-  }
-},
-{
-  "model": "sessions.session",
-  "pk": "v9dk6bc6o0qjjlr61255zcrkd9vopgvn",
-  "fields": {
-    "session_data": "OGJmY2E0ZmZmYTViMDRiNDVhMjk1MTYwYWNkNmY4NTIwMDZkODJhZjp7Il9hdXRoX3VzZXJfaWQiOiIxIiwiX2F1dGhfdXNlcl9iYWNrZW5kIjoiZGphbmdvLmNvbnRyaWIuYXV0aC5iYWNrZW5kcy5Nb2RlbEJhY2tlbmQiLCJfYXV0aF91c2VyX2hhc2giOiJhYzkzODVkNDYyNmU3YjY4MDE0MmVhMmNhYTZmN2Q1MTNkNDUzNzM2In0=",
-    "expire_date": "2020-04-10T17:36:04.405Z"
-  }
-},
-{
   "model": "leads.lead",
   "pk": 1,
   "fields": {
     "created_at": "2020-03-27T17:34:58.119Z",
     "updated_at": "2020-03-27T17:34:58.119Z",
+    "sold_at": null,
     "data": {
       "email": "lead_1"
     },
@@ -60,6 +19,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.124Z",
     "updated_at": "2020-03-27T17:34:58.124Z",
+    "sold_at": null,
     "data": {
       "email": "capped_lead_1@gmail.com"
     },
@@ -73,6 +33,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.129Z",
     "updated_at": "2020-03-27T17:34:58.129Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_1"
     },
@@ -86,6 +47,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.133Z",
     "updated_at": "2020-03-27T17:34:58.133Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_1"
     },
@@ -99,6 +61,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.136Z",
     "updated_at": "2020-03-27T17:34:58.136Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_1"
     },
@@ -112,6 +75,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.140Z",
     "updated_at": "2020-03-27T17:34:58.140Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_1"
     },
@@ -125,6 +89,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.143Z",
     "updated_at": "2020-03-27T17:34:58.143Z",
+    "sold_at": null,
     "data": {
       "email": "lead_2"
     },
@@ -138,6 +103,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.146Z",
     "updated_at": "2020-03-27T17:34:58.146Z",
+    "sold_at": null,
     "data": {
       "email": "capped_lead_2@gmail.com"
     },
@@ -151,6 +117,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.149Z",
     "updated_at": "2020-03-27T17:34:58.149Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_2"
     },
@@ -164,6 +131,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.153Z",
     "updated_at": "2020-03-27T17:34:58.153Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_2"
     },
@@ -177,6 +145,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.156Z",
     "updated_at": "2020-03-27T17:34:58.156Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_2"
     },
@@ -190,6 +159,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.159Z",
     "updated_at": "2020-03-27T17:34:58.159Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_2"
     },
@@ -203,6 +173,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.162Z",
     "updated_at": "2020-03-27T17:34:58.162Z",
+    "sold_at": null,
     "data": {
       "email": "lead_3"
     },
@@ -216,6 +187,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.166Z",
     "updated_at": "2020-03-27T17:34:58.166Z",
+    "sold_at": null,
     "data": {
       "email": "capped_lead_3@gmail.com"
     },
@@ -229,6 +201,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.169Z",
     "updated_at": "2020-03-27T17:34:58.169Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_3"
     },
@@ -242,6 +215,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.172Z",
     "updated_at": "2020-03-27T17:34:58.172Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_3"
     },
@@ -255,6 +229,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.175Z",
     "updated_at": "2020-03-27T17:34:58.175Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_3"
     },
@@ -268,6 +243,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.178Z",
     "updated_at": "2020-03-27T17:34:58.178Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_3"
     },
@@ -281,6 +257,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.186Z",
     "updated_at": "2020-03-27T17:34:58.186Z",
+    "sold_at": null,
     "data": {
       "email": "lead_4"
     },
@@ -294,6 +271,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.190Z",
     "updated_at": "2020-03-27T17:34:58.190Z",
+    "sold_at": null,
     "data": {
       "email": "capped_lead_4@gmail.com"
     },
@@ -307,6 +285,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.193Z",
     "updated_at": "2020-03-27T17:34:58.193Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_4"
     },
@@ -320,6 +299,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.196Z",
     "updated_at": "2020-03-27T17:34:58.196Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_4"
     },
@@ -333,6 +313,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.199Z",
     "updated_at": "2020-03-27T17:34:58.199Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_4"
     },
@@ -346,6 +327,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.203Z",
     "updated_at": "2020-03-27T17:34:58.203Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_4"
     },
@@ -359,6 +341,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.206Z",
     "updated_at": "2020-03-27T17:34:58.206Z",
+    "sold_at": null,
     "data": {
       "email": "lead_5"
     },
@@ -372,6 +355,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.210Z",
     "updated_at": "2020-03-27T17:34:58.210Z",
+    "sold_at": null,
     "data": {
       "email": "capped_lead_5@gmail.com"
     },
@@ -385,6 +369,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.213Z",
     "updated_at": "2020-03-27T17:34:58.213Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_5"
     },
@@ -398,6 +383,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.216Z",
     "updated_at": "2020-03-27T17:34:58.216Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_5"
     },
@@ -411,6 +397,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.219Z",
     "updated_at": "2020-03-27T17:34:58.219Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_5"
     },
@@ -424,6 +411,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.223Z",
     "updated_at": "2020-03-27T17:34:58.223Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_5"
     },
@@ -437,6 +425,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.226Z",
     "updated_at": "2020-03-27T17:34:58.227Z",
+    "sold_at": null,
     "data": {
       "email": "lead_6"
     },
@@ -450,6 +439,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.230Z",
     "updated_at": "2020-03-27T17:34:58.230Z",
+    "sold_at": null,
     "data": {
       "email": "capped_lead_6@gmail.com"
     },
@@ -463,6 +453,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.234Z",
     "updated_at": "2020-03-27T17:34:58.234Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_6"
     },
@@ -476,6 +467,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.238Z",
     "updated_at": "2020-03-27T17:34:58.238Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_6"
     },
@@ -489,6 +481,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.241Z",
     "updated_at": "2020-03-27T17:34:58.241Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_6"
     },
@@ -502,6 +495,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.244Z",
     "updated_at": "2020-03-27T17:34:58.244Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_6"
     },
@@ -515,6 +509,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.248Z",
     "updated_at": "2020-03-27T17:34:58.248Z",
+    "sold_at": null,
     "data": {
       "email": "lead_7"
     },
@@ -528,6 +523,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.251Z",
     "updated_at": "2020-03-27T17:34:58.251Z",
+    "sold_at": null,
     "data": {
       "email": "capped_lead_7@gmail.com"
     },
@@ -541,6 +537,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.255Z",
     "updated_at": "2020-03-27T17:34:58.255Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_7"
     },
@@ -554,6 +551,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.258Z",
     "updated_at": "2020-03-27T17:34:58.258Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_7"
     },
@@ -567,6 +565,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.262Z",
     "updated_at": "2020-03-27T17:34:58.262Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_7"
     },
@@ -580,6 +579,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.265Z",
     "updated_at": "2020-03-27T17:34:58.265Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_7"
     },
@@ -593,6 +593,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.268Z",
     "updated_at": "2020-03-27T17:34:58.268Z",
+    "sold_at": null,
     "data": {
       "email": "lead_8"
     },
@@ -606,6 +607,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.272Z",
     "updated_at": "2020-03-27T17:34:58.272Z",
+    "sold_at": null,
     "data": {
       "email": "capped_lead_8@gmail.com"
     },
@@ -619,6 +621,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.275Z",
     "updated_at": "2020-03-27T17:34:58.275Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_8"
     },
@@ -632,6 +635,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.278Z",
     "updated_at": "2020-03-27T17:34:58.278Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_8"
     },
@@ -645,6 +649,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.281Z",
     "updated_at": "2020-03-27T17:34:58.281Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_8"
     },
@@ -658,6 +663,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.284Z",
     "updated_at": "2020-03-27T17:34:58.284Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_8"
     },
@@ -671,6 +677,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.287Z",
     "updated_at": "2020-03-27T17:34:58.287Z",
+    "sold_at": null,
     "data": {
       "email": "lead_9"
     },
@@ -684,6 +691,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.291Z",
     "updated_at": "2020-03-27T17:34:58.291Z",
+    "sold_at": null,
     "data": {
       "email": "capped_lead_9@gmail.com"
     },
@@ -697,6 +705,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.294Z",
     "updated_at": "2020-03-27T17:34:58.294Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_9"
     },
@@ -710,6 +719,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.297Z",
     "updated_at": "2020-03-27T17:34:58.297Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_9"
     },
@@ -723,6 +733,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.300Z",
     "updated_at": "2020-03-27T17:34:58.300Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_9"
     },
@@ -736,6 +747,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.303Z",
     "updated_at": "2020-03-27T17:34:58.303Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_9"
     },
@@ -749,6 +761,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.307Z",
     "updated_at": "2020-03-27T17:34:58.307Z",
+    "sold_at": null,
     "data": {
       "email": "lead_10"
     },
@@ -762,6 +775,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.311Z",
     "updated_at": "2020-03-27T17:34:58.311Z",
+    "sold_at": null,
     "data": {
       "email": "capped_lead_10@gmail.com"
     },
@@ -775,6 +789,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.314Z",
     "updated_at": "2020-03-27T17:34:58.314Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_10"
     },
@@ -788,6 +803,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.317Z",
     "updated_at": "2020-03-27T17:34:58.317Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_10"
     },
@@ -801,6 +817,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.320Z",
     "updated_at": "2020-03-27T17:34:58.320Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_10"
     },
@@ -814,6 +831,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.323Z",
     "updated_at": "2020-03-27T17:34:58.323Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_10"
     },
@@ -827,6 +845,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.326Z",
     "updated_at": "2020-03-27T17:34:58.326Z",
+    "sold_at": null,
     "data": {
       "email": "lead_11"
     },
@@ -840,6 +859,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.329Z",
     "updated_at": "2020-03-27T17:34:58.329Z",
+    "sold_at": null,
     "data": {
       "email": "capped_lead_11@gmail.com"
     },
@@ -853,6 +873,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.332Z",
     "updated_at": "2020-03-27T17:34:58.332Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_11"
     },
@@ -866,6 +887,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.340Z",
     "updated_at": "2020-03-27T17:34:58.340Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_11"
     },
@@ -879,6 +901,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.347Z",
     "updated_at": "2020-03-27T17:34:58.347Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_11"
     },
@@ -892,6 +915,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.354Z",
     "updated_at": "2020-03-27T17:34:58.354Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_11"
     },
@@ -905,6 +929,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.362Z",
     "updated_at": "2020-03-27T17:34:58.362Z",
+    "sold_at": null,
     "data": {
       "email": "lead_12"
     },
@@ -918,6 +943,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.365Z",
     "updated_at": "2020-03-27T17:34:58.365Z",
+    "sold_at": null,
     "data": {
       "email": "capped_lead_12@gmail.com"
     },
@@ -931,6 +957,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.369Z",
     "updated_at": "2020-03-27T17:34:58.369Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_12"
     },
@@ -944,6 +971,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.372Z",
     "updated_at": "2020-03-27T17:34:58.372Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_12"
     },
@@ -957,6 +985,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.376Z",
     "updated_at": "2020-03-27T17:34:58.376Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_12"
     },
@@ -970,6 +999,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.380Z",
     "updated_at": "2020-03-27T17:34:58.380Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_12"
     },
@@ -983,6 +1013,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.384Z",
     "updated_at": "2020-03-27T17:34:58.384Z",
+    "sold_at": null,
     "data": {
       "email": "lead_13"
     },
@@ -996,6 +1027,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.388Z",
     "updated_at": "2020-03-27T17:34:58.388Z",
+    "sold_at": null,
     "data": {
       "email": "capped_lead_13@gmail.com"
     },
@@ -1009,6 +1041,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.391Z",
     "updated_at": "2020-03-27T17:34:58.391Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_13"
     },
@@ -1022,6 +1055,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.393Z",
     "updated_at": "2020-03-27T17:34:58.393Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_13"
     },
@@ -1035,6 +1069,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.396Z",
     "updated_at": "2020-03-27T17:34:58.396Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_13"
     },
@@ -1048,6 +1083,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.400Z",
     "updated_at": "2020-03-27T17:34:58.400Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_13"
     },
@@ -1061,6 +1097,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.403Z",
     "updated_at": "2020-03-27T17:34:58.403Z",
+    "sold_at": null,
     "data": {
       "email": "lead_14"
     },
@@ -1074,6 +1111,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.407Z",
     "updated_at": "2020-03-27T17:34:58.407Z",
+    "sold_at": null,
     "data": {
       "email": "capped_lead_14@gmail.com"
     },
@@ -1087,6 +1125,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.410Z",
     "updated_at": "2020-03-27T17:34:58.410Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_14"
     },
@@ -1100,6 +1139,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.415Z",
     "updated_at": "2020-03-27T17:34:58.415Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_14"
     },
@@ -1113,6 +1153,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.418Z",
     "updated_at": "2020-03-27T17:34:58.418Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_14"
     },
@@ -1126,6 +1167,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.422Z",
     "updated_at": "2020-03-27T17:34:58.422Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_14"
     },
@@ -1139,6 +1181,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.425Z",
     "updated_at": "2020-03-27T17:34:58.425Z",
+    "sold_at": null,
     "data": {
       "email": "lead_15"
     },
@@ -1152,6 +1195,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.429Z",
     "updated_at": "2020-03-27T17:34:58.429Z",
+    "sold_at": null,
     "data": {
       "email": "capped_lead_15@gmail.com"
     },
@@ -1165,6 +1209,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.432Z",
     "updated_at": "2020-03-27T17:34:58.432Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_15"
     },
@@ -1178,6 +1223,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.436Z",
     "updated_at": "2020-03-27T17:34:58.436Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_15"
     },
@@ -1191,6 +1237,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.439Z",
     "updated_at": "2020-03-27T17:34:58.439Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_15"
     },
@@ -1204,6 +1251,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.442Z",
     "updated_at": "2020-03-27T17:34:58.442Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_15"
     },
@@ -1217,6 +1265,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.446Z",
     "updated_at": "2020-03-27T17:34:58.446Z",
+    "sold_at": null,
     "data": {
       "email": "lead_16"
     },
@@ -1230,6 +1279,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.449Z",
     "updated_at": "2020-03-27T17:34:58.449Z",
+    "sold_at": null,
     "data": {
       "email": "capped_lead_16@gmail.com"
     },
@@ -1243,6 +1293,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.453Z",
     "updated_at": "2020-03-27T17:34:58.453Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_16"
     },
@@ -1256,6 +1307,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.456Z",
     "updated_at": "2020-03-27T17:34:58.456Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_16"
     },
@@ -1269,6 +1321,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.459Z",
     "updated_at": "2020-03-27T17:34:58.459Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_16"
     },
@@ -1282,6 +1335,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.462Z",
     "updated_at": "2020-03-27T17:34:58.462Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_16"
     },
@@ -1295,6 +1349,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.471Z",
     "updated_at": "2020-03-27T17:34:58.471Z",
+    "sold_at": null,
     "data": {
       "email": "lead_17"
     },
@@ -1308,6 +1363,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.475Z",
     "updated_at": "2020-03-27T17:34:58.475Z",
+    "sold_at": null,
     "data": {
       "email": "capped_lead_17@gmail.com"
     },
@@ -1321,6 +1377,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.478Z",
     "updated_at": "2020-03-27T17:34:58.478Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_17"
     },
@@ -1334,6 +1391,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.481Z",
     "updated_at": "2020-03-27T17:34:58.481Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_17"
     },
@@ -1347,6 +1405,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.485Z",
     "updated_at": "2020-03-27T17:34:58.485Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_17"
     },
@@ -1360,6 +1419,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.488Z",
     "updated_at": "2020-03-27T17:34:58.488Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_17"
     },
@@ -1373,6 +1433,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.492Z",
     "updated_at": "2020-03-27T17:34:58.492Z",
+    "sold_at": null,
     "data": {
       "email": "lead_18"
     },
@@ -1386,6 +1447,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.495Z",
     "updated_at": "2020-03-27T17:34:58.495Z",
+    "sold_at": null,
     "data": {
       "email": "capped_lead_18@gmail.com"
     },
@@ -1399,6 +1461,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.499Z",
     "updated_at": "2020-03-27T17:34:58.499Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_18"
     },
@@ -1412,6 +1475,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.502Z",
     "updated_at": "2020-03-27T17:34:58.502Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_18"
     },
@@ -1425,6 +1489,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.506Z",
     "updated_at": "2020-03-27T17:34:58.506Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_18"
     },
@@ -1438,6 +1503,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.509Z",
     "updated_at": "2020-03-27T17:34:58.509Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_18"
     },
@@ -1451,6 +1517,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.513Z",
     "updated_at": "2020-03-27T17:34:58.513Z",
+    "sold_at": null,
     "data": {
       "email": "lead_19"
     },
@@ -1464,6 +1531,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.516Z",
     "updated_at": "2020-03-27T17:34:58.517Z",
+    "sold_at": null,
     "data": {
       "email": "capped_lead_19@gmail.com"
     },
@@ -1477,6 +1545,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.519Z",
     "updated_at": "2020-03-27T17:34:58.519Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_19"
     },
@@ -1490,6 +1559,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.523Z",
     "updated_at": "2020-03-27T17:34:58.523Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_lead_19"
     },
@@ -1503,6 +1573,7 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.526Z",
     "updated_at": "2020-03-27T17:34:58.526Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_19"
     },
@@ -1516,98 +1587,12 @@
   "fields": {
     "created_at": "2020-03-27T17:34:58.530Z",
     "updated_at": "2020-03-27T17:34:58.530Z",
+    "sold_at": null,
     "data": {
       "email": "suppressed_capped_lead_19"
     },
     "campaign": 2,
     "offer": 2
-  }
-},
-{
-  "model": "buyers.buyercontract",
-  "pk": 1,
-  "fields": {
-    "client": 1,
-    "name": "Not-As-Cool Utah Gyms",
-    "created_at": "2020-03-27T17:34:57.736Z",
-    "updated_at": "2020-03-27T17:34:57.736Z",
-    "parent": null,
-    "form": 1,
-    "caps": 1,
-    "geo": 1,
-    "lft": 1,
-    "rght": 2,
-    "tree_id": 1,
-    "level": 0
-  }
-},
-{
-  "model": "buyers.buyercontract",
-  "pk": 2,
-  "fields": {
-    "client": 1,
-    "name": "Cool Utah Gyms",
-    "created_at": "2020-03-27T17:34:57.763Z",
-    "updated_at": "2020-03-27T17:34:57.763Z",
-    "parent": null,
-    "form": 2,
-    "caps": 2,
-    "geo": 2,
-    "lft": 1,
-    "rght": 2,
-    "tree_id": 2,
-    "level": 0
-  }
-},
-{
-  "model": "buyers.buyercontract",
-  "pk": 3,
-  "fields": {
-    "client": 1,
-    "name": "Cool, but Capped Utah Gyms",
-    "created_at": "2020-03-27T17:34:57.790Z",
-    "updated_at": "2020-03-27T17:34:57.790Z",
-    "parent": null,
-    "form": 3,
-    "caps": 3,
-    "geo": 3,
-    "lft": 1,
-    "rght": 2,
-    "tree_id": 3,
-    "level": 0
-  }
-},
-{
-  "model": "buyers.offer",
-  "pk": 1,
-  "fields": {
-    "name": "Swole Delivery To Your Door",
-    "contract": 2,
-    "product": 1,
-    "created_at": "2020-03-27T17:34:57.841Z",
-    "updated_at": "2020-03-27T17:34:57.841Z"
-  }
-},
-{
-  "model": "buyers.offer",
-  "pk": 2,
-  "fields": {
-    "name": "CAPPED Swole Delivery To Your Door",
-    "contract": 3,
-    "product": 1,
-    "created_at": "2020-03-27T17:34:57.850Z",
-    "updated_at": "2020-03-27T17:34:57.850Z"
-  }
-},
-{
-  "model": "buyers.offer",
-  "pk": 3,
-  "fields": {
-    "name": "SUPPRESSED Swole Delivery To Your Door",
-    "contract": 1,
-    "product": 1,
-    "created_at": "2020-03-27T17:34:57.857Z",
-    "updated_at": "2020-03-27T17:34:57.858Z"
   }
 },
 {
@@ -2081,6 +2066,231 @@
   }
 },
 {
+  "model": "clients.client",
+  "pk": 1,
+  "fields": {
+    "name": "Powerlifting Gyms",
+    "slug": "powerlifting-gym",
+    "created_at": "2020-03-27T17:34:57.668Z",
+    "updated_at": "2020-03-27T17:34:57.668Z"
+  }
+},
+{
+  "model": "geos.geo",
+  "pk": 1,
+  "fields": {
+    "locations": [
+      96686,
+      96687,
+      96688,
+      96689,
+      96690,
+      96691,
+      96692,
+      96693,
+      96694,
+      96695,
+      96696,
+      96697,
+      96698,
+      96699,
+      96700,
+      96701,
+      96702,
+      96703,
+      96704,
+      96705,
+      96706,
+      96707,
+      96708,
+      96709,
+      96710,
+      96711,
+      96712,
+      96713,
+      96714,
+      96715,
+      96716,
+      96717,
+      96718,
+      96719,
+      96720,
+      96721,
+      96722,
+      96723
+    ]
+  }
+},
+{
+  "model": "geos.geo",
+  "pk": 2,
+  "fields": {
+    "locations": [
+      96697
+    ]
+  }
+},
+{
+  "model": "geos.geo",
+  "pk": 3,
+  "fields": {
+    "locations": [
+      63838,
+      63839,
+      63840,
+      63841,
+      63842,
+      63843,
+      63844,
+      63845,
+      63846,
+      63847,
+      63848,
+      63849,
+      63850,
+      63851,
+      63852,
+      63853,
+      63854,
+      63855,
+      63856,
+      63857,
+      63858,
+      63859,
+      63860,
+      63861,
+      63862,
+      63863,
+      63864,
+      63865,
+      63866,
+      63867,
+      63868,
+      63869,
+      63870,
+      63871,
+      63872,
+      63873,
+      63874,
+      63875,
+      63876,
+      63877,
+      63878,
+      63879,
+      63880,
+      63881,
+      63882,
+      63883,
+      63884,
+      63885,
+      63886,
+      63887,
+      63888,
+      63889,
+      63890,
+      63891,
+      63892,
+      63893,
+      63894,
+      63895,
+      63896,
+      63897,
+      63898,
+      63899,
+      63900,
+      63901,
+      63902,
+      63903,
+      63904,
+      63905,
+      63906,
+      63907,
+      63908,
+      63909,
+      63910,
+      63911,
+      63912,
+      63913,
+      63914,
+      63915,
+      63916,
+      63917,
+      63918,
+      63919,
+      63920,
+      63921,
+      63922,
+      63923,
+      63924,
+      63925,
+      63926,
+      63927,
+      63928,
+      63929,
+      63930,
+      63931,
+      63932,
+      63933
+    ]
+  }
+},
+{
+  "model": "partners.partnercontract",
+  "pk": 1,
+  "fields": {
+    "client": 1,
+    "name": "Meatheads of Utah",
+    "created_at": "2020-03-27T17:34:57.682Z",
+    "updated_at": "2020-03-27T17:34:57.682Z",
+    "parent": null,
+    "form": null,
+    "caps": null,
+    "lft": 1,
+    "rght": 2,
+    "tree_id": 1,
+    "level": 0
+  }
+},
+{
+  "model": "partners.partnercontract",
+  "pk": 2,
+  "fields": {
+    "client": 1,
+    "name": "Powerlifters of Utah",
+    "created_at": "2020-03-27T17:34:57.690Z",
+    "updated_at": "2020-03-27T17:34:57.690Z",
+    "parent": null,
+    "form": null,
+    "caps": null,
+    "lft": 1,
+    "rght": 2,
+    "tree_id": 2,
+    "level": 0
+  }
+},
+{
+  "model": "partners.campaign",
+  "pk": 1,
+  "fields": {
+    "contract": 2,
+    "name": "Operation Quarantine Get-Swole",
+    "code": "get-swole",
+    "created_at": "2020-03-27T17:34:57.795Z",
+    "updated_at": "2020-03-27T17:34:57.795Z"
+  }
+},
+{
+  "model": "partners.campaign",
+  "pk": 2,
+  "fields": {
+    "contract": 1,
+    "name": "Operation Lose All My Gains",
+    "code": "gains-gone",
+    "created_at": "2020-03-27T17:34:57.805Z",
+    "updated_at": "2020-03-27T17:34:57.805Z"
+  }
+},
+{
   "model": "caps.caps",
   "pk": 1,
   "fields": {}
@@ -2393,16 +2603,18 @@
   }
 },
 {
-  "model": "partners.partnercontract",
+  "model": "buyers.buyercontract",
   "pk": 1,
   "fields": {
     "client": 1,
-    "name": "Meatheads of Utah",
-    "created_at": "2020-03-27T17:34:57.682Z",
-    "updated_at": "2020-03-27T17:34:57.682Z",
+    "name": "Not-As-Cool Utah Gyms",
+    "created_at": "2020-03-27T17:34:57.736Z",
+    "updated_at": "2020-03-27T17:34:57.736Z",
     "parent": null,
-    "form": null,
-    "caps": null,
+    "form": 1,
+    "caps": 1,
+    "geo": 1,
+    "buyer_group": null,
     "lft": 1,
     "rght": 2,
     "tree_id": 1,
@@ -2410,16 +2622,18 @@
   }
 },
 {
-  "model": "partners.partnercontract",
+  "model": "buyers.buyercontract",
   "pk": 2,
   "fields": {
     "client": 1,
-    "name": "Powerlifters of Utah",
-    "created_at": "2020-03-27T17:34:57.690Z",
-    "updated_at": "2020-03-27T17:34:57.690Z",
+    "name": "Cool Utah Gyms",
+    "created_at": "2020-03-27T17:34:57.763Z",
+    "updated_at": "2020-03-27T17:34:57.763Z",
     "parent": null,
-    "form": null,
-    "caps": null,
+    "form": 2,
+    "caps": 2,
+    "geo": 2,
+    "buyer_group": null,
     "lft": 1,
     "rght": 2,
     "tree_id": 2,
@@ -2427,194 +2641,65 @@
   }
 },
 {
-  "model": "partners.campaign",
-  "pk": 1,
-  "fields": {
-    "contract": 2,
-    "name": "Operation Quarantine Get-Swole",
-    "code": "get-swole",
-    "created_at": "2020-03-27T17:34:57.795Z",
-    "updated_at": "2020-03-27T17:34:57.795Z"
-  }
-},
-{
-  "model": "partners.campaign",
-  "pk": 2,
-  "fields": {
-    "contract": 1,
-    "name": "Operation Lose All My Gains",
-    "code": "gains-gone",
-    "created_at": "2020-03-27T17:34:57.805Z",
-    "updated_at": "2020-03-27T17:34:57.805Z"
-  }
-},
-{
-  "model": "geos.geo",
-  "pk": 1,
-  "fields": {
-    "locations": [
-      96686,
-      96687,
-      96688,
-      96689,
-      96690,
-      96691,
-      96692,
-      96693,
-      96694,
-      96695,
-      96696,
-      96697,
-      96698,
-      96699,
-      96700,
-      96701,
-      96702,
-      96703,
-      96704,
-      96705,
-      96706,
-      96707,
-      96708,
-      96709,
-      96710,
-      96711,
-      96712,
-      96713,
-      96714,
-      96715,
-      96716,
-      96717,
-      96718,
-      96719,
-      96720,
-      96721,
-      96722,
-      96723
-    ]
-  }
-},
-{
-  "model": "geos.geo",
-  "pk": 2,
-  "fields": {
-    "locations": [
-      96697
-    ]
-  }
-},
-{
-  "model": "geos.geo",
+  "model": "buyers.buyercontract",
   "pk": 3,
   "fields": {
-    "locations": [
-      63838,
-      63839,
-      63840,
-      63841,
-      63842,
-      63843,
-      63844,
-      63845,
-      63846,
-      63847,
-      63848,
-      63849,
-      63850,
-      63851,
-      63852,
-      63853,
-      63854,
-      63855,
-      63856,
-      63857,
-      63858,
-      63859,
-      63860,
-      63861,
-      63862,
-      63863,
-      63864,
-      63865,
-      63866,
-      63867,
-      63868,
-      63869,
-      63870,
-      63871,
-      63872,
-      63873,
-      63874,
-      63875,
-      63876,
-      63877,
-      63878,
-      63879,
-      63880,
-      63881,
-      63882,
-      63883,
-      63884,
-      63885,
-      63886,
-      63887,
-      63888,
-      63889,
-      63890,
-      63891,
-      63892,
-      63893,
-      63894,
-      63895,
-      63896,
-      63897,
-      63898,
-      63899,
-      63900,
-      63901,
-      63902,
-      63903,
-      63904,
-      63905,
-      63906,
-      63907,
-      63908,
-      63909,
-      63910,
-      63911,
-      63912,
-      63913,
-      63914,
-      63915,
-      63916,
-      63917,
-      63918,
-      63919,
-      63920,
-      63921,
-      63922,
-      63923,
-      63924,
-      63925,
-      63926,
-      63927,
-      63928,
-      63929,
-      63930,
-      63931,
-      63932,
-      63933
-    ]
+    "client": 1,
+    "name": "Cool, but Capped Utah Gyms",
+    "created_at": "2020-03-27T17:34:57.790Z",
+    "updated_at": "2020-03-27T17:34:57.790Z",
+    "parent": null,
+    "form": 3,
+    "caps": 3,
+    "geo": 3,
+    "buyer_group": null,
+    "lft": 1,
+    "rght": 2,
+    "tree_id": 3,
+    "level": 0
   }
 },
 {
-  "model": "clients.client",
+  "model": "buyers.offer",
   "pk": 1,
   "fields": {
-    "name": "Powerlifting Gyms",
-    "slug": "powerlifting-gym",
-    "created_at": "2020-03-27T17:34:57.668Z",
-    "updated_at": "2020-03-27T17:34:57.668Z"
+    "name": "Swole Delivery To Your Door",
+    "contract": 2,
+    "product": 1,
+    "created_at": "2020-03-27T17:34:57.841Z",
+    "updated_at": "2020-03-27T17:34:57.841Z"
+  }
+},
+{
+  "model": "buyers.offer",
+  "pk": 2,
+  "fields": {
+    "name": "CAPPED Swole Delivery To Your Door",
+    "contract": 3,
+    "product": 1,
+    "created_at": "2020-03-27T17:34:57.850Z",
+    "updated_at": "2020-03-27T17:34:57.850Z"
+  }
+},
+{
+  "model": "buyers.offer",
+  "pk": 3,
+  "fields": {
+    "name": "SUPPRESSED Swole Delivery To Your Door",
+    "contract": 1,
+    "product": 1,
+    "created_at": "2020-03-27T17:34:57.857Z",
+    "updated_at": "2020-03-27T17:34:57.858Z"
+  }
+},
+{
+  "model": "contracts.contractrelation",
+  "pk": 1,
+  "fields": {
+    "caps": 1,
+    "buyer_contract": 1,
+    "partner_contract": 1,
+    "suppressed": true
   }
 },
 {
@@ -2622,8 +2707,215 @@
   "pk": 1,
   "fields": {
     "name": "Quarantine Brand",
+    "short_description": "This is a short description of the Quarantine Brand.",
     "created_at": "2020-03-27T17:34:57.831Z",
-    "updated_at": "2020-04-10T17:50:41.359Z"
+    "updated_at": "2020-04-21T20:03:31.384Z",
+    "alias": "QB",
+    "vertical": "solar"
+  }
+},
+{
+  "model": "products.brand",
+  "pk": 2,
+  "fields": {
+    "name": "Quarantine College",
+    "short_description": "This is a short description of Quarantine College",
+    "created_at": "2020-04-21T20:04:07.696Z",
+    "updated_at": "2020-04-21T20:04:07.697Z",
+    "alias": "QC",
+    "vertical": "education"
+  }
+},
+{
+  "model": "products.brandlogo",
+  "pk": 4,
+  "fields": {
+    "image": "products_brandlogo/Trump-as-a-Turkey.jpg",
+    "height": 683,
+    "width": 683,
+    "total_size": 466489,
+    "alt": "quarantine-brand-logo",
+    "created_at": "2020-04-22T17:25:08.106Z",
+    "updated_at": "2020-04-22T17:25:08.106Z",
+    "scale_name": "original",
+    "file_name": "Trump-as-a-Turkey.jpg",
+    "brand": 1
+  }
+},
+{
+  "model": "products.brandlogo",
+  "pk": 5,
+  "fields": {
+    "image": "products_brandlogo/Trump-as-a-Turkey_medium.jpg",
+    "height": 341,
+    "width": 341,
+    "total_size": 116281,
+    "alt": "quarantine-brand-logo",
+    "created_at": "2020-04-22T17:25:11.234Z",
+    "updated_at": "2020-04-22T17:25:11.234Z",
+    "scale_name": "medium",
+    "file_name": "products_brandlogo/Trump-as-a-Turkey_medium.jpg",
+    "brand": 1
+  }
+},
+{
+  "model": "products.brandlogo",
+  "pk": 6,
+  "fields": {
+    "image": "products_brandlogo/Trump-as-a-Turkey_small.jpg",
+    "height": 170,
+    "width": 170,
+    "total_size": 28900,
+    "alt": "quarantine-brand-logo",
+    "created_at": "2020-04-22T17:25:11.254Z",
+    "updated_at": "2020-04-22T17:25:11.254Z",
+    "scale_name": "small",
+    "file_name": "products_brandlogo/Trump-as-a-Turkey_small.jpg",
+    "brand": 1
+  }
+},
+{
+  "model": "products.brandlogo",
+  "pk": 7,
+  "fields": {
+    "image": "products_brandlogo/goff.jpg",
+    "height": 800,
+    "width": 1200,
+    "total_size": 960000,
+    "alt": "quarantine-college-logo",
+    "created_at": "2020-04-22T17:26:37.645Z",
+    "updated_at": "2020-04-22T17:26:37.645Z",
+    "scale_name": "original",
+    "file_name": "goff.jpg",
+    "brand": 2
+  }
+},
+{
+  "model": "products.brandlogo",
+  "pk": 8,
+  "fields": {
+    "image": "products_brandlogo/goff_medium.jpg",
+    "height": 400,
+    "width": 600,
+    "total_size": 240000,
+    "alt": "quarantine-college-logo",
+    "created_at": "2020-04-22T17:26:37.679Z",
+    "updated_at": "2020-04-22T17:26:37.679Z",
+    "scale_name": "medium",
+    "file_name": "products_brandlogo/goff_medium.jpg",
+    "brand": 2
+  }
+},
+{
+  "model": "products.brandlogo",
+  "pk": 9,
+  "fields": {
+    "image": "products_brandlogo/goff_small.jpg",
+    "height": 200,
+    "width": 300,
+    "total_size": 60000,
+    "alt": "quarantine-college-logo",
+    "created_at": "2020-04-22T17:26:37.704Z",
+    "updated_at": "2020-04-22T17:26:37.704Z",
+    "scale_name": "small",
+    "file_name": "products_brandlogo/goff_small.jpg",
+    "brand": 2
+  }
+},
+{
+  "model": "products.brandbanner",
+  "pk": 3,
+  "fields": {
+    "image": "products_brandbanner/Selection_042.png",
+    "height": 271,
+    "width": 1791,
+    "total_size": 485361,
+    "alt": "quarantine-brand-banner",
+    "created_at": "2020-04-22T17:28:04.655Z",
+    "updated_at": "2020-04-22T17:28:04.655Z",
+    "scale_name": "original",
+    "file_name": "Selection_042.png",
+    "brand": 1
+  }
+},
+{
+  "model": "products.brandbanner",
+  "pk": 4,
+  "fields": {
+    "image": "products_brandbanner/Selection_042_medium.png",
+    "height": 135,
+    "width": 895,
+    "total_size": 120825,
+    "alt": "quarantine-brand-banner",
+    "created_at": "2020-04-22T17:28:04.702Z",
+    "updated_at": "2020-04-22T17:28:04.702Z",
+    "scale_name": "medium",
+    "file_name": "products_brandbanner/Selection_042_medium.png",
+    "brand": 1
+  }
+},
+{
+  "model": "products.brandbanner",
+  "pk": 5,
+  "fields": {
+    "image": "products_brandbanner/Selection_042_small.png",
+    "height": 67,
+    "width": 447,
+    "total_size": 29949,
+    "alt": "quarantine-brand-banner",
+    "created_at": "2020-04-22T17:28:04.727Z",
+    "updated_at": "2020-04-22T17:28:04.727Z",
+    "scale_name": "small",
+    "file_name": "products_brandbanner/Selection_042_small.png",
+    "brand": 1
+  }
+},
+{
+  "model": "products.brandbanner",
+  "pk": 6,
+  "fields": {
+    "image": "products_brandbanner/Selection_040.png",
+    "height": 121,
+    "width": 729,
+    "total_size": 88209,
+    "alt": "quarantine-college-banner",
+    "created_at": "2020-04-22T17:29:08.684Z",
+    "updated_at": "2020-04-22T17:29:08.684Z",
+    "scale_name": "original",
+    "file_name": "Selection_040.png",
+    "brand": 2
+  }
+},
+{
+  "model": "products.brandbanner",
+  "pk": 7,
+  "fields": {
+    "image": "products_brandbanner/Selection_040_medium.png",
+    "height": 60,
+    "width": 364,
+    "total_size": 21840,
+    "alt": "quarantine-college-banner",
+    "created_at": "2020-04-22T17:29:08.696Z",
+    "updated_at": "2020-04-22T17:29:08.696Z",
+    "scale_name": "medium",
+    "file_name": "products_brandbanner/Selection_040_medium.png",
+    "brand": 2
+  }
+},
+{
+  "model": "products.brandbanner",
+  "pk": 8,
+  "fields": {
+    "image": "products_brandbanner/Selection_040_small.png",
+    "height": 30,
+    "width": 182,
+    "total_size": 5460,
+    "alt": "quarantine-college-banner",
+    "created_at": "2020-04-22T17:29:08.707Z",
+    "updated_at": "2020-04-22T17:29:08.707Z",
+    "scale_name": "small",
+    "file_name": "products_brandbanner/Selection_040_small.png",
+    "brand": 2
   }
 },
 {
@@ -2631,9 +2923,245 @@
   "pk": 1,
   "fields": {
     "name": "Quarantine Muscle Egg",
-    "brand": 1,
+    "short_description": null,
     "created_at": "2020-03-27T17:34:57.831Z",
-    "updated_at": "2020-04-10T17:50:41.359Z"
+    "updated_at": "2020-04-10T17:50:41.359Z",
+    "brand": 1
+  }
+},
+{
+  "model": "products.product",
+  "pk": 2,
+  "fields": {
+    "name": "Working From Home 101: How to Learn to Stop Worrying and Love the Isolation",
+    "short_description": "This course will instill in you the required skills you need to not go crazy working from home for extended periods of time.",
+    "created_at": "2020-04-21T20:15:19.191Z",
+    "updated_at": "2020-04-21T20:15:19.191Z",
+    "brand": 2
+  }
+},
+{
+  "model": "products.campus",
+  "pk": 1,
+  "fields": {
+    "name": "Salt Lake City",
+    "short_description": "Quarantine College Salt Lake City campus is the most tremendous college campus in the land. We have the best words.",
+    "created_at": "2020-04-21T20:11:09.630Z",
+    "updated_at": "2020-04-21T20:11:09.630Z",
+    "brand": 2,
+    "address": "123 Test Ln, Salt Lake City, UT, 84101",
+    "phone_type": "work",
+    "phone_number": "8015551234",
+    "phone_extension": "123",
+    "description": "The Salt Lake City campus of Quarantine College offers many programs for professional and career development. QuickSlick, as the students call it, gets right to the heart of learning career skills by moving past all those pesky General Education requirement courses. Instead, students select the profession they want to pursue and are immediately thrown to the wolves as they say."
+  }
+},
+{
+  "model": "products.campus",
+  "pk": 2,
+  "fields": {
+    "name": "Provo",
+    "short_description": "Quarantine College Provo is the not as well regarded campus of QC.",
+    "created_at": "2020-04-21T23:27:06.242Z",
+    "updated_at": "2020-04-21T23:27:06.242Z",
+    "brand": 2,
+    "address": "123 test ln, Provo, UT 84604",
+    "phone_type": "work",
+    "phone_number": "8015554321",
+    "phone_extension": "666",
+    "description": "Known colloquially as QC- (QCminus), Quarantine College Provo really does not bring much to the table in regards to really anything."
+  }
+},
+{
+  "model": "products.campuslogo",
+  "pk": 5,
+  "fields": {
+    "image": "products_campuslogo/cool_dudes.jpg",
+    "height": 1080,
+    "width": 1080,
+    "total_size": 1166400,
+    "alt": "qc-provo-logo",
+    "created_at": "2020-04-21T23:30:00.047Z",
+    "updated_at": "2020-04-21T23:30:00.047Z",
+    "scale_name": "original",
+    "file_name": "cool_dudes.jpg",
+    "campus": 2
+  }
+},
+{
+  "model": "products.campuslogo",
+  "pk": 6,
+  "fields": {
+    "image": "products_campuslogo/cool_dudes_medium.jpg",
+    "height": 540,
+    "width": 540,
+    "total_size": 291600,
+    "alt": "qc-provo-logo",
+    "created_at": "2020-04-21T23:30:54.043Z",
+    "updated_at": "2020-04-21T23:30:54.043Z",
+    "scale_name": "medium",
+    "file_name": "products_campuslogo/cool_dudes_medium.jpg",
+    "campus": 2
+  }
+},
+{
+  "model": "products.campuslogo",
+  "pk": 7,
+  "fields": {
+    "image": "products_campuslogo/cool_dudes_small.jpg",
+    "height": 270,
+    "width": 270,
+    "total_size": 72900,
+    "alt": "qc-provo-logo",
+    "created_at": "2020-04-21T23:30:57.149Z",
+    "updated_at": "2020-04-21T23:30:57.149Z",
+    "scale_name": "small",
+    "file_name": "products_campuslogo/cool_dudes_small.jpg",
+    "campus": 2
+  }
+},
+{
+  "model": "products.campuslogo",
+  "pk": 8,
+  "fields": {
+    "image": "products_campuslogo/michelangelo.jpg",
+    "height": 500,
+    "width": 500,
+    "total_size": 250000,
+    "alt": "qc-slc-logo",
+    "created_at": "2020-04-22T20:00:03.680Z",
+    "updated_at": "2020-04-22T20:00:03.680Z",
+    "scale_name": "original",
+    "file_name": "michelangelo.jpg",
+    "campus": 1
+  }
+},
+{
+  "model": "products.campuslogo",
+  "pk": 9,
+  "fields": {
+    "image": "products_campuslogo/michelangelo_medium.jpg",
+    "height": 250,
+    "width": 250,
+    "total_size": 62500,
+    "alt": "qc-slc-logo",
+    "created_at": "2020-04-22T20:00:03.695Z",
+    "updated_at": "2020-04-22T20:00:03.695Z",
+    "scale_name": "medium",
+    "file_name": "products_campuslogo/michelangelo_medium.jpg",
+    "campus": 1
+  }
+},
+{
+  "model": "products.campuslogo",
+  "pk": 10,
+  "fields": {
+    "image": "products_campuslogo/michelangelo_small.jpg",
+    "height": 125,
+    "width": 125,
+    "total_size": 15625,
+    "alt": "qc-slc-logo",
+    "created_at": "2020-04-22T20:00:03.707Z",
+    "updated_at": "2020-04-22T20:00:03.707Z",
+    "scale_name": "small",
+    "file_name": "products_campuslogo/michelangelo_small.jpg",
+    "campus": 1
+  }
+},
+{
+  "model": "products.campusbanner",
+  "pk": 1,
+  "fields": {
+    "image": "products_campusbanner/Selection_046.png",
+    "height": 348,
+    "width": 1758,
+    "total_size": 611784,
+    "alt": "campus-banner",
+    "created_at": "2020-04-21T22:44:42.805Z",
+    "updated_at": "2020-04-21T22:44:42.805Z",
+    "scale_name": "original",
+    "file_name": "Selection_046.png",
+    "campus": 1
+  }
+},
+{
+  "model": "products.campusbanner",
+  "pk": 2,
+  "fields": {
+    "image": "products_campusbanner/Selection_046_medium.png",
+    "height": 174,
+    "width": 879,
+    "total_size": 152946,
+    "alt": "campus-banner",
+    "created_at": "2020-04-21T22:44:53.587Z",
+    "updated_at": "2020-04-21T22:44:53.587Z",
+    "scale_name": "medium",
+    "file_name": "products_campusbanner/Selection_046_medium.png",
+    "campus": 1
+  }
+},
+{
+  "model": "products.campusbanner",
+  "pk": 3,
+  "fields": {
+    "image": "products_campusbanner/Selection_046_small.png",
+    "height": 87,
+    "width": 439,
+    "total_size": 38193,
+    "alt": "campus-banner",
+    "created_at": "2020-04-21T22:44:56.700Z",
+    "updated_at": "2020-04-21T22:44:56.700Z",
+    "scale_name": "small",
+    "file_name": "products_campusbanner/Selection_046_small.png",
+    "campus": 1
+  }
+},
+{
+  "model": "products.educationproduct",
+  "pk": 2,
+  "fields": {
+    "campus": 1,
+    "description": "Working From Home 101 will teach you the essential skills required to effectively function as a productive member of society in this new age of social distancing."
+  }
+},
+{
+  "model": "sessions.session",
+  "pk": "51riklrsobpf2isqyd5ruqiyh8w3dkvp",
+  "fields": {
+    "session_data": "YWM0MGFlZGVmODAyYTYxNmQyODJkN2JjYmQ1MmM5OTNiZWQ2ZGUxMDp7Il9hdXRoX3VzZXJfaWQiOiI0IiwiX2F1dGhfdXNlcl9iYWNrZW5kIjoiZGphbmdvLmNvbnRyaWIuYXV0aC5iYWNrZW5kcy5Nb2RlbEJhY2tlbmQiLCJfYXV0aF91c2VyX2hhc2giOiJkNDc3NGI1NmI5N2RmNDc5NjFhZWIyNDU1N2U2NzEzZGY5ZTNkMzA3In0=",
+    "expire_date": "2020-04-13T19:33:31.874Z"
+  }
+},
+{
+  "model": "sessions.session",
+  "pk": "9cjxialjw0w590138nzo8981f6kz2nms",
+  "fields": {
+    "session_data": "NWUxZDk3ZDY3ZjA5YTZlNmU3OTM2YmZhMTE4NmFjMWI5MDU4Nzc5Mjp7Il9hdXRoX3VzZXJfaWQiOiI1IiwiX2F1dGhfdXNlcl9iYWNrZW5kIjoiZGphbmdvLmNvbnRyaWIuYXV0aC5iYWNrZW5kcy5Nb2RlbEJhY2tlbmQiLCJfYXV0aF91c2VyX2hhc2giOiIzYmVhMGZlZTRmOWFiNThmODA0OGViOTE5ODM4NmEwMmJiMDdjYjM5In0=",
+    "expire_date": "2020-04-13T22:05:22.444Z"
+  }
+},
+{
+  "model": "sessions.session",
+  "pk": "qbyn1bhcelo5gszs8wjcsr0h40r7q3iy",
+  "fields": {
+    "session_data": "OTlmZTYwOWM3OTBmYjlmMmEzZThhY2YwNzQ0YTg1NjhiZjlmN2UzNDp7Il9hdXRoX3VzZXJfaWQiOiIyIiwiX2F1dGhfdXNlcl9iYWNrZW5kIjoiZGphbmdvLmNvbnRyaWIuYXV0aC5iYWNrZW5kcy5Nb2RlbEJhY2tlbmQiLCJfYXV0aF91c2VyX2hhc2giOiI2YmIyNTgyYWM4ZDNkNDBlMzhhZTMzYTU4OWFjNjgwYTU1Y2FlMGE4In0=",
+    "expire_date": "2020-04-10T20:44:58.764Z"
+  }
+},
+{
+  "model": "sessions.session",
+  "pk": "v9dk6bc6o0qjjlr61255zcrkd9vopgvn",
+  "fields": {
+    "session_data": "OGJmY2E0ZmZmYTViMDRiNDVhMjk1MTYwYWNkNmY4NTIwMDZkODJhZjp7Il9hdXRoX3VzZXJfaWQiOiIxIiwiX2F1dGhfdXNlcl9iYWNrZW5kIjoiZGphbmdvLmNvbnRyaWIuYXV0aC5iYWNrZW5kcy5Nb2RlbEJhY2tlbmQiLCJfYXV0aF91c2VyX2hhc2giOiJhYzkzODVkNDYyNmU3YjY4MDE0MmVhMmNhYTZmN2Q1MTNkNDUzNzM2In0=",
+    "expire_date": "2020-04-10T17:36:04.405Z"
+  }
+},
+{
+  "model": "sessions.session",
+  "pk": "zjj6lmgtwbsmzsi9joyrffb2uwyd4i5a",
+  "fields": {
+    "session_data": "OTlmZTYwOWM3OTBmYjlmMmEzZThhY2YwNzQ0YTg1NjhiZjlmN2UzNDp7Il9hdXRoX3VzZXJfaWQiOiIyIiwiX2F1dGhfdXNlcl9iYWNrZW5kIjoiZGphbmdvLmNvbnRyaWIuYXV0aC5iYWNrZW5kcy5Nb2RlbEJhY2tlbmQiLCJfYXV0aF91c2VyX2hhc2giOiI2YmIyNTgyYWM4ZDNkNDBlMzhhZTMzYTU4OWFjNjgwYTU1Y2FlMGE4In0=",
+    "expire_date": "2020-05-05T19:59:57.536Z"
   }
 },
 {
@@ -2656,7 +3184,7 @@
   "pk": 2,
   "fields": {
     "password": "pbkdf2_sha256$180000$rQkXHi8aYEIR$GZnSDyMeLQTJajPg0/xAkuPDdA1cVp8GSWA9pYecZD8=",
-    "last_login": "2020-03-27T20:44:58.757Z",
+    "last_login": "2020-04-21T19:59:57.532Z",
     "is_superuser": true,
     "first_name": "Mickey",
     "last_name": "Schwarz",
@@ -2709,38 +3237,6 @@
     "is_staff": true,
     "groups": [],
     "user_permissions": []
-  }
-},
-{
-  "model": "authtoken.token",
-  "pk": "2f872f79dfa2ec17de0bc30aa4688319a74532b4",
-  "fields": {
-    "user": 2,
-    "created": "2020-03-27T19:27:54.187Z"
-  }
-},
-{
-  "model": "authtoken.token",
-  "pk": "4eea035de4db12f5dc8d22e3ca219ee15f28ca1a",
-  "fields": {
-    "user": 4,
-    "created": "2020-03-30T20:55:23.506Z"
-  }
-},
-{
-  "model": "authtoken.token",
-  "pk": "6339e904f249283a87b55b8f8f329f12a2b22c07",
-  "fields": {
-    "user": 5,
-    "created": "2020-03-30T22:05:44.479Z"
-  }
-},
-{
-  "model": "authtoken.token",
-  "pk": "fa2c893a24e946fef20714ea273935e05d177490",
-  "fields": {
-    "user": 1,
-    "created": "2020-03-27T17:36:11.268Z"
   }
 },
 {
@@ -3235,6 +3731,38 @@
     "object_repr": "Geo object (2)",
     "action_flag": 2,
     "change_message": "[{\"changed\": {\"fields\": [\"Locations\"]}}]"
+  }
+},
+{
+  "model": "authtoken.token",
+  "pk": "2f872f79dfa2ec17de0bc30aa4688319a74532b4",
+  "fields": {
+    "user": 2,
+    "created": "2020-03-27T19:27:54.187Z"
+  }
+},
+{
+  "model": "authtoken.token",
+  "pk": "4eea035de4db12f5dc8d22e3ca219ee15f28ca1a",
+  "fields": {
+    "user": 4,
+    "created": "2020-03-30T20:55:23.506Z"
+  }
+},
+{
+  "model": "authtoken.token",
+  "pk": "6339e904f249283a87b55b8f8f329f12a2b22c07",
+  "fields": {
+    "user": 5,
+    "created": "2020-03-30T22:05:44.479Z"
+  }
+},
+{
+  "model": "authtoken.token",
+  "pk": "fa2c893a24e946fef20714ea273935e05d177490",
+  "fields": {
+    "user": 1,
+    "created": "2020-03-27T17:36:11.268Z"
   }
 }
 ]
