@@ -1,4 +1,4 @@
-from json import JSONDecodeError
+import json
 
 from deliveries.response_parsers.base import BaseResponseParser
 
@@ -6,7 +6,9 @@ from deliveries.response_parsers.base import BaseResponseParser
 class Proton(BaseResponseParser):
     def parse(self, response):
         try:
-            return response.json().get('success'), response.json().get('data')
+            return json.loads(
+                response.content).get('success'), json.loads(
+                response.content).get('data')
 
-        except JSONDecodeError:
+        except (json.JSONDecodeError, AttributeError):
             return False, response
