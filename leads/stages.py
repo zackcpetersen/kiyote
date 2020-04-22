@@ -189,8 +189,9 @@ class BuyerGroupStage(StageInterface):
 
 
 class DeliveryStage(StageInterface):
-    def __init__(self, lead):
+    def __init__(self, lead, transaction_group_uuid):
         super(DeliveryStage, self).__init__(lead)
+        self.group_uuid = transaction_group_uuid
 
     def process(self):
         buyer_contract = self.lead.offer.contract
@@ -200,7 +201,8 @@ class DeliveryStage(StageInterface):
 
         for delivery in deliveries:
             transaction = DeliveryTransaction(lead=self.lead,
-                                              status=TRANSACTION_STATUS_INITIALIZED)
+                                              status=TRANSACTION_STATUS_INITIALIZED,
+                                              group_uuid=self.group_uuid)
 
             transaction.response = delivery.parsed_response
             transaction.request = delivery.request
