@@ -25,6 +25,8 @@ class BuyerContract(BuyerContractDeliveriesMixin, BuyerContractFormMixin,
                     BuyerContractGeosMixin, Contract):
     buyer_group = models.ForeignKey(BuyerGroup, null=True,
                                     blank=True, on_delete=models.PROTECT)
+    revenue_method = models.ForeignKey('deliveries.BuyerDelivery', null=True,
+                                       blank=True, on_delete=models.SET_NULL)
 
     def __str__(self):
         return '{} ({})'.format(self.name, self.pk)
