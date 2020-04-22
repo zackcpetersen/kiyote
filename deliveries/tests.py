@@ -61,10 +61,9 @@ class DeliveryTests(TenantTestCase):
         response_parser = eval('Proton')()
         json_data = ResponseDict()
         json_data.content = json.dumps(delivery_constants.response)
-        success, parsed_response = response_parser.parse(json_data)
+        parsed_response = response_parser.parse(json_data)
 
-        self.assertEqual(parsed_response, delivery_constants.response_data)
-        self.assertEqual(success, delivery_constants.response_success)
+        self.assertEqual(parsed_response, delivery_constants.response)
 
     def test_delivery_transaction_creation(self):
         transaction = DeliveryTransaction(
@@ -74,13 +73,12 @@ class DeliveryTests(TenantTestCase):
         self.assertEqual(transaction.status,
                          leads_constants.TRANSACTION_STATUS_INITIALIZED)
 
-        transaction.response = json.dumps(delivery_constants.response_data)
+        transaction.response = json.dumps(delivery_constants.response)
         transaction.completed_at = self.time
         transaction.status = leads_constants.TRANSACTION_STATUS_SUCCESS
         transaction.save()
 
-        self.assertEqual(transaction.response,
-                         json.dumps(delivery_constants.response_data))
+        self.assertEqual(transaction.response, json.dumps(delivery_constants.response))
         self.assertEqual(transaction.completed_at, self.time)
         self.assertEqual(transaction.status, leads_constants.TRANSACTION_STATUS_SUCCESS)
 

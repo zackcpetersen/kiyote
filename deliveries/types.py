@@ -33,7 +33,8 @@ class HttpPostDelivery(BaseDelivery):
             self.response = requests.post(self.target, data=self.lead_data)
             self.request = self.parse_request()
             response_parser = eval(self.response_parser)()
-            self.success, self.parsed_response = response_parser.parse(self.response)
+            self.parsed_response = response_parser.parse(self.response)
+            self.success = response_parser.is_successful(self.parsed_response)
         except Exception as e:
             self.exception = e
 

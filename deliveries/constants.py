@@ -27,24 +27,3 @@ response = {
     },
     "success": True
 }
-
-response_data = response.get('data')
-response_success = response.get('success')
-#
-# lead_data = {
-#     'first_name': 'mr all',
-#     'last_name': 'the gains',
-#     'email': '6942040420@yahoo.com',
-#     'address': '123 C Street',
-#     'city': 'SLC',
-#     'state': 'CA',
-#     'postal_code': '93561',
-#     'phone': '8016547894',
-#     'hs_grad_year': 2009,
-#     'military_status': 'No U.S. Military Affiliation',
-#     'offer': 2,
-#     'campaign': 'gains-gone',
-#     'adid': '2-C-817FG7F42W',
-#     'education_level': 'ged',
-#     'offer_id': 262913
-# }
