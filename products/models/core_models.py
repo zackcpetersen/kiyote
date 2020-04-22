@@ -85,6 +85,14 @@ class BaseScalingImage(BaseImage):
                 self.create_scaled_image(
                     scale_name, new_image_file)
 
+    def delete_scaled_images(self):
+        # delete scaled images associated with parent (original) image
+        if hasattr(self, 'scales'):
+            for scale_name, ratio in self.scales:
+                new_name = self.generate_scale_name(scale_name)
+                self.__class__.objects.filter(image=new_name, alt=self.alt,
+                                              scale_name=scale_name).delete()
+
     def is_original(self):
         # checks if self is original image scale
         return self.scale_name == constants.IMAGE_ORIGINAL_NAME
