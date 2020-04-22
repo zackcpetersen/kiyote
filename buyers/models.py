@@ -23,7 +23,8 @@ class BuyerGroup(models.Model):
 class BuyerContract(BuyerContractDeliveriesMixin, BuyerContractFormMixin,
                     BuyerContractCapsMixin, BuyerContractSuppressionMixin,
                     BuyerContractGeosMixin, Contract):
-    buyer_group = models.ForeignKey(BuyerGroup, null=True, on_delete=models.PROTECT)
+    buyer_group = models.ForeignKey(BuyerGroup, null=True,
+                                    blank=True, on_delete=models.PROTECT)
 
     def __str__(self):
         return '{} ({})'.format(self.name, self.pk)

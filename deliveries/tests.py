@@ -51,6 +51,12 @@ class DeliveryTests(TenantTestCase):
 
         self.time = datetime(2020, 4, 20, 4, 20, 0, 0, tzinfo=pytz.UTC)
 
+    def test_http_post_delivery(self):
+        pass
+
+    def test_delivery_stage(self):
+        pass
+
     def test_proton_response_parser(self):
         response_parser = eval('Proton')()
         json_data = ResponseDict()
