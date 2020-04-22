@@ -47,7 +47,7 @@ class SearchView(views.APIView):
         for buyer_contract in buyer_contracts:
             is_vendable, exceptions = buyer_contract.is_vendable(
                 data, postal_code, partner_contract)
-            print('{} - {}'.format(buyer_contract, exceptions))
+            print('{} - {}'.format(buyer_contract, str(exceptions)))
             if is_vendable:
                 if buyer_contract.offer_set.exists():
                     vendable_buyer_contracts_pks.add(buyer_contract.pk)
@@ -56,9 +56,9 @@ class SearchView(views.APIView):
                     data, children, partner_contract, postal_code,
                     vendable_buyer_contracts_pks)
 
-    def check_geos(self, postal_code, vendable_buyer_contract_pks):
+    def check_geos(self, location, vendable_buyer_contract_pks):
         vendable_buyer_contracts = BuyerContract.objects.filter(
             pk__in=vendable_buyer_contract_pks)
         for buyer_contract in vendable_buyer_contracts:
-            if not buyer_contract.has_postal_code(postal_code):
+            if not buyer_contract.has_location(location):
                 vendable_buyer_contract_pks.remove(buyer_contract.pk)

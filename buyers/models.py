@@ -1,13 +1,29 @@
+from datetime import datetime, timedelta
+import pytz
+
 from django.db import models
 
+from buyers import constants as buyer_constants
+from buyers.exceptions import BuyerGroupDuplicateLeadException
 from buyers.mixins import BuyerContractFormMixin, BuyerContractCapsMixin, \
     BuyerContractSuppressionMixin, BuyerContractGeosMixin
 from contracts.models import Contract
+from leads.models import Lead
+
+
+class BuyerGroup(models.Model):
+    name = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return 'BuyerGroup: {}'.format(self.name)
 
 
 class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin,
                     BuyerContractSuppressionMixin, BuyerContractGeosMixin,
                     Contract):
+    buyer_group = models.ForeignKey(BuyerGroup, null=True, on_delete=models.PROTECT)
 
     def __str__(self):
         return '{} ({})'.format(self.name, self.pk)
@@ -27,18 +43,49 @@ class BuyerContract(BuyerContractFormMixin, BuyerContractCapsMixin,
 
     def is_vendable(self, data, postal_code, partner_contract):
         is_suppressed, suppression_exceptions = self.is_suppressed(partner_contract, False)
-        is_capped, caps_exceptions = self.is_capped(False)
+        bc_is_capped, bc_caps_exceptions = self.is_capped(check_ancestors=False)
+        cr_is_capped, cr_caps_exceptions = self.get_contract_relation_caps(partner_contract)
         is_form_valid, forms_exceptions = self.search_form_is_valid(data, False)
-        has_postal_code, geos_exceptions = self.has_postal_code(postal_code, False)
+        has_location, geos_exceptions = self.has_location(postal_code, False)
+        buyer_group_dupe, buyer_group_exceptions = self.check_leads_in_buyer_group(
+            data.get('email'))
         vendability = all([is_form_valid,
                            not is_suppressed,
-                           not is_capped,
-                           has_postal_code])
-        exceptions = forms_exceptions, suppression_exceptions + caps_exceptions + geos_exceptions
+                           not bc_is_capped,
+                           not cr_is_capped,
+                           not buyer_group_dupe,
+                           has_location])
+        exceptions = forms_exceptions + suppression_exceptions + bc_caps_exceptions + \
+                     cr_caps_exceptions + geos_exceptions + buyer_group_exceptions
         return vendability, exceptions
+
+    def get_contract_relation_caps(self, partner_contract):
+        try:
+            return self.partner_contract_relation.get(
+                partner_contract=partner_contract).is_capped()
+        except models.ObjectDoesNotExist:
+            return False, []
 
     def save(self, *args, **kwargs):
         super(BuyerContract, self).save(*args, **kwargs)
+
+    def check_leads_in_buyer_group(self, email):
+        #  returns queryset of leads matching a given email in the last x days in the
+        #  BuyerGroup that BuyerContract belongs to
+        if self.buyer_group is not None:
+            matching_leads = Lead.objects.filter(
+                data__email=email,
+                sold_at__gte=datetime.now(tz=pytz.UTC) - timedelta(
+                    days=buyer_constants.BUYER_GROUP_DAYS),
+                offer__contract__in=self.buyer_group.buyercontract_set.exclude(
+                    pk=self.pk).get_descendants(include_self=True))
+            if matching_leads:
+                return True, [BuyerGroupDuplicateLeadException(self.buyer_group,
+                                                               self,
+                                                               email,
+                                                               matching_leads)]
+            return False, []
+        return False, []
 
 
 class Offer(models.Model):
@@ -60,4 +107,3 @@ class Offer(models.Model):
     @property
     def form(self):
         return self.contract.inherited_form
-

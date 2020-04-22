@@ -9,7 +9,7 @@ class BuyerContractIsCappedException(BuyerContractException):
         self.cap = cap
 
     def __str__(self):
-        return '{} | Leads Count: {} | {}'.format(self.contract,
+        return '{} - Leads Count: {} - {}'.format(self.contract,
                                                   self.leads_count,
                                                   self.cap)
 
@@ -43,11 +43,25 @@ class BuyerContractDuplicateFieldException(BuyerContractFormException):
 
 
 class BuyerContractGeoNotAllowedException(BuyerContractException):
-    def __init__(self, geo, contracts_with_locations):
+    def __init__(self, buyer_contract, geo):
         self.geo = geo
-        self.contracts_with_locations = [bc for bc in contracts_with_locations]
+        self.buyer_contract = buyer_contract
 
     def __str__(self):
-        return 'Geo locations not allowed for {}. Family BuyerContract {} ' \
-               'already has locations'.format(
-                self.geo, self.contracts_with_locations)
+        return 'No locations allowed for {}. Contract {} has locations'.format(
+            self.geo, self.buyer_contract)
+
+
+class BuyerGroupDuplicateLeadException(BuyerContractException):
+    def __init__(self, buyer_group, buyer_contract, email, matching_leads):
+        self.buyer_group = buyer_group
+        self.buyer_contract = buyer_contract
+        self.email = email
+        self.matching_leads = matching_leads
+
+    def __str__(self):
+        return 'Lead \'{}\' already exists in Buyer Group {}. Buyer Contract: {}. All ' \
+               'Matching Leads: {}'.format(self.email,
+                                           self.buyer_group,
+                                           self.buyer_contract,
+                                           self.matching_leads)

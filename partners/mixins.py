@@ -1,14 +1,175 @@
+import datetime
+
+from dateutil.relativedelta import relativedelta
 from django.db import models
+from django.db.models import Count
+from django.db.models.functions import TruncDay, TruncMonth
 
 from caps.models import Caps
+from forms.models import Form
+from leads.models import Lead
+from partners.exceptions import PartnerContractIsCappedException, \
+    PartnerContractIsSuppressedException
+
+
+class PartnerContractFormMixin(models.Model):
+    form = models.OneToOneField(Form,
+                                on_delete=models.SET_NULL,
+                                null=True,
+                                default=None,
+                                blank=True,
+                                related_name='partner_contract')
+
+    class Meta:
+        abstract = True
 
 
 class PartnerContractSuppressionMixin:
     def is_suppressed(self, buyer_contract):
-        return self.buyer_contract_relation.filter(buyer_contract=buyer_contract, suppressed=True).exists()
+        if self.buyer_contract_relation.filter(
+                buyer_contract=buyer_contract, suppressed=True).exists():
+            return True, [PartnerContractIsSuppressedException(
+                self, buyer_contract)]
+
+        return False, []
 
 
-class BuyerContractCapsMixin(models.Model):
-    caps = models.OneToOneField(Caps, on_delete=models.SET_NULL, null=True,
-                                default=None, blank=True,
+class PartnerContractCapsMixin(models.Model):
+    caps = models.OneToOneField(Caps,
+                                on_delete=models.SET_NULL,
+                                null=True,
+                                default=None,
+                                blank=True,
                                 related_name='partner_contract')
+
+    class Meta:
+        abstract = True
+
+    def save(self, *args, **kwargs):
+        if not self.caps:
+            self.caps = Caps.objects.create()
+        super(PartnerContractCapsMixin, self).save(*args, **kwargs)
+
+    def is_capped(self, check_ancestors=True, date=None):
+        date = datetime.datetime.now() if date is None else date
+
+        if check_ancestors:
+            vendability = []
+            exceptions = []
+            the_ansc = [ancestor.is_capped(check_ancestors=False)
+                        for ancestor in self.get_ancestors(ascending=True,
+                                                           include_self=True)]
+            for is_vendable, exceptions in the_ansc:
+                vendability.append(is_vendable)
+                exceptions.extend(exceptions)
+            return any(vendability), exceptions
+
+        if self.caps:
+            month_cap_result, month_exceptions = self.month_cap_is_capped(
+                date=date)
+            day_cap_result, day_exceptions = self.day_cap_is_capped(
+                date=date)
+            return any(
+                [month_cap_result, day_cap_result]
+            ), month_exceptions + day_exceptions
+
+        return False, []
+
+    def month_cap_is_capped(self, date):
+        try:
+            month_cap = self.caps.monthcap_set.get(date=date)
+            leads = self.month_cap_leads_count(month_cap)
+            if leads >= month_cap.limit:
+                return True, [PartnerContractIsCappedException(
+                    self, leads, month_cap)]
+            else:
+                return False, []
+
+        except models.ObjectDoesNotExist:
+            return False, []
+
+    def day_cap_is_capped(self, date):
+        try:
+            day_cap = self.caps.daycap_set.get(date=date)
+            leads = self.day_cap_leads_count(day_cap)
+            if leads >= day_cap.limit:
+                return True, [PartnerContractIsCappedException(
+                    self, leads, day_cap)]
+            else:
+                return False, []
+
+        except models.ObjectDoesNotExist:
+            return False, []
+
+    @staticmethod
+    def date_lower(months, date):
+        return date.replace(day=1) - relativedelta(
+            months=months)
+
+    # returns queryset of all days in range and the leads associated with them
+    def lead_count_by_day_queryset(self, months, date):
+        return Lead.objects.filter(
+            created_at__gte=self.date_lower(months, date),
+            campaign__contract__in=self.get_descendants(include_self=True)
+        ).annotate(
+            lead_date=TruncDay('created_at')).values(
+            'lead_date').annotate(leads=Count('id')).values(
+            'lead_date', 'leads')
+
+    # returns queryset of all months in range and the leads associated with them
+    def lead_count_by_month_queryset(self, months, date):
+        return Lead.objects.filter(
+            created_at__gte=self.date_lower(months, date),
+            campaign__contract__in=self.get_descendants(include_self=True)
+        ).annotate(
+            lead_date=TruncMonth('created_at')).values(
+            'lead_date').annotate(leads=Count('id')).values(
+            'lead_date', 'leads')
+
+    def month_cap_leads_count(self, month_cap):
+        leads = Lead.objects.filter(
+            campaign__contract__in=self.get_descendants(include_self=True),
+            created_at__month=month_cap.date.month,
+            created_at__year=month_cap.date.year).count()
+        return leads
+
+    def day_cap_leads_count(self, day_cap):
+        leads = Lead.objects.filter(
+            campaign__contract__in=self.get_descendants(include_self=True),
+            created_at__year=day_cap.date.year,
+            created_at__month=day_cap.date.month,
+            created_at__day=day_cap.date.day).count()
+        return leads
+
+    # returns queryset of all days in range and the leads associated with them
+    def sold_leads_by_day_queryset(self, months, date):
+        return Lead.objects.filter(
+            sold_at__gte=self.date_lower(months, date),
+            campaign__contract__in=self.get_descendants(include_self=True)
+        ).annotate(
+            sold_date=TruncDay('sold_at')).values(
+            'sold_date').annotate(leads=Count('id')).values(
+            'sold_date', 'leads')
+
+    # returns queryset of all months in range and the leads associated with them
+    def sold_leads_by_month_queryset(self, months, date):
+        return Lead.objects.filter(
+            sold_at__gte=self.date_lower(months, date),
+            campaign__contract__in=self.get_descendants(include_self=True)
+        ).annotate(
+            sold_date=TruncMonth('sold_at')).values(
+            'sold_date').annotate(leads=Count('id')).values(
+            'sold_date', 'leads')
+
+    def month_cap_leads_sold_count(self, month_cap):
+        return Lead.objects.filter(
+            campaign__contract__in=self.get_descendants(include_self=True),
+            sold_at__month=month_cap.date.month,
+            sold_at__year=month_cap.date.year).count()
+
+    def day_cap_leads_sold_count(self, day_cap):
+        return Lead.objects.filter(
+            campaign__contract__in=self.get_descendants(include_self=True),
+            sold_at__year=day_cap.date.year,
+            sold_at__month=day_cap.date.month,
+            sold_at__day=day_cap.date.day).count()

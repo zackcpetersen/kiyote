@@ -7,6 +7,7 @@ from leads import constants as leads_constants
 class Lead(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    sold_at = models.DateTimeField(null=True)
 
     data = JSONField(null=True)
 
@@ -37,11 +38,15 @@ class Transaction(models.Model):
                              on_delete=models.PROTECT)
 
 
-class FormTransaction(Transaction):
+class DuplicateTransaction(Transaction):
     response = models.TextField(null=True, blank=True)
 
 
-class DuplicateTransaction(Transaction):
+class GeoTransaction(Transaction):
+    response = models.TextField(null=True, blank=True)
+
+
+class FormTransaction(Transaction):
     response = models.TextField(null=True, blank=True)
 
 
@@ -50,4 +55,8 @@ class CapTransaction(Transaction):
 
 
 class SuppressionTransaction(Transaction):
+    response = models.TextField(null=True, blank=True)
+
+
+class GeoTransaction(Transaction):
     response = models.TextField(null=True, blank=True)
