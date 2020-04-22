@@ -22,6 +22,7 @@ celery = "*"
 flower = "*"
 tenant-schemas-celery = "*"
 pillow = "*"
+freezegun = "*"
 
 [requires]
 python_version = "3.8"
