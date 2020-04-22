@@ -209,6 +209,9 @@ class DeliveryStage(StageInterface):
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
 
             if delivery.success:
+                if buyer_contract.revenue_method == delivery.delivery:
+                    self.lead.sold_at = datetime.datetime.now(tz=pytz.UTC)
+                    # Set revenue, payout, margin here
                 print('Lead Delivered')
                 transaction.status = TRANSACTION_STATUS_SUCCESS
                 transaction.save()
