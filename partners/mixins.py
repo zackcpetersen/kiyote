@@ -1,4 +1,5 @@
 import datetime
+import requests
 
 from dateutil.relativedelta import relativedelta
 from django.db import models
@@ -9,7 +10,7 @@ from caps.models import Caps
 from forms.models import Form
 from leads.models import Lead
 from partners.exceptions import PartnerContractIsCappedException, \
-    PartnerContractIsSuppressedException
+    PartnerContractIsSuppressedException, PartnerExceptionPingBackNotFound
 
 
 class PartnerContractFormMixin(models.Model):
@@ -173,3 +174,27 @@ class PartnerContractCapsMixin(models.Model):
             sold_at__year=day_cap.date.year,
             sold_at__month=day_cap.date.month,
             sold_at__day=day_cap.date.day).count()
+
+
+class PartnerContractPingBackMixin(models.Model):
+    ping_back_url = models.URLField(null=True, blank=True, default=None)
+
+    class Meta:
+        abstract = True
+
+    def ping_back(self, lead, check_ancestors=False):
+        ping_back_data = {
+            'LEAD_ID': lead.pk,
+            'CAMPAIGN': lead.campaign.code,
+            'STATUS': lead.status,
+            'PAYOUT': lead.payout,
+            'SUB_CAMPAIGN': lead.data.get('sub_campaign'),
+            'SUB_CAMPAIGN_2': lead.data.get('sub_campaign_2')
+        }
+
+        if self.ping_back_url:
+            formatted_url = self.ping_back_url.format(ping_back_data)
+            response = requests.get(formatted_url)
+            return True, response
+        else:
+            return False, []

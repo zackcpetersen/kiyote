@@ -3,11 +3,11 @@ import datetime
 import pytz
 
 from rest_framework.response import Response
+from neutron.celery import celery_app
 
 from leads.constants import TRANSACTION_STATUS_SUCCESS, \
-    TRANSACTION_STATUS_FAILED, TRANSACTION_STATUS_INITIALIZED
-from leads.models import Lead, DuplicateTransaction, GeoTransaction, FormTransaction, \
-    CapTransaction, SuppressionTransaction, DeliveryTransaction
+    TRANSACTION_STATUS_FAILED, TRANSACTION_STATUS_INITIALIZED, TRANSACTION_STATUS_SKIPPED
+from leads.models import *
 
 
 class StageInterface:
@@ -19,10 +19,11 @@ class StageInterface:
 
 
 class DuplicateStage(StageInterface):
-    def __init__(self, lead):
+    def __init__(self, lead, transaction_group_uuid):
         super(DuplicateStage, self).__init__(lead)
         self.transaction = DuplicateTransaction(
-            lead=self.lead, status=TRANSACTION_STATUS_INITIALIZED)
+            lead=self.lead, status=TRANSACTION_STATUS_INITIALIZED,
+            group_uuid=transaction_group_uuid)
 
     def process(self):
         buyer_contract = self.lead.offer.contract
@@ -40,21 +41,22 @@ class DuplicateStage(StageInterface):
             print(self.transaction.response)
             self.transaction.status = TRANSACTION_STATUS_FAILED
             self.transaction.save()
-            return Response(status=400)
+            return False, self.transaction
         else:
             self.transaction.response = "Dupe check passed."
             print(self.transaction.response)
             self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             self.transaction.status = TRANSACTION_STATUS_SUCCESS
             self.transaction.save()
-            return Response(status=200)
+            return True, self.transaction
 
 
 class GeoStage(StageInterface):
-    def __index__(self, lead):
+    def __init__(self, lead, transaction_group_uuid):
         super(GeoStage, self).__init__(lead)
         self.transaction = GeoTransaction(
-            lead=self.lead, status=TRANSACTION_STATUS_INITIALIZED)
+            lead=self.lead, status=TRANSACTION_STATUS_INITIALIZED,
+            group_uuid=transaction_group_uuid)
 
     def process(self):
         buyer_contract = self.lead.offer.contract
@@ -66,21 +68,22 @@ class GeoStage(StageInterface):
             self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             self.transaction.status = TRANSACTION_STATUS_SUCCESS
             self.transaction.save()
-            return Response(status=200)
+            return True, self.transaction
         else:
             self.transaction.response = str(exceptions)
             print(self.transaction.response)
             self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             self.transaction.status = TRANSACTION_STATUS_FAILED
             self.transaction.save()
-            return Response(status=400)
+            return False, self.transaction
 
 
 class FormStage(StageInterface):
-    def __init__(self, lead):
+    def __init__(self, lead, transaction_group_uuid):
         super(FormStage, self).__init__(lead)
         self.transaction = FormTransaction(
-            lead=self.lead, status=TRANSACTION_STATUS_INITIALIZED)
+            lead=self.lead, status=TRANSACTION_STATUS_INITIALIZED,
+            group_uuid=transaction_group_uuid)
 
     def process(self):
         buyer_contract = self.lead.offer.contract
@@ -92,76 +95,103 @@ class FormStage(StageInterface):
             self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             self.transaction.status = TRANSACTION_STATUS_SUCCESS
             self.transaction.save()
-            return Response(status=200)
-
+            return True, self.transaction
         else:
             self.transaction.response = str(exceptions)
             print(self.transaction.response)
             self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             self.transaction.status = TRANSACTION_STATUS_FAILED
             self.transaction.save()
-            return Response(status=400)
+            return False, self.transaction
 
 
 class CapStage(StageInterface):
-    def __init__(self, lead):
+    def __init__(self, lead, transaction_group_uuid):
         super(CapStage, self).__init__(lead)
         self.transaction = CapTransaction(
-            lead=self.lead, status=TRANSACTION_STATUS_INITIALIZED)
+            lead=self.lead, status=TRANSACTION_STATUS_INITIALIZED,
+            group_uuid=transaction_group_uuid)
 
     def process(self):
         buyer_contract = self.lead.offer.contract
-        is_valid, exceptions = buyer_contract.is_capped(check_ancestors=True)
-        if not is_valid:
-            self.transaction.response = str(exceptions)
-            print(self.transaction.response)
-            self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
-            self.transaction.status = TRANSACTION_STATUS_FAILED
-            self.transaction.save()
-            return Response(status=200)
-
-        else:
+        is_capped, exceptions = buyer_contract.is_capped(check_ancestors=True)
+        if not is_capped:
             self.transaction.response = "Buyer Contract {} and ancestors are not Capped".format(
                 buyer_contract.pk)
             print(self.transaction.response)
-            self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             self.transaction.status = TRANSACTION_STATUS_SUCCESS
+            self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             self.transaction.save()
-            return Response(status=400)
+            return True, self.transaction
+        else:
+            self.transaction.response = str(exceptions)
+            print(self.transaction.response)
+            self.transaction.status = TRANSACTION_STATUS_FAILED
+            self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
+            self.transaction.save()
+            return False, self.transaction
 
 
 class SuppressionStage(StageInterface):
-    def __init__(self, lead):
+    def __init__(self, lead, transaction_group_uuid):
         super(SuppressionStage, self).__init__(lead)
         self.transaction = SuppressionTransaction(
-            lead=self.lead, status=TRANSACTION_STATUS_INITIALIZED)
+            lead=self.lead, status=TRANSACTION_STATUS_INITIALIZED,
+            group_uuid=transaction_group_uuid)
 
     def process(self):
         buyer_contract = self.lead.offer.contract
         partner_contract = self.lead.campaign.contract
-        is_valid, exceptions = buyer_contract.is_suppressed(partner_contract, check_ancestors=True)
-        if not is_valid:
-            self.transaction.response = "Buyer Contract {} or ancestor is suppressed for {}".format(
-                buyer_contract.pk, partner_contract.pk)
-            print(self.transaction.response)
-            self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
-            self.transaction.status = TRANSACTION_STATUS_FAILED
-            self.transaction.save()
-            return Response(status=200)
-
-        else:
-            self.transaction.response = "Buyer Contract {} and ancestors are not suppressed for {}".format(
+        is_suppressed, exceptions = buyer_contract.is_suppressed(partner_contract, check_ancestors=True)
+        if not is_suppressed:
+            self.transaction.response = "Buyer Contract {} or ancestor is not suppressed for {}".format(
                 buyer_contract.pk, partner_contract.pk)
             print(self.transaction.response)
             self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             self.transaction.status = TRANSACTION_STATUS_SUCCESS
             self.transaction.save()
-            return Response(status=400)
+            return True, self.transaction
+        else:
+            self.transaction.response = str(exceptions)
+            print(self.transaction.response)
+            self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
+            self.transaction.status = TRANSACTION_STATUS_FAILED
+            self.transaction.save()
+            return False, self.transaction
+
+
+# Sister brand check
+class BuyerGroupStage(StageInterface):
+    def __init__(self, lead, transaction_group_uuid):
+        super(BuyerGroupStage, self).__init__(lead)
+        self.transaction = BuyerGroupTransaction(
+            lead=self.lead, status=TRANSACTION_STATUS_INITIALIZED,
+            group_uuid=transaction_group_uuid)
+
+    def process(self):
+        buyer_contract = self.lead.offer.contract
+        buyer_group_dupe, buyer_group_exceptions = buyer_contract.check_leads_in_buyer_group(
+            self.lead.data.get('email'))
+        if buyer_group_dupe:
+            self.transaction.response = str(buyer_group_exceptions)
+            print(self.transaction.response)
+            self.transaction.completed_at = datetime.datetime.now()
+            self.transaction.status = TRANSACTION_STATUS_FAILED
+            self.transaction.save()
+            return False, self.transaction
+        else:
+            self.transaction.response = "BuyerGroup dupe not found for {}".format(self.lead.data.get('email'))
+            print(self.transaction.response)
+            self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
+            self.transaction.status = TRANSACTION_STATUS_SUCCESS
+            self.transaction.save()
+            return True, self.transaction
 
 
 class DeliveryStage(StageInterface):
-    def __init__(self, lead):
+    def __init__(self, lead, transaction_group_uuid):
         super(DeliveryStage, self).__init__(lead)
+        self.group_uuid = transaction_group_uuid
 
     def process(self):
         buyer_contract = self.lead.offer.contract
@@ -171,7 +201,8 @@ class DeliveryStage(StageInterface):
 
         for delivery in deliveries:
             transaction = DeliveryTransaction(lead=self.lead,
-                                              status=TRANSACTION_STATUS_INITIALIZED)
+                                              status=TRANSACTION_STATUS_INITIALIZED,
+                                              group_uuid=self.group_uuid)
 
             transaction.response = delivery.parsed_response
             transaction.request = delivery.request
@@ -191,11 +222,40 @@ class DeliveryStage(StageInterface):
             print('No Deliveries Found')
 
 
-# Sister brand check
+class PingBackStage(StageInterface):
+    def __init__(self, lead, transaction_group_uuid):
+        super(PingBackStage, self).__init__(lead)
+        self.transaction = PingBackTransaction(
+            lead=self.lead, status=TRANSACTION_STATUS_INITIALIZED,
+            group_uuid=transaction_group_uuid)
 
-# Pre Processors
+    def process(self):
+        partner_contract = self.lead.campaign.contract
+
+        try:
+            ping_back, response = partner_contract.ping_back(self.lead)
+        except Exception as e:
+            self.transaction.response = str(e)
+            print(self.transaction.response)
+            self.transaction.completed_at = datetime.datetime.now()
+            self.transaction.status = TRANSACTION_STATUS_FAILED
+            self.transaction.save()
+            return False, self.transaction
+
+        if ping_back:
+            self.transaction.response = str(response)
+            print(self.transaction.response)
+            self.transaction.completed_at = datetime.datetime.now()
+            self.transaction.status = TRANSACTION_STATUS_SUCCESS
+            self.transaction.save()
+            return True, self.transaction
+        else:
+            self.transaction.response = "No ping back found in partner contracts."
+            print(self.transaction.response)
+            self.transaction.completed_at = datetime.datetime.now()
+            self.transaction.status = TRANSACTION_STATUS_SKIPPED
+            self.transaction.save()
+            return True, self.transaction
 
 # Post Delivery
 # set revenue
-
-# Ping back
