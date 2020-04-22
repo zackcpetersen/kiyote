@@ -1,10 +1,11 @@
 import os
 from django.core.files import File
 from django.db import models
-
 from PIL import Image as PILImage
-from products import constants
 from tempfile import NamedTemporaryFile
+
+from neutron.mixins import TimestampMixin
+from products import constants
 
 
 def _get_file_path(self, filename):
@@ -13,28 +14,22 @@ def _get_file_path(self, filename):
         self._meta.db_table, os.path.basename(filename)))
 
 
-class BaseProduct(models.Model):
+class BaseProduct(TimestampMixin, models.Model):
     name = models.CharField(max_length=255)
     short_description = models.CharField(
         'Short Description', max_length=140, blank=True, null=True)
-
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         abstract = True
 
 
-class BaseImage(models.Model):
+class BaseImage(TimestampMixin, models.Model):
     image = models.ImageField(upload_to=_get_file_path,
                               height_field='height', width_field='width')
     height = models.PositiveIntegerField()
     width = models.PositiveIntegerField()
     total_size = models.PositiveIntegerField()
     alt = models.CharField(max_length=255, null=True, blank=True)
-
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
 
     def save(self, *args, **kwargs):
         if self.height and self.width:
