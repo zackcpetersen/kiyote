@@ -27,3 +27,15 @@ response = {
     },
     "success": True
 }
+
+lead_data = {
+    "offer": 2,
+    "campaign": "gains-gone",
+    "postal_code": "84105",
+    "address": "123 C Street",
+    "last_name": "Josnaitsdfssis",
+    "first_name": "Micasddfffdhael",
+    "high_school_grad_year": 2009,
+    "education_level": "ged",
+    "state": "ut"
+}
