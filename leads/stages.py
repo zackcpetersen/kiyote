@@ -195,9 +195,9 @@ class DeliveryStage(StageInterface):
 
     def process(self):
         buyer_contract = self.lead.offer.contract
-        form = buyer_contract.generate_delivery_form(self.lead.data)
-        deliveries = buyer_contract.attempt_delivery(
-            form) if form else buyer_contract.attempt_delivery(self.lead.data)
+        mappings = buyer_contract.generate_delivery_form(self.lead.data)
+        lead_data = mappings if mappings else self.lead.data
+        deliveries = buyer_contract.attempt_delivery(lead_data)
 
         for delivery in deliveries:
             transaction = DeliveryTransaction(lead=self.lead,
@@ -215,11 +215,11 @@ class DeliveryStage(StageInterface):
                 print('Lead Delivered')
                 transaction.status = TRANSACTION_STATUS_SUCCESS
                 transaction.save()
-                return Response(status=200)
+                return True, buyer_contract.revenue_method
             else:
                 transaction.status = TRANSACTION_STATUS_FAILED
                 transaction.save()
-                return Response(status=400)
+                return False, buyer_contract.revenue_method
 
         if not deliveries:
             print('No Deliveries Found')

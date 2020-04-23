@@ -137,15 +137,16 @@ class BuyerContractFormMixin(models.Model):
             return True, []
 
     def generate_delivery_form(self, data):
-        master_form = {}
+        mappings = {}
         ansc_forms = [ancestor.form.generate_delivery_data(data) for ancestor in
                       self.get_ancestors(ascending=True, include_self=True)]
 
         for form in ansc_forms:
             if form:
-                master_form.update(form.fields)
+                mappings.update({field_name: field.initial for (
+                    field_name, field) in form.fields.items()})
 
-        return master_form
+        return mappings
 
 
 class BuyerContractSuppressionMixin:
@@ -341,10 +342,7 @@ class BuyerContractGeosMixin(models.Model):
 
 
 class BuyerContractDeliveriesMixin:
-    def attempt_delivery(self, form_dict):
-        lead_data = {
-            field_name: field.initial for (field_name, field) in form_dict.items()
-        }
+    def attempt_delivery(self, lead_data):
         deliveries = []
         for ancestor in self.get_ancestors(ascending=True, include_self=True):
             if ancestor.deliveries.exists():
