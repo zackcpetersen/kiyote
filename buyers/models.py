@@ -54,14 +54,17 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
         has_location, geos_exceptions = self.has_location(postal_code, False)
         buyer_group_dupe, buyer_group_exceptions = self.check_leads_in_buyer_group(
             data.get('email'))
+        channel_restricted, channel_exceptions = self.check_channels(partner_contract)
         vendability = all([is_form_valid,
                            not is_suppressed,
                            not bc_is_capped,
                            not cr_is_capped,
                            not buyer_group_dupe,
-                           has_location])
+                           has_location,
+                           not channel_restricted])
         exceptions = forms_exceptions + suppression_exceptions + bc_caps_exceptions + \
-                     cr_caps_exceptions + geos_exceptions + buyer_group_exceptions
+                     cr_caps_exceptions + geos_exceptions + buyer_group_exceptions + \
+                     channel_exceptions
         return vendability, exceptions
 
     def get_contract_relation_caps(self, partner_contract):
