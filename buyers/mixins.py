@@ -17,6 +17,8 @@ from forms.models import Form, OptionField, TextField
 from geos.exceptions import GeoLocationNotFoundException
 from geos.models import Geo
 from leads.models import Lead
+from partners.exceptions import PartnerChannelNotAllowedException
+from partners.models import Channel
 
 
 @receiver(pre_save, sender=OptionField)
@@ -62,6 +64,30 @@ def check_contract_family_locations(sender, instance, **kwargs):
 
 
 pre_save.connect(check_contract_family_locations, sender=Geo)
+
+
+@receiver(pre_save, sender=Channel)
+def check_buyer_contract_family_channels(sender, instance, **kwargs):
+    if instance.pk and hasattr(instance, 'buyer_contract'):
+        contract_with_channels = instance.buyer_contract.get_family().filter(
+            channels__isnull=False).exclude(pk=instance.buyer_contract.pk).distinct()
+        if contract_with_channels:
+            raise BuyerChannelNotAllowedException(contract_with_channels, instance)
+
+
+pre_save.connect(check_buyer_contract_family_channels, sender=Channel)
+
+
+@receiver(pre_save, sender=Channel)
+def check_partner_contract_family_channels(sender, instance, **kwargs):
+    if instance.pk and hasattr(instance, 'partner_contract'):
+        contract_with_channels = instance.partner_contract.get_family().filter(
+            channels__isnull=False).exclude(pk=instance.partner_contract.pk).distinct()
+        if contract_with_channels:
+            raise PartnerChannelNotAllowedException(contract_with_channels, instance)
+
+
+pre_save.connect(check_partner_contract_family_channels, sender=Channel)
 
 
 class BuyerContractFormMixin(models.Model):
