@@ -1,485 +1,5 @@
 [
 {
-  "model": "forms.basefield",
-  "pk": 1,
-  "fields": {
-    "name": "first_name",
-    "label": "First Name",
-    "description": "Your First Name",
-    "created_at": "2020-04-03T16:31:38.068Z",
-    "updated_at": "2020-04-03T16:31:38.068Z"
-  }
-},
-{
-  "model": "forms.basefield",
-  "pk": 2,
-  "fields": {
-    "name": "last_name",
-    "label": "Last Name",
-    "description": "Your Last Name",
-    "created_at": "2020-04-03T16:31:46.834Z",
-    "updated_at": "2020-04-03T16:31:46.834Z"
-  }
-},
-{
-  "model": "forms.basefield",
-  "pk": 3,
-  "fields": {
-    "name": "postal_code",
-    "label": "Postal Code",
-    "description": "Your Postal Code",
-    "created_at": "2020-04-03T16:32:05.041Z",
-    "updated_at": "2020-04-03T16:32:05.041Z"
-  }
-},
-{
-  "model": "forms.basefield",
-  "pk": 4,
-  "fields": {
-    "name": "phone",
-    "label": "Phone",
-    "description": "Your Phone Number",
-    "created_at": "2020-04-03T16:32:14.941Z",
-    "updated_at": "2020-04-03T16:32:14.941Z"
-  }
-},
-{
-  "model": "forms.basefield",
-  "pk": 5,
-  "fields": {
-    "name": "city",
-    "label": "City",
-    "description": "Your City of Residence",
-    "created_at": "2020-04-03T16:32:44.463Z",
-    "updated_at": "2020-04-03T16:32:44.463Z"
-  }
-},
-{
-  "model": "forms.basefield",
-  "pk": 6,
-  "fields": {
-    "name": "email",
-    "label": "Email Address",
-    "description": "Your Email Address",
-    "created_at": "2020-04-03T16:33:03.269Z",
-    "updated_at": "2020-04-03T16:33:03.269Z"
-  }
-},
-{
-  "model": "forms.basefield",
-  "pk": 7,
-  "fields": {
-    "name": "state",
-    "label": "State",
-    "description": "Your State of Residence",
-    "created_at": "2020-04-03T16:34:23.865Z",
-    "updated_at": "2020-04-03T16:34:23.865Z"
-  }
-},
-{
-  "model": "forms.basefield",
-  "pk": 8,
-  "fields": {
-    "name": "gender",
-    "label": "Gender",
-    "description": "Your Gender",
-    "created_at": "2020-04-03T16:35:24.137Z",
-    "updated_at": "2020-04-03T16:35:24.137Z"
-  }
-},
-{
-  "model": "forms.basetextfield",
-  "pk": 1,
-  "fields": {
-    "type": "text"
-  }
-},
-{
-  "model": "forms.basetextfield",
-  "pk": 2,
-  "fields": {
-    "type": "text"
-  }
-},
-{
-  "model": "forms.basetextfield",
-  "pk": 3,
-  "fields": {
-    "type": "text"
-  }
-},
-{
-  "model": "forms.basetextfield",
-  "pk": 4,
-  "fields": {
-    "type": "text"
-  }
-},
-{
-  "model": "forms.basetextfield",
-  "pk": 5,
-  "fields": {
-    "type": "text"
-  }
-},
-{
-  "model": "forms.basetextfield",
-  "pk": 6,
-  "fields": {
-    "type": "text"
-  }
-},
-{
-  "model": "forms.baseoptionfield",
-  "pk": 7,
-  "fields": {
-    "type": "select"
-  }
-},
-{
-  "model": "forms.baseoptionfield",
-  "pk": 8,
-  "fields": {
-    "type": "select"
-  }
-},
-{
-  "model": "forms.baseoption",
-  "pk": 1,
-  "fields": {
-    "field": 8,
-    "label": "Male",
-    "value": "male",
-    "order": 999,
-    "created_at": "2020-04-03T16:35:44.158Z",
-    "updated_at": "2020-04-03T16:35:44.158Z"
-  }
-},
-{
-  "model": "forms.baseoption",
-  "pk": 2,
-  "fields": {
-    "field": 8,
-    "label": "Female",
-    "value": "female",
-    "order": 999,
-    "created_at": "2020-04-03T16:35:50.821Z",
-    "updated_at": "2020-04-03T16:35:50.821Z"
-  }
-},
-{
-  "model": "forms.baseoption",
-  "pk": 3,
-  "fields": {
-    "field": 7,
-    "label": "UT",
-    "value": "ut",
-    "order": 999,
-    "created_at": "2020-04-03T16:36:01.585Z",
-    "updated_at": "2020-04-03T16:36:01.585Z"
-  }
-},
-{
-  "model": "forms.baseoption",
-  "pk": 4,
-  "fields": {
-    "field": 7,
-    "label": "AL",
-    "value": "al",
-    "order": 999,
-    "created_at": "2020-04-03T16:36:06.951Z",
-    "updated_at": "2020-04-03T16:36:06.951Z"
-  }
-},
-{
-  "model": "forms.baseoption",
-  "pk": 5,
-  "fields": {
-    "field": 7,
-    "label": "CO",
-    "value": "co",
-    "order": 999,
-    "created_at": "2020-04-03T16:36:16.204Z",
-    "updated_at": "2020-04-03T16:36:16.204Z"
-  }
-},
-{
-  "model": "forms.baseoption",
-  "pk": 6,
-  "fields": {
-    "field": 7,
-    "label": "VA",
-    "value": "va",
-    "order": 999,
-    "created_at": "2020-04-03T16:36:30.575Z",
-    "updated_at": "2020-04-03T16:36:30.575Z"
-  }
-},
-{
-  "model": "forms.baseoption",
-  "pk": 7,
-  "fields": {
-    "field": 7,
-    "label": "WA",
-    "value": "wa",
-    "order": 999,
-    "created_at": "2020-04-03T16:36:35.606Z",
-    "updated_at": "2020-04-03T16:36:35.606Z"
-  }
-},
-{
-  "model": "forms.form",
-  "pk": 1,
-  "fields": {}
-},
-{
-  "model": "forms.form",
-  "pk": 2,
-  "fields": {}
-},
-{
-  "model": "forms.form",
-  "pk": 3,
-  "fields": {}
-},
-{
-  "model": "forms.field",
-  "pk": 1,
-  "fields": {
-    "form": 1,
-    "label": "Gender",
-    "mapping": "gender",
-    "deliver": true
-  }
-},
-{
-  "model": "forms.field",
-  "pk": 2,
-  "fields": {
-    "form": 2,
-    "label": "State",
-    "mapping": "state",
-    "deliver": true
-  }
-},
-{
-  "model": "forms.field",
-  "pk": 3,
-  "fields": {
-    "form": 1,
-    "label": "First Name",
-    "mapping": "FName",
-    "deliver": true
-  }
-},
-{
-  "model": "forms.field",
-  "pk": 4,
-  "fields": {
-    "form": 1,
-    "label": "Last Name",
-    "mapping": "LName",
-    "deliver": true
-  }
-},
-{
-  "model": "forms.field",
-  "pk": 5,
-  "fields": {
-    "form": 1,
-    "label": "Postal Code",
-    "mapping": "zip",
-    "deliver": true
-  }
-},
-{
-  "model": "forms.field",
-  "pk": 6,
-  "fields": {
-    "form": 1,
-    "label": "Phone",
-    "mapping": "phone1",
-    "deliver": true
-  }
-},
-{
-  "model": "forms.field",
-  "pk": 7,
-  "fields": {
-    "form": 1,
-    "label": "City",
-    "mapping": "city",
-    "deliver": true
-  }
-},
-{
-  "model": "forms.field",
-  "pk": 8,
-  "fields": {
-    "form": 1,
-    "label": "Email Address",
-    "mapping": "email",
-    "deliver": true
-  }
-},
-{
-  "model": "forms.textfield",
-  "pk": 3,
-  "fields": {
-    "base_field": 1
-  }
-},
-{
-  "model": "forms.textfield",
-  "pk": 4,
-  "fields": {
-    "base_field": 2
-  }
-},
-{
-  "model": "forms.textfield",
-  "pk": 5,
-  "fields": {
-    "base_field": 3
-  }
-},
-{
-  "model": "forms.textfield",
-  "pk": 6,
-  "fields": {
-    "base_field": 4
-  }
-},
-{
-  "model": "forms.textfield",
-  "pk": 7,
-  "fields": {
-    "base_field": 5
-  }
-},
-{
-  "model": "forms.textfield",
-  "pk": 8,
-  "fields": {
-    "base_field": 6
-  }
-},
-{
-  "model": "forms.optionfield",
-  "pk": 1,
-  "fields": {
-    "base_field": 8
-  }
-},
-{
-  "model": "forms.optionfield",
-  "pk": 2,
-  "fields": {
-    "base_field": 7
-  }
-},
-{
-  "model": "forms.option",
-  "pk": 1,
-  "fields": {
-    "field": 1,
-    "base_option": 1,
-    "order": 0,
-    "label": "Male",
-    "mapping": "m",
-    "scrub": false,
-    "hide": false
-  }
-},
-{
-  "model": "forms.option",
-  "pk": 2,
-  "fields": {
-    "field": 1,
-    "base_option": 2,
-    "order": 1,
-    "label": "Female",
-    "mapping": "f",
-    "scrub": false,
-    "hide": false
-  }
-},
-{
-  "model": "forms.option",
-  "pk": 3,
-  "fields": {
-    "field": 2,
-    "base_option": 3,
-    "order": 0,
-    "label": "UT",
-    "mapping": "ut",
-    "scrub": false,
-    "hide": false
-  }
-},
-{
-  "model": "forms.option",
-  "pk": 4,
-  "fields": {
-    "field": 2,
-    "base_option": 4,
-    "order": 1,
-    "label": "AL",
-    "mapping": "al",
-    "scrub": false,
-    "hide": false
-  }
-},
-{
-  "model": "forms.option",
-  "pk": 5,
-  "fields": {
-    "field": 2,
-    "base_option": 5,
-    "order": 3,
-    "label": "CO",
-    "mapping": "co",
-    "scrub": false,
-    "hide": false
-  }
-},
-{
-  "model": "forms.option",
-  "pk": 6,
-  "fields": {
-    "field": 2,
-    "base_option": 6,
-    "order": 0,
-    "label": "VA",
-    "mapping": "va",
-    "scrub": false,
-    "hide": false
-  }
-},
-{
-  "model": "forms.option",
-  "pk": 7,
-  "fields": {
-    "field": 2,
-    "base_option": 7,
-    "order": 5,
-    "label": "WA",
-    "mapping": "wa",
-    "scrub": true,
-    "hide": false
-  }
-},
-{
-  "model": "contracts.contractrelation",
-  "pk": 1,
-  "fields": {
-    "caps": 1,
-    "buyer_contract": 1,
-    "partner_contract": 1,
-    "suppressed": true
-  }
-},
-{
   "model": "leads.lead",
   "pk": 1,
   "fields": {
@@ -2076,69 +1596,13 @@
   }
 },
 {
-  "model": "partners.partnercontract",
+  "model": "contracts.contractrelation",
   "pk": 1,
   "fields": {
-    "client": 1,
-    "name": "Meatheads of Utah",
-    "created_at": "2020-03-27T17:34:57.682Z",
-    "updated_at": "2020-03-27T17:34:57.682Z",
-    "parent": null,
-    "form": null,
-    "caps": null,
-    "lft": 1,
-    "rght": 2,
-    "tree_id": 1,
-    "level": 0
-  }
-},
-{
-  "model": "partners.partnercontract",
-  "pk": 2,
-  "fields": {
-    "client": 1,
-    "name": "Powerlifters of Utah",
-    "created_at": "2020-03-27T17:34:57.690Z",
-    "updated_at": "2020-03-27T17:34:57.690Z",
-    "parent": null,
-    "form": null,
-    "caps": null,
-    "lft": 1,
-    "rght": 2,
-    "tree_id": 2,
-    "level": 0
-  }
-},
-{
-  "model": "partners.campaign",
-  "pk": 1,
-  "fields": {
-    "contract": 2,
-    "name": "Operation Quarantine Get-Swole",
-    "code": "get-swole",
-    "created_at": "2020-03-27T17:34:57.795Z",
-    "updated_at": "2020-03-27T17:34:57.795Z"
-  }
-},
-{
-  "model": "partners.campaign",
-  "pk": 2,
-  "fields": {
-    "contract": 1,
-    "name": "Operation Lose All My Gains",
-    "code": "gains-gone",
-    "created_at": "2020-03-27T17:34:57.805Z",
-    "updated_at": "2020-03-27T17:34:57.805Z"
-  }
-},
-{
-  "model": "clients.client",
-  "pk": 1,
-  "fields": {
-    "name": "Powerlifting Gyms",
-    "slug": "powerlifting-gym",
-    "created_at": "2020-03-27T17:34:57.668Z",
-    "updated_at": "2020-03-27T17:34:57.668Z"
+    "caps": 1,
+    "buyer_contract": 1,
+    "partner_contract": 1,
+    "suppressed": true
   }
 },
 {
@@ -2232,119 +1696,707 @@
   }
 },
 {
-  "model": "products.brand",
+  "model": "accounts.user",
   "pk": 1,
   "fields": {
-    "created_at": "2020-03-27T17:34:57.831Z",
-    "updated_at": "2020-04-21T20:03:31.384Z",
-    "name": "Quarantine Brand",
-    "short_description": "This is a short description of the Quarantine Brand.",
-    "alias": "QB",
-    "website": null,
-    "vertical": "solar"
+    "password": "pbkdf2_sha256$180000$Bjz3OBuLSXT8$crA0QCnRulPuOUjsR7h8Dykmtn7MY9xYM9VJzWXotq4=",
+    "last_login": "2020-03-27T17:36:04.401Z",
+    "is_superuser": true,
+    "first_name": "Michael",
+    "last_name": "Jonaitis",
+    "email": "michaelj@neutroninteractive.com",
+    "is_staff": true,
+    "groups": [],
+    "user_permissions": []
   }
 },
 {
-  "model": "products.brand",
+  "model": "accounts.user",
   "pk": 2,
   "fields": {
-    "created_at": "2020-04-21T20:04:07.696Z",
-    "updated_at": "2020-04-21T20:04:07.697Z",
-    "name": "Quarantine College",
-    "short_description": "This is a short description of Quarantine College",
-    "alias": "QC",
-    "website": null,
-    "vertical": "education"
+    "password": "pbkdf2_sha256$180000$rQkXHi8aYEIR$GZnSDyMeLQTJajPg0/xAkuPDdA1cVp8GSWA9pYecZD8=",
+    "last_login": "2020-04-21T19:59:57.532Z",
+    "is_superuser": true,
+    "first_name": "Mickey",
+    "last_name": "Schwarz",
+    "email": "mickey@neutroninteractive.com",
+    "is_staff": true,
+    "groups": [],
+    "user_permissions": []
   }
 },
 {
-  "model": "products.product",
+  "model": "accounts.user",
+  "pk": 3,
+  "fields": {
+    "password": "pbkdf2_sha256$180000$s6Eofu1ul4sy$wTQGAHdC8xx/wUqRjeNSPgD6fWXsf8rB6wp48YSE1Xg=",
+    "last_login": null,
+    "is_superuser": true,
+    "first_name": "zack",
+    "last_name": "petersen",
+    "email": "zack@gmail.com",
+    "is_staff": true,
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "accounts.user",
+  "pk": 4,
+  "fields": {
+    "password": "pbkdf2_sha256$180000$ckmKd1e7zjzh$58+u9j3ZvX7BiczyyapJaP5fHsmiduluueyAkKTm3Cg=",
+    "last_login": "2020-03-30T19:33:31.869Z",
+    "is_superuser": true,
+    "first_name": "Kevin",
+    "last_name": "Bigelow",
+    "email": "kevin@neutroninteractive.com",
+    "is_staff": true,
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "accounts.user",
+  "pk": 5,
+  "fields": {
+    "password": "pbkdf2_sha256$180000$Xl3JvOAjKl3F$9UJq/mGIJeEjCds7FGGKqfdA0OLSYL0NhkHW0uProKU=",
+    "last_login": "2020-03-30T22:05:22.437Z",
+    "is_superuser": true,
+    "first_name": "emily",
+    "last_name": "jonaitis",
+    "email": "emily@neutroninteractive.com",
+    "is_staff": true,
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "geos.geo",
   "pk": 1,
   "fields": {
-    "created_at": "2020-03-27T17:34:57.831Z",
-    "updated_at": "2020-04-10T17:50:41.359Z",
-    "name": "Quarantine Muscle Egg",
-    "short_description": null,
-    "brand": 1
+    "locations": [
+      96686,
+      96687,
+      96688,
+      96689,
+      96690,
+      96691,
+      96692,
+      96693,
+      96694,
+      96695,
+      96696,
+      96697,
+      96698,
+      96699,
+      96700,
+      96701,
+      96702,
+      96703,
+      96704,
+      96705,
+      96706,
+      96707,
+      96708,
+      96709,
+      96710,
+      96711,
+      96712,
+      96713,
+      96714,
+      96715,
+      96716,
+      96717,
+      96718,
+      96719,
+      96720,
+      96721,
+      96722,
+      96723
+    ]
   }
 },
 {
-  "model": "products.product",
+  "model": "geos.geo",
   "pk": 2,
   "fields": {
-    "created_at": "2020-04-21T20:15:19.191Z",
-    "updated_at": "2020-04-21T20:15:19.191Z",
-    "name": "Working From Home 101: How to Learn to Stop Worrying and Love the Isolation",
-    "short_description": "This course will instill in you the required skills you need to not go crazy working from home for extended periods of time.",
-    "brand": 2
+    "locations": [
+      96697
+    ]
   }
 },
 {
-  "model": "products.address",
+  "model": "geos.geo",
+  "pk": 3,
+  "fields": {
+    "locations": [
+      63838,
+      63839,
+      63840,
+      63841,
+      63842,
+      63843,
+      63844,
+      63845,
+      63846,
+      63847,
+      63848,
+      63849,
+      63850,
+      63851,
+      63852,
+      63853,
+      63854,
+      63855,
+      63856,
+      63857,
+      63858,
+      63859,
+      63860,
+      63861,
+      63862,
+      63863,
+      63864,
+      63865,
+      63866,
+      63867,
+      63868,
+      63869,
+      63870,
+      63871,
+      63872,
+      63873,
+      63874,
+      63875,
+      63876,
+      63877,
+      63878,
+      63879,
+      63880,
+      63881,
+      63882,
+      63883,
+      63884,
+      63885,
+      63886,
+      63887,
+      63888,
+      63889,
+      63890,
+      63891,
+      63892,
+      63893,
+      63894,
+      63895,
+      63896,
+      63897,
+      63898,
+      63899,
+      63900,
+      63901,
+      63902,
+      63903,
+      63904,
+      63905,
+      63906,
+      63907,
+      63908,
+      63909,
+      63910,
+      63911,
+      63912,
+      63913,
+      63914,
+      63915,
+      63916,
+      63917,
+      63918,
+      63919,
+      63920,
+      63921,
+      63922,
+      63923,
+      63924,
+      63925,
+      63926,
+      63927,
+      63928,
+      63929,
+      63930,
+      63931,
+      63932,
+      63933
+    ]
+  }
+},
+{
+  "model": "forms.basefield",
   "pk": 1,
   "fields": {
-    "created_at": "2020-04-24T21:56:23.859Z",
-    "updated_at": "2020-04-24T21:56:23.859Z",
-    "address1": "123 test ln",
-    "address2": "Ste 100",
-    "city": "Salt Lake City",
-    "state": "UT",
-    "postal_code": "84101"
+    "name": "first_name",
+    "label": "First Name",
+    "description": "Your First Name",
+    "created_at": "2020-04-03T16:31:38.068Z",
+    "updated_at": "2020-04-03T16:31:38.068Z"
   }
 },
 {
-  "model": "products.address",
+  "model": "forms.basefield",
   "pk": 2,
   "fields": {
-    "created_at": "2020-04-24T21:56:39.941Z",
-    "updated_at": "2020-04-24T21:56:39.941Z",
-    "address1": "123 test ln",
-    "address2": "Ste 200",
-    "city": "Provo",
-    "state": "UT",
-    "postal_code": "84604"
+    "name": "last_name",
+    "label": "Last Name",
+    "description": "Your Last Name",
+    "created_at": "2020-04-03T16:31:46.834Z",
+    "updated_at": "2020-04-03T16:31:46.834Z"
   }
 },
 {
-  "model": "products.campus",
+  "model": "forms.basefield",
+  "pk": 3,
+  "fields": {
+    "name": "postal_code",
+    "label": "Postal Code",
+    "description": "Your Postal Code",
+    "created_at": "2020-04-03T16:32:05.041Z",
+    "updated_at": "2020-04-03T16:32:05.041Z"
+  }
+},
+{
+  "model": "forms.basefield",
+  "pk": 4,
+  "fields": {
+    "name": "phone",
+    "label": "Phone",
+    "description": "Your Phone Number",
+    "created_at": "2020-04-03T16:32:14.941Z",
+    "updated_at": "2020-04-03T16:32:14.941Z"
+  }
+},
+{
+  "model": "forms.basefield",
+  "pk": 5,
+  "fields": {
+    "name": "city",
+    "label": "City",
+    "description": "Your City of Residence",
+    "created_at": "2020-04-03T16:32:44.463Z",
+    "updated_at": "2020-04-03T16:32:44.463Z"
+  }
+},
+{
+  "model": "forms.basefield",
+  "pk": 6,
+  "fields": {
+    "name": "email",
+    "label": "Email Address",
+    "description": "Your Email Address",
+    "created_at": "2020-04-03T16:33:03.269Z",
+    "updated_at": "2020-04-03T16:33:03.269Z"
+  }
+},
+{
+  "model": "forms.basefield",
+  "pk": 7,
+  "fields": {
+    "name": "state",
+    "label": "State",
+    "description": "Your State of Residence",
+    "created_at": "2020-04-03T16:34:23.865Z",
+    "updated_at": "2020-04-03T16:34:23.865Z"
+  }
+},
+{
+  "model": "forms.basefield",
+  "pk": 8,
+  "fields": {
+    "name": "gender",
+    "label": "Gender",
+    "description": "Your Gender",
+    "created_at": "2020-04-03T16:35:24.137Z",
+    "updated_at": "2020-04-03T16:35:24.137Z"
+  }
+},
+{
+  "model": "forms.basetextfield",
   "pk": 1,
   "fields": {
-    "created_at": "2020-04-21T20:11:09.630Z",
-    "updated_at": "2020-04-24T21:58:22.692Z",
-    "name": "Salt Lake City",
-    "short_description": "Quarantine College Salt Lake City campus is the most tremendous college campus in the land. We have the best words.",
-    "brand": 2,
-    "is_online": null,
-    "address": 1,
-    "phone_type": "work",
-    "phone_number": "8015551234",
-    "phone_extension": "123",
-    "description": "The Salt Lake City campus of Quarantine College offers many programs for professional and career development. QuickSlick, as the students call it, gets right to the heart of learning career skills by moving past all those pesky General Education requirement courses. Instead, students select the profession they want to pursue and are immediately thrown to the wolves as they say."
+    "type": "text"
   }
 },
 {
-  "model": "products.campus",
+  "model": "forms.basetextfield",
   "pk": 2,
   "fields": {
-    "created_at": "2020-04-21T23:27:06.242Z",
-    "updated_at": "2020-04-24T21:58:34.063Z",
-    "name": "Provo",
-    "short_description": "Quarantine College Provo is the not as well regarded campus of QC.",
-    "brand": 2,
-    "is_online": null,
-    "address": 2,
-    "phone_type": "work",
-    "phone_number": "8015554321",
-    "phone_extension": "666",
-    "description": "Known colloquially as QC- (QCminus), Quarantine College Provo really does not bring much to the table in regards to really anything."
+    "type": "text"
   }
 },
 {
-  "model": "products.educationproduct",
+  "model": "forms.basetextfield",
+  "pk": 3,
+  "fields": {
+    "type": "text"
+  }
+},
+{
+  "model": "forms.basetextfield",
+  "pk": 4,
+  "fields": {
+    "type": "text"
+  }
+},
+{
+  "model": "forms.basetextfield",
+  "pk": 5,
+  "fields": {
+    "type": "text"
+  }
+},
+{
+  "model": "forms.basetextfield",
+  "pk": 6,
+  "fields": {
+    "type": "text"
+  }
+},
+{
+  "model": "forms.baseoptionfield",
+  "pk": 7,
+  "fields": {
+    "type": "select"
+  }
+},
+{
+  "model": "forms.baseoptionfield",
+  "pk": 8,
+  "fields": {
+    "type": "select"
+  }
+},
+{
+  "model": "forms.baseoption",
   "pk": 1,
   "fields": {
-    "campus": 1,
-    "description": "Working From Home 101 will teach you the essential skills required to effectively function as a productive member of society in this new age of social distancing."
+    "field": 8,
+    "label": "Male",
+    "value": "male",
+    "order": 999,
+    "created_at": "2020-04-03T16:35:44.158Z",
+    "updated_at": "2020-04-03T16:35:44.158Z"
+  }
+},
+{
+  "model": "forms.baseoption",
+  "pk": 2,
+  "fields": {
+    "field": 8,
+    "label": "Female",
+    "value": "female",
+    "order": 999,
+    "created_at": "2020-04-03T16:35:50.821Z",
+    "updated_at": "2020-04-03T16:35:50.821Z"
+  }
+},
+{
+  "model": "forms.baseoption",
+  "pk": 3,
+  "fields": {
+    "field": 7,
+    "label": "UT",
+    "value": "ut",
+    "order": 999,
+    "created_at": "2020-04-03T16:36:01.585Z",
+    "updated_at": "2020-04-03T16:36:01.585Z"
+  }
+},
+{
+  "model": "forms.baseoption",
+  "pk": 4,
+  "fields": {
+    "field": 7,
+    "label": "AL",
+    "value": "al",
+    "order": 999,
+    "created_at": "2020-04-03T16:36:06.951Z",
+    "updated_at": "2020-04-03T16:36:06.951Z"
+  }
+},
+{
+  "model": "forms.baseoption",
+  "pk": 5,
+  "fields": {
+    "field": 7,
+    "label": "CO",
+    "value": "co",
+    "order": 999,
+    "created_at": "2020-04-03T16:36:16.204Z",
+    "updated_at": "2020-04-03T16:36:16.204Z"
+  }
+},
+{
+  "model": "forms.baseoption",
+  "pk": 6,
+  "fields": {
+    "field": 7,
+    "label": "VA",
+    "value": "va",
+    "order": 999,
+    "created_at": "2020-04-03T16:36:30.575Z",
+    "updated_at": "2020-04-03T16:36:30.575Z"
+  }
+},
+{
+  "model": "forms.baseoption",
+  "pk": 7,
+  "fields": {
+    "field": 7,
+    "label": "WA",
+    "value": "wa",
+    "order": 999,
+    "created_at": "2020-04-03T16:36:35.606Z",
+    "updated_at": "2020-04-03T16:36:35.606Z"
+  }
+},
+{
+  "model": "forms.form",
+  "pk": 1,
+  "fields": {}
+},
+{
+  "model": "forms.form",
+  "pk": 2,
+  "fields": {}
+},
+{
+  "model": "forms.form",
+  "pk": 3,
+  "fields": {}
+},
+{
+  "model": "forms.field",
+  "pk": 1,
+  "fields": {
+    "form": 1,
+    "label": "Gender",
+    "mapping": "gender",
+    "deliver": true
+  }
+},
+{
+  "model": "forms.field",
+  "pk": 2,
+  "fields": {
+    "form": 2,
+    "label": "State",
+    "mapping": "state",
+    "deliver": true
+  }
+},
+{
+  "model": "forms.field",
+  "pk": 3,
+  "fields": {
+    "form": 1,
+    "label": "First Name",
+    "mapping": "FName",
+    "deliver": true
+  }
+},
+{
+  "model": "forms.field",
+  "pk": 4,
+  "fields": {
+    "form": 1,
+    "label": "Last Name",
+    "mapping": "LName",
+    "deliver": true
+  }
+},
+{
+  "model": "forms.field",
+  "pk": 5,
+  "fields": {
+    "form": 1,
+    "label": "Postal Code",
+    "mapping": "zip",
+    "deliver": true
+  }
+},
+{
+  "model": "forms.field",
+  "pk": 6,
+  "fields": {
+    "form": 1,
+    "label": "Phone",
+    "mapping": "phone1",
+    "deliver": true
+  }
+},
+{
+  "model": "forms.field",
+  "pk": 7,
+  "fields": {
+    "form": 1,
+    "label": "City",
+    "mapping": "city",
+    "deliver": true
+  }
+},
+{
+  "model": "forms.field",
+  "pk": 8,
+  "fields": {
+    "form": 1,
+    "label": "Email Address",
+    "mapping": "email",
+    "deliver": true
+  }
+},
+{
+  "model": "forms.textfield",
+  "pk": 3,
+  "fields": {
+    "base_field": 1
+  }
+},
+{
+  "model": "forms.textfield",
+  "pk": 4,
+  "fields": {
+    "base_field": 2
+  }
+},
+{
+  "model": "forms.textfield",
+  "pk": 5,
+  "fields": {
+    "base_field": 3
+  }
+},
+{
+  "model": "forms.textfield",
+  "pk": 6,
+  "fields": {
+    "base_field": 4
+  }
+},
+{
+  "model": "forms.textfield",
+  "pk": 7,
+  "fields": {
+    "base_field": 5
+  }
+},
+{
+  "model": "forms.textfield",
+  "pk": 8,
+  "fields": {
+    "base_field": 6
+  }
+},
+{
+  "model": "forms.optionfield",
+  "pk": 1,
+  "fields": {
+    "base_field": 8
+  }
+},
+{
+  "model": "forms.optionfield",
+  "pk": 2,
+  "fields": {
+    "base_field": 7
+  }
+},
+{
+  "model": "forms.option",
+  "pk": 1,
+  "fields": {
+    "field": 1,
+    "base_option": 1,
+    "order": 0,
+    "label": "Male",
+    "mapping": "m",
+    "scrub": false,
+    "hide": false
+  }
+},
+{
+  "model": "forms.option",
+  "pk": 2,
+  "fields": {
+    "field": 1,
+    "base_option": 2,
+    "order": 1,
+    "label": "Female",
+    "mapping": "f",
+    "scrub": false,
+    "hide": false
+  }
+},
+{
+  "model": "forms.option",
+  "pk": 3,
+  "fields": {
+    "field": 2,
+    "base_option": 3,
+    "order": 0,
+    "label": "UT",
+    "mapping": "ut",
+    "scrub": false,
+    "hide": false
+  }
+},
+{
+  "model": "forms.option",
+  "pk": 4,
+  "fields": {
+    "field": 2,
+    "base_option": 4,
+    "order": 1,
+    "label": "AL",
+    "mapping": "al",
+    "scrub": false,
+    "hide": false
+  }
+},
+{
+  "model": "forms.option",
+  "pk": 5,
+  "fields": {
+    "field": 2,
+    "base_option": 5,
+    "order": 3,
+    "label": "CO",
+    "mapping": "co",
+    "scrub": false,
+    "hide": false
+  }
+},
+{
+  "model": "forms.option",
+  "pk": 6,
+  "fields": {
+    "field": 2,
+    "base_option": 6,
+    "order": 0,
+    "label": "VA",
+    "mapping": "va",
+    "scrub": false,
+    "hide": false
+  }
+},
+{
+  "model": "forms.option",
+  "pk": 7,
+  "fields": {
+    "field": 2,
+    "base_option": 7,
+    "order": 5,
+    "label": "WA",
+    "mapping": "wa",
+    "scrub": true,
+    "hide": false
   }
 },
 {
@@ -2660,162 +2712,545 @@
   }
 },
 {
-  "model": "geos.geo",
+  "model": "products.brand",
   "pk": 1,
   "fields": {
-    "locations": [
-      96686,
-      96687,
-      96688,
-      96689,
-      96690,
-      96691,
-      96692,
-      96693,
-      96694,
-      96695,
-      96696,
-      96697,
-      96698,
-      96699,
-      96700,
-      96701,
-      96702,
-      96703,
-      96704,
-      96705,
-      96706,
-      96707,
-      96708,
-      96709,
-      96710,
-      96711,
-      96712,
-      96713,
-      96714,
-      96715,
-      96716,
-      96717,
-      96718,
-      96719,
-      96720,
-      96721,
-      96722,
-      96723
-    ]
+    "created_at": "2020-03-27T17:34:57.831Z",
+    "updated_at": "2020-04-21T20:03:31.384Z",
+    "name": "Quarantine Brand",
+    "short_description": "This is a short description of the Quarantine Brand.",
+    "alias": "QB",
+    "website": null,
+    "vertical": "solar"
   }
 },
 {
-  "model": "geos.geo",
+  "model": "products.brand",
   "pk": 2,
   "fields": {
-    "locations": [
-      96697
-    ]
+    "created_at": "2020-04-21T20:04:07.696Z",
+    "updated_at": "2020-04-21T20:04:07.697Z",
+    "name": "Quarantine College",
+    "short_description": "This is a short description of Quarantine College",
+    "alias": "QC",
+    "website": null,
+    "vertical": "education"
   }
 },
 {
-  "model": "geos.geo",
+  "model": "products.brandlogo",
   "pk": 3,
   "fields": {
-    "locations": [
-      63838,
-      63839,
-      63840,
-      63841,
-      63842,
-      63843,
-      63844,
-      63845,
-      63846,
-      63847,
-      63848,
-      63849,
-      63850,
-      63851,
-      63852,
-      63853,
-      63854,
-      63855,
-      63856,
-      63857,
-      63858,
-      63859,
-      63860,
-      63861,
-      63862,
-      63863,
-      63864,
-      63865,
-      63866,
-      63867,
-      63868,
-      63869,
-      63870,
-      63871,
-      63872,
-      63873,
-      63874,
-      63875,
-      63876,
-      63877,
-      63878,
-      63879,
-      63880,
-      63881,
-      63882,
-      63883,
-      63884,
-      63885,
-      63886,
-      63887,
-      63888,
-      63889,
-      63890,
-      63891,
-      63892,
-      63893,
-      63894,
-      63895,
-      63896,
-      63897,
-      63898,
-      63899,
-      63900,
-      63901,
-      63902,
-      63903,
-      63904,
-      63905,
-      63906,
-      63907,
-      63908,
-      63909,
-      63910,
-      63911,
-      63912,
-      63913,
-      63914,
-      63915,
-      63916,
-      63917,
-      63918,
-      63919,
-      63920,
-      63921,
-      63922,
-      63923,
-      63924,
-      63925,
-      63926,
-      63927,
-      63928,
-      63929,
-      63930,
-      63931,
-      63932,
-      63933
-    ]
+    "created_at": "2020-04-24T22:10:38.211Z",
+    "updated_at": "2020-04-24T22:10:38.211Z",
+    "image": "products_brandlogo/michelangelo.jpg",
+    "height": 500,
+    "width": 500,
+    "total_size": 250000,
+    "alt": "quarantine-brand-logo",
+    "scale_name": "original",
+    "file_name": "michelangelo.jpg",
+    "brand": 1
+  }
+},
+{
+  "model": "products.brandlogo",
+  "pk": 4,
+  "fields": {
+    "created_at": "2020-04-24T22:10:38.225Z",
+    "updated_at": "2020-04-24T22:10:38.225Z",
+    "image": "products_brandlogo/michelangelo_medium.jpg",
+    "height": 250,
+    "width": 250,
+    "total_size": 62500,
+    "alt": "quarantine-brand-logo",
+    "scale_name": "medium",
+    "file_name": "products_brandlogo/michelangelo_medium.jpg",
+    "brand": 1
+  }
+},
+{
+  "model": "products.brandlogo",
+  "pk": 5,
+  "fields": {
+    "created_at": "2020-04-24T22:10:38.237Z",
+    "updated_at": "2020-04-24T22:10:38.237Z",
+    "image": "products_brandlogo/michelangelo_small.jpg",
+    "height": 125,
+    "width": 125,
+    "total_size": 15625,
+    "alt": "quarantine-brand-logo",
+    "scale_name": "small",
+    "file_name": "products_brandlogo/michelangelo_small.jpg",
+    "brand": 1
+  }
+},
+{
+  "model": "products.brandlogo",
+  "pk": 6,
+  "fields": {
+    "created_at": "2020-04-24T22:12:12.286Z",
+    "updated_at": "2020-04-24T22:12:12.286Z",
+    "image": "products_brandlogo/space_force.png",
+    "height": 640,
+    "width": 640,
+    "total_size": 409600,
+    "alt": "quarantine-college-logo",
+    "scale_name": "original",
+    "file_name": "space_force.png",
+    "brand": 2
+  }
+},
+{
+  "model": "products.brandlogo",
+  "pk": 7,
+  "fields": {
+    "created_at": "2020-04-24T22:12:12.315Z",
+    "updated_at": "2020-04-24T22:12:12.315Z",
+    "image": "products_brandlogo/space_force_medium.png",
+    "height": 320,
+    "width": 320,
+    "total_size": 102400,
+    "alt": "quarantine-college-logo",
+    "scale_name": "medium",
+    "file_name": "products_brandlogo/space_force_medium.png",
+    "brand": 2
+  }
+},
+{
+  "model": "products.brandlogo",
+  "pk": 8,
+  "fields": {
+    "created_at": "2020-04-24T22:12:12.335Z",
+    "updated_at": "2020-04-24T22:12:12.336Z",
+    "image": "products_brandlogo/space_force_small.png",
+    "height": 160,
+    "width": 160,
+    "total_size": 25600,
+    "alt": "quarantine-college-logo",
+    "scale_name": "small",
+    "file_name": "products_brandlogo/space_force_small.png",
+    "brand": 2
+  }
+},
+{
+  "model": "products.brandbanner",
+  "pk": 1,
+  "fields": {
+    "created_at": "2020-04-24T22:13:29.910Z",
+    "updated_at": "2020-04-24T22:13:29.910Z",
+    "image": "products_brandbanner/Selection_042_c2qIgHK.png",
+    "height": 271,
+    "width": 1791,
+    "total_size": 485361,
+    "alt": "quarantine-brand-banner",
+    "scale_name": "original",
+    "file_name": "Selection_042.png",
+    "brand": 1
+  }
+},
+{
+  "model": "products.brandbanner",
+  "pk": 2,
+  "fields": {
+    "created_at": "2020-04-24T22:13:29.968Z",
+    "updated_at": "2020-04-24T22:13:29.968Z",
+    "image": "products_brandbanner/Selection_042_c2qIgHK_medium.png",
+    "height": 135,
+    "width": 895,
+    "total_size": 120825,
+    "alt": "quarantine-brand-banner",
+    "scale_name": "medium",
+    "file_name": "products_brandbanner/Selection_042_c2qIgHK_medium.png",
+    "brand": 1
+  }
+},
+{
+  "model": "products.brandbanner",
+  "pk": 3,
+  "fields": {
+    "created_at": "2020-04-24T22:13:29.994Z",
+    "updated_at": "2020-04-24T22:13:29.994Z",
+    "image": "products_brandbanner/Selection_042_c2qIgHK_small.png",
+    "height": 67,
+    "width": 447,
+    "total_size": 29949,
+    "alt": "quarantine-brand-banner",
+    "scale_name": "small",
+    "file_name": "products_brandbanner/Selection_042_c2qIgHK_small.png",
+    "brand": 1
+  }
+},
+{
+  "model": "products.brandbanner",
+  "pk": 4,
+  "fields": {
+    "created_at": "2020-04-24T22:14:57.967Z",
+    "updated_at": "2020-04-24T22:14:57.967Z",
+    "image": "products_brandbanner/Selection_047.png",
+    "height": 217,
+    "width": 1907,
+    "total_size": 413819,
+    "alt": "quarantine-college-banner",
+    "scale_name": "original",
+    "file_name": "Selection_047.png",
+    "brand": 2
+  }
+},
+{
+  "model": "products.brandbanner",
+  "pk": 5,
+  "fields": {
+    "created_at": "2020-04-24T22:14:58.020Z",
+    "updated_at": "2020-04-24T22:14:58.020Z",
+    "image": "products_brandbanner/Selection_047_medium.png",
+    "height": 108,
+    "width": 953,
+    "total_size": 102924,
+    "alt": "quarantine-college-banner",
+    "scale_name": "medium",
+    "file_name": "products_brandbanner/Selection_047_medium.png",
+    "brand": 2
+  }
+},
+{
+  "model": "products.brandbanner",
+  "pk": 6,
+  "fields": {
+    "created_at": "2020-04-24T22:14:58.048Z",
+    "updated_at": "2020-04-24T22:14:58.048Z",
+    "image": "products_brandbanner/Selection_047_small.png",
+    "height": 54,
+    "width": 476,
+    "total_size": 25704,
+    "alt": "quarantine-college-banner",
+    "scale_name": "small",
+    "file_name": "products_brandbanner/Selection_047_small.png",
+    "brand": 2
+  }
+},
+{
+  "model": "products.product",
+  "pk": 1,
+  "fields": {
+    "created_at": "2020-03-27T17:34:57.831Z",
+    "updated_at": "2020-04-10T17:50:41.359Z",
+    "name": "Quarantine Muscle Egg",
+    "short_description": null,
+    "brand": 1
+  }
+},
+{
+  "model": "products.product",
+  "pk": 2,
+  "fields": {
+    "created_at": "2020-04-21T20:15:19.191Z",
+    "updated_at": "2020-04-21T20:15:19.191Z",
+    "name": "Working From Home 101: How to Learn to Stop Worrying and Love the Isolation",
+    "short_description": "This course will instill in you the required skills you need to not go crazy working from home for extended periods of time.",
+    "brand": 2
+  }
+},
+{
+  "model": "products.address",
+  "pk": 1,
+  "fields": {
+    "created_at": "2020-04-24T21:56:23.859Z",
+    "updated_at": "2020-04-24T21:56:23.859Z",
+    "address1": "123 test ln",
+    "address2": "Ste 100",
+    "city": "Salt Lake City",
+    "state": "UT",
+    "postal_code": "84101"
+  }
+},
+{
+  "model": "products.address",
+  "pk": 2,
+  "fields": {
+    "created_at": "2020-04-24T21:56:39.941Z",
+    "updated_at": "2020-04-24T21:56:39.941Z",
+    "address1": "123 test ln",
+    "address2": "Ste 200",
+    "city": "Provo",
+    "state": "UT",
+    "postal_code": "84604"
+  }
+},
+{
+  "model": "products.campus",
+  "pk": 1,
+  "fields": {
+    "created_at": "2020-04-21T20:11:09.630Z",
+    "updated_at": "2020-04-24T21:58:22.692Z",
+    "name": "Salt Lake City",
+    "short_description": "Quarantine College Salt Lake City campus is the most tremendous college campus in the land. We have the best words.",
+    "brand": 2,
+    "is_online": null,
+    "address": 1,
+    "phone_type": "work",
+    "phone_number": "8015551234",
+    "phone_extension": "123",
+    "description": "The Salt Lake City campus of Quarantine College offers many programs for professional and career development. QuickSlick, as the students call it, gets right to the heart of learning career skills by moving past all those pesky General Education requirement courses. Instead, students select the profession they want to pursue and are immediately thrown to the wolves as they say."
+  }
+},
+{
+  "model": "products.campus",
+  "pk": 2,
+  "fields": {
+    "created_at": "2020-04-21T23:27:06.242Z",
+    "updated_at": "2020-04-24T21:58:34.063Z",
+    "name": "Provo",
+    "short_description": "Quarantine College Provo is the not as well regarded campus of QC.",
+    "brand": 2,
+    "is_online": null,
+    "address": 2,
+    "phone_type": "work",
+    "phone_number": "8015554321",
+    "phone_extension": "666",
+    "description": "Known colloquially as QC- (QCminus), Quarantine College Provo really does not bring much to the table in regards to really anything."
+  }
+},
+{
+  "model": "products.campuslogo",
+  "pk": 1,
+  "fields": {
+    "created_at": "2020-04-24T22:17:24.707Z",
+    "updated_at": "2020-04-24T22:17:24.707Z",
+    "image": "products_campuslogo/Wat8.jpg",
+    "height": 404,
+    "width": 604,
+    "total_size": 244016,
+    "alt": "qc-slc-logo",
+    "scale_name": "original",
+    "file_name": "Wat8.jpg",
+    "campus": 1
+  }
+},
+{
+  "model": "products.campuslogo",
+  "pk": 2,
+  "fields": {
+    "created_at": "2020-04-24T22:17:24.727Z",
+    "updated_at": "2020-04-24T22:17:24.727Z",
+    "image": "products_campuslogo/Wat8_medium.jpg",
+    "height": 202,
+    "width": 302,
+    "total_size": 61004,
+    "alt": "qc-slc-logo",
+    "scale_name": "medium",
+    "file_name": "products_campuslogo/Wat8_medium.jpg",
+    "campus": 1
+  }
+},
+{
+  "model": "products.campuslogo",
+  "pk": 3,
+  "fields": {
+    "created_at": "2020-04-24T22:17:24.739Z",
+    "updated_at": "2020-04-24T22:17:24.739Z",
+    "image": "products_campuslogo/Wat8_small.jpg",
+    "height": 101,
+    "width": 151,
+    "total_size": 15251,
+    "alt": "qc-slc-logo",
+    "scale_name": "small",
+    "file_name": "products_campuslogo/Wat8_small.jpg",
+    "campus": 1
+  }
+},
+{
+  "model": "products.campuslogo",
+  "pk": 4,
+  "fields": {
+    "created_at": "2020-04-24T22:18:17.714Z",
+    "updated_at": "2020-04-24T22:18:17.714Z",
+    "image": "products_campuslogo/cool_dudes_ckPtXGq.jpg",
+    "height": 1080,
+    "width": 1080,
+    "total_size": 1166400,
+    "alt": "qc-provo-logo",
+    "scale_name": "original",
+    "file_name": "cool_dudes.jpg",
+    "campus": 2
+  }
+},
+{
+  "model": "products.campuslogo",
+  "pk": 5,
+  "fields": {
+    "created_at": "2020-04-24T22:18:17.774Z",
+    "updated_at": "2020-04-24T22:28:21.955Z",
+    "image": "products_campuslogo/cool_dudes_ckPtXGq_medium.jpg",
+    "height": 540,
+    "width": 540,
+    "total_size": 291600,
+    "alt": "qc-provo-logo",
+    "scale_name": "medium",
+    "file_name": "products_campuslogo/cool_dudes_ckPtXGq_medium.jpg",
+    "campus": 2
+  }
+},
+{
+  "model": "products.campuslogo",
+  "pk": 6,
+  "fields": {
+    "created_at": "2020-04-24T22:18:17.812Z",
+    "updated_at": "2020-04-24T22:18:17.812Z",
+    "image": "products_campuslogo/cool_dudes_ckPtXGq_small.jpg",
+    "height": 270,
+    "width": 270,
+    "total_size": 72900,
+    "alt": "qc-provo-logo",
+    "scale_name": "small",
+    "file_name": "products_campuslogo/cool_dudes_ckPtXGq_small.jpg",
+    "campus": 2
+  }
+},
+{
+  "model": "products.campusbanner",
+  "pk": 1,
+  "fields": {
+    "created_at": "2020-04-24T22:19:23.454Z",
+    "updated_at": "2020-04-24T22:19:23.454Z",
+    "image": "products_campusbanner/Selection_031.png",
+    "height": 253,
+    "width": 1354,
+    "total_size": 342562,
+    "alt": "qc-slc-banner",
+    "scale_name": "original",
+    "file_name": "Selection_031.png",
+    "campus": 1
+  }
+},
+{
+  "model": "products.campusbanner",
+  "pk": 2,
+  "fields": {
+    "created_at": "2020-04-24T22:19:23.477Z",
+    "updated_at": "2020-04-24T22:19:23.477Z",
+    "image": "products_campusbanner/Selection_031_medium.png",
+    "height": 126,
+    "width": 677,
+    "total_size": 85302,
+    "alt": "qc-slc-banner",
+    "scale_name": "medium",
+    "file_name": "products_campusbanner/Selection_031_medium.png",
+    "campus": 1
+  }
+},
+{
+  "model": "products.campusbanner",
+  "pk": 3,
+  "fields": {
+    "created_at": "2020-04-24T22:19:23.490Z",
+    "updated_at": "2020-04-24T22:19:23.490Z",
+    "image": "products_campusbanner/Selection_031_small.png",
+    "height": 63,
+    "width": 338,
+    "total_size": 21294,
+    "alt": "qc-slc-banner",
+    "scale_name": "small",
+    "file_name": "products_campusbanner/Selection_031_small.png",
+    "campus": 1
+  }
+},
+{
+  "model": "products.campusbanner",
+  "pk": 4,
+  "fields": {
+    "created_at": "2020-04-24T22:25:12.514Z",
+    "updated_at": "2020-04-24T22:25:12.514Z",
+    "image": "products_campusbanner/Selection_045.png",
+    "height": 138,
+    "width": 1893,
+    "total_size": 261234,
+    "alt": "qc-provo-banner",
+    "scale_name": "original",
+    "file_name": "Selection_045.png",
+    "campus": 2
+  }
+},
+{
+  "model": "products.campusbanner",
+  "pk": 5,
+  "fields": {
+    "created_at": "2020-04-24T22:25:12.547Z",
+    "updated_at": "2020-04-24T22:25:12.547Z",
+    "image": "products_campusbanner/Selection_045_medium.png",
+    "height": 69,
+    "width": 946,
+    "total_size": 65274,
+    "alt": "qc-provo-banner",
+    "scale_name": "medium",
+    "file_name": "products_campusbanner/Selection_045_medium.png",
+    "campus": 2
+  }
+},
+{
+  "model": "products.campusbanner",
+  "pk": 6,
+  "fields": {
+    "created_at": "2020-04-24T22:25:12.565Z",
+    "updated_at": "2020-04-24T22:25:12.565Z",
+    "image": "products_campusbanner/Selection_045_small.png",
+    "height": 34,
+    "width": 473,
+    "total_size": 16082,
+    "alt": "qc-provo-banner",
+    "scale_name": "small",
+    "file_name": "products_campusbanner/Selection_045_small.png",
+    "campus": 2
+  }
+},
+{
+  "model": "products.educationproduct",
+  "pk": 1,
+  "fields": {
+    "campus": 1,
+    "description": "Working From Home 101 will teach you the essential skills required to effectively function as a productive member of society in this new age of social distancing."
+  }
+},
+{
+  "model": "clients.client",
+  "pk": 1,
+  "fields": {
+    "name": "Powerlifting Gyms",
+    "slug": "powerlifting-gym",
+    "created_at": "2020-03-27T17:34:57.668Z",
+    "updated_at": "2020-03-27T17:34:57.668Z"
+  }
+},
+{
+  "model": "authtoken.token",
+  "pk": "2f872f79dfa2ec17de0bc30aa4688319a74532b4",
+  "fields": {
+    "user": 2,
+    "created": "2020-03-27T19:27:54.187Z"
+  }
+},
+{
+  "model": "authtoken.token",
+  "pk": "4eea035de4db12f5dc8d22e3ca219ee15f28ca1a",
+  "fields": {
+    "user": 4,
+    "created": "2020-03-30T20:55:23.506Z"
+  }
+},
+{
+  "model": "authtoken.token",
+  "pk": "6339e904f249283a87b55b8f8f329f12a2b22c07",
+  "fields": {
+    "user": 5,
+    "created": "2020-03-30T22:05:44.479Z"
+  }
+},
+{
+  "model": "authtoken.token",
+  "pk": "fa2c893a24e946fef20714ea273935e05d177490",
+  "fields": {
+    "user": 1,
+    "created": "2020-03-27T17:36:11.268Z"
   }
 },
 {
@@ -2859,78 +3294,59 @@
   }
 },
 {
-  "model": "accounts.user",
+  "model": "partners.partnercontract",
   "pk": 1,
   "fields": {
-    "password": "pbkdf2_sha256$180000$Bjz3OBuLSXT8$crA0QCnRulPuOUjsR7h8Dykmtn7MY9xYM9VJzWXotq4=",
-    "last_login": "2020-03-27T17:36:04.401Z",
-    "is_superuser": true,
-    "first_name": "Michael",
-    "last_name": "Jonaitis",
-    "email": "michaelj@neutroninteractive.com",
-    "is_staff": true,
-    "groups": [],
-    "user_permissions": []
+    "client": 1,
+    "name": "Meatheads of Utah",
+    "created_at": "2020-03-27T17:34:57.682Z",
+    "updated_at": "2020-03-27T17:34:57.682Z",
+    "parent": null,
+    "form": null,
+    "caps": null,
+    "lft": 1,
+    "rght": 2,
+    "tree_id": 1,
+    "level": 0
   }
 },
 {
-  "model": "accounts.user",
+  "model": "partners.partnercontract",
   "pk": 2,
   "fields": {
-    "password": "pbkdf2_sha256$180000$rQkXHi8aYEIR$GZnSDyMeLQTJajPg0/xAkuPDdA1cVp8GSWA9pYecZD8=",
-    "last_login": "2020-04-21T19:59:57.532Z",
-    "is_superuser": true,
-    "first_name": "Mickey",
-    "last_name": "Schwarz",
-    "email": "mickey@neutroninteractive.com",
-    "is_staff": true,
-    "groups": [],
-    "user_permissions": []
+    "client": 1,
+    "name": "Powerlifters of Utah",
+    "created_at": "2020-03-27T17:34:57.690Z",
+    "updated_at": "2020-03-27T17:34:57.690Z",
+    "parent": null,
+    "form": null,
+    "caps": null,
+    "lft": 1,
+    "rght": 2,
+    "tree_id": 2,
+    "level": 0
   }
 },
 {
-  "model": "accounts.user",
-  "pk": 3,
+  "model": "partners.campaign",
+  "pk": 1,
   "fields": {
-    "password": "pbkdf2_sha256$180000$s6Eofu1ul4sy$wTQGAHdC8xx/wUqRjeNSPgD6fWXsf8rB6wp48YSE1Xg=",
-    "last_login": null,
-    "is_superuser": true,
-    "first_name": "zack",
-    "last_name": "petersen",
-    "email": "zack@gmail.com",
-    "is_staff": true,
-    "groups": [],
-    "user_permissions": []
+    "contract": 2,
+    "name": "Operation Quarantine Get-Swole",
+    "code": "get-swole",
+    "created_at": "2020-03-27T17:34:57.795Z",
+    "updated_at": "2020-03-27T17:34:57.795Z"
   }
 },
 {
-  "model": "accounts.user",
-  "pk": 4,
+  "model": "partners.campaign",
+  "pk": 2,
   "fields": {
-    "password": "pbkdf2_sha256$180000$ckmKd1e7zjzh$58+u9j3ZvX7BiczyyapJaP5fHsmiduluueyAkKTm3Cg=",
-    "last_login": "2020-03-30T19:33:31.869Z",
-    "is_superuser": true,
-    "first_name": "Kevin",
-    "last_name": "Bigelow",
-    "email": "kevin@neutroninteractive.com",
-    "is_staff": true,
-    "groups": [],
-    "user_permissions": []
-  }
-},
-{
-  "model": "accounts.user",
-  "pk": 5,
-  "fields": {
-    "password": "pbkdf2_sha256$180000$Xl3JvOAjKl3F$9UJq/mGIJeEjCds7FGGKqfdA0OLSYL0NhkHW0uProKU=",
-    "last_login": "2020-03-30T22:05:22.437Z",
-    "is_superuser": true,
-    "first_name": "emily",
-    "last_name": "jonaitis",
-    "email": "emily@neutroninteractive.com",
-    "is_staff": true,
-    "groups": [],
-    "user_permissions": []
+    "contract": 1,
+    "name": "Operation Lose All My Gains",
+    "code": "gains-gone",
+    "created_at": "2020-03-27T17:34:57.805Z",
+    "updated_at": "2020-03-27T17:34:57.805Z"
   }
 },
 {
@@ -3425,38 +3841,6 @@
     "object_repr": "Geo object (2)",
     "action_flag": 2,
     "change_message": "[{\"changed\": {\"fields\": [\"Locations\"]}}]"
-  }
-},
-{
-  "model": "authtoken.token",
-  "pk": "2f872f79dfa2ec17de0bc30aa4688319a74532b4",
-  "fields": {
-    "user": 2,
-    "created": "2020-03-27T19:27:54.187Z"
-  }
-},
-{
-  "model": "authtoken.token",
-  "pk": "4eea035de4db12f5dc8d22e3ca219ee15f28ca1a",
-  "fields": {
-    "user": 4,
-    "created": "2020-03-30T20:55:23.506Z"
-  }
-},
-{
-  "model": "authtoken.token",
-  "pk": "6339e904f249283a87b55b8f8f329f12a2b22c07",
-  "fields": {
-    "user": 5,
-    "created": "2020-03-30T22:05:44.479Z"
-  }
-},
-{
-  "model": "authtoken.token",
-  "pk": "fa2c893a24e946fef20714ea273935e05d177490",
-  "fields": {
-    "user": 1,
-    "created": "2020-03-27T17:36:11.268Z"
   }
 }
 ]
