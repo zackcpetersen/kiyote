@@ -5,8 +5,9 @@ from django.db import models
 
 from buyers import constants as buyer_constants
 from buyers.exceptions import BuyerGroupDuplicateLeadException
-from buyers.mixins import BuyerContractFormMixin, BuyerContractCapsMixin, \
-    BuyerContractSuppressionMixin, BuyerContractGeosMixin, BuyerContractDeliveriesMixin
+from buyers.mixins import BuyerContractChannelMixin, BuyerContractFormMixin, \
+    BuyerContractCapsMixin, BuyerContractSuppressionMixin, BuyerContractGeosMixin, \
+    BuyerContractDeliveriesMixin
 from contracts.models import Contract
 from leads.models import Lead
 
@@ -20,9 +21,9 @@ class BuyerGroup(models.Model):
         return 'BuyerGroup: {}'.format(self.name)
 
 
-class BuyerContract(BuyerContractDeliveriesMixin, BuyerContractFormMixin,
-                    BuyerContractCapsMixin, BuyerContractSuppressionMixin,
-                    BuyerContractGeosMixin, Contract):
+class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
+                    BuyerContractFormMixin, BuyerContractCapsMixin,
+                    BuyerContractSuppressionMixin, BuyerContractGeosMixin, Contract):
     buyer_group = models.ForeignKey(BuyerGroup, null=True,
                                     blank=True, on_delete=models.PROTECT)
     revenue_method = models.ForeignKey('deliveries.BuyerDelivery', null=True,
