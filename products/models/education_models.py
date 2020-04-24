@@ -7,7 +7,8 @@ from products.models.core_models import BaseProduct, BaseScalingImage, Product
 class Campus(BaseProduct):
     brand = models.ForeignKey('products.Brand', on_delete=models.PROTECT)
     is_online = models.BooleanField(null=True, blank=True)
-    address = models.CharField(max_length=1000, null=True, blank=True)
+    address = models.ForeignKey('products.Address', null=True, blank=True,
+                                on_delete=models.SET_NULL)
     phone_type = models.CharField(max_length=100, null=True, blank=True,
                                   choices=constants.PHONE_TYPE_CHOICES,
                                   default=constants.PHONE_WORK)

@@ -4,6 +4,7 @@ from products.api import viewsets as product_views
 
 router = routers.DefaultRouter()
 
+router.register(r'addresses', product_views.AddressViewSet)
 router.register(r'brands', product_views.BrandViewSet)
 router.register(r'brand-logos', product_views.BrandLogoViewSet)
 router.register(r'brand-banners', product_views.BrandBannerViewSet)
