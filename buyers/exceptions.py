@@ -65,3 +65,22 @@ class BuyerGroupDuplicateLeadException(BuyerContractException):
                                            self.buyer_group,
                                            self.buyer_contract,
                                            self.matching_leads)
+
+
+class BuyerChannelRestrictedException(BuyerContractException):
+    def __init__(self, partner_contract, buyer_contract):
+        self.partner_contract = partner_contract
+        self.buyer_contract = buyer_contract
+
+    def __str__(self):
+        return '{} - {}'.format(self.partner_contract, self.buyer_contract)
+
+
+class BuyerChannelNotAllowedException(BuyerContractException):
+    def __init__(self, buyer_contract, channel):
+        self.buyer_contract = buyer_contract
+        self.channel = channel
+
+    def __str__(self):
+        return 'No channels allowed for {}. {} has channels'.format(self.channel,
+                                                                    self.buyer_contract)

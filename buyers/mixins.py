@@ -7,7 +7,8 @@ from django.db.models.functions import TruncDay, TruncMonth
 from django.db.models.signals import pre_save
 from django.dispatch import receiver
 
-from buyers.exceptions import BuyerContractIsCappedException, \
+from buyers.exceptions import BuyerChannelRestrictedException, \
+    BuyerChannelNotAllowedException, BuyerContractIsCappedException, \
     BuyerContractIsSuppressedException, BuyerContractFormException, \
     BuyerContractDuplicateFieldException, BuyerContractGeoNotAllowedException
 from caps.models import Caps
