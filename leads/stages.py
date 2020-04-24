@@ -200,7 +200,7 @@ class DeliveryStage(StageInterface):
         deliveries = buyer_contract.attempt_delivery(lead_data)
 
         processed = []
-        revenue_transaction = (False, None)
+        revenue_transaction = None
         for delivery in deliveries:
             transaction = DeliveryTransaction(lead=self.lead,
                                               status=TRANSACTION_STATUS_INITIALIZED,
@@ -213,16 +213,16 @@ class DeliveryStage(StageInterface):
             if delivery.success:
                 if buyer_contract.revenue_method == delivery.delivery:
                     self.lead.sold_at = datetime.datetime.now(tz=pytz.UTC)
-                    revenue_transaction = (True, transaction)
+                    revenue_transaction = transaction
                     # Set revenue, payout, margin here
                 print('Lead Delivered')
                 transaction.status = TRANSACTION_STATUS_SUCCESS
                 transaction.save()
-                processed.append((True, transaction))
+                processed.append(transaction)
             else:
                 transaction.status = TRANSACTION_STATUS_FAILED
                 transaction.save()
-                processed.append((False, transaction))
+                processed.append(transaction)
 
         # TODO we will want to set a constraint so that a buyer contract must have a
         #  revenue method if it has deliveries - will allow us to eliminate this code
@@ -234,7 +234,9 @@ class DeliveryStage(StageInterface):
                     break
                 if transaction.status == TRANSACTION_STATUS_SUCCESS:
                     successful_transaction = transaction
-            return successful_transaction
+            success = True if successful_transaction.status == \
+                              TRANSACTION_STATUS_SUCCESS else False
+            return success, successful_transaction
         else:
             return False, None
 
