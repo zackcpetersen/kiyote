@@ -76,6 +76,7 @@ class DeliveryTests(TenantTestCase):
         self.assertEqual(response, 'Successful Lead')
 
     def test_delivery_stage(self):
+        # TODO This may need to change as it currently relies on external (Proton) API
         for stage in leads_constants.INTERNAL_SCRUB_ORDER:
             if stage[0] == leads_constants.TRANSACTION_DELIVERIES:
                 delivery_stage = stage
