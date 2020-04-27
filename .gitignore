@@ -140,11 +140,3 @@ dmypy.json
 
 # pytype static type analyzer
 .pytype/
-
-# local
-manage.py
-*/migrations/*
-db_creation.py
-.python-version
-/neutron/settings/
-venv/
