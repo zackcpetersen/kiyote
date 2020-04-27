@@ -1,6 +1,7 @@
 import inspect
 
 from deliveries.response_parsers.proton import *
+from deliveries.response_parsers.mock_response_parser import *
 
 RESPONSE_PARSERS = [
     (p.__name__, p.label()) for p in locals().values()

@@ -1,6 +1,7 @@
 import requests
 
-from deliveries.response_parsers import Proton
+from deliveries.response_parsers import MockResponseParser, Proton
+from deliveries import constants
 
 
 class BaseDelivery:
@@ -39,4 +40,14 @@ class HttpPostDelivery(BaseDelivery):
         except Exception as e:
             self.exception = e
 
+        return self
+
+
+class MockHttpPostDelivery(BaseDelivery):
+    def deliver(self):
+        self.response = constants.mock_response
+        self.request = constants.mock_request
+        response_parser = eval(self.response_parser)()
+        self.parsed_response = response_parser.parse(self.response)
+        self.success = response_parser.is_successful(self.parsed_response)
         return self

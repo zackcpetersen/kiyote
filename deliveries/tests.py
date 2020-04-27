@@ -1,18 +1,16 @@
 import json
 import uuid
-
 from datetime import datetime
-import pytz
 
+import pytz
 from django_tenants.test.cases import TenantTestCase
 
 from buyers.models import BuyerContract, Offer
 from clients.models import Client
-from deliveries.response_parsers import Proton
-from deliveries.types import HttpPostDelivery
-from deliveries.models import BuyerDelivery
-from deliveries.mocks import deliveries
 from deliveries import constants as delivery_constants
+from deliveries.models import BuyerDelivery
+from deliveries.response_parsers import MockResponseParser, Proton
+from deliveries.types import HttpPostDelivery, MockHttpPostDelivery
 from leads import constants as leads_constants
 from leads.models import DeliveryTransaction
 from leads.models import Lead
@@ -36,14 +34,14 @@ class DeliveryTests(TenantTestCase):
 
         # Create Buyer Deliveries
         self.delivery_main = BuyerDelivery.objects.create(
-            type='HttpPostDelivery',
-            response_parser='Proton',
+            type='MockHttpPostDelivery',
+            response_parser='MockResponseParser',
             target='http://proton.neutroninteractive.com/api/v1/lead/submit/',
             buyer_contract=self.buyer_contract
         )
         self.delivery_secondary = BuyerDelivery.objects.create(
-            type='HttpPostDelivery',
-            response_parser='Proton',
+            type='MockHttpPostDelivery',
+            response_parser='MockResponseParser',
             target='http://proton.neutroninteractive.com/api/v1/lead/submit/',
             buyer_contract=self.buyer_contract
         )
@@ -79,21 +77,28 @@ class DeliveryTests(TenantTestCase):
         self.time = datetime(2020, 4, 20, 4, 20, 0, 0, tzinfo=pytz.UTC)
 
     def test_http_post_delivery(self):
-        response = deliveries.MockHttpPostDelivery.post('127.0.0.1/test',
-                                                        'realz-gains=fact&muscle_egg=gainz')
-        self.assertEqual(response, 'Successful Lead')
+        delivery_type = eval(self.delivery_main.type)(self.lead, self.delivery_main)
+        delivery = delivery_type.deliver()
+
+        self.assertEqual(delivery.success, True)
+        self.assertEqual(delivery.response, delivery_constants.mock_response)
+        self.assertEqual(delivery.request, delivery_constants.mock_request)
 
     def test_delivery_stage(self):
-        # TODO This may need to change as it currently relies on external (Proton) API
         for stage in leads_constants.INTERNAL_SCRUB_ORDER:
             if stage[0] == leads_constants.TRANSACTION_DELIVERIES:
                 delivery_stage = stage
 
         stage = eval(delivery_stage[2])(self.lead.pk, str(uuid.uuid4()))
-        success, revenue_method = stage.process()
+        success, revenue_transaction = stage.process()
 
-        self.assertEqual(success, False)
-        self.assertEqual(revenue_method, self.buyer_contract.revenue_method)
+        revenue_method = None
+        for transaction in self.lead.transaction_set.all():
+            if transaction.deliverytransaction == revenue_transaction:
+                revenue_method = transaction.deliverytransaction
+
+        self.assertEqual(success, True)
+        self.assertEqual(revenue_transaction, revenue_method)
 
     def test_proton_response_parser(self):
         response_parser = eval('Proton')()
