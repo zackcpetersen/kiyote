@@ -201,3 +201,11 @@ class PartnerContractCapsTest(TenantTestCase):
             lead.created_at = self.day_date
             lead.sold_at = self.day_date
             lead.save()
+
+
+class PartnerChannelTest(TenantTestCase):
+    def setUp(self):
+        pass
+
+    def test_check_channels(self):
+        pass
