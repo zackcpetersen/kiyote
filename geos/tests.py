@@ -1,4 +1,7 @@
+import os
 import json
+from django.conf import settings
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
@@ -149,4 +152,215 @@ class GeoVendabilityTests(TenantTestCase):
                  "product": 2,
                  "form": []}
             ]}
+        )
+
+
+class GeoApiTest(TenantTestCase):
+    def setUp(self):
+        self.maxDiff = None
+        user = User.objects.create_user(email='test@gmail.com',
+                                        first_name='test', last_name='test',
+                                        password='test')
+        self.c = TenantClient(self.tenant)
+        self.c.force_login(user)
+
+        self.earth = Location.objects.create(
+            name='Earth', code='earth',
+            scope=locations_constants.SCOPE_PLANET, parent=None)
+        self.earth.world = self.earth
+        self.earth.save()
+
+        self.client1 = Client.objects.create(name='Client1', slug='client1')
+
+        self.location1 = Location.objects.create(
+            name='United States', code='us',
+            scope=locations_constants.SCOPE_COUNTRY, parent=self.earth,
+            world=self.earth)
+        self.location2 = Location.objects.create(
+            name='Utah', code='ut',
+            scope=locations_constants.SCOPE_REGION, parent=self.location1,
+            world=self.earth)
+        self.location3 = Location.objects.create(
+            name='Salt Lake City', code='salt lake city',
+            scope=locations_constants.SCOPE_CITY, parent=self.location2,
+            world=self.earth)
+        self.location4 = Location.objects.create(
+            name='Sandy', code='sandy',
+            scope=locations_constants.SCOPE_CITY, parent=self.location2,
+            world=self.earth)
+        self.location5 = Location.objects.create(
+            name='Alabama', code='al',
+            scope=locations_constants.SCOPE_REGION, parent=self.location1,
+            world=self.earth)
+        self.location6 = Location.objects.create(
+            name='Autaugaville', code='autaugaville',
+            scope=locations_constants.SCOPE_CITY, parent=self.location5,
+            world=self.earth)
+
+    def test_flat_list_add_locations(self):
+        location1 = Location.objects.create(
+            name='84101', code='84101',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+        location2 = Location.objects.create(
+            name='84105', code='84105',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+        location3 = Location.objects.create(
+            name='84111', code='84111',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+        location4 = Location.objects.create(
+            name='84070', code='84070',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location4,
+            world=self.earth)
+        bc1 = BuyerContract.objects.create(name='BuyerContract1',
+                                           client=self.client1,
+                                           parent=None)
+        locations_flat_list = '{},{},{},{}'.format(location1.code,
+                                                   location2.code,
+                                                   location3.code,
+                                                   location4.code)
+        add_locations_response = self.c.post('/api/geo-add-location/', {
+            'geo': bc1.geo.pk,
+            'locations': locations_flat_list
+        })
+
+        self.assertEqual(
+            json.loads(json.dumps(add_locations_response.json())),
+            "Locations <TreeQuerySet [<Location: 84101>, <Location: 84105>, "
+            "<Location: 84111>, <Location: 84070>]> added to Geo object (5)"
+        )
+
+        nuke_replace_locations_response = self.c.post(
+            '/api/geo-add-location/',
+            {
+                'geo': bc1.geo.pk,
+                'locations': location4.code,
+                'nuke_replace': True
+            })
+
+        self.assertEqual(
+            json.loads(json.dumps(nuke_replace_locations_response.json())),
+            "All locations removed for Geo object (5). Locations "
+            "<TreeQuerySet [<Location: 84070>]> added to Geo object (5)"
+        )
+
+    def test_city_not_allowed_add_locations(self):
+        bc1 = BuyerContract.objects.create(name='BuyerContract1',
+                                           client=self.client1,
+                                           parent=None)
+        locations_flat_list = '{},{}'.format(self.location3.code,
+                                             self.location4.code)
+        city_not_allowed_response = self.c.post('/api/geo-add-location/', {
+            'geo': bc1.geo.pk,
+            'locations': locations_flat_list
+        })
+
+        self.assertEqual(
+            json.loads(json.dumps(city_not_allowed_response.json())),
+            {
+                "detail": "Adding locations by city code not allowed: ['salt "
+                          "lake city', 'sandy']"
+            }
+        )
+
+    def test_flat_list_remove_locations(self):
+        location1 = Location.objects.create(
+            name='84101', code='84101',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+        location2 = Location.objects.create(
+            name='84105', code='84105',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+
+        bc1 = BuyerContract.objects.create(name='BuyerContract1',
+                                           client=self.client1,
+                                           parent=None)
+        bc1.geo.locations.add(location1, location2)
+        bc1.save()
+
+        locations_flat_list = '{},{}'.format(location1.code, location2.code)
+        remove_locations_response = self.c.post('/api/geo-remove-location/', {
+            'geo': bc1.geo.pk,
+            'locations': locations_flat_list
+        })
+
+        self.assertEqual(
+            json.loads(json.dumps(remove_locations_response.json())),
+            "Locations <TreeQuerySet [<Location: 84101>, <Location: 84105>]> "
+            "removed from Geo object (6)"
+        )
+
+    def test_csv_upload_add_locations(self):
+        Location.objects.create(
+            name='36003', code='36003',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location6,
+            world=self.earth)
+
+        filepath = os.path.join(settings.PROJECT_ROOT,
+                                'locations/test_locations.csv')
+        csv_content = b'iso;country;region1;locality;postcode;iso2\nUS;United States;Alabama;Autaugaville;36003;US-AL'
+        csv_file = SimpleUploadedFile(name=filepath, content=csv_content,
+                                      content_type='text/csv')
+
+        bc1 = BuyerContract.objects.create(name='BuyerContract1',
+                                           client=self.client1,
+                                           parent=None)
+
+        add_csv_upload_locations_response = self.c.post(
+            '/api/geo-add-location/', {'geo': bc1.geo.pk,
+                                       'csv_file': csv_file})
+        self.assertEqual(
+            json.loads(json.dumps(add_csv_upload_locations_response.json())),
+            "Locations <TreeQuerySet [<Location: 36003>]> added to "
+            "Geo object (4)"
+        )
+
+    def test_csv_download_locations(self):
+        location1 = Location.objects.create(
+            name='84101', code='84101',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+        location2 = Location.objects.create(
+            name='84105', code='84105',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+
+        bc1 = BuyerContract.objects.create(name='BuyerContract1',
+                                           client=self.client1,
+                                           parent=None)
+        bc1.geo.locations.add(location1, location2)
+        bc1.save()
+
+        csv_download_locations_response = self.c.get(
+            '/api/geo-download-locations/?geo={}'.format(bc1.geo.pk))
+        self.assertEqual(csv_download_locations_response.content,
+                         b'iso;country;region1;locality;postcode;iso2\r\nUS;United States;Utah;Salt Lake City;84101;US-UT\r\nUS;United States;Utah;Salt Lake City;84105;US-UT\r\n')
+
+    def test_csv_download_failed_locations(self):
+        location1 = Location.objects.create(
+            name='84101', code='84101',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+        location2 = Location.objects.create(
+            name='84105', code='84105',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+
+        bc1 = BuyerContract.objects.create(name='BuyerContract1',
+                                           client=self.client1,
+                                           parent=None)
+        bc1.geo.locations.add(location1, location2)
+        bc1.save()
+
+        csv_download_locations_response = self.c.get(
+            '/api/geo-download-locations/?geo={}'.format('50'))
+        self.assertEqual(
+            json.loads(json.dumps(csv_download_locations_response.json())),
+            {'geo': [
+                'Select a valid choice. That choice is not one of the '
+                'available choices.']
+            }
         )

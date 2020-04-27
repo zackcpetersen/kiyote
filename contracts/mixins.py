@@ -115,3 +115,48 @@ class ContractRelationCapsMixin(models.Model):
             created_at__year=day_cap.date.year,
             created_at__month=day_cap.date.month,
             created_at__day=day_cap.date.day).count()
+
+    # returns queryset of all days in range and the leads associated with them
+    def sold_leads_by_day_queryset(self, months, date):
+        return Lead.objects.filter(
+            sold_at__gte=self.date_lower(months, date),
+            offer__contract__in=self.buyer_contract.get_descendants(
+                include_self=True),
+            campaign__contract__in=self.partner_contract.get_descendants(
+                include_self=True)
+        ).annotate(
+            sold_date=TruncDay('sold_at')).values(
+            'sold_date').annotate(leads=Count('id')).values(
+            'sold_date', 'leads')
+
+    # returns queryset of all months in range and the leads associated with them
+    def sold_leads_by_month_queryset(self, months, date):
+        return Lead.objects.filter(
+            sold_at__gte=self.date_lower(months, date),
+            offer__contract__in=self.buyer_contract.get_descendants(
+                include_self=True),
+            campaign__contract__in=self.partner_contract.get_descendants(
+                include_self=True)
+        ).annotate(
+            sold_date=TruncMonth('sold_at')).values(
+            'sold_date').annotate(leads=Count('id')).values(
+            'sold_date', 'leads')
+
+    def month_cap_leads_sold_count(self, month_cap):
+        return Lead.objects.filter(
+            offer__contract__in=self.buyer_contract.get_descendants(
+                include_self=True),
+            campaign__contract__in=self.partner_contract.get_descendants(
+                include_self=True),
+            sold_at__month=month_cap.date.month,
+            sold_at__year=month_cap.date.year).count()
+
+    def day_cap_leads_sold_count(self, day_cap):
+        return Lead.objects.filter(
+            offer__contract__in=self.buyer_contract.get_descendants(
+                include_self=True),
+            campaign__contract__in=self.partner_contract.get_descendants(
+                include_self=True),
+            sold_at__year=day_cap.date.year,
+            sold_at__month=day_cap.date.month,
+            sold_at__day=day_cap.date.day).count()

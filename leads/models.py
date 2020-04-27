@@ -38,11 +38,15 @@ class Transaction(models.Model):
                              on_delete=models.PROTECT)
 
 
-class FormTransaction(Transaction):
+class DuplicateTransaction(Transaction):
     response = models.TextField(null=True, blank=True)
 
 
-class DuplicateTransaction(Transaction):
+class GeoTransaction(Transaction):
+    response = models.TextField(null=True, blank=True)
+
+
+class FormTransaction(Transaction):
     response = models.TextField(null=True, blank=True)
 
 
@@ -51,4 +55,8 @@ class CapTransaction(Transaction):
 
 
 class SuppressionTransaction(Transaction):
+    response = models.TextField(null=True, blank=True)
+
+
+class GeoTransaction(Transaction):
     response = models.TextField(null=True, blank=True)

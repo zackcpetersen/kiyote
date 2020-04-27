@@ -35,7 +35,7 @@ class ContractCapsCalendarController:
 
     def generate_caps(self, contract, months, date):
         month_range = self.month_range(months, date)
-        day_leads, month_leads = self.leads_query(months, contract, date)
+        day_leads, month_leads = self.sold_leads_query(months, contract, date)
         day_caps, month_caps = self.caps_query(months, contract, date)
         new_caps = []
 
@@ -120,5 +120,5 @@ class ContractCapsCalendarController:
 
         return sorted(list(set(result)))
 
-    def leads_query(self, months, buyer_contract, date):
+    def sold_leads_query(self, months, buyer_contract, date):
         raise NotImplementedError

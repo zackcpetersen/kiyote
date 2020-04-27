@@ -22,9 +22,8 @@ TRANSACTION_GEOS = 'geos'
 
 TRANSACTION_ORDER = (
     (TRANSACTION_DUPES, 'Duplicates Check', 'DuplicateStage'),
+    (TRANSACTION_GEOS, 'Geos Check', 'GeoStage'),
     (TRANSACTION_FORMS, 'Forms Check', 'FormStage'),
     (TRANSACTION_CAPS, 'Caps Check', 'CapStage'),
     (TRANSACTION_SUPPRESSIONS, 'Suppressions Check', 'SuppressionStage'),
-    # (TRANSACTION_GEOS, 'Geos Check', 'GeoStage'),
-
 )
