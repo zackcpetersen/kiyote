@@ -21,3 +21,12 @@ class PartnerContractIsSuppressedException(PartnerContractException):
 
     def __str__(self):
         return '{} - {}'.format(self.partner_contract, self.buyer_contract)
+
+
+class PartnerExceptionPingBackNotFound(PartnerContractException):
+    def __init__(self, campaign):
+        self.partner_contract = campaign.partner_contract
+        self.campaign = campaign
+
+    def __str__(self):
+        return '{} - {}'.format(self.partner_contract, self.campaign)
