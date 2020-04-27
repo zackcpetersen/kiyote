@@ -4,6 +4,22 @@ from products.models.core_models import *
 from products.models.education_models import *
 
 
+class CIPAdmin(admin.ModelAdmin):
+    pass
+
+
+class AreaOfInterestAdmin(admin.ModelAdmin):
+    pass
+
+
+class EducationDegreeLevelAdmin(admin.ModelAdmin):
+    pass
+
+
+class AddressAdmin(admin.ModelAdmin):
+    pass
+
+
 class BrandAdmin(admin.ModelAdmin):
     pass
 
@@ -36,6 +52,10 @@ class EducationProductAdmin(admin.ModelAdmin):
     pass
 
 
+admin.site.register(CIP, CIPAdmin)
+admin.site.register(AreaOfInterest, AreaOfInterestAdmin)
+admin.site.register(EducationDegreeLevel, EducationDegreeLevelAdmin)
+admin.site.register(Address, AddressAdmin)
 admin.site.register(Brand, BrandAdmin)
 admin.site.register(BrandLogo, BrandLogoAdmin)
 admin.site.register(BrandBanner, BrandBannerAdmin)
