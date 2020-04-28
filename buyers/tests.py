@@ -8,23 +8,21 @@ from accounts.models import User
 from buyers.constants import calendar
 from buyers.models import BuyerContract, Offer, BuyerGroup
 from caps.models import MonthCap, DayCap
-from clients.models import Client
 from clients.models import Client as ClientModel
 from contracts.models import ContractRelation
 from leads.models import Lead
-from partners.models import Campaign
-from partners.models import PartnerContract
+from partners.models import Campaign, Channel, PartnerContract
 from products.models import Product
 
 
 class BuyerGroupDuplicateLeadsTest(TenantTestCase):
     def setUp(self):
         # Create Clients
-        self.client_utah = Client.objects.create(name='Powerlifting Gyms Utah',
+        self.client_utah = ClientModel.objects.create(name='Powerlifting Gyms Utah',
                                                  slug='powerlifting-gym-utah')
-        self.client_cali = Client.objects.create(name='Powerlifting Gyms Cali',
+        self.client_cali = ClientModel.objects.create(name='Powerlifting Gyms Cali',
                                                  slug='powerlifting-gym-cali')
-        self.partner_client = Client.objects.create(name='All The Meatheads',
+        self.partner_client = ClientModel.objects.create(name='All The Meatheads',
                                                     slug='meatheads')
 
         # Create Buyer Group
@@ -116,8 +114,8 @@ class BuyerContractSuppressionTest(TenantTestCase):
 class BuyerContractCapsTest(TenantTestCase):
     def setUp(self):
         # Create Client
-        self.client = Client.objects.create(name='Powerlifting Gyms',
-                                            slug='powerlifting-gym')
+        self.client = ClientModel.objects.create(name='Powerlifting Gyms',
+                                                 slug='powerlifting-gym')
 
         # Create PartnerContracts
         self.partner_contract = PartnerContract.objects.create(
@@ -279,3 +277,77 @@ class BuyerContractCapsTest(TenantTestCase):
             lead.created_at = self.day_date
             lead.sold_at = self.day_date
             lead.save()
+
+
+class BuyerChannelRestrictedTest(TenantTestCase):
+    def setUp(self):
+        # Create Client
+        self.client = ClientModel.objects.create(
+            name='The Best Client', slug='best-client')
+
+        # Create Channel
+        self.channel = Channel.objects.create(name="My Channel")
+
+        # Create Partner Contracts
+        self.partner_contract_channel = PartnerContract.objects.create(
+            client=self.client, name='PC Channel', channel=self.channel)
+        self.partner_contract_no_channel = PartnerContract.objects.create(
+            client=self.client, name='PC No Channel')
+
+        # Create Buyer Contracts
+        self.buyer_contract_channel = BuyerContract.objects.create(
+            client=self.client, name="BC Channel")
+        self.buyer_contract_channel.channels.add(self.channel)
+        self.buyer_contract_no_channel = BuyerContract.objects.create(
+            client=self.client, name="BC No Channel")
+
+        # Create Product
+        self.product = Product.objects.create(name='Quarantine Muscle Egg')
+
+        # Create Offers
+        self.offer_channel = Offer.objects.create(
+            name='Gonna Get Blocked By The Channel',
+            contract=self.buyer_contract_channel,
+            product=self.product)
+        self.offer_no_channel = Offer.objects.create(
+            name='NOT Gonna Get Blocked By The Channel',
+            contract=self.buyer_contract_no_channel,
+            product=self.product)
+
+        # Create Campaign
+        self.campaign_channel = Campaign.objects.create(
+            contract=self.partner_contract_channel,
+            name='Channel Contract',
+            code='channel')
+        self.campaign_no_channel = Campaign.objects.create(
+            contract=self.partner_contract_no_channel,
+            name='No Channel Contract',
+            code='no-channel')
+
+        # Create Leads
+        Lead.objects.create(
+            campaign=self.campaign_channel,
+            offer=self.offer_channel,
+            data={'email': 'test_lead_1@gmail.com'})
+        Lead.objects.create(
+            campaign=self.campaign_no_channel,
+            offer=self.offer_no_channel,
+            data={'email': 'test_lead_2@gmail.com'})
+
+    def test_check_channels(self):
+        bc_channel_pc_channel = self.buyer_contract_channel.check_channels(
+            self.partner_contract_channel)[0]
+
+        bc_channel_pc_no_channel = self.buyer_contract_channel.check_channels(
+            self.partner_contract_no_channel)[0]
+
+        bc_no_channel_pc_channel = self.buyer_contract_no_channel.check_channels(
+            self.partner_contract_channel)[0]
+
+        bc_no_channel_pc_no_channel = self.buyer_contract_no_channel.check_channels(
+            self.partner_contract_no_channel)[0]
+
+        self.assertEqual(bc_channel_pc_channel, True)
+        self.assertEqual(bc_channel_pc_no_channel, False)
+        self.assertEqual(bc_no_channel_pc_channel, False)
+        self.assertEqual(bc_no_channel_pc_no_channel, False)
