@@ -18,6 +18,7 @@ class SearchView(views.APIView):
             campaign = form.cleaned_data.get('campaign')
             partner_contract = campaign.contract
             postal_code = form.cleaned_data.get('postal_code')
+            area_of_interest = form.cleaned_data.get('area_of_interest')
 
             parent_buyer_contracts = BuyerContract.objects.filter(
                 parent__isnull=True)
@@ -34,6 +35,9 @@ class SearchView(views.APIView):
                 pk__in=vendable_buyer_contracts_pks)
 
             vendable_offers = Offer.objects.filter(contract__in=buyer_contracts)
+            if area_of_interest:
+                vendable_offers = self.check_area_of_interest(area_of_interest,
+                                                              vendable_offers)
 
             serializer = OfferSerializer(vendable_offers, many=True)
 
@@ -56,9 +60,18 @@ class SearchView(views.APIView):
                     data, children, partner_contract, postal_code,
                     vendable_buyer_contracts_pks)
 
-    def check_geos(self, location, vendable_buyer_contract_pks):
+    @staticmethod
+    def check_geos(location, vendable_buyer_contract_pks):
         vendable_buyer_contracts = BuyerContract.objects.filter(
             pk__in=vendable_buyer_contract_pks)
         for buyer_contract in vendable_buyer_contracts:
             if not buyer_contract.has_location(location):
                 vendable_buyer_contract_pks.remove(buyer_contract.pk)
+
+    @staticmethod
+    def check_area_of_interest(area_of_interest, vendable_offers):
+        vendable_offer_pks = set()
+        for offer in vendable_offers:
+            if hasattr(offer.product, 'educationproduct') and offer.product.educationproduct.area_of_interest == area_of_interest:
+                vendable_offer_pks.add(offer.pk)
+        return Offer.objects.filter(pk__in=vendable_offer_pks)
