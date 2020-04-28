@@ -99,11 +99,9 @@ class BaseScalingImage(BaseImage):
 class Brand(BaseProduct):
     alias = models.CharField(max_length=255, null=True, blank=True)
     website = models.CharField(max_length=1000, null=True, blank=True)
-    vertical = models.CharField(max_length=255,
-                                choices=constants.VERTICAL_CHOICES)
 
     def __str__(self):
-        return 'Brand: {}-{}'.format(self.name, self.vertical)
+        return 'Brand: {}'.format(self.name)
 
 
 class BrandLogo(BaseScalingImage):

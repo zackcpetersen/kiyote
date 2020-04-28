@@ -3339,8 +3339,7 @@
     "name": "Quarantine Brand",
     "short_description": null,
     "alias": null,
-    "website": null,
-    "vertical": "solar"
+    "website": null
   }
 },
 {
@@ -3352,8 +3351,7 @@
     "name": "Quarantine College",
     "short_description": "Quarantine College will facilitate your quest for knowledge during this time of unrest.",
     "alias": "QC",
-    "website": "www.quarantine-college.com",
-    "vertical": "education"
+    "website": "www.quarantine-college.com"
   }
 },
 {
@@ -3632,6 +3630,7 @@
     "name": "QC Salt Lake City",
     "short_description": "Quarantine College Salt Lake City gives people what they crave. Electrolytes!",
     "brand": 2,
+    "vertical": "education",
     "is_online": false,
     "address": 1,
     "phone_type": "work",
