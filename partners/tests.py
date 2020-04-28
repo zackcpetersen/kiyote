@@ -11,8 +11,7 @@ from clients.models import Client
 from contracts.models import ContractRelation
 from leads.models import Lead
 from partners.constants import calendar
-from partners.models import Campaign
-from partners.models import PartnerContract
+from partners.models import Campaign, Channel, PartnerContract
 from products.models import Product
 
 
@@ -205,7 +204,19 @@ class PartnerContractCapsTest(TenantTestCase):
 
 class PartnerChannelTest(TenantTestCase):
     def setUp(self):
-        pass
+        # Create Client
+        self.client = Client.objects.create(
+            name='The Best Client', slug='best-client')
 
-    def test_check_channels(self):
-        pass
+        # Create Channel
+        self.channel = Channel.objects.create(name="My Channel")
+
+        # Create Partner Contracts
+        self.partner_contract_channel = PartnerContract.objects.create(
+            client=self.client, name='PC Channel', channel=self.channel)
+        self.partner_contract_no_channel = PartnerContract.objects.create(
+            client=self.client, name='PC No Channel')
+
+    def test_partner_contract_in_channel(self):
+        self.assertEqual(self.partner_contract_channel.channel, self.channel)
+        self.assertEqual(self.partner_contract_no_channel.channel, None)
