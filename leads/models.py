@@ -9,6 +9,10 @@ class Lead(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     sold_at = models.DateTimeField(null=True)
 
+    margin = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
+    payout = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
+    revenue = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
+
     data = JSONField(null=True)
 
     campaign = models.ForeignKey(
@@ -30,6 +34,7 @@ class Transaction(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     completed_at = models.DateTimeField(null=True, blank=True)
+    group_uuid = models.CharField(max_length=36, editable=False)
 
     status = models.CharField(
         max_length=40, choices=leads_constants.TRANSACTION_STATUS_CHOICES)
@@ -58,5 +63,16 @@ class SuppressionTransaction(Transaction):
     response = models.TextField(null=True, blank=True)
 
 
-class GeoTransaction(Transaction):
+class BuyerGroupTransaction(Transaction):
+    response = models.TextField(null=True, blank=True)
+
+
+class PingBackTransaction(Transaction):
+    request = models.TextField(null=True, blank=True)
+    response = models.TextField(null=True, blank=True)
+    ping_back_url = models.URLField(null=True, blank=True)
+
+
+class DeliveryTransaction(Transaction):
+    request = models.TextField(null=True, blank=True)
     response = models.TextField(null=True, blank=True)
