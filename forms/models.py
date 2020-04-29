@@ -9,7 +9,7 @@ class BaseField(models.Model):
     name = models.CharField(verbose_name='Form Field Name', max_length=255)
     label = models.CharField(verbose_name='Form Field Label', max_length=255)
     description = models.CharField(verbose_name='Form Field Description',
-                                   max_length=510)
+                                   max_length=510, null=True, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
