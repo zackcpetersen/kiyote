@@ -4,7 +4,8 @@ from rest_framework import views
 from rest_framework.response import Response
 
 from buyers.models import BuyerContract, Offer
-from search.api.serializers import SearchOfferSerializer
+from products.models.core_models import Brand
+from search.api.serializers import SearchBrandSerializer, SearchOfferSerializer
 from search.forms import SearchForm
 
 
@@ -40,16 +41,29 @@ class SearchView(views.APIView):
                 vendable_offers = self.check_area_of_interest(area_of_interest,
                                                               vendable_offers)
 
-            brand_pks = set()
+            vendable_offer_brand_pks = set()
             for offer in vendable_offers:
-                brand_pks.add(offer.product.brand.pk)
-            num_brands = len(brand_pks)
+                vendable_offer_brand_pks.add(offer.product.brand.pk)
+            vendable_brands = Brand.objects.filter(
+                pk__in=vendable_offer_brand_pks)
+            num_brands = vendable_brands.count()
             num_offers = vendable_offers.count()
 
-            serializer = SearchOfferSerializer(vendable_offers, many=True)
-            return Response({"brands": serializer.data,
-                             "num_brands": num_brands,
-                             "num_offers": num_offers})
+            brand_serializer = SearchBrandSerializer(vendable_brands,
+                                                     many=True)
+            brands_dict = {
+                "brands": brand_serializer.data,
+                "num_brands": num_brands,
+                "num_offers": num_offers
+            }
+            for brand in brands_dict.get('brands'):
+                vendable_brand_offers = vendable_offers.filter(
+                    product__product_group__brand=brand.get('id'))
+                offer_serializer = SearchOfferSerializer(vendable_brand_offers,
+                                                         many=True)
+                brand.update({"offers": offer_serializer.data})
+
+            return Response(brands_dict)
 
         return Response(status=400, data=form.errors)
 

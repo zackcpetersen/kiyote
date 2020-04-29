@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from buyers.models import Offer
-from forms.api.serializers import FieldRelatedField, FormSerializer
+from forms.api.serializers import FieldRelatedField
 from products.models.core_models import Address, Brand, Product, ProductGroup
 from products.models.education_models import Campus
 
@@ -49,12 +49,6 @@ class SearchProductGroupSerializer(serializers.ModelSerializer):
         exclude = ['created_at', 'updated_at']
 
 
-class SearchBrandSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Brand
-        exclude = ['created_at', 'updated_at']
-
-
 class SearchOfferSerializer(serializers.ModelSerializer):
     form = FieldRelatedField(many=True, read_only=True)
     product_group = serializers.SerializerMethodField()
@@ -76,3 +70,9 @@ class SearchOfferSerializer(serializers.ModelSerializer):
                 pk=obj.product.product_group.pk)
             return SearchProductGroupSerializer(obj_product_group, many=False,
                                                 read_only=True).data
+
+
+class SearchBrandSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Brand
+        exclude = ['created_at', 'updated_at']
