@@ -31,17 +31,25 @@ class SearchView(views.APIView):
 
             self.check_geos(postal_code, vendable_buyer_contracts_pks)
 
-            buyer_contracts = BuyerContract.objects.filter(
-                pk__in=vendable_buyer_contracts_pks)
+            vendable_buyer_contracts = BuyerContract.objects.filter(
+                pk__in=vendable_buyer_contracts_pks).distinct()
 
-            vendable_offers = Offer.objects.filter(contract__in=buyer_contracts)
+            vendable_offers = Offer.objects.filter(
+                contract__in=vendable_buyer_contracts).distinct()
             if area_of_interest:
                 vendable_offers = self.check_area_of_interest(area_of_interest,
                                                               vendable_offers)
 
-            serializer = OfferSerializer(vendable_offers, many=True)
+            brand_pks = set()
+            for offer in vendable_offers:
+                brand_pks.add(offer.product.brand.pk)
+            num_brands = len(brand_pks)
+            num_offers = vendable_offers.count()
 
-            return Response({"offers": serializer.data})
+            serializer = OfferSerializer(vendable_offers, many=True)
+            return Response({"brands": serializer.data,
+                             "num_brands": num_brands,
+                             "num_offers": num_offers})
 
         return Response(status=400, data=form.errors)
 
@@ -74,4 +82,4 @@ class SearchView(views.APIView):
         for offer in vendable_offers:
             if hasattr(offer.product, 'educationproduct') and offer.product.educationproduct.area_of_interest == area_of_interest:
                 vendable_offer_pks.add(offer.pk)
-        return Offer.objects.filter(pk__in=vendable_offer_pks)
+        return Offer.objects.filter(pk__in=vendable_offer_pks).distinct()
