@@ -168,6 +168,30 @@
   }
 },
 {
+  "model": "products.productgroup",
+  "pk": 1,
+  "fields": {
+    "created_at": "2020-03-27T17:34:57.831Z",
+    "updated_at": "2020-03-27T17:34:57.831Z",
+    "name": "Quarantine Muscle Group",
+    "short_description": null,
+    "brand": 1,
+    "vertical": "solar"
+  }
+},
+{
+  "model": "products.productgroup",
+  "pk": 2,
+  "fields": {
+    "created_at": "2020-04-27T23:07:33.161Z",
+    "updated_at": "2020-04-27T23:07:33.161Z",
+    "name": "QC Salt Lake City",
+    "short_description": "Quarantine College Salt Lake City gives people what they crave. Electrolytes!",
+    "brand": 2,
+    "vertical": "education"
+  }
+},
+{
   "model": "products.product",
   "pk": 1,
   "fields": {
@@ -175,18 +199,8 @@
     "updated_at": "2020-03-27T17:34:57.831Z",
     "name": "Quarantine Muscle Egg",
     "short_description": null,
-    "brand": 1
-  }
-},
-{
-  "model": "products.product",
-  "pk": 2,
-  "fields": {
-    "created_at": "2020-04-28T16:49:22.467Z",
-    "updated_at": "2020-04-28T16:49:22.467Z",
-    "name": "How to Cook While Quarantined 101",
-    "short_description": "HTCWQ 101 will teach you the skills needed to cook for yourself.",
-    "brand": 2
+    "brand": 1,
+    "product_group": 1
   }
 },
 {
@@ -351,18 +365,12 @@
 },
 {
   "model": "products.campus",
-  "pk": 1,
+  "pk": 2,
   "fields": {
-    "created_at": "2020-04-27T23:07:33.161Z",
-    "updated_at": "2020-04-27T23:07:33.161Z",
-    "name": "QC Salt Lake City",
-    "short_description": "Quarantine College Salt Lake City gives people what they crave. Electrolytes!",
-    "brand": 2,
-    "vertical": "education",
     "is_online": false,
     "address": 1,
     "phone_type": "work",
-    "phone_number": "8015551234`",
+    "phone_number": "8015551234",
     "phone_extension": "123",
     "description": "The Salt Lake City campus of Quarantine College, QCSLC or \"Quick Slick\" for short, will enable students to achieve their education goals from the comfort of their own homes."
   }
@@ -380,7 +388,7 @@
     "alt": "qc-slc-logo",
     "scale_name": "original",
     "file_name": "space_force.png",
-    "campus": 1
+    "campus": 2
   }
 },
 {
@@ -396,7 +404,7 @@
     "alt": "qc-slc-logo",
     "scale_name": "medium",
     "file_name": "products_campuslogo/space_force_medium.png",
-    "campus": 1
+    "campus": 2
   }
 },
 {
@@ -412,7 +420,7 @@
     "alt": "qc-slc-logo",
     "scale_name": "small",
     "file_name": "products_campuslogo/space_force_small.png",
-    "campus": 1
+    "campus": 2
   }
 },
 {
@@ -428,7 +436,7 @@
     "alt": "qc-slc-banner",
     "scale_name": "original",
     "file_name": "Selection_046.png",
-    "campus": 1
+    "campus": 2
   }
 },
 {
@@ -444,7 +452,7 @@
     "alt": "qc-slc-banner",
     "scale_name": "medium",
     "file_name": "products_campusbanner/Selection_046_medium.png",
-    "campus": 1
+    "campus": 2
   }
 },
 {
@@ -460,14 +468,25 @@
     "alt": "qc-slc-banner",
     "scale_name": "small",
     "file_name": "products_campusbanner/Selection_046_small.png",
-    "campus": 1
+    "campus": 2
+  }
+},
+{
+  "model": "products.product",
+  "pk": 2,
+  "fields": {
+    "created_at": "2020-04-28T16:49:22.467Z",
+    "updated_at": "2020-04-28T16:49:22.467Z",
+    "name": "How to Cook While Quarantined 101",
+    "short_description": "HTCWQ 101 will teach you the skills needed to cook for yourself.",
+    "brand": 2,
+    "product_group": 2
   }
 },
 {
   "model": "products.educationproduct",
   "pk": 2,
   "fields": {
-    "campus": 1,
     "area_of_interest": 5,
     "degree_level": 3,
     "description": "This course dives into all manner of techniques and recipes to make your quarantine time a little more bearable."

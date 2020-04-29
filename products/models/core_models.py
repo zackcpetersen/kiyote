@@ -128,11 +128,21 @@ class BrandBanner(BaseScalingImage):
             brand=self.brand)
 
 
-class Product(BaseProduct):
+class ProductGroup(BaseProduct):
     brand = models.ForeignKey(Brand, on_delete=models.PROTECT)
+    vertical = models.CharField(max_length=255,
+                                choices=constants.VERTICAL_CHOICES)
 
     def __str__(self):
-        return 'Product: {}-{}'.format(self.name, self.brand.name)
+        return 'Product Group: {}'.format(self.name)
+
+
+class Product(BaseProduct):
+    brand = models.ForeignKey(Brand, on_delete=models.PROTECT)
+    product_group = models.ForeignKey(ProductGroup, on_delete=models.PROTECT)
+
+    def __str__(self):
+        return 'Product: {}-{}'.format(self.name, self.product_group.name)
 
 
 class Address(TimestampMixin, models.Model):

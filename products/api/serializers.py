@@ -22,6 +22,12 @@ class BrandBannerSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
+class ProductGroupSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ProductGroup
+        fields = '__all__'
+
+
 class ProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product

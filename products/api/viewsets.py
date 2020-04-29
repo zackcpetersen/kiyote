@@ -30,6 +30,14 @@ class BrandBannerViewSet(viewsets.ModelViewSet):
     serializer_class = BrandBannerSerializer
 
 
+class ProductGroupViewSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows Products to be viewed or edited.
+    """
+    queryset = ProductGroup.objects.all().order_by('-created_at')
+    serializer_class = ProductGroupSerializer
+
+
 class ProductViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows Products to be viewed or edited.

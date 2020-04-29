@@ -2,7 +2,7 @@ from django.db import models
 
 from products import constants
 from neutron.mixins import AbstractModelMixin
-from products.models.core_models import BaseProduct, BaseScalingImage, Product
+from products.models.core_models import BaseScalingImage, Product, ProductGroup
 
 
 class AreaOfInterest(AbstractModelMixin, models.Model):
@@ -19,10 +19,7 @@ class EducationDegreeLevel(AbstractModelMixin, models.Model):
         return 'Education Degree Level: {}'.format(self.name)
 
 
-class Campus(BaseProduct):
-    brand = models.ForeignKey('products.Brand', on_delete=models.PROTECT)
-    vertical = models.CharField(max_length=255,
-                                choices=constants.VERTICAL_CHOICES)
+class Campus(ProductGroup):
     is_online = models.BooleanField(null=True, blank=True)
     address = models.ForeignKey('products.Address', null=True, blank=True,
                                 on_delete=models.SET_NULL)
@@ -62,7 +59,6 @@ class CampusBanner(BaseScalingImage):
 
 
 class EducationProduct(Product):
-    campus = models.ForeignKey('products.Campus', on_delete=models.PROTECT)
     area_of_interest = models.ForeignKey('AreaOfInterest', null=True,
                                          blank=True, on_delete=models.SET_NULL)
     degree_level = models.ForeignKey('EducationDegreeLevel', null=True,

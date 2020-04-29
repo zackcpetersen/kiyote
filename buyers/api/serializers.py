@@ -5,27 +5,32 @@ from caps.api.serializers import CapsSerializer
 from contracts.models import ContractRelation
 from deliveries.api.serializers import BuyerDeliverySerializer
 from forms.api.serializers import FieldRelatedField, FormSerializer
-from products.models.core_models import Address, Product
+from products.models.core_models import Address, Product, ProductGroup
 from products.models.education_models import Campus
 
 
-class AddressSerializer(serializers.ModelSerializer):
+class SearchAddressSerializer(serializers.ModelSerializer):
     class Meta:
         model = Address
         exclude = ['created_at', 'updated_at']
 
 
-class CampusSerializer(serializers.ModelSerializer):
-    address = AddressSerializer(many=False, read_only=True)
+class SearchProductGroupSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ProductGroup
+        exclude = ['created_at', 'updated_at']
+
+
+class SearchCampusSerializer(serializers.ModelSerializer):
+    address = SearchAddressSerializer(many=False, read_only=True)
 
     class Meta:
         model = Campus
         exclude = ['created_at', 'updated_at']
 
 
-class ProductSerializer(serializers.ModelSerializer):
+class SearchProductSerializer(serializers.ModelSerializer):
     area_of_interest = serializers.SerializerMethodField()
-    campus_name = serializers.SerializerMethodField()
     degree_level = serializers.SerializerMethodField()
     description = serializers.SerializerMethodField()
 
@@ -36,10 +41,6 @@ class ProductSerializer(serializers.ModelSerializer):
     def get_area_of_interest(self, obj):
         if hasattr(obj, 'educationproduct'):
             return obj.educationproduct.area_of_interest.title
-
-    def get_campus_name(self, obj):
-        if hasattr(obj, 'educationproduct'):
-            return obj.educationproduct.campus.name
 
     def get_degree_level(self, obj):
         if hasattr(obj, 'educationproduct'):
@@ -54,7 +55,8 @@ class ProductSerializer(serializers.ModelSerializer):
 class OfferSerializer(serializers.ModelSerializer):
     form = FieldRelatedField(many=True, read_only=True)
     campus = serializers.SerializerMethodField()
-    product = ProductSerializer(many=False, read_only=True)
+    product = SearchProductSerializer(many=False, read_only=True)
+    product_group = SearchProductGroupSerializer(many=False, read_only=True)
 
     class Meta:
         model = Offer
@@ -62,9 +64,11 @@ class OfferSerializer(serializers.ModelSerializer):
 
     def get_campus(self, obj):
         if hasattr(obj.product, 'educationproduct'):
-            obj_campus = Campus.objects.get(
-                pk=obj.product.educationproduct.campus.pk)
-            return CampusSerializer(obj_campus, many=False, read_only=True).data
+            if hasattr(obj.product.educationproduct.product_group, 'campus'):
+                obj_campus = Campus.objects.get(
+                    pk=obj.product.educationproduct.product_group.campus.pk)
+                return SearchCampusSerializer(obj_campus, many=False,
+                                              read_only=True).data
 
 
 class BuyerContractSerializer(serializers.ModelSerializer):
