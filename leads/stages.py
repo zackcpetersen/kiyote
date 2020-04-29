@@ -37,6 +37,7 @@ class ChannelStage(StageInterface):
     def process(self):
         buyer_contract = self.lead.offer.contract
         partner_contract = self.lead.campaign.contract
+
         channel_restricted, exceptions = buyer_contract.check_channels(partner_contract)
 
         if channel_restricted:
@@ -67,15 +68,20 @@ class DuplicateStage(StageInterface):
         ).exclude(pk=self.lead.pk)
 
         if leads:
-            return self.transaction_failed(self.transaction,
-                                           "Dupe check failed for leads {}".format(leads))
-
-        self.transaction.response = "Dupe check passed."
-        print(self.transaction.response)
-        self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
-        self.transaction.status = TRANSACTION_STATUS_SUCCESS
-        self.transaction.save()
-        return True, self.transaction
+            self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
+            self.transaction.response = "Dupe check failed for leads {}".format(
+                leads)
+            print(self.transaction.response)
+            self.transaction.status = TRANSACTION_STATUS_FAILED
+            self.transaction.save()
+            return False, self.transaction
+        else:
+            self.transaction.response = "Dupe check passed."
+            print(self.transaction.response)
+            self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
+            self.transaction.status = TRANSACTION_STATUS_SUCCESS
+            self.transaction.save()
+            return True, self.transaction
 
 
 class GeoStage(StageInterface):
@@ -96,8 +102,13 @@ class GeoStage(StageInterface):
             self.transaction.status = TRANSACTION_STATUS_SUCCESS
             self.transaction.save()
             return True, self.transaction
-
-        return self.transaction_failed(self.transaction, str(exceptions))
+        else:
+            self.transaction.response = str(exceptions)
+            print(self.transaction.response)
+            self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
+            self.transaction.status = TRANSACTION_STATUS_FAILED
+            self.transaction.save()
+            return False, self.transaction
 
 
 class FormStage(StageInterface):
@@ -118,8 +129,13 @@ class FormStage(StageInterface):
             self.transaction.status = TRANSACTION_STATUS_SUCCESS
             self.transaction.save()
             return True, self.transaction
-
-        return self.transaction_failed(self.transaction, str(exceptions))
+        else:
+            self.transaction.response = str(exceptions)
+            print(self.transaction.response)
+            self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
+            self.transaction.status = TRANSACTION_STATUS_FAILED
+            self.transaction.save()
+            return False, self.transaction
 
 
 class CapStage(StageInterface):
@@ -140,8 +156,13 @@ class CapStage(StageInterface):
             self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             self.transaction.save()
             return True, self.transaction
-
-        return self.transaction_failed(self.transaction, str(exceptions))
+        else:
+            self.transaction.response = str(exceptions)
+            print(self.transaction.response)
+            self.transaction.status = TRANSACTION_STATUS_FAILED
+            self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
+            self.transaction.save()
+            return False, self.transaction
 
 
 class SuppressionStage(StageInterface):
@@ -163,8 +184,13 @@ class SuppressionStage(StageInterface):
             self.transaction.status = TRANSACTION_STATUS_SUCCESS
             self.transaction.save()
             return True, self.transaction
-
-        return self.transaction_failed(self.transaction, str(exceptions))
+        else:
+            self.transaction.response = str(exceptions)
+            print(self.transaction.response)
+            self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
+            self.transaction.status = TRANSACTION_STATUS_FAILED
+            self.transaction.save()
+            return False, self.transaction
 
 
 # Sister brand check
@@ -186,9 +212,13 @@ class BuyerGroupStage(StageInterface):
             self.transaction.status = TRANSACTION_STATUS_FAILED
             self.transaction.save()
             return False, self.transaction
-
-        return self.transaction_failed(self.transaction,
-                                       "BuyerGroup dupe not found for {}".format(self.lead.data.get('email')))
+        else:
+            self.transaction.response = "BuyerGroup dupe not found for {}".format(self.lead.data.get('email'))
+            print(self.transaction.response)
+            self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
+            self.transaction.status = TRANSACTION_STATUS_SUCCESS
+            self.transaction.save()
+            return True, self.transaction
 
 
 class DeliveryStage(StageInterface):
@@ -257,7 +287,12 @@ class PingBackStage(StageInterface):
         try:
             ping_back, response = partner_contract.ping_back(self.lead)
         except Exception as e:
-            return self.transaction_failed(self.transaction, str(e))
+            self.transaction.response = str(e)
+            print(self.transaction.response)
+            self.transaction.completed_at = datetime.datetime.now()
+            self.transaction.status = TRANSACTION_STATUS_FAILED
+            self.transaction.save()
+            return False, self.transaction
 
         if ping_back:
             self.transaction.response = str(response)
