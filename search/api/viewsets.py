@@ -4,7 +4,7 @@ from rest_framework import views
 from rest_framework.response import Response
 
 from buyers.models import BuyerContract, Offer
-from buyers.api.serializers import OfferSerializer
+from search.api.serializers import SearchOfferSerializer
 from search.forms import SearchForm
 
 
@@ -46,7 +46,7 @@ class SearchView(views.APIView):
             num_brands = len(brand_pks)
             num_offers = vendable_offers.count()
 
-            serializer = OfferSerializer(vendable_offers, many=True)
+            serializer = SearchOfferSerializer(vendable_offers, many=True)
             return Response({"brands": serializer.data,
                              "num_brands": num_brands,
                              "num_offers": num_offers})

@@ -57,7 +57,6 @@ class SearchBrandSerializer(serializers.ModelSerializer):
 
 class SearchOfferSerializer(serializers.ModelSerializer):
     form = FieldRelatedField(many=True, read_only=True)
-    campus = serializers.SerializerMethodField()
     product_group = serializers.SerializerMethodField()
     product = SearchProductSerializer(many=False, read_only=True)
 
@@ -65,16 +64,14 @@ class SearchOfferSerializer(serializers.ModelSerializer):
         model = Offer
         exclude = ['created_at', 'updated_at']
 
-    def get_campus(self, obj):
+    def get_product_group(self, obj):
         if hasattr(obj.product, 'educationproduct'):
             if hasattr(obj.product.educationproduct.product_group, 'campus'):
                 obj_campus = Campus.objects.get(
                     pk=obj.product.educationproduct.product_group.campus.pk)
                 return SearchCampusSerializer(obj_campus, many=False,
                                               read_only=True).data
-
-    def get_product_group(self, obj):
-        if not hasattr(obj.product, 'educationproduct'):
+        else:
             obj_product_group = ProductGroup.objects.get(
                 pk=obj.product.product_group.pk)
             return SearchProductGroupSerializer(obj_product_group, many=False,
