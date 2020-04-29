@@ -199,6 +199,8 @@ class DeliveryStage(StageInterface):
         lead_data = mappings if mappings else self.lead.data
         deliveries = buyer_contract.attempt_delivery(lead_data)
 
+        processed = []
+        revenue_transaction = None
         for delivery in deliveries:
             transaction = DeliveryTransaction(lead=self.lead,
                                               status=TRANSACTION_STATUS_INITIALIZED,
@@ -211,18 +213,32 @@ class DeliveryStage(StageInterface):
             if delivery.success:
                 if buyer_contract.revenue_method == delivery.delivery:
                     self.lead.sold_at = datetime.datetime.now(tz=pytz.UTC)
+                    revenue_transaction = transaction
                     # Set revenue, payout, margin here
                 print('Lead Delivered')
                 transaction.status = TRANSACTION_STATUS_SUCCESS
                 transaction.save()
-                return True, buyer_contract.revenue_method
+                processed.append(transaction)
             else:
                 transaction.status = TRANSACTION_STATUS_FAILED
                 transaction.save()
-                return False, buyer_contract.revenue_method
+                processed.append(transaction)
 
-        if not deliveries:
-            print('No Deliveries Found')
+        # TODO we will want to set a constraint so that a buyer contract must have a
+        #  revenue method if it has deliveries - will allow us to eliminate this code
+        if processed:
+            successful_transaction = processed[0]
+            for transaction in processed:
+                if transaction == revenue_transaction:
+                    successful_transaction = transaction
+                    break
+                if transaction.status == TRANSACTION_STATUS_SUCCESS:
+                    successful_transaction = transaction
+            success = True if successful_transaction.status == \
+                              TRANSACTION_STATUS_SUCCESS else False
+            return success, successful_transaction
+        else:
+            return False, None
 
 
 class PingBackStage(StageInterface):

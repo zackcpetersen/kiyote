@@ -30,7 +30,8 @@ class BaseDelivery:
 class HttpPostDelivery(BaseDelivery):
     def deliver(self):
         try:
-            self.response = requests.post(self.target, data=self.lead_data)
+            self.response = requests.post(self.target, data=self.lead_data,
+                                          headers=self.delivery.headers)
             self.request = self.parse_request()
             response_parser = eval(self.response_parser)()
             self.parsed_response = response_parser.parse(self.response)
