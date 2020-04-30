@@ -367,15 +367,18 @@ class BuyerContractDeliveriesMixin:
 
 
 class BuyerContractChannelMixin:
-    def check_channels(self, partner_contract):
-        buyer_channels = [channel for ancestor in self.get_ancestors(
-            ascending=True, include_self=True) for channel in ancestor.channels.all()]
+    def check_channels(self, partner_contract, check_ancestors=True):
+        if check_ancestors:
+            vendability = []
+            exceptions = []
 
-        partner_channels = [ancestor.channel for ancestor in
-                            partner_contract.get_ancestors(
-                                ascending=True, include_self=True)]
+            the_ansc = [ancestor.check_channels(partner_contract, False) for ancestor
+                        in self.get_ancestors(ascending=True, include_self=True)]
+            for is_vendable, exception in the_ansc:
+                vendability.append(is_vendable)
+                exceptions.append(exception)
+                return any(vendability), exceptions
 
-        for channel in partner_channels:
-            if channel in buyer_channels:
-                return True, BuyerChannelRestrictedException(partner_contract, self)
-        return False, []
+        if self.channels.filter(partnercontract=partner_contract).exists():
+            return True, []
+        return False, [BuyerChannelRestrictedException(partner_contract, self)]
