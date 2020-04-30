@@ -14,10 +14,9 @@ from leads.models import Lead
 from partners.exceptions import PartnerChannelNotAllowedException
 from partners.exceptions import PartnerContractIsCappedException, \
     PartnerContractIsSuppressedException
-from partners.models import Channel
 
 
-@receiver(pre_save, sender=Channel)
+@receiver(pre_save, sender='partners.Channel')
 def check_partner_contract_family_channels(sender, instance, **kwargs):
     if instance.pk and hasattr(instance, 'partner_contract'):
         contract_with_channels = instance.partner_contract.get_family().filter(
@@ -26,7 +25,7 @@ def check_partner_contract_family_channels(sender, instance, **kwargs):
             raise PartnerChannelNotAllowedException(contract_with_channels, instance)
 
 
-pre_save.connect(check_partner_contract_family_channels, sender=Channel)
+pre_save.connect(check_partner_contract_family_channels, sender='partners.Channel')
 
 
 class PartnerContractFormMixin(models.Model):
