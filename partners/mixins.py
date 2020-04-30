@@ -29,7 +29,6 @@ def check_partner_contract_family_channels(sender, instance, **kwargs):
 pre_save.connect(check_partner_contract_family_channels, sender=Channel)
 
 
-
 class PartnerContractFormMixin(models.Model):
     form = models.OneToOneField(Form,
                                 on_delete=models.SET_NULL,
