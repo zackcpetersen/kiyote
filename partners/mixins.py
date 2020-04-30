@@ -1,16 +1,33 @@
 import datetime
-import requests
 
+import requests
 from dateutil.relativedelta import relativedelta
 from django.db import models
 from django.db.models import Count
 from django.db.models.functions import TruncDay, TruncMonth
+from django.db.models.signals import pre_save
+from django.dispatch import receiver
 
 from caps.models import Caps
 from forms.models import Form
 from leads.models import Lead
+from partners.exceptions import PartnerChannelNotAllowedException
 from partners.exceptions import PartnerContractIsCappedException, \
-    PartnerContractIsSuppressedException, PartnerExceptionPingBackNotFound
+    PartnerContractIsSuppressedException
+from partners.models import Channel
+
+
+@receiver(pre_save, sender=Channel)
+def check_partner_contract_family_channels(sender, instance, **kwargs):
+    if instance.pk and hasattr(instance, 'partner_contract'):
+        contract_with_channels = instance.partner_contract.get_family().filter(
+            channels__isnull=False).exclude(pk=instance.partner_contract.pk).distinct()
+        if contract_with_channels:
+            raise PartnerChannelNotAllowedException(contract_with_channels, instance)
+
+
+pre_save.connect(check_partner_contract_family_channels, sender=Channel)
+
 
 
 class PartnerContractFormMixin(models.Model):
