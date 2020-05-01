@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from partners.models import PartnerContract, Campaign
+from partners.models import Campaign, Channel, PartnerContract
 
 
 class CampaignSerializer(serializers.ModelSerializer):
@@ -9,8 +9,16 @@ class CampaignSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class PartnerContractSerializer(serializers.ModelSerializer):
+class ChannelSerializer(serializers.ModelSerializer):
     class Meta:
-        model = PartnerContract
+        model = Channel
         fields = '__all__'
 
+
+class PartnerContractSerializer(serializers.ModelSerializer):
+    channel = ChannelSerializer(many=False, read_only=True)
+
+    class Meta:
+        model = PartnerContract
+        fields = ['id', 'name', 'created_at', 'updated_at', 'ping_back_url', 'lft',
+                  'rght', 'tree_id', 'level', 'client', 'parent', 'caps', 'channel']
