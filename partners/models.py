@@ -1,6 +1,7 @@
 from django.db import models
 
 from contracts.models import Contract
+from neutron.mixins import TimestampMixin
 from partners.mixins import PartnerContractPingBackMixin, PartnerContractSuppressionMixin, \
     PartnerContractCapsMixin
 
@@ -13,14 +14,11 @@ class PartnerContract(PartnerContractCapsMixin,
         return '{} ({})'.format(self.name, self.pk)
 
 
-class Campaign(models.Model):
+class Campaign(TimestampMixin, models.Model):
     contract = models.ForeignKey(PartnerContract, on_delete=models.PROTECT)
 
     name = models.CharField(max_length=255, verbose_name='Campaign Name')
     code = models.CharField(max_length=255, verbose_name='Campaign Code')
-
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return 'Campaign {}'.format(self.name)

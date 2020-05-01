@@ -9,12 +9,11 @@ from buyers.mixins import BuyerContractFormMixin, BuyerContractCapsMixin, \
     BuyerContractSuppressionMixin, BuyerContractGeosMixin, BuyerContractDeliveriesMixin
 from contracts.models import Contract
 from leads.models import Lead
+from neutron.mixins import TimestampMixin
 
 
-class BuyerGroup(models.Model):
+class BuyerGroup(TimestampMixin, models.Model):
     name = models.CharField(max_length=255)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return 'BuyerGroup: {}'.format(self.name)
@@ -91,14 +90,11 @@ class BuyerContract(BuyerContractDeliveriesMixin, BuyerContractFormMixin,
         return False, []
 
 
-class Offer(models.Model):
+class Offer(TimestampMixin, models.Model):
     name = models.CharField(max_length=255, verbose_name='Offer Name')
 
     contract = models.ForeignKey(BuyerContract, on_delete=models.PROTECT)
     product = models.ForeignKey('products.Product', on_delete=models.PROTECT)
-
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return 'Offer: {}'.format(self.name)
