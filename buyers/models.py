@@ -43,6 +43,10 @@ class BuyerContract(BuyerContractDeliveriesMixin, BuyerContractFormMixin,
                 form_fields.extend(ancestor.form.fields.all())
         return form_fields
 
+    @property
+    def fields(self):
+        return self.inherited_form
+
     def is_vendable(self, data, postal_code, partner_contract):
         is_suppressed, suppression_exceptions = self.is_suppressed(partner_contract, False)
         bc_is_capped, bc_caps_exceptions = self.is_capped(check_ancestors=False)
@@ -102,7 +106,3 @@ class Offer(TimestampMixin, models.Model):
     @property
     def active(self):
         pass
-
-    @property
-    def form(self):
-        return self.contract.inherited_form

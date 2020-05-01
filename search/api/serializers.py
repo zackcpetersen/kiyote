@@ -50,7 +50,6 @@ class SearchProductGroupSerializer(serializers.ModelSerializer):
 
 
 class SearchOfferSerializer(serializers.ModelSerializer):
-    form = FieldRelatedField(many=True, read_only=True)
     product_group = serializers.SerializerMethodField()
     product = SearchProductSerializer(many=False, read_only=True)
 
@@ -73,10 +72,12 @@ class SearchOfferSerializer(serializers.ModelSerializer):
 
 
 class SearchBuyerContractSerializer(serializers.ModelSerializer):
+    fields = FieldRelatedField(many=True, read_only=True)
+
     class Meta:
         model = BuyerContract
         fields = ['id', 'name', 'client', 'parent', 'buyer_group',
-                  'revenue_method']
+                  'revenue_method', 'fields']
 
 
 class SearchBrandSerializer(serializers.ModelSerializer):
