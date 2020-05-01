@@ -28,23 +28,23 @@ class ChannelStage(StageInterface):
     def process(self):
         buyer_contract = self.lead.offer.contract
         partner_contract = self.lead.campaign.contract
+        allowed, exceptions = buyer_contract.check_channels(partner_contract)
 
-        channel_restricted, exceptions = buyer_contract.check_channels(partner_contract)
-
-        if channel_restricted:
-            self.transaction.response = str(exceptions)
+        if allowed:
+            self.transaction.response = "Channels Allowed with {}, {}".format(
+                buyer_contract, partner_contract)
             print(self.transaction.response)
             self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             self.transaction.status = TRANSACTION_STATUS_SUCCESS
             self.transaction.save()
             return True, self.transaction
 
-        self.transaction.response = "No Channel Restrictions"
+        self.transaction.response = str(exceptions)
         print(self.transaction.response)
         self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
         self.transaction.status = TRANSACTION_STATUS_SUCCESS
         self.transaction.save()
-        return True, self.transaction
+        return False, self.transaction
 
 
 class DuplicateStage(StageInterface):

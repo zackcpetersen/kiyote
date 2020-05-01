@@ -377,7 +377,7 @@ class BuyerContractChannelMixin:
             for is_vendable, exception in the_ansc:
                 vendability.append(is_vendable)
                 exceptions.append(exception)
-                return any(vendability), exceptions
+            return any(vendability), exceptions
 
         if self.channels.filter(partnercontract=partner_contract).exists():
             return True, []
