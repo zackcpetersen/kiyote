@@ -3,7 +3,7 @@ from rest_framework import serializers
 from buyers.models import BuyerContract, Offer
 from forms.api.serializers import FieldRelatedField
 from products.models.core_models import Address, Brand, Product, ProductGroup
-from products.models.education_models import Campus
+from products.models.education_models import Campus, EducationProduct
 
 
 class SearchAddressSerializer(serializers.ModelSerializer):
@@ -13,26 +13,15 @@ class SearchAddressSerializer(serializers.ModelSerializer):
 
 
 class SearchProductSerializer(serializers.ModelSerializer):
-    area_of_interest = serializers.SerializerMethodField()
-    degree_level = serializers.SerializerMethodField()
-    description = serializers.SerializerMethodField()
-
     class Meta:
         model = Product
         exclude = ['created_at', 'updated_at']
 
-    def get_area_of_interest(self, obj):
-        if hasattr(obj, 'educationproduct'):
-            return obj.educationproduct.area_of_interest.title
 
-    def get_degree_level(self, obj):
-        if hasattr(obj, 'educationproduct'):
-            return obj.educationproduct.degree_level.name
-
-    def get_description(self, obj):
-        if hasattr(obj, 'educationproduct'):
-            if obj.educationproduct.description:
-                return obj.educationproduct.description
+class SearchEducationProductSerialzer(serializers.ModelSerializer):
+    class Meta:
+        model = EducationProduct
+        exclude = ['created_at', 'updated_at']
 
 
 class SearchCampusSerializer(serializers.ModelSerializer):
@@ -50,12 +39,20 @@ class SearchProductGroupSerializer(serializers.ModelSerializer):
 
 
 class SearchOfferSerializer(serializers.ModelSerializer):
+    offer_id = serializers.SerializerMethodField()
+    offer_name = serializers.SerializerMethodField()
     product_group = serializers.SerializerMethodField()
-    product = SearchProductSerializer(many=False, read_only=True)
+    product = serializers.SerializerMethodField()
 
     class Meta:
         model = Offer
-        exclude = ['created_at', 'updated_at']
+        fields = ['offer_id', 'offer_name', 'product_group', 'product']
+
+    def get_offer_id(self, obj):
+        return obj.id
+
+    def get_offer_name(self, obj):
+        return obj.name
 
     def get_product_group(self, obj):
         if hasattr(obj.product, 'educationproduct'):
@@ -70,17 +67,44 @@ class SearchOfferSerializer(serializers.ModelSerializer):
             return SearchProductGroupSerializer(obj_product_group, many=False,
                                                 read_only=True).data
 
+    def get_product(self, obj):
+        if hasattr(obj.product, 'educationproduct'):
+            obj_product = EducationProduct.objects.get(pk=obj.product.pk)
+            return SearchEducationProductSerialzer(obj_product, many=False,
+                                                   read_only=True).data
+        else:
+            obj_product = Product.objects.get(pk=obj.product.pk)
+            return SearchProductSerializer(obj_product, many=False,
+                                           read_only=True).data
+
 
 class SearchBuyerContractSerializer(serializers.ModelSerializer):
+    contract_id = serializers.SerializerMethodField()
+    contract_name = serializers.SerializerMethodField()
     fields = FieldRelatedField(many=True, read_only=True)
 
     class Meta:
         model = BuyerContract
-        fields = ['id', 'name', 'client', 'parent', 'buyer_group',
+        fields = ['contract_id', 'contract_name', 'client', 'parent', 'buyer_group',
                   'revenue_method', 'fields']
+
+    def get_contract_id(self, obj):
+        return obj.id
+
+    def get_contract_name(self, obj):
+        return obj.name
 
 
 class SearchBrandSerializer(serializers.ModelSerializer):
+    brand_id = serializers.SerializerMethodField()
+    brand_name = serializers.SerializerMethodField()
+
     class Meta:
         model = Brand
-        fields = ['id', 'name']
+        fields = ['brand_id', 'brand_name']
+
+    def get_brand_id(self, obj):
+        return obj.id
+
+    def get_brand_name(self, obj):
+        return obj.name

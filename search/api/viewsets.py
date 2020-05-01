@@ -58,13 +58,13 @@ class SearchView(views.APIView):
             }
             for brand in brands_dict.get('brands'):
                 vendable_brand_buyer_contracts = vendable_buyer_contracts.filter(
-                    offer__product__brand=brand.get('id'))
+                    offer__product__brand=brand.get('brand_id'))
                 buyer_contract_serializer = SearchBuyerContractSerializer(
                     vendable_brand_buyer_contracts, many=True)
                 brand.update({'contracts': buyer_contract_serializer.data})
                 for contract in brand.get('contracts'):
                     vendable_contract_offers = vendable_offers.filter(
-                        contract=contract.get('id'))
+                        contract=contract.get('contract_id'))
                     offer_serializer = SearchOfferSerializer(
                         vendable_contract_offers, many=True)
                     contract.update({"offers": offer_serializer.data})
