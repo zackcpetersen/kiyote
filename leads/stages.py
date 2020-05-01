@@ -42,7 +42,7 @@ class ChannelStage(StageInterface):
         self.transaction.response = str(exceptions)
         print(self.transaction.response)
         self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
-        self.transaction.status = TRANSACTION_STATUS_SUCCESS
+        self.transaction.status = TRANSACTION_STATUS_FAILED
         self.transaction.save()
         return False, self.transaction
 
