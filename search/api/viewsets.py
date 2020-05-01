@@ -5,7 +5,7 @@ from rest_framework.response import Response
 
 from buyers.models import BuyerContract, Offer
 from products.models.core_models import Brand
-from search.api.serializers import SearchBrandSerializer, SearchOfferSerializer
+from search.api.serializers import SearchBrandSerializer, SearchBuyerContractSerializer, SearchOfferSerializer
 from search.forms import SearchForm
 
 
@@ -57,11 +57,17 @@ class SearchView(views.APIView):
                 "num_offers": num_offers
             }
             for brand in brands_dict.get('brands'):
-                vendable_brand_offers = vendable_offers.filter(
-                    product__product_group__brand=brand.get('id'))
-                offer_serializer = SearchOfferSerializer(vendable_brand_offers,
-                                                         many=True)
-                brand.update({"offers": offer_serializer.data})
+                vendable_brand_buyer_contracts = vendable_buyer_contracts.filter(
+                    offer__product__brand=brand.get('id'))
+                buyer_contract_serializer = SearchBuyerContractSerializer(
+                    vendable_brand_buyer_contracts, many=True)
+                brand.update({'contracts': buyer_contract_serializer.data})
+                for contract in brand.get('contracts'):
+                    vendable_contract_offers = vendable_offers.filter(
+                        contract=contract.get('id'))
+                    offer_serializer = SearchOfferSerializer(
+                        vendable_contract_offers, many=True)
+                    contract.update({"offers": offer_serializer.data})
 
             return Response(brands_dict)
 
