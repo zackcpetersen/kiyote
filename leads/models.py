@@ -43,6 +43,10 @@ class Transaction(models.Model):
                              on_delete=models.PROTECT)
 
 
+class ChannelTransaction(Transaction):
+    response = models.TextField(null=True, blank=True)
+
+
 class DuplicateTransaction(Transaction):
     response = models.TextField(null=True, blank=True)
 

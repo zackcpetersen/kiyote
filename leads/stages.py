@@ -18,6 +18,35 @@ class StageInterface:
         raise NotImplementedError
 
 
+class ChannelStage(StageInterface):
+    def __init__(self, lead, transaction_group_uuid):
+        super(ChannelStage, self).__init__(lead)
+        self.transaction = ChannelTransaction(
+            lead=self.lead, status=TRANSACTION_STATUS_INITIALIZED,
+            group_uuid=transaction_group_uuid)
+
+    def process(self):
+        buyer_contract = self.lead.offer.contract
+        partner_contract = self.lead.campaign.contract
+        allowed, exceptions = buyer_contract.check_channels(partner_contract)
+
+        if allowed:
+            self.transaction.response = "Channels Allowed with {}, {}".format(
+                buyer_contract, partner_contract)
+            print(self.transaction.response)
+            self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
+            self.transaction.status = TRANSACTION_STATUS_SUCCESS
+            self.transaction.save()
+            return True, self.transaction
+
+        self.transaction.response = str(exceptions)
+        print(self.transaction.response)
+        self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
+        self.transaction.status = TRANSACTION_STATUS_FAILED
+        self.transaction.save()
+        return False, self.transaction
+
+
 class DuplicateStage(StageInterface):
     def __init__(self, lead, transaction_group_uuid):
         super(DuplicateStage, self).__init__(lead)
