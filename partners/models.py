@@ -10,6 +10,10 @@ class PartnerContract(PartnerContractCapsMixin,
                       PartnerContractSuppressionMixin,
                       PartnerContractPingBackMixin,
                       Contract):
+
+    channel = models.ForeignKey('partners.Channel', on_delete=models.PROTECT,
+                                null=True, blank=True)
+
     def __str__(self):
         return '{} ({})'.format(self.name, self.pk)
 
@@ -22,3 +26,10 @@ class Campaign(TimestampMixin, models.Model):
 
     def __str__(self):
         return 'Campaign {}'.format(self.name)
+
+
+class Channel(models.Model):
+    name = models.CharField(max_length=255, blank=True, null=True)
+
+    def __str__(self):
+        return '{}'.format(self.name)

@@ -14,6 +14,7 @@ TRANSACTION_STATUS_CHOICES = (
     (TRANSACTION_STATUS_PROCESSING, 'Processing'),
 )
 
+TRANSACTION_CHANNELS = 'channels'
 TRANSACTION_DUPES = 'dupes'
 TRANSACTION_BUYER_GROUP = 'buyer_groups'
 TRANSACTION_FORMS = 'forms'
@@ -24,6 +25,7 @@ TRANSACTION_PING_BACK = 'ping_back'
 TRANSACTION_DELIVERIES = 'deliveries'
 
 INTERNAL_SCRUB_ORDER = (
+    (TRANSACTION_CHANNELS, 'Channels Check', 'ChannelStage'),
     (TRANSACTION_DUPES, 'Duplicates Check', 'DuplicateStage'),
     (TRANSACTION_BUYER_GROUP, 'Buyer Group Duplicate Check', 'BuyerGroupStage'),
     (TRANSACTION_GEOS, 'Geos Check', 'GeoStage'),

@@ -7,8 +7,8 @@ from rest_framework.response import Response
 
 from caps.controllers import ContractCapsCalendarController
 from caps.forms import CapsForm
-from partners.api.serializers import PartnerContractSerializer, CampaignSerializer
-from partners.models import PartnerContract, Campaign
+from partners.api.serializers import CampaignSerializer, ChannelSerializer, PartnerContractSerializer
+from partners.models import Campaign, Channel, PartnerContract
 
 
 class CampaignViewSet(viewsets.ModelViewSet):
@@ -56,3 +56,14 @@ class PartnerContractCalendar(ContractCapsCalendarController, views.APIView):
         month_leads = self.queryset_to_dict(month, ['sold_date', 'leads'])
 
         return day_leads, month_leads
+
+
+class ChannelViewSet(viewsets.ModelViewSet):
+    """
+    API Endpoint to create, view and edit channels
+    """
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    queryset = Channel.objects.all().order_by('name')
+    serializer_class = ChannelSerializer
