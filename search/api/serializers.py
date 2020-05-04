@@ -86,7 +86,7 @@ class SearchBuyerContractSerializer(serializers.ModelSerializer):
     class Meta:
         model = BuyerContract
         fields = ['contract_id', 'contract_name', 'client', 'parent', 'buyer_group',
-                  'revenue_method', 'fields']
+                  'revenue_method', 'fields', 'is_capped']
 
     def get_contract_id(self, obj):
         return obj.id
