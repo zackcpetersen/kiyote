@@ -9,11 +9,9 @@ from partners.api.serializers import ChannelSerializer
 
 
 class OfferSerializer(serializers.ModelSerializer):
-    form = FieldRelatedField(many=True, read_only=True)
-
     class Meta:
         model = Offer
-        fields = ['name', 'pk', 'contract', 'product', 'form']
+        fields = ['name', 'pk', 'contract', 'product']
 
 
 class BuyerContractSerializer(serializers.ModelSerializer):
