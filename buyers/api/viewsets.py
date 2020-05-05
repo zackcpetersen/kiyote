@@ -1,5 +1,5 @@
 import datetime
-
+import copy
 from rest_framework import viewsets, views
 from rest_framework.authentication import SessionAuthentication, \
     TokenAuthentication
@@ -8,9 +8,9 @@ from rest_framework.response import Response
 
 from buyers.api.serializers import OfferSerializer, BuyerContractSerializer, \
     PartnerSuppressionSerializer
+from buyers.forms import BuyerContractCapsForm
 from buyers.models import Offer, BuyerContract
 from caps.controllers import ContractCapsCalendarController
-from caps.forms import CapsForm
 from contracts.models import ContractRelation
 
 
@@ -48,8 +48,10 @@ class PartnerSuppressionViewSet(viewsets.ModelViewSet):
 
 
 class BuyerContractCalendar(ContractCapsCalendarController, views.APIView):
-    def get(self, request):
-        form = CapsForm(data=request.GET)
+    def get(self, request, pk):
+        data = copy.deepcopy(request.GET)
+        data.update({'buyer_contract': pk})
+        form = BuyerContractCapsForm(data=data)
         if form.is_valid():
             buyer_contract = form.cleaned_data.get('buyer_contract')
             date = form.cleaned_data.get('date').replace(day=1) if form.cleaned_data.get(

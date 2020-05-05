@@ -1,4 +1,5 @@
 import datetime
+import copy
 
 from rest_framework import viewsets, views
 from rest_framework.authentication import SessionAuthentication, TokenAuthentication
@@ -6,7 +7,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from caps.controllers import ContractCapsCalendarController
-from caps.forms import CapsForm
+from partners.forms import PartnerContractCapsForm
 from partners.api.serializers import CampaignSerializer, ChannelSerializer, PartnerContractSerializer
 from partners.models import Campaign, Channel, PartnerContract
 
@@ -34,8 +35,10 @@ class PartnerContractViewSet(viewsets.ModelViewSet):
 
 
 class PartnerContractCalendar(ContractCapsCalendarController, views.APIView):
-    def get(self, request):
-        form = CapsForm(data=request.GET)
+    def get(self, request, pk):
+        data = copy.deepcopy(request.GET)
+        data.update({'partner_contract': pk})
+        form = PartnerContractCapsForm(data=data)
         if form.is_valid():
             partner_contract = form.cleaned_data.get('partner_contract')
             date = form.cleaned_data.get('date').replace(day=1) if form.cleaned_data.get(
