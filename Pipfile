@@ -21,8 +21,8 @@ redis = "*"
 celery = "*"
 flower = "*"
 tenant-schemas-celery = "*"
-PyYAML==5.3.1
-uritemplate==3.0.1
+PyYAML=="5.3.1"
+uritemplate=="3.0.1"
 
 [requires]
 python_version = "3.8"
