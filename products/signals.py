@@ -9,13 +9,13 @@ from products.models.education_models import CampusLogo, CampusBanner
 @receiver(post_save, sender=BrandBanner)
 @receiver(post_save, sender=CampusLogo)
 @receiver(post_save, sender=CampusBanner)
-def create_scales_signal_receiver(sender, instance, created, **kwargs):
+def create_image_scales(sender, instance, created, **kwargs):
     # the raw check prevents signals from running while importing fixtures
     if created and instance.is_original() and not kwargs.get('raw', False):
         instance.create_scales()
 
 
-post_save.connect(create_scales_signal_receiver, sender=BrandLogo)
-post_save.connect(create_scales_signal_receiver, sender=BrandBanner)
-post_save.connect(create_scales_signal_receiver, sender=CampusLogo)
-post_save.connect(create_scales_signal_receiver, sender=CampusBanner)
+post_save.connect(create_image_scales, sender=BrandLogo)
+post_save.connect(create_image_scales, sender=BrandBanner)
+post_save.connect(create_image_scales, sender=CampusLogo)
+post_save.connect(create_image_scales, sender=CampusBanner)
