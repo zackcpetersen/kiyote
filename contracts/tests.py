@@ -204,8 +204,7 @@ class ContractRelationCapsTest(TenantTestCase):
 
         day = date(2020, 3, 31)
 
-        caps_calendar_response = self.c.get('/api/caps-calendar/relations/', data={
-            'contract_relation': self.contract_relation.pk,
+        caps_calendar_response = self.c.get('/api/caps-calendar/relations/{}/'.format(self.contract_relation.pk), data={
             'date': day.strftime('%Y-%m-%d')
         })
 
