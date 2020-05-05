@@ -56,9 +56,3 @@ class EducationProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = EducationProduct
         fields = '__all__'
-
-
-class AddressSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Address
-        fields = '__all__'

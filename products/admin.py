@@ -12,10 +12,6 @@ class EducationDegreeLevelAdmin(admin.ModelAdmin):
     pass
 
 
-class AddressAdmin(admin.ModelAdmin):
-    pass
-
-
 class BrandAdmin(admin.ModelAdmin):
     pass
 
@@ -50,7 +46,6 @@ class EducationProductAdmin(admin.ModelAdmin):
 
 admin.site.register(AreaOfInterest, AreaOfInterestAdmin)
 admin.site.register(EducationDegreeLevel, EducationDegreeLevelAdmin)
-admin.site.register(Address, AddressAdmin)
 admin.site.register(Brand, BrandAdmin)
 admin.site.register(BrandLogo, BrandLogoAdmin)
 admin.site.register(BrandBanner, BrandBannerAdmin)

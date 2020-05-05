@@ -2,14 +2,8 @@ from rest_framework import serializers
 
 from buyers.models import BuyerContract, Offer
 from forms.api.serializers import FieldRelatedField
-from products.models.core_models import Address, Brand, Product, ProductGroup
+from products.models.core_models import Brand, Product, ProductGroup
 from products.models.education_models import Campus, EducationProduct
-
-
-class SearchAddressSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Address
-        exclude = ['created_at', 'updated_at']
 
 
 class SearchProductSerializer(serializers.ModelSerializer):
@@ -25,8 +19,6 @@ class SearchEducationProductSerialzer(serializers.ModelSerializer):
 
 
 class SearchCampusSerializer(serializers.ModelSerializer):
-    address = SearchAddressSerializer(many=False, read_only=True)
-
     class Meta:
         model = Campus
         exclude = ['created_at', 'updated_at']

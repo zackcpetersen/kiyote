@@ -21,8 +21,13 @@ class EducationDegreeLevel(AbstractModelMixin, models.Model):
 
 class Campus(ProductGroup):
     is_online = models.BooleanField(null=True, blank=True)
-    address = models.ForeignKey('products.Address', null=True, blank=True,
-                                on_delete=models.SET_NULL)
+    address1 = models.CharField("Address", max_length=100, null=True,
+                                blank=True)
+    address2 = models.CharField("Address line 2", max_length=100, null=True,
+                                blank=True)
+    city = models.CharField(max_length=100, null=True, blank=True)
+    state = models.CharField(max_length=100, null=True, blank=True)
+    postal_code = models.CharField(max_length=15, null=True, blank=True)
     phone_type = models.CharField(max_length=100, null=True, blank=True,
                                   choices=constants.PHONE_TYPE_CHOICES,
                                   default=constants.PHONE_WORK)

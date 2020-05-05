@@ -143,20 +143,3 @@ class Product(BaseProduct):
 
     def __str__(self):
         return 'Product: {}-{}'.format(self.name, self.product_group.name)
-
-
-class Address(TimestampMixin, models.Model):
-    address1 = models.CharField("Address", max_length=100, null=True,
-                                blank=True)
-    address2 = models.CharField("Address line 2", max_length=100, null=True,
-                                blank=True)
-    city = models.CharField(max_length=100, null=True, blank=True)
-    state = models.CharField(max_length=100, null=True, blank=True)
-    postal_code = models.CharField(max_length=15, null=True, blank=True)
-
-    def __str__(self):
-        address2 = self.address2
-        if not address2:
-            address2 = ''
-        return '{} {}, {}, {} {}'.format(self.address1, address2, self.city,
-                                         self.state, self.postal_code)

@@ -501,7 +501,11 @@
   "pk": 2,
   "fields": {
     "is_online": false,
-    "address": 1,
+    "address1": "123 test ln",
+    "address2": "ste 200",
+    "city": "salt lake city",
+    "state": "UT",
+    "postal_code": "84101",
     "phone_type": "work",
     "phone_number": "8015551234",
     "phone_extension": "123",

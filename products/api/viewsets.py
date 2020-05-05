@@ -73,11 +73,3 @@ class CampusBannerViewSet(viewsets.ModelViewSet):
 class EducationProductViewSet(viewsets.ModelViewSet):
     queryset = EducationProduct.objects.all().order_by('-created_at')
     serializer_class = EducationProductSerializer
-
-
-class AddressViewSet(viewsets.ModelViewSet):
-    """
-    API endpoint that allows Brands to be viewed or edited.
-    """
-    queryset = Address.objects.all().order_by('-created_at')
-    serializer_class = AddressSerializer
