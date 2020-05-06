@@ -85,7 +85,7 @@ class SearchAPITest(TenantTestCase):
         self.assertEqual(json.loads(
             non_suppressed_response.content.decode('utf-8')), {
             'offers': [{
-                'name': 'test offer', 'pk': 1, 'contract': 1,
+                'name': 'test offer', 'id': 1, 'contract': 1,
                 'form': [{'id': 1, 'options':
                     [{'id': 1, 'order': 0, 'label': '1995',
                       'mapping': '1995', 'scrub': True,
