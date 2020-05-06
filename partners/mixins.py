@@ -1,15 +1,31 @@
 import datetime
 
+import requests
 from dateutil.relativedelta import relativedelta
 from django.db import models
 from django.db.models import Count
 from django.db.models.functions import TruncDay, TruncMonth
+from django.db.models.signals import pre_save
+from django.dispatch import receiver
 
 from caps.models import Caps
 from forms.models import Form
 from leads.models import Lead
+from partners.exceptions import PartnerChannelNotAllowedException
 from partners.exceptions import PartnerContractIsCappedException, \
     PartnerContractIsSuppressedException
+
+
+@receiver(pre_save, sender='partners.Channel')
+def check_partner_contract_family_channels(sender, instance, **kwargs):
+    if instance.pk and hasattr(instance, 'partner_contract'):
+        contract_with_channels = instance.partner_contract.get_family().filter(
+            channels__isnull=False).exclude(pk=instance.partner_contract.pk).distinct()
+        if contract_with_channels:
+            raise PartnerChannelNotAllowedException(contract_with_channels, instance)
+
+
+pre_save.connect(check_partner_contract_family_channels, sender='partners.Channel')
 
 
 class PartnerContractFormMixin(models.Model):
@@ -173,3 +189,27 @@ class PartnerContractCapsMixin(models.Model):
             sold_at__year=day_cap.date.year,
             sold_at__month=day_cap.date.month,
             sold_at__day=day_cap.date.day).count()
+
+
+class PartnerContractPingBackMixin(models.Model):
+    ping_back_url = models.URLField(null=True, blank=True, default=None)
+
+    class Meta:
+        abstract = True
+
+    def ping_back(self, lead, check_ancestors=False):
+        ping_back_data = {
+            'LEAD_ID': lead.pk,
+            'CAMPAIGN': lead.campaign.code,
+            'STATUS': lead.status,
+            'PAYOUT': lead.payout,
+            'SUB_CAMPAIGN': lead.data.get('sub_campaign'),
+            'SUB_CAMPAIGN_2': lead.data.get('sub_campaign_2')
+        }
+
+        if self.ping_back_url:
+            formatted_url = self.ping_back_url.format(ping_back_data)
+            response = requests.get(formatted_url)
+            return True, response
+        else:
+            return False, []

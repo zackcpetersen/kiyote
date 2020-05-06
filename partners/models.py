@@ -1,12 +1,18 @@
 from django.db import models
 
 from contracts.models import Contract
-from partners.mixins import PartnerContractFormMixin, PartnerContractSuppressionMixin, \
+from partners.mixins import PartnerContractPingBackMixin, PartnerContractSuppressionMixin, \
     PartnerContractCapsMixin
 
 
-class PartnerContract(PartnerContractCapsMixin, PartnerContractFormMixin,
-                      PartnerContractSuppressionMixin, Contract):
+class PartnerContract(PartnerContractCapsMixin,
+                      PartnerContractSuppressionMixin,
+                      PartnerContractPingBackMixin,
+                      Contract):
+
+    channel = models.ForeignKey('partners.Channel', on_delete=models.PROTECT,
+                                null=True, blank=True)
+
     def __str__(self):
         return '{} ({})'.format(self.name, self.pk)
 
@@ -20,5 +26,16 @@ class Campaign(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    @property
+    def client(self):
+        return self.contract.client.pk
+
     def __str__(self):
         return 'Campaign {}'.format(self.name)
+
+
+class Channel(models.Model):
+    name = models.CharField(max_length=255, blank=True, null=True)
+
+    def __str__(self):
+        return '{}'.format(self.name)

@@ -7,14 +7,17 @@ from django.db.models.functions import TruncDay, TruncMonth
 from django.db.models.signals import pre_save
 from django.dispatch import receiver
 
-from buyers.exceptions import BuyerContractIsCappedException, \
+from buyers.exceptions import BuyerChannelRestrictedException, \
+    BuyerChannelNotAllowedException, BuyerContractIsCappedException, \
     BuyerContractIsSuppressedException, BuyerContractFormException, \
     BuyerContractDuplicateFieldException, BuyerContractGeoNotAllowedException
 from caps.models import Caps
+from deliveries.types import HttpPostDelivery, MockHttpPostDelivery
 from forms.models import Form, OptionField, TextField
 from geos.exceptions import GeoLocationNotFoundException
 from geos.models import Geo
 from leads.models import Lead
+from partners.models import Channel
 
 
 @receiver(pre_save, sender=OptionField)
@@ -60,6 +63,18 @@ def check_contract_family_locations(sender, instance, **kwargs):
 
 
 pre_save.connect(check_contract_family_locations, sender=Geo)
+
+
+@receiver(pre_save, sender=Channel)
+def check_buyer_contract_family_channels(sender, instance, **kwargs):
+    if instance.pk and hasattr(instance, 'buyer_contract'):
+        contract_with_channels = instance.buyer_contract.get_family().filter(
+            channels__isnull=False).exclude(pk=instance.buyer_contract.pk).distinct()
+        if contract_with_channels:
+            raise BuyerChannelNotAllowedException(contract_with_channels, instance)
+
+
+pre_save.connect(check_buyer_contract_family_channels, sender=Channel)
 
 
 class BuyerContractFormMixin(models.Model):
@@ -134,6 +149,18 @@ class BuyerContractFormMixin(models.Model):
                 return False, [BuyerContractFormException(self, form.errors)]
         else:
             return True, []
+
+    def generate_delivery_form(self, data):
+        mappings = {}
+        ansc_forms = [ancestor.form.generate_delivery_data(data) for ancestor in
+                      self.get_ancestors(ascending=True, include_self=True)]
+
+        for form in ansc_forms:
+            if form:
+                mappings.update({field_name: field.initial for (
+                    field_name, field) in form.fields.items()})
+
+        return mappings
 
 
 class BuyerContractSuppressionMixin:
@@ -326,3 +353,32 @@ class BuyerContractGeosMixin(models.Model):
         if not self.geo or self.geo.check_location(location).exists():
             return True, []
         return False, [GeoLocationNotFoundException(self, location)]
+
+
+class BuyerContractDeliveriesMixin:
+    def attempt_delivery(self, lead_data):
+        deliveries = []
+        for ancestor in self.get_ancestors(ascending=True, include_self=True):
+            if ancestor.deliveries.exists():
+                for delivery in ancestor.deliveries.all():
+                    delivery_type = eval(delivery.type)(lead_data, delivery)
+                    deliveries.append(delivery_type.deliver())
+        return deliveries
+
+
+class BuyerContractChannelMixin:
+    def check_channels(self, partner_contract, check_ancestors=True):
+        if check_ancestors:
+            vendability = []
+            exceptions = []
+
+            the_ansc = [ancestor.check_channels(partner_contract, False) for ancestor
+                        in self.get_ancestors(ascending=True, include_self=True)]
+            for is_vendable, exception in the_ansc:
+                vendability.append(is_vendable)
+                exceptions.append(exception)
+            return any(vendability), exceptions
+
+        if self.channels.filter(partnercontract=partner_contract).exists():
+            return True, []
+        return False, [BuyerChannelRestrictedException(partner_contract, self)]

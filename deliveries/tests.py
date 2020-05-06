@@ -1,0 +1,130 @@
+import json
+import uuid
+from datetime import datetime
+
+import pytz
+from django_tenants.test.cases import TenantTestCase
+
+from buyers.models import BuyerContract, Offer
+from clients.models import Client
+from deliveries import constants as delivery_constants
+from deliveries.models import BuyerDelivery
+from deliveries.response_parsers import MockResponseParser, Proton
+from deliveries.types import HttpPostDelivery, MockHttpPostDelivery
+from leads import constants as leads_constants
+from leads.models import DeliveryTransaction
+from leads.models import Lead
+from leads.stages import DeliveryStage
+from partners.models import Campaign
+from partners.models import PartnerContract
+from products.models import Product
+
+
+class DeliveryTests(TenantTestCase):
+    def setUp(self):
+        # Create Clients
+        self.client = Client.objects.create(name='Powerlifting Gyms Utah',
+                                            slug='powerlifting-gym-utah')
+
+        # Create BuyerContracts
+        self.buyer_contract = BuyerContract.objects.create(
+            client=self.client, name='Utah Gyms')
+        self.secondary_bc = BuyerContract.objects.create(
+            client=self.client, name='Crossfit Gyms')
+
+        # Create Buyer Deliveries
+        self.delivery_main = BuyerDelivery.objects.create(
+            type='MockHttpPostDelivery',
+            response_parser='MockResponseParser',
+            target='http://proton.neutroninteractive.com/api/v1/lead/submit/',
+            buyer_contract=self.buyer_contract
+        )
+        self.delivery_secondary = BuyerDelivery.objects.create(
+            type='MockHttpPostDelivery',
+            response_parser='MockResponseParser',
+            target='http://proton.neutroninteractive.com/api/v1/lead/submit/',
+            buyer_contract=self.buyer_contract
+        )
+
+        # Add revenue method
+        self.buyer_contract.revenue_method = self.delivery_main
+        self.buyer_contract.save()
+
+        # Create Partner Contracts
+        self.partner_contract = PartnerContract.objects.create(
+            client=self.client, name='Meatheads United')
+
+        # Create Campaign object
+        self.campaign = Campaign.objects.create(
+            contract=self.partner_contract,
+            name='Operation Quarantine Get-Swole',
+            code='get-swole')
+
+        # Create Product
+        self.product = Product.objects.create(name='Quarantine Muscle Egg')
+
+        # Create Offers
+        self.offer = Offer.objects.create(
+            name='Swole Delivery To Your Utah Door',
+            contract=self.buyer_contract,
+            product=self.product)
+
+        # Create Lead
+        self.lead = Lead.objects.create(campaign=self.campaign, offer=self.offer)
+        self.lead.data = delivery_constants.lead_data
+        self.lead.save()
+
+        self.time = datetime(2020, 4, 20, 4, 20, 0, 0, tzinfo=pytz.UTC)
+
+    def test_http_post_delivery(self):
+        delivery_type = eval(self.delivery_main.type)(self.lead, self.delivery_main)
+        delivery = delivery_type.deliver()
+
+        self.assertEqual(delivery.success, True)
+        self.assertEqual(delivery.response, delivery_constants.mock_response)
+        self.assertEqual(delivery.request, delivery_constants.mock_request)
+
+    def test_delivery_stage(self):
+        for stage in leads_constants.INTERNAL_SCRUB_ORDER:
+            if stage[0] == leads_constants.TRANSACTION_DELIVERIES:
+                delivery_stage = stage
+
+        stage = eval(delivery_stage[2])(self.lead.pk, str(uuid.uuid4()))
+        success, revenue_transaction = stage.process()
+
+        revenue_method = None
+        for transaction in self.lead.transaction_set.all():
+            if transaction.deliverytransaction == revenue_transaction:
+                revenue_method = transaction.deliverytransaction
+
+        self.assertEqual(success, True)
+        self.assertEqual(revenue_transaction, revenue_method)
+
+    def test_proton_response_parser(self):
+        response_parser = eval('Proton')()
+        json_data = ResponseDict()
+        json_data.content = json.dumps(delivery_constants.response)
+        parsed_response = response_parser.parse(json_data)
+
+        self.assertEqual(parsed_response, delivery_constants.response)
+
+    def test_delivery_transaction_creation(self):
+        transaction = DeliveryTransaction(
+            status=leads_constants.TRANSACTION_STATUS_INITIALIZED, lead=self.lead)
+
+        self.assertEqual(transaction.lead, self.lead)
+        self.assertEqual(transaction.status,
+                         leads_constants.TRANSACTION_STATUS_INITIALIZED)
+
+        transaction.response = json.dumps(delivery_constants.response)
+        transaction.completed_at = self.time
+        transaction.status = leads_constants.TRANSACTION_STATUS_SUCCESS
+        transaction.save()
+
+        self.assertEqual(transaction.response, json.dumps(delivery_constants.response))
+        self.assertEqual(transaction.completed_at, self.time)
+        self.assertEqual(transaction.status, leads_constants.TRANSACTION_STATUS_SUCCESS)
+
+
+class ResponseDict(dict):
+    pass
