@@ -109,6 +109,10 @@ class Offer(models.Model):
         return 'Offer: {}'.format(self.name)
 
     @property
+    def client(self):
+        return self.contract.client.pk
+
+    @property
     def active(self):
         pass
 
