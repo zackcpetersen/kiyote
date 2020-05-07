@@ -25,6 +25,9 @@ class OptionFieldSerializer(serializers.ModelSerializer):
         model = OptionField
         fields = '__all__'
 
+    def create(self, validated_data):
+        return OptionField.clone_base_field(validated_data)
+
 
 class FieldRelatedField(serializers.RelatedField):
     def to_representation(self, field):
