@@ -13,7 +13,7 @@ class PartnerContract(PartnerContractCapsMixin,
 
     channel = models.ForeignKey('partners.Channel', on_delete=models.PROTECT,
                                 null=True, blank=True)
-    pricing_tier_group = models.ForeignKey('partners.PartnerPricingTierGroup',
+    pricing_tier_group = models.ForeignKey('partners.PricingTierGroup',
                                            on_delete=models.SET_NULL,
                                            null=True)
 
@@ -45,16 +45,16 @@ class Channel(models.Model):
         return '{}'.format(self.name)
 
 
-class PartnerPricingTierGroup(models.Model):
+class PricingTierGroup(models.Model):
     name = models.CharField(max_length=150, unique=True)
 
     def __str__(self):
         return self.name
 
 
-class PartnerPricingTier(models.Model):
+class PricingTier(models.Model):
     # user = models.ForeignKey('accounts.User')
-    pricing_tier_group = models.ForeignKey('partners.PartnerPricingTierGroup',
+    pricing_tier_group = models.ForeignKey('partners.PricingTierGroup',
                                            on_delete=models.PROTECT)
     lower_bound = models.DecimalField(max_digits=5, decimal_places=2)
     upper_bound = models.DecimalField(max_digits=5, decimal_places=2)

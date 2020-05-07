@@ -26,7 +26,7 @@ class ContractRelation(ContractRelationCapsMixin):
                                          related_name='buyer_contract_relation',
                                          on_delete=models.PROTECT)
     suppressed = models.BooleanField(default=False)
-    pricing_tier_group = models.ForeignKey('partners.PartnerPricingTierGroup',
+    pricing_tier_group = models.ForeignKey('partners.PricingTierGroup',
                                      null=True,
                                      blank=True,
                                      on_delete=models.SET_NULL)
