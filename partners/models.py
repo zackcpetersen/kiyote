@@ -1,6 +1,7 @@
 from django.db import models
 
 from contracts.models import Contract
+from partners import constants as partner_constants
 from partners.mixins import PartnerContractPingBackMixin, PartnerContractSuppressionMixin, \
     PartnerContractCapsMixin
 
@@ -12,6 +13,9 @@ class PartnerContract(PartnerContractCapsMixin,
 
     channel = models.ForeignKey('partners.Channel', on_delete=models.PROTECT,
                                 null=True, blank=True)
+    pricing_tier_group = models.ForeignKey('partners.PartnerPricingTierGroup',
+                                           on_delete=models.SET_NULL,
+                                           null=True)
 
     def __str__(self):
         return '{} ({})'.format(self.name, self.pk)
@@ -35,3 +39,27 @@ class Channel(models.Model):
 
     def __str__(self):
         return '{}'.format(self.name)
+
+
+class PartnerPricingTierGroup(models.Model):
+    name = models.CharField(max_length=150, unique=True)
+
+    def __str__(self):
+        return self.name
+
+
+class PartnerPricingTier(models.Model):
+    # user = models.ForeignKey('accounts.User')
+    pricing_tier_group = models.ForeignKey('partners.PartnerPricingTierGroup',
+                                           on_delete=models.PROTECT)
+    lower_bound = models.DecimalField(max_digits=5, decimal_places=2)
+    upper_bound = models.DecimalField(max_digits=5, decimal_places=2)
+    payout = models.DecimalField(max_digits=5, decimal_places=2)
+    payout_type = models.CharField(max_length=40,
+                                   choices=partner_constants.PRICINGTIER_TYPES)
+
+    def __str__(self):
+        return '{} - {}: {} | {}'.format(self.lower_bound,
+                                       self.upper_bound,
+                                       self.payout,
+                                       self.pricing_tier_group)

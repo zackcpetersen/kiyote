@@ -1,8 +1,8 @@
 from django.contrib import admin
-
-from partners.models import PartnerContract, Campaign, Channel
-
 from mptt.admin import DraggableMPTTAdmin
+
+from partners.models import PartnerContract, Campaign, Channel, \
+    PartnerPricingTierGroup, PartnerPricingTier
 
 
 class PartnerAdmin(admin.ModelAdmin):
@@ -12,3 +12,5 @@ class PartnerAdmin(admin.ModelAdmin):
 admin.site.register(Campaign, PartnerAdmin)
 admin.site.register(Channel, PartnerAdmin)
 admin.site.register(PartnerContract, DraggableMPTTAdmin)
+admin.site.register(PartnerPricingTier, PartnerAdmin)
+admin.site.register(PartnerPricingTierGroup, PartnerAdmin)

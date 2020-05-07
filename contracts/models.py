@@ -25,12 +25,16 @@ class ContractRelation(ContractRelationCapsMixin):
     partner_contract = models.ForeignKey('partners.PartnerContract',
                                          related_name='buyer_contract_relation',
                                          on_delete=models.PROTECT)
-
     suppressed = models.BooleanField(default=False)
+    pricing_tier_group = models.ForeignKey('partners.PartnerPricingTierGroup',
+                                     null=True,
+                                     blank=True,
+                                     on_delete=models.SET_NULL)
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=['buyer_contract', 'partner_contract'], name='unique_contract_relation')
+            models.UniqueConstraint(fields=['buyer_contract', 'partner_contract'],
+                                    name='unique_contract_relation')
         ]
 
     def __str__(self):
