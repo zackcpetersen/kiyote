@@ -14,6 +14,9 @@ class TextFieldSerializer(serializers.ModelSerializer):
         model = TextField
         fields = '__all__'
 
+    def create(self, validated_data):
+        return TextField.clone_base_field(validated_data)
+
 
 class OptionFieldSerializer(serializers.ModelSerializer):
     options = OptionSerializer(many=True, read_only=True)

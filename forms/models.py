@@ -115,6 +115,7 @@ class Field(models.Model):
                              related_name='fields')
     label = models.CharField(max_length=1020, null=True, blank=True)
     mapping = models.CharField(max_length=2048, null=True, blank=True)
+    order = models.PositiveSmallIntegerField(default=0)
     deliver = models.BooleanField(default=True)
 
     def __str__(self):
@@ -153,15 +154,17 @@ class TextField(Field):
                                                          self.form.pk)
 
     @classmethod
-    def clone_base_field(cls, form, base_field):
+    def clone_base_field(cls, validated_data):
+        form = validated_data.get('form')
+        base_field = validated_data.get('base_field')
+        order = validated_data.get('order')
         if not isinstance(base_field, BaseTextField):
             raise ValueError('base_field parameter must be an instance of '
                              'BaseTextField')
-
-        return cls.objects.create(base_field=base_field,
-                                  form=form,
-                                  label=base_field.label,
-                                  mapping=None)
+        label = validated_data.get('label')
+        mapping = validated_data.get('mapping')
+        return cls.objects.create(base_field=base_field, form=form,
+                                  label=label, mapping=mapping, order=order)
 
     @property
     def base_field_type(self):
