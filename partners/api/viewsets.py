@@ -7,8 +7,10 @@ from rest_framework.response import Response
 
 from caps.controllers import ContractCapsCalendarController
 from caps.forms import CapsForm
-from partners.api.serializers import CampaignSerializer, ChannelSerializer, PartnerContractSerializer
-from partners.models import Campaign, Channel, PartnerContract
+from partners.api.serializers import CampaignSerializer, ChannelSerializer, \
+    PartnerContractSerializer, PricingTierGroupSerializer, PricingTierSerializer
+from partners.models import Campaign, Channel, PartnerContract, PricingTierGroup, \
+    PricingTier
 
 
 class CampaignViewSet(viewsets.ModelViewSet):
@@ -67,3 +69,25 @@ class ChannelViewSet(viewsets.ModelViewSet):
 
     queryset = Channel.objects.all().order_by('name')
     serializer_class = ChannelSerializer
+
+
+class PricingTierGroupViewSet(viewsets.ModelViewSet):
+    """
+    API Endpoint to create, view and edit Pricing Tier Groups
+    """
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    queryset = PricingTierGroup.objects.all()
+    serializer_class = PricingTierGroupSerializer
+
+
+class PricingTierViewSet(viewsets.ModelViewSet):
+    """
+    API Endpoint to create, view and edit Pricing Tiers
+    """
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    queryset = PricingTier.objects.all()
+    serializer_class = PricingTierSerializer
