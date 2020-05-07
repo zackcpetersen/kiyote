@@ -1,11 +1,25 @@
 import datetime
 
-from rest_framework import views
+from rest_framework import views, viewsets
+from rest_framework.authentication import SessionAuthentication, TokenAuthentication
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from caps.controllers import ContractCapsCalendarController
 from caps.forms import CapsForm
+from contracts.api.serializers import ContractRelationSerializer
 from contracts.models import ContractRelation
+
+
+class ContractRelationViewSet(viewsets.ModelViewSet):
+    """
+    API Endpoint to create, view, and edit Contract Relations
+    """
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    queryset = ContractRelation.objects.all()
+    serializer_class = ContractRelationSerializer
 
 
 class ContractRelationCalendar(ContractCapsCalendarController, views.APIView):

@@ -24,6 +24,7 @@ from buyers.api.urls import router as buyers_router
 from buyers.api.urls import urlpatterns as buyer_url_patterns
 from caps.api.urls import router as caps_router
 from clients.api.urls import router as clients_router
+from contracts.api.urls import router as contract_router
 from contracts.api.urls import urlpatterns as contract_relation_url_patterns
 from deliveries.api.urls import router as deliveries_router
 from forms.api.urls import router as forms_router
@@ -40,6 +41,7 @@ router.registry.extend(accounts_router.registry)
 router.registry.extend(buyers_router.registry)
 router.registry.extend(caps_router.registry)
 router.registry.extend(clients_router.registry)
+router.registry.extend(contract_router.registry)
 router.registry.extend(deliveries_router.registry)
 router.registry.extend(forms_router.registry)
 router.registry.extend(organizations_router.registry)
