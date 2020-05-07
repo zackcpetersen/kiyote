@@ -30,6 +30,10 @@ class Campaign(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    @property
+    def client(self):
+        return self.contract.client.pk
+
     def __str__(self):
         return 'Campaign {}'.format(self.name)
 
