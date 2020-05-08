@@ -33,7 +33,7 @@ class Lead(models.Model):
 
     def calculate_payout(self):
         # TODO may want to refactor this so it doesn't run twice (maybe try/except?)
-        # another alternative would be a bool function to see if pricing tier exists
+        # another alternative would be a bool function to see if pricing tier exists for contract relation
         if self.get_custom_pricing_tier():
             tier = self.get_custom_pricing_tier()
             return tier.payout
