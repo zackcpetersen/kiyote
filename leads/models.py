@@ -32,13 +32,26 @@ class Lead(models.Model):
                                                   )))
 
     def calculate_payout(self):
-        if self.campaign.contract.pricing_tier_group:
+        if self.get_custom_pricing_tier():  # TODO may want to refactor this so it doesn't run twice (maybe try/except?)
+            tier = self.get_custom_pricing_tier()
+            return tier.payout
+        elif self.campaign.contract.pricing_tier_group:
             tier = self.campaign.contract.pricing_tier_group.get_applicable_tier(self.revenue)
             return tier.payout
+        # TODO if no pricing tiers are set, payout will be zero and margin will be 100%
         return Decimal(0.0)
 
     def calculate_margin(self):
         return self.revenue - self.payout
+
+    def get_custom_pricing_tier(self):
+        relation_manager = self.campaign.contract.buyer_contract_relation
+        if relation_manager.filter(buyer_contract=self.offer.contract):
+            contract_relation = relation_manager.get(buyer_contract=self.offer.contract)
+            if contract_relation.pricing_tier_group:
+                return contract_relation.pricing_tier_group.get_applicable_tier(self.revenue)
+            return None
+        return None
 
 
 class Transaction(models.Model):

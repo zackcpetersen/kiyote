@@ -16,7 +16,7 @@ class PartnerContract(PartnerContractCapsMixin,
                                 null=True, blank=True)
     pricing_tier_group = models.ForeignKey('partners.PricingTierGroup',
                                            on_delete=models.SET_NULL,
-                                           null=True)
+                                           null=True, blank=True)
 
     def __str__(self):
         return '{} ({})'.format(self.name, self.pk)
