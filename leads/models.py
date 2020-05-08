@@ -31,6 +31,9 @@ class Lead(models.Model):
                                                   self.data.get('last_name')
                                                   )))
 
+    def get_revenue(self):
+        return self.offer.contract.rpl
+
     def calculate_payout(self):
         # TODO may want to refactor this so it doesn't run twice (maybe try/except?)
         # another alternative would be a bool function to see if pricing tier exists for contract relation
@@ -54,6 +57,12 @@ class Lead(models.Model):
                 return contract_relation.pricing_tier_group.get_applicable_tier(self.revenue)
             return None
         return None
+
+    def calculate_rev_margin_payout(self):
+        self.revenue = self.get_revenue()
+        self.payout = self.calculate_payout()
+        self.margin = self.calculate_margin()
+        self.save()
 
 
 class Transaction(models.Model):
