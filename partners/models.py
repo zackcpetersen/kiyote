@@ -58,7 +58,7 @@ class PricingTierGroup(models.Model):
                                             upper_bound__gte=revenue)
             return tier
         except PricingTier.DoesNotExist:
-            raise PricingTierDoesNotExist(revenue)
+            raise PricingTierDoesNotExist(self.name, revenue)
 
 
 class PricingTier(models.Model):

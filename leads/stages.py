@@ -313,15 +313,29 @@ class RevenueStage(StageInterface):  # TODO we want to rename this stage
                                               group_uuid=transaction_group_uuid)
 
     def process(self):
-        self.set_revenue()
+        self.set_revenue_payout_margin()
         if self.lead.revenue:
+            self.transaction.response = 'Revenue: {} Payout: {} Margin: {}'.format(
+                self.lead.revenue, self.lead.payout, self.lead.margin)
+            print(self.transaction.response)
+            self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
+            self.transaction.status = TRANSACTION_STATUS_SUCCESS
+            self.transaction.save()
+            return True, self.transaction
+        self.transaction.response = 'No Revenue Per Lead Set for {}'.format(
+            self.lead.campaign.contract)
+        print(self.transaction.response)
+        self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
+        self.transaction.status = TRANSACTION_STATUS_FAILED
+        self.transaction.save()
+        return False, self.transaction
+
+    def set_revenue_payout_margin(self):
+        if self.lead.offer.contract.rpl:
+            self.lead.revenue = self.lead.offer.contract.rpl
             self.lead.payout = self.lead.calculate_payout()
             self.lead.margin = self.lead.calculate_margin()
             self.lead.save()
-
-    def set_revenue(self):
-        self.lead.revenue = self.lead.offer.contract.rpl
-        self.lead.save()
 
 
 # Post Delivery
