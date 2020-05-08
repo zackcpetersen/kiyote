@@ -2,6 +2,7 @@ from django.db import models
 
 from contracts.models import Contract
 from partners import constants as partner_constants
+from partners.exceptions import PricingTierDoesNotExist
 from partners.mixins import PartnerContractPingBackMixin, PartnerContractSuppressionMixin, \
     PartnerContractCapsMixin
 
@@ -50,6 +51,14 @@ class PricingTierGroup(models.Model):
 
     def __str__(self):
         return self.name
+
+    def get_applicable_tier(self, revenue):
+        try:
+            tier = self.pricingtier_set.get(lower_bound__lte=revenue,
+                                            upper_bound__gte=revenue)
+            return tier
+        except PricingTier.DoesNotExist:
+            raise PricingTierDoesNotExist(revenue)
 
 
 class PricingTier(models.Model):

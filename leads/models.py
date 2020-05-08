@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.contrib.postgres.fields import JSONField
 from django.db import models
 
@@ -28,6 +30,15 @@ class Lead(models.Model):
                                    '{} {}'.format(self.data.get('first_name'),
                                                   self.data.get('last_name')
                                                   )))
+
+    def calculate_payout(self):
+        if self.campaign.contract.pricing_tier_group:
+            tier = self.campaign.contract.pricing_tier_group.get_applicable_tier(self.revenue)
+            return tier.payout
+        return Decimal(0.0)
+
+    def calculate_margin(self):
+        return self.revenue - self.payout
 
 
 class Transaction(models.Model):
@@ -79,4 +90,8 @@ class PingBackTransaction(Transaction):
 
 class DeliveryTransaction(Transaction):
     request = models.TextField(null=True, blank=True)
+    response = models.TextField(null=True, blank=True)
+
+
+class RevenueTransaction(Transaction):
     response = models.TextField(null=True, blank=True)
