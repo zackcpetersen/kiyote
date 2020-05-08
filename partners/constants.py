@@ -1,3 +1,4 @@
+# TODO will we need different types of pricing tiers?
 PRICINGTIER_ABSOLUTE = 'Absolute'
 PRICINGTIER_MARGIN = 'Margin'
 
