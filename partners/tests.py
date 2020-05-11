@@ -210,6 +210,7 @@ class PartnerChannelTest(TenantTestCase):
 
         # Create Channel
         self.channel = Channel.objects.create(name="My Channel")
+        self.channel_secondary = Channel.objects.create(name='My Other Channel')
 
         # Create Partner Contracts
         self.partner_contract_channel = PartnerContract.objects.create(
@@ -217,12 +218,36 @@ class PartnerChannelTest(TenantTestCase):
         self.partner_contract_no_channel = PartnerContract.objects.create(
             client=self.client, name='PC No Channel')
 
+        self.channel_url = '/api/channels/'
+        self.partner_url = '/api/partners/'
+
+        self.user = User.objects.create_user(email='pricing-tier-test@gmail.com',
+                                             first_name='zack',
+                                             last_name='test',
+                                             password='test')
+        self.c = TenantClient(self.tenant)
+        self.c.force_login(self.user)
+
     def test_partner_contract_in_channel(self):
         self.assertEqual(self.partner_contract_channel.channel, self.channel)
         self.assertEqual(self.partner_contract_no_channel.channel, None)
 
+    def test_channel_api(self):
+        channel_data = {'name': 'test channel'}
+        self.c.post(self.channel_url, channel_data)
+        assert_data = [{'id': 1, 'name': 'My Channel'}, {'id': 2, 'name': 'test channel'}]
+        channel_response = self.c.get(self.channel_url)
+
+        self.assertEqual(channel_response.json(), assert_data)
+
     def test_partner_channel_api(self):
-        pass
+        self.c.patch('{}{}/'.format(
+            self.partner_url, self.partner_contract_no_channel.pk),
+            content_type='application/json',
+            data={'channel': self.channel_secondary.pk})
+        partner_response = self.c.get('{}{}/'.format(
+            self.partner_url, self.partner_contract_no_channel.pk))
+        self.assertEqual(partner_response.json().get('channel'), 2)
 
 
 class PricingTierTest(TenantTestCase):
