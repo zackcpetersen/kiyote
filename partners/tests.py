@@ -11,7 +11,8 @@ from clients.models import Client
 from contracts.models import ContractRelation
 from leads.models import Lead
 from partners.constants import calendar
-from partners.models import Campaign, Channel, PartnerContract
+from partners.models import Campaign, Channel, PartnerContract, PricingTierGroup, \
+    PricingTier
 from products.models import Product
 
 
