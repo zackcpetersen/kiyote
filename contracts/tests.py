@@ -18,7 +18,7 @@ from partners.models import PartnerContract
 from products.models import Product
 
 
-class ContractRelationSuppressionUpdateTest(TenantTestCase):
+class ContractRelationSuppressionTest(TenantTestCase):
     def setUp(self):
         self.client = ClientModel.objects.create(name='Powerlifting Gyms',
                                                  slug='powerlifting-gym')
