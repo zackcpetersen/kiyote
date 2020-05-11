@@ -40,7 +40,7 @@ class FormSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Form
-        fields = ['fields']
+        fields = ['id', 'fields']
 
 
 # Base Field Serializers
