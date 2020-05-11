@@ -220,3 +220,50 @@ class PartnerChannelTest(TenantTestCase):
     def test_partner_contract_in_channel(self):
         self.assertEqual(self.partner_contract_channel.channel, self.channel)
         self.assertEqual(self.partner_contract_no_channel.channel, None)
+
+    def test_partner_channel_api(self):
+        pass
+
+
+class PricingTierTest(TenantTestCase):
+    def setUp(self):
+        # Create User & login
+        self.user = User.objects.create_user(email='pricing-tier-test@gmail.com',
+                                             first_name='zack',
+                                             last_name='test',
+                                             password='test')
+        self.c = TenantClient(self.tenant)
+        self.c.force_login(self.user)
+
+        self.group_api_url = '/api/pricing-tier-groups/'
+        self.tier_api_url = '/api/pricing-tiers/'
+
+    def test_pricing_tier_api(self):
+        # Check that nothing exists yet
+        group_response = self.c.get(self.group_api_url)
+        self.assertEqual([], group_response.json())
+
+        tier_response = self.c.get(self.tier_api_url)
+        self.assertEqual([], tier_response.json())
+
+        # Create Pricing Tier Group and Tiers
+        group_data = {'name': 'test pricing tier'}
+        group_creation_response = self.c.post(self.group_api_url, data=group_data)
+        group_data.update({'id': 1})
+        self.assertEqual(group_creation_response.json(), group_data)
+
+        tier_data = {'lower_bound': '0.00',
+                     'upper_bound': '10.99',
+                     'payout': '2.50',
+                     'payout_type': 'Absolute',
+                     'pricing_tier_group': 1}
+        tier_creation_response = self.c.post(self.tier_api_url, data=tier_data)
+        tier_data.update({'id': 1})
+        self.assertEqual(tier_creation_response.json(), tier_data)
+
+        # Get request to check if they exist now
+        group_response_post_creation = self.c.get(self.group_api_url)
+        self.assertEqual([group_data], group_response_post_creation.json())
+
+        tier_response_post_creation = self.c.get(self.tier_api_url)
+        self.assertEqual([tier_data], tier_response_post_creation.json())
