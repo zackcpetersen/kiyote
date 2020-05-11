@@ -287,6 +287,7 @@ class BuyerChannelRestrictedTest(TenantTestCase):
 
         # Create Channel
         self.channel = Channel.objects.create(name="My Channel")
+        self.channel_secondary = Channel.objects.create(name='My Other Channel')
 
         # Create Partner Contracts
         self.partner_contract_channel = PartnerContract.objects.create(
@@ -333,6 +334,25 @@ class BuyerChannelRestrictedTest(TenantTestCase):
             campaign=self.campaign_no_channel,
             offer=self.offer_no_channel,
             data={'email': 'test_lead_2@gmail.com'})
+
+        self.channel_url = '/api/channels/'
+        self.buyer_url = '/api/buyers/'
+
+        self.user = User.objects.create_user(email='test@gmail.com',
+                                             first_name='zack',
+                                             last_name='test',
+                                             password='test')
+        self.c = TenantClient(self.tenant)
+        self.c.force_login(self.user)
+
+    def test_partner_channel_api(self):
+        self.c.patch('{}{}/'.format(
+            self.buyer_url, self.buyer_contract_no_channel.pk),
+            content_type='application/json',
+            data={'channels': [self.channel_secondary.pk]})
+        buyer_response = self.c.get('{}{}/'.format(
+            self.buyer_url, self.buyer_contract_no_channel.pk))
+        self.assertEqual(buyer_response.json().get('channels'), [2])
 
     def test_check_channels(self):
         bc_channel_pc_channel = self.buyer_contract_channel.check_channels(

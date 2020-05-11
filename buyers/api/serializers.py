@@ -20,7 +20,6 @@ class BuyerContractSerializer(serializers.ModelSerializer):
     form = FormSerializer(many=False, read_only=True)
     caps = CapsSerializer(many=False, read_only=True)
     deliveries = BuyerDeliverySerializer(many=True, read_only=True)
-    channels = ChannelSerializer(many=True, read_only=True)
 
     class Meta:
         model = BuyerContract

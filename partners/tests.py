@@ -222,7 +222,7 @@ class PartnerChannelTest(TenantTestCase):
         self.channel_url = '/api/channels/'
         self.partner_url = '/api/partners/'
 
-        self.user = User.objects.create_user(email='pricing-tier-test@gmail.com',
+        self.user = User.objects.create_user(email='test@gmail.com',
                                              first_name='zack',
                                              last_name='test',
                                              password='test')
