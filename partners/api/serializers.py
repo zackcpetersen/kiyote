@@ -29,11 +29,9 @@ class ChannelSerializer(serializers.ModelSerializer):
 
 
 class PartnerContractSerializer(serializers.ModelSerializer):
-    channel = ChannelSerializer(many=False, read_only=True)
-    pricing_tier_group = PricingTierGroupSerializer(many=False, read_only=True)
-
     class Meta:
         model = PartnerContract
-        fields = ['id', 'name', 'created_at', 'updated_at', 'ping_back_url', 'lft',
-                  'rght', 'tree_id', 'level', 'client', 'parent', 'caps', 'channel',
-                  'pricing_tier_group']
+        fields = '__all__'
+        # fields = ['id', 'name', 'created_at', 'updated_at', 'ping_back_url', 'lft',
+        #           'rght', 'tree_id', 'level', 'client', 'parent', 'caps', 'channel',
+        #           'pricing_tier_group']
