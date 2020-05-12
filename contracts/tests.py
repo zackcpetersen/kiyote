@@ -1,5 +1,5 @@
-import json
 from datetime import datetime, date
+from decimal import Decimal
 
 import pytz
 from django_tenants.test.cases import TenantTestCase
@@ -13,8 +13,7 @@ from clients.models import Client as ClientModel
 from contracts.constants import calendar
 from contracts.models import ContractRelation
 from leads.models import Lead
-from partners.models import Campaign
-from partners.models import PartnerContract
+from partners.models import Campaign, PartnerContract, PricingTierGroup, PricingTier
 from products.models import Product
 
 
@@ -257,3 +256,95 @@ class ContractRelationCapsTest(TenantTestCase):
             lead.created_at = self.day_date
             lead.sold_at = self.day_date
             lead.save()
+
+
+class CustomPricingTierTest(TenantTestCase):
+    def setUp(self):
+        # Create Client
+        self.client = Client.objects.create(name='Powerlifting Gyms',
+                                            slug='powerlifting-gym')
+
+        # Create pricing tiers
+        self.tier_group = PricingTierGroup.objects.create(name='My Prices')
+        PricingTier.objects.create(
+            pricing_tier_group=self.tier_group,
+            lower_bound=Decimal(0.0),
+            upper_bound=Decimal(9.99),
+            payout=Decimal(2.5),
+            payout_type='Absolute'
+        )
+        PricingTier.objects.create(
+            pricing_tier_group=self.tier_group,
+            lower_bound=Decimal(10.0),
+            upper_bound=Decimal(19.99),
+            payout=Decimal(5.0),
+            payout_type='Absolute'
+        )
+
+        # Create custom pricing tier
+        self.custom_tier = PricingTierGroup.objects.create(name='Custom Tier')
+        PricingTier.objects.create(
+            pricing_tier_group=self.custom_tier,
+            lower_bound=Decimal(100.0),
+            upper_bound=Decimal(124.99),
+            payout=Decimal(24.99),
+            payout_type='Absolute'
+        )
+        PricingTier.objects.create(
+            pricing_tier_group=self.custom_tier,
+            lower_bound=Decimal(125.0),
+            upper_bound=Decimal(149.99),
+            payout=Decimal(50.0),
+            payout_type='Absolute'
+        )
+
+        # Create PartnerContracts
+        self.partner_contract = PartnerContract.objects.create(
+            client=self.client,
+            name='Powerlifters of Utah',
+            pricing_tier_group=self.tier_group)
+
+        # Create BuyerContract
+        self.buyer_contract = BuyerContract.objects.create(
+            client=self.client, name='Capped Utah Gyms')
+
+        # Create Contract Relation
+        self.contract_relation = ContractRelation.objects.create(
+            buyer_contract=self.buyer_contract,
+            partner_contract=self.partner_contract)
+
+        # Create user
+        self.user = User.objects.create_user(email='caps-test@gmail.com',
+                                             first_name='zack',
+                                             last_name='test',
+                                             password='test')
+        # Login
+        self.c = TenantClient(self.tenant)
+        self.c.force_login(self.user)
+        self.partner_url = '/api/partners/{}/'.format(
+            self.partner_contract.pk)
+        self.contract_relation_url = '/api/contract-relations/{}/'.format(
+            self.contract_relation.pk)
+
+    def test_custom_pricing_tier(self):
+        # Check that partner pricing tier gets hit before custom is created
+        partner_tier_response = self.c.get(self.partner_url)
+        self.assertEqual(
+            partner_tier_response.json().get('pricing_tier_group'), self.tier_group.pk)
+
+        # Update contract relation with custom tier
+        update_response = self.update_contract_relation()
+
+        self.assertEqual(update_response.get('pricing_tier_group'), self.custom_tier.pk)
+
+    def update_contract_relation(self):
+        update_data = {
+            'buyer_contract': self.buyer_contract.pk,
+            'partner_contract': self.partner_contract.pk,
+            'pricing_tier_group': self.custom_tier.pk
+        }
+        update_response = self.c.put(self.contract_relation_url,
+                                     content_type='application/json',
+                                     data=update_data)
+
+        return update_response.json()
