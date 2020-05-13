@@ -371,7 +371,7 @@ class BuyerContractTests(TenantTestCase):
             Lead.objects.create(
                 campaign=self.campaign,
                 offer=self.offer,
-                data={'email': 'test_lead_{}@gmail.com'.format(i)})
+                data={'email': 'test_lead_secondary_{}@gmail.com'.format(i)})
             Lead.objects.create(
                 campaign=self.campaign,
                 offer=self.offer_secondary,
