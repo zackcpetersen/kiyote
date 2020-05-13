@@ -37,6 +37,9 @@ TENANT_DOMAIN_MODEL = "organizations.Domain"
 
 # Auth User Model
 AUTH_USER_MODEL = 'accounts.User'
+REST_AUTH_SERIALIZERS = {
+    'USER_DETAILS_SERIALIZER': 'accounts.api.serializers.UserSerializer'
+}
 
 # Application definition
 SHARED_APPS = [
@@ -106,7 +109,7 @@ ROOT_URLCONF = 'neutron.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': ['neutron/templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [

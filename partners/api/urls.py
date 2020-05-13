@@ -12,5 +12,5 @@ router.register(r'pricing-tier-groups', partner_views.PricingTierGroupViewSet)
 router.register(r'pricing-tiers', partner_views.PricingTierViewSet)
 
 urlpatterns = [
-    path('caps-calendar/partners/', partner_views.PartnerContractCalendar.as_view()),
+    path('caps-calendar/partners/<pk>/', partner_views.PartnerContractCalendar.as_view()),
 ]
