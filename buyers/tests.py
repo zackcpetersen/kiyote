@@ -322,7 +322,7 @@ class BuyerContractTests(TenantTestCase):
             date=day_date).limit, day_limit)
 
     def test_partner_channel_api(self):
-        # # Create Channels
+        # Create Channels
         channel = Channel.objects.create(name="My Channel")
 
         bc_url = '{}{}/'.format(self.buyer_url, self.buyer_contract_secondary.pk)
