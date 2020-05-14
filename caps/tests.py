@@ -61,4 +61,3 @@ class CapsTests(TenantTestCase):
         )
         # Test that day cap limits match
         self.assertEqual(day_cap_post_response.json()['limit'], 69)
-
