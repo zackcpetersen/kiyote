@@ -1,18 +1,23 @@
+import uuid
 from decimal import Decimal
 
 from django_tenants.test.cases import TenantTestCase
+from django_tenants.test.client import TenantClient
 
+from accounts.models import User
 from buyers.models import BuyerContract, Offer
 from caps.models import Caps
 from clients.models import Client
 from contracts.models import ContractRelation
+from leads import constants as lead_constants
 from leads.models import Lead
+from leads.stages import RevenueStage
 from partners.constants import PRICINGTIER_ABSOLUTE
 from partners.models import Campaign, PartnerContract, PricingTier, PricingTierGroup
 from products.models import Product
 
 
-class LeadRevenueTests(TenantTestCase):
+class LeadTests(TenantTestCase):
     def setUp(self):
         # Create Clients
         self.client = Client.objects.create(name='Powerlifting Gyms Utah',
@@ -22,10 +27,9 @@ class LeadRevenueTests(TenantTestCase):
         self.buyer_contract = BuyerContract.objects.create(
             client=self.client, name='Utah Gyms')
 
-        # Create Pricing Tier Group
+        # Create Tier J
         self.tier_j = PricingTierGroup.objects.create(name='Tier J')
 
-        # Create Pricing Tiers for Tier J
         self.zero_to_ten = PricingTier.objects.create(
             pricing_tier_group=self.tier_j,
             lower_bound=Decimal(0.0),
@@ -45,9 +49,32 @@ class LeadRevenueTests(TenantTestCase):
             payout=Decimal(13.5),
             payout_type=PRICINGTIER_ABSOLUTE)
 
+        # Create Custom Pricing Tier Group
+        self.custom_tier_group = PricingTierGroup.objects.create(name='CustomTier')
+
+        self.zero_one_hundred = PricingTier.objects.create(
+            pricing_tier_group=self.custom_tier_group,
+            lower_bound=Decimal(0.0),
+            upper_bound=Decimal(99.99),
+            payout=Decimal(15.0),
+            payout_type=PRICINGTIER_ABSOLUTE)
+        self.one_hundred_two_hundred = PricingTier.objects.create(
+            pricing_tier_group=self.custom_tier_group,
+            lower_bound=Decimal(100.0),
+            upper_bound=Decimal(199.99),
+            payout=Decimal(75.0),
+            payout_type=PRICINGTIER_ABSOLUTE)
+
         # Create Partner Contracts
         self.partner_contract = PartnerContract.objects.create(
             client=self.client, name='Meatheads United', pricing_tier_group=self.tier_j)
+
+        # Create contract relation
+        self.contract_relation = ContractRelation.objects.create(
+            buyer_contract=self.buyer_contract,
+            partner_contract=self.partner_contract,
+            caps=Caps.objects.create()
+        )
 
         # Create Campaign object
         self.campaign = Campaign.objects.create(
@@ -64,8 +91,16 @@ class LeadRevenueTests(TenantTestCase):
             contract=self.buyer_contract,
             product=self.product)
 
-        # Create Lead
         self.lead = Lead.objects.create(campaign=self.campaign, offer=self.offer)
+
+        self.user = User.objects.create_user(email='caps-test@gmail.com',
+                                             first_name='zack',
+                                             last_name='test',
+                                             password='test')
+
+        # Login
+        self.c = TenantClient(self.tenant)
+        self.c.force_login(self.user)
 
     def test_calculate_rev_margin_payout(self):
         # Test before any metrics are set
@@ -92,32 +127,9 @@ class LeadRevenueTests(TenantTestCase):
         self.buyer_contract.rpl = Decimal(175.0)
         self.buyer_contract.save()
 
-        # Create Pricing Tier Group
-        self.custom_tier_group = PricingTierGroup.objects.create(name='CustomTier')
-
-        # Create Pricing Tiers for Tier J
-        self.zero_one_hundred = PricingTier.objects.create(
-            pricing_tier_group=self.custom_tier_group,
-            lower_bound=Decimal(0.0),
-            upper_bound=Decimal(99.99),
-            payout=Decimal(25.0),
-            payout_type=PRICINGTIER_ABSOLUTE)
-        self.one_hundred_two_hundred = PricingTier.objects.create(
-            pricing_tier_group=self.custom_tier_group,
-            lower_bound=Decimal(100.0),
-            upper_bound=Decimal(199.99),
-            payout=Decimal(75.0),
-            payout_type=PRICINGTIER_ABSOLUTE)
-
-        # Create Caps (so contract relation is happy)
-        self.caps = Caps.objects.create()
-
-        # Create Contract Relation
-        self.contract_relation = ContractRelation.objects.create(
-            buyer_contract=self.buyer_contract,
-            partner_contract=self.partner_contract,
-            pricing_tier_group=self.custom_tier_group,
-            caps=self.caps)
+        # Update Contract Relation
+        self.contract_relation.pricing_tier_group = self.custom_tier_group
+        self.contract_relation.save()
 
         # Set metrics
         self.lead.calculate_rev_margin_payout()
@@ -125,3 +137,50 @@ class LeadRevenueTests(TenantTestCase):
         self.assertEqual(self.lead.revenue, Decimal(175.0))
         self.assertEqual(self.lead.payout, Decimal(75.0))
         self.assertEqual(self.lead.margin, Decimal(100.0))
+
+    def test_revenue_stage(self):
+        # Test lead revenue, margin, payout with regular and custom pricing
+        # tiers in revenue stage
+
+        buyer_contract_url = '/api/buyers/{}/'.format(self.buyer_contract.pk)
+        update_data = self.c.get(buyer_contract_url).json()
+        update_data.update({'rpl': Decimal(20.0)})
+        patch_response = self.c.patch(
+            buyer_contract_url,
+            content_type='application/json',
+            data=update_data
+        )
+        self.assertEqual(patch_response.json().get('rpl'), '20.00')
+
+        rev_stage = self.get_rev_stage()
+        success, transaction = rev_stage.process()
+        self.lead = transaction.lead  # need to manually set the lead here or the metrics don't populate
+
+        self.assertEqual(self.lead.revenue, Decimal(20.0))
+        self.assertEqual(self.lead.margin, Decimal(6.5))
+        self.assertEqual(self.lead.payout, Decimal(13.5))
+
+        # Update contract relation to have custom pricing tier
+        contract_relation_url = "{}{}/".format('/api/contract-relations/',
+                                               self.contract_relation.pk)
+        update_data = self.c.get(contract_relation_url).json()
+        update_data.update({'pricing_tier_group': self.custom_tier_group.pk})
+        patch_response = self.c.patch(contract_relation_url,
+                     content_type='application/json',
+                     data=update_data)
+        self.assertEqual(patch_response.json()['pricing_tier_group'],
+                         self.custom_tier_group.pk)
+
+        success, transaction = rev_stage.process()
+        self.lead = transaction.lead
+
+        self.assertEqual(self.lead.revenue, Decimal(20.0))
+        self.assertEqual(self.lead.margin, Decimal(5.0))
+        self.assertEqual(self.lead.payout, Decimal(15.0))
+
+    def get_rev_stage(self):
+        revenue = lead_constants.TRANSACTION_REVENUE
+
+        for stage_name, stage_description, stage_class_name in lead_constants.INTERNAL_SCRUB_ORDER:
+            if stage_name == revenue:
+                return eval(stage_class_name)(self.lead.pk, str(uuid.uuid4()))
