@@ -154,13 +154,12 @@ class TextField(Field):
                                                          self.form.pk)
 
     @classmethod
-    def clone_base_field(cls, form, base_field, label, mapping, order):
+    def clone_base_field(cls, form, base_field):
         if not isinstance(base_field, BaseTextField):
             raise ValueError('base_field parameter must be an instance of '
                              'BaseTextField')
 
-        return cls.objects.create(base_field=base_field, form=form,
-                                  label=label, mapping=mapping, order=order)
+        return cls.objects.create(base_field=base_field, form=form)
 
     @property
     def base_field_type(self):
@@ -231,13 +230,12 @@ class OptionField(Field):
         return django_forms.CharField(initial=value_mapping.mapping)
 
     @classmethod
-    def clone_base_field(cls, form, base_field, label, mapping, order):
+    def clone_base_field(cls, form, base_field):
         if not isinstance(base_field, BaseOptionField):
             raise ValueError('base_field parameter must be an instance of '
                              'BaseOptionField')
 
-        field = cls.objects.create(base_field=base_field, form=form,
-                                   label=label, mapping=mapping, order=order)
+        field = cls.objects.create(base_field=base_field, form=form)
 
         base_options = BaseOption.objects.filter(field=base_field)
 
