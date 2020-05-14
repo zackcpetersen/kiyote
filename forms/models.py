@@ -159,7 +159,8 @@ class TextField(Field):
             raise ValueError('base_field parameter must be an instance of '
                              'BaseTextField')
 
-        return cls.objects.create(base_field=base_field, form=form)
+        return cls.objects.create(base_field=base_field, form=form,
+                                  label=base_field.label, mapping=None)
 
     @property
     def base_field_type(self):
@@ -235,7 +236,8 @@ class OptionField(Field):
             raise ValueError('base_field parameter must be an instance of '
                              'BaseOptionField')
 
-        field = cls.objects.create(base_field=base_field, form=form)
+        field = cls.objects.create(base_field=base_field, form=form,
+                                   label=base_field.label, mapping=None)
 
         base_options = BaseOption.objects.filter(field=base_field)
 
