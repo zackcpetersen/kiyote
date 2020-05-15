@@ -11,7 +11,7 @@ from partners.api.serializers import ChannelSerializer
 class OfferSerializer(serializers.ModelSerializer):
     class Meta:
         model = Offer
-        fields = ['name', 'pk', 'contract', 'product']
+        fields = ['name', 'pk', 'contract', 'product', 'client']
 
 
 class BuyerContractSerializer(serializers.ModelSerializer):
@@ -22,8 +22,8 @@ class BuyerContractSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = BuyerContract
-        fields = ['name', 'client', 'form', 'parent', 'caps', 'geo', 'deliveries',
-                  'channels', 'id']
+        fields = ['name', 'client', 'form', 'parent', 'caps', 'geo',
+                  'deliveries', 'channels', 'id']
 
 
 class PartnerSuppressionSerializer(serializers.ModelSerializer):

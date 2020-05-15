@@ -31,5 +31,9 @@ class Campaign(TimestampMixin, models.Model):
     name = models.CharField(max_length=255, verbose_name='Campaign Name')
     code = models.CharField(max_length=255, verbose_name='Campaign Code')
 
+    @property
+    def client(self):
+        return self.contract.client.pk
+
     def __str__(self):
         return 'Campaign {}'.format(self.name)

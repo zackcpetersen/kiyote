@@ -110,6 +110,7 @@ class Field(models.Model):
                              related_name='fields')
     label = models.CharField(max_length=1020, null=True, blank=True)
     mapping = models.CharField(max_length=2048, null=True, blank=True)
+    order = models.PositiveSmallIntegerField(default=0)
     deliver = models.BooleanField(default=True)
 
     def __str__(self):
@@ -153,10 +154,8 @@ class TextField(Field):
             raise ValueError('base_field parameter must be an instance of '
                              'BaseTextField')
 
-        return cls.objects.create(base_field=base_field,
-                                  form=form,
-                                  label=base_field.label,
-                                  mapping=None)
+        return cls.objects.create(base_field=base_field, form=form,
+                                  label=base_field.label, mapping=None)
 
     @property
     def base_field_type(self):
@@ -232,10 +231,8 @@ class OptionField(Field):
             raise ValueError('base_field parameter must be an instance of '
                              'BaseOptionField')
 
-        field = cls.objects.create(base_field=base_field,
-                                   form=form,
-                                   label=base_field.label,
-                                   mapping=None)
+        field = cls.objects.create(base_field=base_field, form=form,
+                                   label=base_field.label, mapping=None)
 
         base_options = BaseOption.objects.filter(field=base_field)
 
