@@ -13,7 +13,7 @@ class OfferSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Offer
-        fields = ['name', 'pk', 'contract', 'product', 'form']
+        fields = ['name', 'id', 'contract', 'product', 'form', 'client']
 
 
 class BuyerContractSerializer(serializers.ModelSerializer):

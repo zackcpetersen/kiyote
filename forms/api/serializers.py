@@ -14,6 +14,10 @@ class TextFieldSerializer(serializers.ModelSerializer):
         model = TextField
         fields = '__all__'
 
+    def create(self, validated_data):
+        return TextField.clone_base_field(validated_data.get('form'),
+                                          validated_data.get('base_field'))
+
 
 class OptionFieldSerializer(serializers.ModelSerializer):
     options = OptionSerializer(many=True, read_only=True)
@@ -21,6 +25,10 @@ class OptionFieldSerializer(serializers.ModelSerializer):
     class Meta:
         model = OptionField
         fields = '__all__'
+
+    def create(self, validated_data):
+        return OptionField.clone_base_field(validated_data.get('form'),
+                                            validated_data.get('base_field'))
 
 
 class FieldRelatedField(serializers.RelatedField):
@@ -40,7 +48,7 @@ class FormSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Form
-        fields = ['fields']
+        fields = ['id', 'fields']
 
 
 # Base Field Serializers
