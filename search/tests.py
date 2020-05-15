@@ -69,7 +69,9 @@ class SearchAPITest(TenantTestCase):
         self.product_group = ProductGroup.objects.create(
             name='Test Product Group', short_description='testing',
             brand=self.brand, vertical='solar')
-        self.product = Product.objects.create(name='Test Product', short_description='testing', brand=self.brand, product_group=self.product_group)
+        self.product = Product.objects.create(name='Test Product',
+                                              short_description='testing',
+                                              product_group=self.product_group)
         self.offer = Offer.objects.create(name='test offer',
                                           contract=self.buyer_contract_parent,
                                           product=self.product)
