@@ -10,5 +10,5 @@ router.register(r'channels', partner_views.ChannelViewSet)
 router.register(r'partners', partner_views.PartnerContractViewSet)
 
 urlpatterns = [
-    path('caps-calendar/partners/', partner_views.PartnerContractCalendar.as_view()),
+    path('caps-calendar/partners/<pk>/', partner_views.PartnerContractCalendar.as_view()),
 ]
