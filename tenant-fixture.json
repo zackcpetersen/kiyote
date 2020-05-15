@@ -337,19 +337,6 @@
   }
 },
 {
-  "model": "products.address",
-  "pk": 1,
-  "fields": {
-    "created_at": "2020-04-27T23:03:53.410Z",
-    "updated_at": "2020-04-27T23:03:53.410Z",
-    "address1": "123 test ln",
-    "address2": "ste 200",
-    "city": "salt lake city",
-    "state": "UT",
-    "postal_code": "84101"
-  }
-},
-{
   "model": "products.areaofinterest",
   "pk": 1,
   "fields": {
