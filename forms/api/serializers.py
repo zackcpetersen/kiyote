@@ -16,10 +16,7 @@ class TextFieldSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         return TextField.clone_base_field(validated_data.get('form'),
-                                          validated_data.get('base_field'),
-                                          validated_data.get('label'),
-                                          validated_data.get('mapping'),
-                                          validated_data.get('order'))
+                                          validated_data.get('base_field'))
 
 
 class OptionFieldSerializer(serializers.ModelSerializer):
@@ -31,10 +28,7 @@ class OptionFieldSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         return OptionField.clone_base_field(validated_data.get('form'),
-                                            validated_data.get('base_field'),
-                                            validated_data.get('label'),
-                                            validated_data.get('mapping'),
-                                            validated_data.get('order'))
+                                            validated_data.get('base_field'))
 
 
 class FieldRelatedField(serializers.RelatedField):
