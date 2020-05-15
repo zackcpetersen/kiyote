@@ -320,7 +320,6 @@
     "updated_at": "2020-03-27T17:34:57.831Z",
     "name": "Quarantine Muscle Egg",
     "short_description": null,
-    "brand": 1,
     "product_group": 1
   }
 },
@@ -332,7 +331,6 @@
     "updated_at": "2020-04-28T16:49:22.467Z",
     "name": "How to Cook While Quarantined 101",
     "short_description": "HTCWQ 101 will teach you the skills needed to cook for yourself.",
-    "brand": 2,
     "product_group": 2
   }
 },

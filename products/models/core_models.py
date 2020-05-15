@@ -138,7 +138,6 @@ class ProductGroup(BaseProduct):
 
 
 class Product(BaseProduct):
-    brand = models.ForeignKey(Brand, on_delete=models.PROTECT)
     product_group = models.ForeignKey(ProductGroup, on_delete=models.PROTECT)
 
     def __str__(self):

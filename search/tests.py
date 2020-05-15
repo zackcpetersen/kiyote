@@ -12,7 +12,8 @@ from forms.models import BaseOptionField, BaseOption, \
 from locations import constants as loc_constants
 from locations.models import Location
 from partners.models import Campaign, PartnerContract
-from products.models.core_models import Product
+from products.models.core_models import *
+from products.models.education_models import *
 
 
 class SearchAPITest(TenantTestCase):
@@ -62,7 +63,13 @@ class SearchAPITest(TenantTestCase):
         self.campaign = Campaign.objects.create(
             contract=self.partner_contract_parent, name='powerlift',
             code='123_powerlift')
-        self.product = Product.objects.create(name='test product')
+        self.brand = Brand.objects.create(name='Test Brand', alias='TB',
+                                          short_description='testing',
+                                          website='www.testbrand.com')
+        self.product_group = ProductGroup.objects.create(
+            name='Test Product Group', short_description='testing',
+            brand=self.brand, vertical='solar')
+        self.product = Product.objects.create(name='Test Product', short_description='testing', brand=self.brand, product_group=self.product_group)
         self.offer = Offer.objects.create(name='test offer',
                                           contract=self.buyer_contract_parent,
                                           product=self.product)

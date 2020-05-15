@@ -30,7 +30,6 @@ class BrandApiTests(TenantTestCase):
             'name': 'Test Brand',
             'short_description': 'This is a test of the brand creation',
             'alias': 'TB',
-            'vertical': 'solar',
             'created_at': datetime.now(),
             'updated_at': datetime.now()
         }
@@ -46,19 +45,18 @@ class BrandApiTests(TenantTestCase):
                 "created_at": "2020-04-22T12:00:01Z",
                 "updated_at": "2020-04-22T12:00:01Z",
                 "alias": "TB",
-                "vertical": "solar"
             }
         )
 
     @freeze_time("2020-04-22 12:00:01")
-    @override_settings(MEDIA_ROOT=os.path.join(settings.PROJECT_ROOT, "media/test"))
+    @override_settings(MEDIA_ROOT=os.path.join(settings.PROJECT_ROOT,
+                                               "media/test"))
     @override_settings(MEDIA_URL='/media/test/')
     def test_create_brand_images(self):
         brand = Brand.objects.create(name='Test Brand',
                                      short_description='testing',
                                      created_at=datetime.now(),
-                                     updated_at=datetime.now(),
-                                     alias='TC', vertical='education')
+                                     updated_at=datetime.now(), alias='TC')
 
         filepath = os.path.join(settings.PROJECT_ROOT,
                                 'products/test_image.jpg')
@@ -84,7 +82,7 @@ class BrandApiTests(TenantTestCase):
              'image': 'http://tenant.test.com/media/test/products_brandlogo/test_image.jpg',
              'height': 300, 'width': 300, 'total_size': 90000,
              'alt': 'test-image', 'scale_name': 'original',
-             'file_name': 'test_image.jpg', 'brand': 1}
+             'file_name': 'test_image.jpg', 'brand': 2}
         )
 
 
@@ -101,7 +99,7 @@ class CampusApiTests(TenantTestCase):
                                           short_description='testing',
                                           created_at=datetime.now(),
                                           updated_at=datetime.now(),
-                                          alias='TC', vertical='education')
+                                          alias='TC')
 
     @freeze_time("2020-04-22 12:00:01")
     def test_create_campus(self):
@@ -109,7 +107,12 @@ class CampusApiTests(TenantTestCase):
             'name': 'Test Campus',
             'short_description': 'This is a test of the campus creation',
             'brand': self.brand.pk,
-            'address': '123 test ln, SLC, UT 84101',
+            'vertical': 'education',
+            'address1': '123 test ln',
+            'address2': 'Ste 300',
+            'city': 'Salt Lake City',
+            'state': 'UT',
+            'postal_code': '84101',
             'phone_type': 'work',
             'phone_number': '8015551234',
             'phone_extension': '473',
@@ -138,14 +141,16 @@ class CampusApiTests(TenantTestCase):
         )
 
     @freeze_time("2020-04-22 12:00:01")
-    @override_settings(MEDIA_ROOT=os.path.join(settings.PROJECT_ROOT, "media/test"))
+    @override_settings(MEDIA_ROOT=os.path.join(settings.PROJECT_ROOT,
+                                               "media/test"))
     @override_settings(MEDIA_URL='/media/test/')
     def test_create_campus_images(self):
         c1 = Campus.objects.create(
             name='Test Campus', short_description='testing',
             created_at=datetime.now(), updated_at=datetime.now(),
-            brand=self.brand, address='123 test ln, slc, ut 84101',
-            phone_type='work', phone_number='8015551234',
+            brand=self.brand, vertical='education', address1='123 test ln',
+            address2='Ste 204', city='Salt Lake City', state='UT',
+            postal_code='84101', phone_type='work', phone_number='8015551234',
             phone_extension='1234', description='longer testing')
 
         filepath = os.path.join(settings.PROJECT_ROOT,
@@ -172,7 +177,7 @@ class CampusApiTests(TenantTestCase):
              'image': 'http://tenant.test.com/media/test/products_campuslogo/test_image.jpg',
              'height': 300, 'width': 300, 'total_size': 90000,
              'alt': 'test-image', 'scale_name': 'original',
-             'file_name': 'test_image.jpg', 'campus': 1}
+             'file_name': 'test_image.jpg', 'campus': 2}
         )
 
 
@@ -187,8 +192,12 @@ class ProductApiTests(TenantTestCase):
 
         self.brand = Brand.objects.create(
             name='Test Brand', short_description='testing',
-            created_at=datetime.now(), updated_at=datetime.now(),
-            alias='TC', vertical='solar')
+            created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
+
+        self.product_group = ProductGroup.objects.create(
+            name='Test Product Group', short_description='testing',
+            brand=self.brand, vertical='solar', created_at=datetime.now(),
+            updated_at=datetime.now())
 
     @freeze_time("2020-04-22 12:00:01")
     def test_create_product(self):
@@ -197,7 +206,8 @@ class ProductApiTests(TenantTestCase):
             'short_description': 'This is a test of the product creation',
             'created_at': datetime.now(),
             'updated_at': datetime.now(),
-            'brand': self.brand.pk
+            'brand': self.brand.pk,
+            'product_group': self.product_group.pk
         }
 
         product_create_response = self.c.post('/api/products/', product_data)
@@ -210,7 +220,8 @@ class ProductApiTests(TenantTestCase):
                 "short_description": "This is a test of the product creation",
                 "created_at": "2020-04-22T12:00:01Z",
                 "updated_at": "2020-04-22T12:00:01Z",
-                "brand": 1
+                "brand": 1,
+                "product_group": 1
             }
         )
 
@@ -226,14 +237,19 @@ class EducationProductApiTests(TenantTestCase):
 
         self.brand = Brand.objects.create(
             name='Test Brand', short_description='testing',
-            created_at=datetime.now(), updated_at=datetime.now(),
-            alias='TC', vertical='education')
+            created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
         self.campus = Campus.objects.create(
             name='Test Campus', short_description='testing',
             created_at=datetime.now(), updated_at=datetime.now(),
-            brand=self.brand, address='123 test ln, slc, ut 84101',
-            phone_type='work', phone_number='8015551234',
-            phone_extension='1234', description='longer testing description')
+            brand=self.brand, vertical='education', address1='123 test ln',
+            address2='Ste 300', city='Salt Lake City', state='UT',
+            postal_code='84101', phone_type='work', phone_number='8015551234',
+            phone_extension='1234', description='longer testing description',
+            is_online=False)
+        self.area_of_interest = AreaOfInterest.objects.create(
+            title='Business & Management')
+        self.degree_level = EducationDegreeLevel.objects.create(
+            name='Associates')
 
     @freeze_time("2020-04-22 12:00:01")
     def test_create_education_product(self):
@@ -243,7 +259,9 @@ class EducationProductApiTests(TenantTestCase):
             'created_at': datetime.now(),
             'updated_at': datetime.now(),
             'brand': self.brand.pk,
-            'campus': self.campus.pk,
+            'product_group': self.campus.pk,
+            'degree_level': self.degree_level.pk,
+            'area_of_interest': self.area_of_interest.pk,
             'description': 'longer description for the education product'
         }
 
@@ -253,9 +271,10 @@ class EducationProductApiTests(TenantTestCase):
         self.assertEqual(
             json.loads(json.dumps(education_product_create_response.json())),
             {
-                "brand": 1,
-                "campus": 1,
+                "product_group": 1,
                 "id": 1,
+                "degree_level": 1,
+                "area_of_interest": 1,
                 "name": "Test Education Product",
                 "short_description": "Testing education product creation",
                 "created_at": "2020-04-22T12:00:01Z",
