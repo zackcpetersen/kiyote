@@ -16,7 +16,9 @@ Including another URLconf
 from django.conf import settings
 from django.contrib import admin
 from django.urls import path, include
+from django.views.generic import TemplateView
 from rest_framework import routers
+from rest_framework.schemas import get_schema_view
 
 from accounts.api.urls import router as accounts_router
 from accounts.api.urls import urlpatterns as accounts_url_patterns
@@ -61,6 +63,12 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/', include(api_url_patterns)),
     path('api-auth/', include('rest_framework.urls', namespace='rest_framework')),
+    path('openapi', get_schema_view(title="Neutron API Docs", version="1.0.0"),
+         name='openapi-schema'),
+    path('swagger-ui/', TemplateView.as_view(
+        template_name='swagger-ui.html',
+        extra_context={'schema_url':'openapi-schema'}
+    ), name='swagger-ui')
 ]
 
 if settings.DEBUG:

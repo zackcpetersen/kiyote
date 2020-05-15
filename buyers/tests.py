@@ -226,8 +226,7 @@ class BuyerContractCapsTest(TenantTestCase):
         self.c = TenantClient(self.tenant)
         self.c.force_login(self.user)
 
-        caps_calendar_response = self.c.get('/api/caps-calendar/buyers/', data={
-            'buyer_contract': capped_bc.pk,
+        caps_calendar_response = self.c.get('/api/caps-calendar/buyers/{}/'.format(self.buyer_contract.pk), data={
             'date': self.day_date.date().strftime('%Y-%m-%d')
         })
 
