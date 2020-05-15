@@ -30,6 +30,7 @@ class BrandApiTests(TenantTestCase):
             'name': 'Test Brand',
             'short_description': 'This is a test of the brand creation',
             'alias': 'TB',
+            'website': 'www.testbrand.com',
             'created_at': datetime.now(),
             'updated_at': datetime.now()
         }
@@ -45,6 +46,7 @@ class BrandApiTests(TenantTestCase):
                 "created_at": "2020-04-22T12:00:01Z",
                 "updated_at": "2020-04-22T12:00:01Z",
                 "alias": "TB",
+                "website": "www.testbrand.com"
             }
         )
 
@@ -108,6 +110,7 @@ class CampusApiTests(TenantTestCase):
             'short_description': 'This is a test of the campus creation',
             'brand': self.brand.pk,
             'vertical': 'education',
+            'is_online': False,
             'address1': '123 test ln',
             'address2': 'Ste 300',
             'city': 'Salt Lake City',
@@ -130,7 +133,13 @@ class CampusApiTests(TenantTestCase):
                 "name": "Test Campus",
                 "short_description": "This is a test of the campus creation",
                 "brand": 1,
-                "address": "123 test ln, SLC, UT 84101",
+                "vertical": "education",
+                "is_online": False,
+                "address1": "123 test ln",
+                "address2": "Ste 300",
+                "city": "Salt Lake City",
+                "state": "UT",
+                "postal_code": "84101",
                 "phone_type": "work",
                 "phone_number": "8015551234",
                 "phone_extension": "473",
@@ -206,7 +215,6 @@ class ProductApiTests(TenantTestCase):
             'short_description': 'This is a test of the product creation',
             'created_at': datetime.now(),
             'updated_at': datetime.now(),
-            'brand': self.brand.pk,
             'product_group': self.product_group.pk
         }
 
@@ -220,7 +228,6 @@ class ProductApiTests(TenantTestCase):
                 "short_description": "This is a test of the product creation",
                 "created_at": "2020-04-22T12:00:01Z",
                 "updated_at": "2020-04-22T12:00:01Z",
-                "brand": 1,
                 "product_group": 1
             }
         )
