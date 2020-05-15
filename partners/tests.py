@@ -149,8 +149,7 @@ class PartnerContractCapsTest(TenantTestCase):
         self.c.force_login(self.user)
 
         caps_calendar_response = self.c.get(
-            '/api/caps-calendar/partners/', data={
-                'partner_contract': self.partner_contract.pk,
+            '/api/caps-calendar/partners/{}/'.format(self.partner_contract.pk), data={
                 'date': self.day_date.date().strftime('%Y-%m-%d')
             })
 

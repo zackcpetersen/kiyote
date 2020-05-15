@@ -23,6 +23,8 @@ flower = "*"
 tenant-schemas-celery = "*"
 pillow = "*"
 freezegun = "*"
+PyYAML = "*"
+uritemplate = "*"
 
 [requires]
 python_version = "3.8"
