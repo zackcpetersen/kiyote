@@ -117,6 +117,7 @@ class Field(models.Model):
     mapping = models.CharField(max_length=2048, null=True, blank=True)
     order = models.PositiveSmallIntegerField(default=0)
     deliver = models.BooleanField(default=True)
+    type = models.CharField(max_length=1020, null=True, blank=True)
 
     def __str__(self):
         return 'Field: {} Mapping: {} for {}'.format(self.label, self.mapping,
@@ -160,7 +161,8 @@ class TextField(Field):
                              'BaseTextField')
 
         return cls.objects.create(base_field=base_field, form=form,
-                                  label=base_field.label, mapping=None)
+                                  label=base_field.label, mapping=None,
+                                  type=base_field.type)
 
     @property
     def base_field_type(self):
@@ -237,7 +239,8 @@ class OptionField(Field):
                              'BaseOptionField')
 
         field = cls.objects.create(base_field=base_field, form=form,
-                                   label=base_field.label, mapping=None)
+                                   label=base_field.label, mapping=None,
+                                   type=base_field.type)
 
         base_options = BaseOption.objects.filter(field=base_field)
 
