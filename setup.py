@@ -12,7 +12,7 @@ import sys
 import re
 import subprocess
 
-install_reqs = parse_requirements('requirements.pip',
+install_reqs = parse_requirements('Pipfile',
                                   session=PipSession())
 
 packages = []
