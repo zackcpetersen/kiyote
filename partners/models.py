@@ -62,7 +62,6 @@ class PricingTierGroup(models.Model):
 
 
 class PricingTier(models.Model):
-    # user = models.ForeignKey('accounts.User')
     pricing_tier_group = models.ForeignKey('partners.PricingTierGroup',
                                            on_delete=models.PROTECT)
     lower_bound = models.DecimalField(max_digits=5, decimal_places=2)
