@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.contrib.postgres.fields import JSONField
 from django.db import models
 
@@ -28,6 +30,39 @@ class Lead(models.Model):
                                    '{} {}'.format(self.data.get('first_name'),
                                                   self.data.get('last_name')
                                                   )))
+
+    def get_revenue(self):
+        for contract in self.offer.contract.get_ancestors(
+                include_self=True, ascending=True):
+            if contract.rpl:
+                return contract.rpl
+
+    def calculate_payout(self):
+        pricing_tier = self.get_custom_pricing_tier()
+        if pricing_tier:
+            return pricing_tier.payout
+        elif self.campaign.contract.pricing_tier_group:
+            tier = self.campaign.contract.pricing_tier_group.get_applicable_tier(self.revenue)
+            return tier.payout
+        return Decimal(0.0)
+
+    def calculate_margin(self):
+        return self.revenue - self.payout
+
+    def get_custom_pricing_tier(self):
+        relation_manager = self.campaign.contract.buyer_contract_relation
+        if relation_manager.filter(buyer_contract=self.offer.contract):
+            contract_relation = relation_manager.get(buyer_contract=self.offer.contract)
+            if contract_relation.pricing_tier_group:
+                return contract_relation.pricing_tier_group.get_applicable_tier(self.revenue)
+            return None
+        return None
+
+    def calculate_rev_margin_payout(self):
+        self.revenue = self.get_revenue()
+        self.payout = self.calculate_payout()
+        self.margin = self.calculate_margin()
+        self.save()
 
 
 class Transaction(models.Model):
@@ -79,4 +114,8 @@ class PingBackTransaction(Transaction):
 
 class DeliveryTransaction(Transaction):
     request = models.TextField(null=True, blank=True)
+    response = models.TextField(null=True, blank=True)
+
+
+class RevenueTransaction(Transaction):
     response = models.TextField(null=True, blank=True)

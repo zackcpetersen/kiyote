@@ -27,7 +27,8 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
                                     blank=True, on_delete=models.PROTECT)
     revenue_method = models.ForeignKey('deliveries.BuyerDelivery', null=True,
                                        blank=True, on_delete=models.SET_NULL)
-    channels = models.ManyToManyField('partners.Channel')
+    channels = models.ManyToManyField('partners.Channel', blank=True)
+    rpl = models.DecimalField(max_digits=20, decimal_places=2, default=0.00)
 
     def __str__(self):
         return '{} ({})'.format(self.name, self.pk)

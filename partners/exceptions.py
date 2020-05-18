@@ -40,3 +40,12 @@ class PartnerChannelNotAllowedException(PartnerContractException):
     def __str__(self):
         return 'No channels allowed for {}. {} has channels'.format(self.channel,
                                                                     self.partner_contract)
+
+
+class PricingTierDoesNotExist(PartnerContractException):
+    def __init__(self, group_name, revenue):
+        self.group_name = group_name
+        self.revenue = revenue
+
+    def __str__(self):
+        return 'No tier range exists for {} in {}'.format(self.revenue, self.group_name)
