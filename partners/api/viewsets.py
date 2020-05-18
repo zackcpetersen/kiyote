@@ -1,5 +1,5 @@
-import datetime
 import copy
+import datetime
 
 from rest_framework import viewsets, views
 from rest_framework.authentication import SessionAuthentication, TokenAuthentication
@@ -7,9 +7,13 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from caps.controllers import ContractCapsCalendarController
+from partners.api.serializers import CampaignSerializer, ChannelSerializer, \
+    PartnerContractSerializer
+from partners.api.serializers import PricingTierGroupSerializer, PricingTierSerializer
 from partners.forms import PartnerContractCapsForm
-from partners.api.serializers import CampaignSerializer, ChannelSerializer, PartnerContractSerializer
 from partners.models import Campaign, Channel, PartnerContract
+from partners.models import PricingTierGroup, \
+    PricingTier
 
 
 class CampaignViewSet(viewsets.ModelViewSet):
@@ -70,3 +74,25 @@ class ChannelViewSet(viewsets.ModelViewSet):
 
     queryset = Channel.objects.all().order_by('name')
     serializer_class = ChannelSerializer
+
+
+class PricingTierGroupViewSet(viewsets.ModelViewSet):
+    """
+    API Endpoint to create, view and edit Pricing Tier Groups
+    """
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    queryset = PricingTierGroup.objects.all()
+    serializer_class = PricingTierGroupSerializer
+
+
+class PricingTierViewSet(viewsets.ModelViewSet):
+    """
+    API Endpoint to create, view and edit Pricing Tiers
+    """
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    queryset = PricingTier.objects.all()
+    serializer_class = PricingTierSerializer
