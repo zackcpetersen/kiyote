@@ -33,7 +33,7 @@ def get_version():
             return ver_file.read()
     else:
         # Build version from latest tag.
-        raw_git_branch = os.environ.get('GIT_BRANCH', 'localbuild').decode('utf-8')
+        raw_git_branch = os.environ.get('GIT_BRANCH', 'localbuild')
         branch_match = re.match('origin\/pull\/(\d+)/(.+)', raw_git_branch)
         if branch_match:
             gitbranch = "pull{}{}".format(branch_match.group(1),
@@ -46,7 +46,7 @@ def get_version():
                 "git rev-parse HEAD", shell=True)
             gitcommit.rstrip()
         gitdescribe = subprocess.check_output(
-            "git describe --tags", shell=True)
+            "git describe --tags", shell=True).decode('utf-8')
         gitdescribe.rstrip()
         buildnumber = os.environ.get('BUILD_NUMBER', '0')
 
