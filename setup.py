@@ -33,18 +33,12 @@ def get_version():
             return ver_file.read()
     else:
         # Build version from latest tag.
-        raw_git_branch = os.environ.get('GIT_BRANCH', 'localbuild')
-        print(raw_git_branch)
-
+        raw_git_branch = os.environ.get('GIT_BRANCH', 'localbuild').decode('utf-8')
         branch_match = re.match('origin\/pull\/(\d+)/(.+)', raw_git_branch)
         if branch_match:
-            print("MATCHED BRANCH")
-
             gitbranch = "pull{}{}".format(branch_match.group(1),
                                           branch_match.group(2))
         else:
-            print("DID NOT MATCH BRANCH")
-
             gitbranch = os.path.basename(raw_git_branch)
         gitcommit = os.environ.get('GIT_COMMIT')
         if not gitcommit:
