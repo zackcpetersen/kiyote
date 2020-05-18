@@ -12,7 +12,7 @@ from clients.models import Client as ClientModel
 from contracts.models import ContractRelation
 from leads.models import Lead
 from partners.models import Campaign, Channel, PartnerContract
-from products.models.core_models import Product
+from products.models.core_models import Brand, Product, ProductGroup
 
 
 class BuyerGroupDuplicateLeadsTest(TenantTestCase):
@@ -47,7 +47,16 @@ class BuyerGroupDuplicateLeadsTest(TenantTestCase):
             code='get-swole')
 
         # Create Product
-        self.product = Product.objects.create(name='Quarantine Muscle Egg')
+        self.brand = Brand.objects.create(
+            name='Test Brand', short_description='testing',
+            created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
+        self.product_group = ProductGroup.objects.create(
+            name='Test Product Group', short_description='testing',
+            brand=self.brand, vertical='solar', created_at=datetime.now(),
+            updated_at=datetime.now())
+        self.product = Product.objects.create(name='Quarantine Muscle Egg',
+                                              short_description='testing',
+                                              product_group=self.product_group)
 
         # Create Offers
         self.offer_utah = Offer.objects.create(
@@ -134,7 +143,16 @@ class BuyerContractCapsTest(TenantTestCase):
             code='get-swole')
 
         # Create Product
-        self.product = Product.objects.create(name='Quarantine Muscle Egg')
+        self.brand = Brand.objects.create(
+            name='Test Brand', short_description='testing',
+            created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
+        self.product_group = ProductGroup.objects.create(
+            name='Test Product Group', short_description='testing',
+            brand=self.brand, vertical='solar', created_at=datetime.now(),
+            updated_at=datetime.now())
+        self.product = Product.objects.create(name='Quarantine Muscle Egg',
+                                              short_description='testing',
+                                              product_group=self.product_group)
 
         # Create Offer object
         self.offer_capped = Offer.objects.create(
@@ -303,7 +321,16 @@ class BuyerChannelRestrictedTest(TenantTestCase):
             client=self.client, name="BC No Channel")
 
         # Create Product
-        self.product = Product.objects.create(name='Quarantine Muscle Egg')
+        self.brand = Brand.objects.create(
+            name='Test Brand', short_description='testing',
+            created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
+        self.product_group = ProductGroup.objects.create(
+            name='Test Product Group', short_description='testing',
+            brand=self.brand, vertical='solar', created_at=datetime.now(),
+            updated_at=datetime.now())
+        self.product = Product.objects.create(name='Quarantine Muscle Egg',
+                                              short_description='testing',
+                                              product_group=self.product_group)
 
         # Create Offers
         self.offer_channel = Offer.objects.create(
