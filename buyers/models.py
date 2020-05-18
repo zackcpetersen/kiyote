@@ -6,8 +6,8 @@ from django.db import models
 from buyers import constants as buyer_constants
 from buyers.exceptions import BuyerGroupDuplicateLeadException
 from buyers.mixins import BuyerContractChannelMixin, BuyerContractFormMixin, \
-    BuyerContractCapsMixin, BuyerContractSuppressionMixin, BuyerContractGeosMixin, \
-    BuyerContractDeliveriesMixin
+    BuyerContractCapsMixin, BuyerContractSuppressionMixin, \
+    BuyerContractGeosMixin, BuyerContractDeliveriesMixin
 from contracts.models import Contract
 from leads.models import Lead
 from neutron.mixins import TimestampMixin
@@ -22,7 +22,8 @@ class BuyerGroup(TimestampMixin, models.Model):
 
 class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
                     BuyerContractFormMixin, BuyerContractCapsMixin,
-                    BuyerContractSuppressionMixin, BuyerContractGeosMixin, Contract):
+                    BuyerContractSuppressionMixin, BuyerContractGeosMixin,
+                    Contract):
     buyer_group = models.ForeignKey(BuyerGroup, null=True,
                                     blank=True, on_delete=models.PROTECT)
     revenue_method = models.ForeignKey('deliveries.BuyerDelivery', null=True,
@@ -51,14 +52,19 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
         return self.inherited_form
 
     def is_vendable(self, data, postal_code, partner_contract):
-        is_suppressed, suppression_exceptions = self.is_suppressed(partner_contract, False)
-        bc_is_capped, bc_caps_exceptions = self.is_capped(check_ancestors=False)
-        cr_is_capped, cr_caps_exceptions = self.get_contract_relation_caps(partner_contract)
-        is_form_valid, forms_exceptions = self.search_form_is_valid(data, False)
+        is_suppressed, suppression_exceptions = self.is_suppressed(
+            partner_contract, False)
+        bc_is_capped, bc_caps_exceptions = self.is_capped(
+            check_ancestors=False)
+        cr_is_capped, cr_caps_exceptions = self.get_contract_relation_caps(
+            partner_contract)
+        is_form_valid, forms_exceptions = self.search_form_is_valid(data,
+                                                                    False)
         has_location, geos_exceptions = self.has_location(postal_code, False)
         buyer_group_dupe, buyer_group_exceptions = self.check_leads_in_buyer_group(
             data.get('email'))
-        channel_allowed, channel_exceptions = self.check_channels(partner_contract)
+        channel_allowed, channel_exceptions = self.check_channels(
+            partner_contract)
         vendability = all([is_form_valid,
                            not is_suppressed,
                            not bc_is_capped,
@@ -66,9 +72,10 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
                            not buyer_group_dupe,
                            has_location,
                            channel_allowed])
-        exceptions = forms_exceptions + suppression_exceptions + bc_caps_exceptions + \
-                     cr_caps_exceptions + geos_exceptions + buyer_group_exceptions + \
-                     channel_exceptions
+        exceptions = forms_exceptions + suppression_exceptions + \
+            bc_caps_exceptions + cr_caps_exceptions + \
+            geos_exceptions + buyer_group_exceptions + \
+            channel_exceptions
         return vendability, exceptions
 
     def get_contract_relation_caps(self, partner_contract):
@@ -82,8 +89,8 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
         super(BuyerContract, self).save(*args, **kwargs)
 
     def check_leads_in_buyer_group(self, email):
-        #  returns queryset of leads matching a given email in the last x days in the
-        #  BuyerGroup that BuyerContract belongs to
+        #  returns queryset of leads matching a given email in the last x days
+        #  in the BuyerGroup that BuyerContract belongs to
         if self.buyer_group is not None:
             matching_leads = Lead.objects.filter(
                 data__email=email,
@@ -92,10 +99,8 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
                 offer__contract__in=self.buyer_group.buyercontract_set.exclude(
                     pk=self.pk).get_descendants(include_self=True))
             if matching_leads:
-                return True, [BuyerGroupDuplicateLeadException(self.buyer_group,
-                                                               self,
-                                                               email,
-                                                               matching_leads)]
+                return True, [BuyerGroupDuplicateLeadException(
+                    self.buyer_group, self, email, matching_leads)]
             return False, []
         return False, []
 
