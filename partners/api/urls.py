@@ -8,6 +8,8 @@ router = routers.DefaultRouter()
 router.register(r'campaigns', partner_views.CampaignViewSet)
 router.register(r'channels', partner_views.ChannelViewSet)
 router.register(r'partners', partner_views.PartnerContractViewSet)
+router.register(r'pricing-tier-groups', partner_views.PricingTierGroupViewSet)
+router.register(r'pricing-tiers', partner_views.PricingTierViewSet)
 
 urlpatterns = [
     path('caps-calendar/partners/<pk>/', partner_views.PartnerContractCalendar.as_view()),

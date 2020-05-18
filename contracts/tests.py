@@ -49,7 +49,8 @@ class ContractRelationSuppressionUpdateTest(TenantTestCase):
             'buyer_contract': 1,
             'partner_contract': 1,
             'suppressed': True,
-            'caps': 4
+            'caps': 4,
+            'pricing_tier_group': None
         })
 
         remove_suppression = self.contract_relation_response(False)
@@ -58,7 +59,8 @@ class ContractRelationSuppressionUpdateTest(TenantTestCase):
             'buyer_contract': 1,
             'partner_contract': 1,
             'suppressed': False,
-            'caps': 5
+            'caps': 5,
+            'pricing_tier_group': None
         })
 
     def contract_relation_response(self, suppressed):
@@ -77,7 +79,7 @@ class ContractRelationSuppressionUpdateTest(TenantTestCase):
                 'suppressed': suppressed
             })
 
-        return json.loads(suppression_response.content.decode('utf-8'))
+        return suppression_response.json()
 
 
 class ContractRelationCapsTest(TenantTestCase):
