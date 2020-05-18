@@ -74,6 +74,7 @@ if job_url and build_number:
 else:
     url = "https://github.com/neutroninteractive/neutron"
 
+print(install_reqs)
 setup(name="Neutron",
       version=version,
       url=url,
@@ -82,4 +83,4 @@ setup(name="Neutron",
       author_email="backend@neutroninteractive.com",
       include_package_data=True,
       packages=packages,
-      install_requires=[str(ir.req) for ir in install_reqs])
+      install_requires=install_reqs)
