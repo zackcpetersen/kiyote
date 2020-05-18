@@ -1,19 +1,16 @@
 #!/usr/bin/env python3.6
 
 from setuptools import setup
-try: # for pip >= 10
-    from pip._internal.req import parse_requirements
-    from pip._internal.download import PipSession
-except ImportError: # for pip <= 9.0.3
-    from pip.req import parse_requirements
-    from pip.download import PipSession
+from pipenv.project import Project
+from pipenv.utils import convert_deps_to_pip
 import os
 import sys
 import re
 import subprocess
 
-install_reqs = parse_requirements('Pipfile',
-                                  session=PipSession())
+
+pfile = Project(chdir=False).parsed_pipfile
+install_reqs = convert_deps_to_pip(pfile['packages'], r=False)
 
 packages = []
 
