@@ -44,13 +44,6 @@ class Campaign(TimestampMixin, models.Model):
         return 'Campaign {}'.format(self.name)
 
 
-class Channel(models.Model):
-    name = models.CharField(max_length=255, blank=True, null=True)
-
-    def __str__(self):
-        return '{}'.format(self.name)
-
-
 class PricingTierGroup(models.Model):
     name = models.CharField(max_length=150, unique=True)
 
