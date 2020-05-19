@@ -1,3 +1,6 @@
+from decimal import Decimal
+
+
 class PartnerContractException(Exception):
     pass
 
@@ -49,3 +52,24 @@ class PricingTierDoesNotExist(PartnerContractException):
 
     def __str__(self):
         return 'No tier range exists for {} in {}'.format(self.revenue, self.group_name)
+
+
+class UniquePricingTierException(PartnerContractException):
+    def __init__(self, pricing_tier):
+        self.lower = pricing_tier.lower_bound
+        self.upper = pricing_tier.upper_bound
+        self.group = pricing_tier.pricing_tier_group
+
+    def __str__(self):
+        return '{} - {} overlaps another range in {}'.format(
+            self.lower, self.upper, self.group)
+
+
+class PricingTierLowerBoundException(PartnerContractException):
+    def __init__(self, pricing_tier):
+        self.lower = pricing_tier.lower_bound
+        self.upper = pricing_tier.upper_bound
+
+    def __str__(self):
+        return 'Lower bound ({}) cannot be greater than upper bound ({})'.format(
+            self.lower, self.upper)
