@@ -13,7 +13,10 @@ from contracts.models import ContractRelation
 from deliveries.models import BuyerDelivery
 from leads.models import Lead
 from partners.constants import calendar
-from partners.models import Campaign, Channel, PartnerContract
+from partners.exceptions import PartnerChannelNotAllowedException, \
+    PricingTierDoesNotExist, PricingTierLowerBoundException, UniquePricingTierException
+from partners.models import Campaign, Channel, PartnerContract, PricingTier, \
+    PricingTierGroup
 from products.models import Product
 
 
@@ -334,6 +337,24 @@ class PartnerContractTests(TenantTestCase):
         tier_response_post_creation = self.c.get(self.tier_api_url)
         self.assertEqual([tier_data], tier_response_post_creation.json())
 
+    def test_pricing_tier_exceptions(self):
+        tier_group = PricingTierGroup.objects.create(name='my tier')
+        PricingTier.objects.create(pricing_tier_group=tier_group,
+                                   lower_bound=Decimal(0),
+                                   upper_bound=Decimal(9.99),
+                                   payout=5,
+                                   payout_type='Absolute')
+
+        try:
+            self.create_pricing_tiers(5, 15, tier_group)
+        except UniquePricingTierException as e:
+            self.assertEqual(e.status_code, 409)
+
+        try:
+            self.create_pricing_tiers(15, 10, tier_group)
+        except PricingTierLowerBoundException as e:
+            self.assertEqual(e.status_code, 409)
+
     def create_leads(self):
         for i in range(1, 5):
             Lead.objects.create(
@@ -350,3 +371,10 @@ class PartnerContractTests(TenantTestCase):
             lead.created_at = self.day_date
             lead.sold_at = self.day_date
             lead.save()
+
+    def create_pricing_tiers(self, lower, upper, tier_group):
+        return PricingTier.objects.create(pricing_tier_group=tier_group,
+                                          lower_bound=Decimal(lower),
+                                          upper_bound=Decimal(upper),
+                                          payout=5,
+                                          payout_type='Absolute')
