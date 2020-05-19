@@ -92,9 +92,9 @@ class PricingTier(models.Model):
 
     class Meta:
         constraints = [
-            models.CheckConstraint(check=models.Q(lower_bound__gte=0),
+            models.CheckConstraint(check=Q(lower_bound__gte=0),
                                    name='lower_bound_gte_0'),
-            models.CheckConstraint(check=models.Q(upper_bound__gte=0),
+            models.CheckConstraint(check=Q(upper_bound__gte=0),
                                    name='upper_bound_gte_0'),
         ]
 

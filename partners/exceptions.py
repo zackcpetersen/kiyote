@@ -1,3 +1,6 @@
+from rest_framework.exceptions import APIException
+
+
 class PartnerContractException(Exception):
     pass
 
@@ -32,41 +35,34 @@ class PartnerExceptionPingBackNotFound(PartnerContractException):
         return '{} - {}'.format(self.partner_contract, self.campaign)
 
 
-class PartnerChannelNotAllowedException(PartnerContractException):
+class PartnerChannelNotAllowedException(APIException):
+    status_code = 409
+
     def __init__(self, partner_contract, channel):
-        self.partner_contract = partner_contract
-        self.channel = channel
-
-    def __str__(self):
-        return 'No channels allowed for {}. {} has channels'.format(self.channel,
-                                                                    self.partner_contract)
+        self.detail = 'No channels allowed for {}. {} has channels'.format(
+            channel, partner_contract)
 
 
-class PricingTierDoesNotExist(PartnerContractException):
+class PricingTierDoesNotExist(APIException):
+    status_code = 409
+
     def __init__(self, group_name, revenue):
-        self.group_name = group_name
-        self.revenue = revenue
-
-    def __str__(self):
-        return 'No tier range exists for {} in {}'.format(self.revenue, self.group_name)
+        self.detail = 'No tier range exists for {} in {}'.format(revenue, group_name)
 
 
-class UniquePricingTierException(PartnerContractException):
+class UniquePricingTierException(APIException):
+    status_code = 409
+
     def __init__(self, pricing_tier):
-        self.lower = pricing_tier.lower_bound
-        self.upper = pricing_tier.upper_bound
-        self.group = pricing_tier.pricing_tier_group
-
-    def __str__(self):
-        return '{} - {} overlaps another range in {}'.format(
-            self.lower, self.upper, self.group)
+        self.detail = '{} - {} overlaps another range in {}'.format(
+            pricing_tier.lower_bound,
+            pricing_tier.upper_bound,
+            pricing_tier.pricing_tier_group)
 
 
-class PricingTierLowerBoundException(PartnerContractException):
+class PricingTierLowerBoundException(APIException):
+    status_code = 409
+
     def __init__(self, pricing_tier):
-        self.lower = pricing_tier.lower_bound
-        self.upper = pricing_tier.upper_bound
-
-    def __str__(self):
-        return 'Lower bound ({}) cannot be greater than upper bound ({})'.format(
-            self.lower, self.upper)
+        self.detail = 'Lower bound ({}) cannot be greater than upper bound ({})'.format(
+            pricing_tier.lower_bound, pricing_tier.upper_bound)
