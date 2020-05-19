@@ -6,6 +6,7 @@ verify_ssl = true
 [dev-packages]
 django-debug-toolbar = "*"
 ipython = "*"
+pipenv-setup = "*"
 
 [packages]
 django = "*"
@@ -23,6 +24,7 @@ flower = "*"
 tenant-schemas-celery = "*"
 PyYAML = "*"
 uritemplate = "*"
+pipenv = "*"
 
 [requires]
 python_version = "3.8"

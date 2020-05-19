@@ -32,18 +32,18 @@ class Lead(models.Model):
                                                   )))
 
     def get_revenue(self):
-        return self.offer.contract.rpl
+        for contract in self.offer.contract.get_ancestors(
+                include_self=True, ascending=True):
+            if contract.rpl:
+                return contract.rpl
 
     def calculate_payout(self):
-        # TODO may want to refactor this so it doesn't run twice (maybe try/except?)
-        # another alternative would be a bool function to see if pricing tier exists for contract relation
-        if self.get_custom_pricing_tier():
-            tier = self.get_custom_pricing_tier()
-            return tier.payout
+        pricing_tier = self.get_custom_pricing_tier()
+        if pricing_tier:
+            return pricing_tier.payout
         elif self.campaign.contract.pricing_tier_group:
             tier = self.campaign.contract.pricing_tier_group.get_applicable_tier(self.revenue)
             return tier.payout
-        # TODO if no pricing tiers are set, payout will be zero and margin will be 100%
         return Decimal(0.0)
 
     def calculate_margin(self):

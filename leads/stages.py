@@ -243,7 +243,6 @@ class DeliveryStage(StageInterface):
                 if buyer_contract.revenue_method == delivery.delivery:
                     self.lead.sold_at = datetime.datetime.now(tz=pytz.UTC)
                     revenue_transaction = transaction
-                print('Lead Delivered')
                 transaction.status = TRANSACTION_STATUS_SUCCESS
                 transaction.save()
                 processed.append(transaction)
@@ -317,14 +316,12 @@ class RevenueStage(StageInterface):  # TODO we want to rename this stage
         if self.lead.revenue:
             self.transaction.response = 'Revenue: {} Payout: {} Margin: {}'.format(
                 self.lead.revenue, self.lead.payout, self.lead.margin)
-            print(self.transaction.response)
             self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             self.transaction.status = TRANSACTION_STATUS_SUCCESS
             self.transaction.save()
             return True, self.transaction
         self.transaction.response = 'No Revenue Per Lead Set for {}'.format(
             self.lead.campaign.contract)
-        print(self.transaction.response)
         self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
         self.transaction.status = TRANSACTION_STATUS_FAILED
         self.transaction.save()
