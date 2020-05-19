@@ -1,6 +1,3 @@
-from decimal import Decimal
-
-
 class PartnerContractException(Exception):
     pass
 
