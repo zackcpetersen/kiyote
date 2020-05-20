@@ -13,11 +13,10 @@ from contracts.models import ContractRelation
 from deliveries.models import BuyerDelivery
 from leads.models import Lead
 from partners.constants import calendar
-from partners.exceptions import PartnerChannelNotAllowedException, \
-    PricingTierDoesNotExist, PricingTierLowerBoundException, UniquePricingTierException
+from partners.exceptions import PricingTierLowerBoundException, UniquePricingTierException
 from partners.models import Campaign, Channel, PartnerContract, PricingTier, \
     PricingTierGroup
-from products.models import Product
+from products.models.core_models import Brand, Product, ProductGroup
 
 
 class PartnerContractTests(TenantTestCase):
@@ -95,7 +94,16 @@ class PartnerContractTests(TenantTestCase):
             code='get-swole')
 
         # Create Product
-        self.product = Product.objects.create(name='Quarantine Muscle Egg')
+        self.brand = Brand.objects.create(
+            name='Test Brand', short_description='testing',
+            created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
+        self.product_group = ProductGroup.objects.create(
+            name='Test Product Group', short_description='testing',
+            brand=self.brand, vertical='solar', created_at=datetime.now(),
+            updated_at=datetime.now())
+        self.product = Product.objects.create(name='Quarantine Muscle Egg',
+                                              short_description='testing',
+                                              product_group=self.product_group)
 
         # Create Offers
         self.offer = Offer.objects.create(

@@ -4,11 +4,19 @@ from django.db.models.signals import pre_save
 from django.dispatch import receiver
 
 from contracts.models import Contract
+from neutron.mixins import TimestampMixin
 from partners import constants as partner_constants
-from partners.exceptions import PricingTierDoesNotExist, PricingTierLowerBoundException, \
-    UniquePricingTierException
-from partners.mixins import PartnerContractPingBackMixin, PartnerContractSuppressionMixin, \
-    PartnerContractCapsMixin
+from partners.exceptions import PricingTierLowerBoundException, \
+    UniquePricingTierException, PricingTierDoesNotExist
+from partners.mixins import PartnerContractPingBackMixin, \
+    PartnerContractSuppressionMixin, PartnerContractCapsMixin
+
+
+class Channel(models.Model):
+    name = models.CharField(max_length=255, blank=True, null=True)
+
+    def __str__(self):
+        return '{}'.format(self.name)
 
 
 @receiver(pre_save, sender='partners.PricingTier')
@@ -41,14 +49,11 @@ class PartnerContract(PartnerContractCapsMixin,
         return '{} ({})'.format(self.name, self.pk)
 
 
-class Campaign(models.Model):
+class Campaign(TimestampMixin, models.Model):
     contract = models.ForeignKey(PartnerContract, on_delete=models.PROTECT)
 
     name = models.CharField(max_length=255, verbose_name='Campaign Name')
     code = models.CharField(max_length=255, verbose_name='Campaign Code')
-
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
 
     @property
     def client(self):
@@ -56,13 +61,6 @@ class Campaign(models.Model):
 
     def __str__(self):
         return 'Campaign {}'.format(self.name)
-
-
-class Channel(models.Model):
-    name = models.CharField(max_length=255, blank=True, null=True)
-
-    def __str__(self):
-        return '{}'.format(self.name)
 
 
 class PricingTierGroup(models.Model):

@@ -2,6 +2,7 @@ from django.forms import Form, ModelChoiceField
 from forms.models import BaseField
 from locations.models import Location
 from partners.models import Campaign
+from products.models.education_models import AreaOfInterest
 
 
 class SearchForm(Form):
@@ -9,6 +10,8 @@ class SearchForm(Form):
                                 to_field_name='code')
     postal_code = ModelChoiceField(queryset=Location.objects.all(),
                                    to_field_name='code')
+    area_of_interest = ModelChoiceField(queryset=AreaOfInterest.objects.all(),
+                                        to_field_name='pk', required=False)
 
     def __init__(self, *args, **kwargs):
         super(SearchForm, self).__init__(*args, **kwargs)

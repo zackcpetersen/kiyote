@@ -36,6 +36,7 @@ for pkgdir in package_dirs:
 
 is_build = len(sys.argv) > 1 and sys.argv[1] == "sdist"
 
+print("IS BUILD BABAY 1  {}").format(is_build)
 
 def get_version():
     # Skip VERSION.txt if building a package.
@@ -79,6 +80,8 @@ version = get_version()
 
 # Write out VERSION.txt if building a package.
 if is_build:
+    print("IS BUILD BABAY 1  {}").format(is_build)
+
     with open("VERSION.txt", "w") as ver_txt:
         print("Saving version: {}".format(version))
         ver_txt.write(version)

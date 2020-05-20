@@ -3144,15 +3144,6 @@
   }
 },
 {
-  "model": "products.product",
-  "pk": 1,
-  "fields": {
-    "name": "Quarantine Muscle Egg",
-    "created_at": "2020-03-27T17:34:57.831Z",
-    "updated_at": "2020-03-27T17:34:57.831Z"
-  }
-},
-{
   "model": "geos.geo",
   "pk": 1,
   "fields": {
@@ -3312,6 +3303,440 @@
   }
 },
 {
+  "model": "products.brand",
+  "pk": 1,
+  "fields": {
+    "created_at": "2020-03-27T17:34:57.831Z",
+    "updated_at": "2020-03-27T17:34:57.831Z",
+    "name": "Quarantine Brand",
+    "short_description": null,
+    "alias": null,
+    "website": null
+  }
+},
+{
+  "model": "products.brand",
+  "pk": 2,
+  "fields": {
+    "created_at": "2020-04-27T22:56:55.105Z",
+    "updated_at": "2020-04-27T22:56:55.105Z",
+    "name": "Quarantine College",
+    "short_description": "Quarantine College will facilitate your quest for knowledge during this time of unrest.",
+    "alias": "QC",
+    "website": "www.quarantine-college.com"
+  }
+},
+{
+  "model": "products.brandlogo",
+  "pk": 1,
+  "fields": {
+    "created_at": "2020-04-27T22:57:37.473Z",
+    "updated_at": "2020-04-27T22:57:37.473Z",
+    "image": "products_brandlogo/michelangelo.jpg",
+    "height": 500,
+    "width": 500,
+    "total_size": 250000,
+    "alt": "quarantine-college-logo",
+    "scale_name": "original",
+    "file_name": "michelangelo.jpg",
+    "brand": 2
+  }
+},
+{
+  "model": "products.brandlogo",
+  "pk": 2,
+  "fields": {
+    "created_at": "2020-04-27T22:57:37.486Z",
+    "updated_at": "2020-04-27T22:57:37.487Z",
+    "image": "products_brandlogo/michelangelo_medium.jpg",
+    "height": 250,
+    "width": 250,
+    "total_size": 62500,
+    "alt": "quarantine-college-logo",
+    "scale_name": "medium",
+    "file_name": "products_brandlogo/michelangelo_medium.jpg",
+    "brand": 2
+  }
+},
+{
+  "model": "products.brandlogo",
+  "pk": 3,
+  "fields": {
+    "created_at": "2020-04-27T22:57:37.495Z",
+    "updated_at": "2020-04-27T22:57:37.495Z",
+    "image": "products_brandlogo/michelangelo_small.jpg",
+    "height": 125,
+    "width": 125,
+    "total_size": 15625,
+    "alt": "quarantine-college-logo",
+    "scale_name": "small",
+    "file_name": "products_brandlogo/michelangelo_small.jpg",
+    "brand": 2
+  }
+},
+{
+  "model": "products.brandbanner",
+  "pk": 1,
+  "fields": {
+    "created_at": "2020-04-27T23:02:52.881Z",
+    "updated_at": "2020-04-27T23:02:52.881Z",
+    "image": "products_brandbanner/Selection_042.png",
+    "height": 271,
+    "width": 1791,
+    "total_size": 485361,
+    "alt": "quarantine-college-banner",
+    "scale_name": "original",
+    "file_name": "Selection_042.png",
+    "brand": 2
+  }
+},
+{
+  "model": "products.brandbanner",
+  "pk": 2,
+  "fields": {
+    "created_at": "2020-04-27T23:02:52.929Z",
+    "updated_at": "2020-04-27T23:02:52.929Z",
+    "image": "products_brandbanner/Selection_042_medium.png",
+    "height": 135,
+    "width": 895,
+    "total_size": 120825,
+    "alt": "quarantine-college-banner",
+    "scale_name": "medium",
+    "file_name": "products_brandbanner/Selection_042_medium.png",
+    "brand": 2
+  }
+},
+{
+  "model": "products.brandbanner",
+  "pk": 3,
+  "fields": {
+    "created_at": "2020-04-27T23:02:52.968Z",
+    "updated_at": "2020-04-27T23:02:52.968Z",
+    "image": "products_brandbanner/Selection_042_small.png",
+    "height": 67,
+    "width": 447,
+    "total_size": 29949,
+    "alt": "quarantine-college-banner",
+    "scale_name": "small",
+    "file_name": "products_brandbanner/Selection_042_small.png",
+    "brand": 2
+  }
+},
+{
+  "model": "products.productgroup",
+  "pk": 1,
+  "fields": {
+    "created_at": "2020-03-27T17:34:57.831Z",
+    "updated_at": "2020-03-27T17:34:57.831Z",
+    "name": "Quarantine Muscle Group",
+    "short_description": null,
+    "brand": 1,
+    "vertical": "solar"
+  }
+},
+{
+  "model": "products.productgroup",
+  "pk": 2,
+  "fields": {
+    "created_at": "2020-04-27T23:07:33.161Z",
+    "updated_at": "2020-04-29T18:01:11.907Z",
+    "name": "QC Salt Lake City",
+    "short_description": "QCSLC's got what people crave. Electrolytes!",
+    "brand": 2,
+    "vertical": "education"
+  }
+},
+{
+  "model": "products.product",
+  "pk": 1,
+  "fields": {
+    "created_at": "2020-03-27T17:34:57.831Z",
+    "updated_at": "2020-03-27T17:34:57.831Z",
+    "name": "Quarantine Muscle Egg",
+    "short_description": null,
+    "product_group": 1
+  }
+},
+{
+  "model": "products.product",
+  "pk": 2,
+  "fields": {
+    "created_at": "2020-04-28T16:49:22.467Z",
+    "updated_at": "2020-04-28T16:49:22.467Z",
+    "name": "How to Cook While Quarantined 101",
+    "short_description": "HTCWQ 101 will teach you the skills needed to cook for yourself.",
+    "product_group": 2
+  }
+},
+{
+  "model": "products.areaofinterest",
+  "pk": 1,
+  "fields": {
+    "title": "Arts"
+  }
+},
+{
+  "model": "products.areaofinterest",
+  "pk": 2,
+  "fields": {
+    "title": "Business & Management"
+  }
+},
+{
+  "model": "products.areaofinterest",
+  "pk": 3,
+  "fields": {
+    "title": "Computers & Technology"
+  }
+},
+{
+  "model": "products.areaofinterest",
+  "pk": 4,
+  "fields": {
+    "title": "Criminal Justice & Legal"
+  }
+},
+{
+  "model": "products.areaofinterest",
+  "pk": 5,
+  "fields": {
+    "title": "Culinary"
+  }
+},
+{
+  "model": "products.areaofinterest",
+  "pk": 6,
+  "fields": {
+    "title": "Education & Teaching"
+  }
+},
+{
+  "model": "products.areaofinterest",
+  "pk": 7,
+  "fields": {
+    "title": "Hospitality, Tourism & Travel"
+  }
+},
+{
+  "model": "products.areaofinterest",
+  "pk": 8,
+  "fields": {
+    "title": "Liberal Arts"
+  }
+},
+{
+  "model": "products.areaofinterest",
+  "pk": 9,
+  "fields": {
+    "title": "Nursing & Healthcare"
+  }
+},
+{
+  "model": "products.areaofinterest",
+  "pk": 10,
+  "fields": {
+    "title": "Psychology & Human Services"
+  }
+},
+{
+  "model": "products.areaofinterest",
+  "pk": 11,
+  "fields": {
+    "title": "Religion"
+  }
+},
+{
+  "model": "products.areaofinterest",
+  "pk": 12,
+  "fields": {
+    "title": "Science, Math & Engineering"
+  }
+},
+{
+  "model": "products.areaofinterest",
+  "pk": 13,
+  "fields": {
+    "title": "Trades & Vocational Education"
+  }
+},
+{
+  "model": "products.educationdegreelevel",
+  "pk": 1,
+  "fields": {
+    "name": "Unknown"
+  }
+},
+{
+  "model": "products.educationdegreelevel",
+  "pk": 2,
+  "fields": {
+    "name": "Certificate"
+  }
+},
+{
+  "model": "products.educationdegreelevel",
+  "pk": 3,
+  "fields": {
+    "name": "Associates"
+  }
+},
+{
+  "model": "products.educationdegreelevel",
+  "pk": 4,
+  "fields": {
+    "name": "Diploma"
+  }
+},
+{
+  "model": "products.educationdegreelevel",
+  "pk": 5,
+  "fields": {
+    "name": "Bachelors"
+  }
+},
+{
+  "model": "products.educationdegreelevel",
+  "pk": 6,
+  "fields": {
+    "name": "Masters"
+  }
+},
+{
+  "model": "products.educationdegreelevel",
+  "pk": 7,
+  "fields": {
+    "name": "Doctorate"
+  }
+},
+{
+  "model": "products.educationdegreelevel",
+  "pk": 8,
+  "fields": {
+    "name": "Graduate Certificate"
+  }
+},
+{
+  "model": "products.campus",
+  "pk": 2,
+  "fields": {
+    "is_online": false,
+    "address1": "123 test ln",
+    "address2": "ste 200",
+    "city": "salt lake city",
+    "state": "UT",
+    "postal_code": "84101",
+    "phone_type": "work",
+    "phone_number": "8015551234",
+    "phone_extension": "123",
+    "description": "The Salt Lake City campus of Quarantine College, QCSLC or \"Quick Slick\" for short, will enable students to achieve their education goals from the comfort of their own homes."
+  }
+},
+{
+  "model": "products.campuslogo",
+  "pk": 1,
+  "fields": {
+    "created_at": "2020-04-27T23:09:12.961Z",
+    "updated_at": "2020-04-27T23:09:12.961Z",
+    "image": "products_campuslogo/space_force.png",
+    "height": 640,
+    "width": 640,
+    "total_size": 409600,
+    "alt": "qc-slc-logo",
+    "scale_name": "original",
+    "file_name": "space_force.png",
+    "campus": 2
+  }
+},
+{
+  "model": "products.campuslogo",
+  "pk": 2,
+  "fields": {
+    "created_at": "2020-04-27T23:09:12.991Z",
+    "updated_at": "2020-04-27T23:09:12.991Z",
+    "image": "products_campuslogo/space_force_medium.png",
+    "height": 320,
+    "width": 320,
+    "total_size": 102400,
+    "alt": "qc-slc-logo",
+    "scale_name": "medium",
+    "file_name": "products_campuslogo/space_force_medium.png",
+    "campus": 2
+  }
+},
+{
+  "model": "products.campuslogo",
+  "pk": 3,
+  "fields": {
+    "created_at": "2020-04-27T23:09:13.008Z",
+    "updated_at": "2020-04-27T23:09:13.008Z",
+    "image": "products_campuslogo/space_force_small.png",
+    "height": 160,
+    "width": 160,
+    "total_size": 25600,
+    "alt": "qc-slc-logo",
+    "scale_name": "small",
+    "file_name": "products_campuslogo/space_force_small.png",
+    "campus": 2
+  }
+},
+{
+  "model": "products.campusbanner",
+  "pk": 1,
+  "fields": {
+    "created_at": "2020-04-27T23:11:04.394Z",
+    "updated_at": "2020-04-27T23:11:04.394Z",
+    "image": "products_campusbanner/Selection_046.png",
+    "height": 348,
+    "width": 1758,
+    "total_size": 611784,
+    "alt": "qc-slc-banner",
+    "scale_name": "original",
+    "file_name": "Selection_046.png",
+    "campus": 2
+  }
+},
+{
+  "model": "products.campusbanner",
+  "pk": 2,
+  "fields": {
+    "created_at": "2020-04-27T23:11:04.432Z",
+    "updated_at": "2020-04-27T23:11:04.432Z",
+    "image": "products_campusbanner/Selection_046_medium.png",
+    "height": 174,
+    "width": 879,
+    "total_size": 152946,
+    "alt": "qc-slc-banner",
+    "scale_name": "medium",
+    "file_name": "products_campusbanner/Selection_046_medium.png",
+    "campus": 2
+  }
+},
+{
+  "model": "products.campusbanner",
+  "pk": 3,
+  "fields": {
+    "created_at": "2020-04-27T23:11:04.454Z",
+    "updated_at": "2020-04-27T23:11:04.454Z",
+    "image": "products_campusbanner/Selection_046_small.png",
+    "height": 87,
+    "width": 439,
+    "total_size": 38193,
+    "alt": "qc-slc-banner",
+    "scale_name": "small",
+    "file_name": "products_campusbanner/Selection_046_small.png",
+    "campus": 2
+  }
+},
+{
+  "model": "products.educationproduct",
+  "pk": 2,
+  "fields": {
+    "area_of_interest": 5,
+    "degree_level": 3,
+    "description": "This course dives into all manner of techniques and recipes to make your quarantine time a little more bearable."
+  }
+},
+{
   "model": "buyers.buyercontract",
   "pk": 1,
   "fields": {
@@ -3410,6 +3835,17 @@
     "product": 1,
     "created_at": "2020-03-27T17:34:57.857Z",
     "updated_at": "2020-03-27T17:34:57.858Z"
+  }
+},
+{
+  "model": "buyers.offer",
+  "pk": 4,
+  "fields": {
+    "name": "How to Cook While Quarantined 101",
+    "contract": 2,
+    "product": 2,
+    "created_at": "2020-05-04T22:43:49.748Z",
+    "updated_at": "2020-05-04T22:51:33.277Z"
   }
 },
 {

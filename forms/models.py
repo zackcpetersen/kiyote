@@ -1,18 +1,16 @@
 from django.db import models
-
 from django import forms as django_forms
+
 from forms import constants
+from neutron.mixins import TimestampMixin
 
 
 # Base Fields
-class BaseField(models.Model):
+class BaseField(TimestampMixin, models.Model):
     name = models.CharField(verbose_name='Form Field Name', max_length=255)
     label = models.CharField(verbose_name='Form Field Label', max_length=255)
     description = models.CharField(verbose_name='Form Field Description',
                                    max_length=510, null=True, blank=True)
-
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
 
     @property
     def get_base_type_field(self):
@@ -55,15 +53,12 @@ class BaseOptionField(BaseField):
         return 'BaseOptionField: {}'.format(self.name)
 
 
-class BaseOption(models.Model):
+class BaseOption(TimestampMixin, models.Model):
     field = models.ForeignKey(BaseOptionField, on_delete=models.CASCADE,
                               related_name='base_options')
     label = models.CharField(max_length=255)
     value = models.CharField(max_length=255)
     order = models.PositiveIntegerField(default=999)
-
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return 'BaseOption: {} for {}'.format(self.value, self.field)
