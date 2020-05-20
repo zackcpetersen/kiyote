@@ -162,6 +162,10 @@ class LeadTests(TenantTestCase):
         )
         self.assertEqual(patch_response.json().get('rpl'), '20.00')
 
+        # RevenueStage requires that the lead be sold to work
+        self.lead.sold_at = datetime.now()
+        self.lead.save()
+
         rev_stage = self.get_rev_stage()
         success, transaction = rev_stage.process()
         self.lead = transaction.lead  # need to manually set the lead here or the metrics don't populate

@@ -15,7 +15,8 @@ import json
 class CreateFormApiTest(TenantTestCase):
 
     def setUp(self):
-        User.objects.create_user(email='test@gmail.com', first_name='test', last_name='test', password='test')
+        User.objects.create_user(email='test@gmail.com', first_name='test',
+                                 last_name='test', password='test')
         self.c = TenantClient(self.tenant)
         self.c.login(username='test@gmail.com', password='test')
 
@@ -176,48 +177,20 @@ class CreateOptionFieldApiTest(TenantTestCase):
         self.maxDiff = None
         option_field_get_response = self.c.get('/api/option-fields/', {},
                                                content_type='application/json')
-        self.assertEqual(
-            json.loads(json.dumps(option_field_get_response.json())),
-            [{"id": 1,
-             "options": [
-                 {"id": 3,
-                  "order": 0,
-                  "label": "Option 1",
-                  "mapping": "option1",
-                  "scrub": False,
-                  "hide": False,
-                  "field": 1,
-                  "base_option": 1},
-                 {'base_option': 1,
-                  'field': 1,
-                  'hide': False,
-                  'id': 2,
-                  'label': 'Base Option 1',
-                  'mapping': 'base-option-1',
-                  'order': 0,
-                  'scrub': False},
-                 {"id": 4,
-                  "order": 1,
-                  "label": "Option 2",
-                  "mapping": "option2",
-                  "scrub": False,
-                  "hide": False,
-                  "field": 1,
-                  "base_option": 2},
-                 {'base_option': 2,
-                  'field': 1,
-                  'hide': False,
-                  'id': 1,
-                  'label': 'Base Option 2',
-                  'mapping': 'base-option-2',
-                  'order': 1,
-                  'scrub': False}
-             ],
-             "label": "Option Test Field 1",
-             "mapping": "option-test-field-1",
-             "deliver": True,
-              "type": "select",
-              "order": 0,
-             "form": 1,
-             "base_field": 1}]
-        )
+        self.assertEqual(option_field_get_response.json(),
+                         [{'id': 1, 'options': [
+                             {'id': 1, 'order': 0, 'label': 'Base Option 1',
+                              'mapping': 'base-option-1', 'scrub': False, 'hide': False,
+                              'field': 1, 'base_option': 1},
+                             {'id': 3, 'order': 0, 'label': 'Option 1',
+                              'mapping': 'option1', 'scrub': False, 'hide': False,
+                              'field': 1, 'base_option': 1},
+                             {'id': 2, 'order': 1, 'label': 'Base Option 2',
+                              'mapping': 'base-option-2', 'scrub': False, 'hide': False,
+                              'field': 1, 'base_option': 2},
+                             {'id': 4, 'order': 1, 'label': 'Option 2',
+                              'mapping': 'option2', 'scrub': False, 'hide': False,
+                              'field': 1, 'base_option': 2}],
+                           'label': 'Option Test Field 1',
+                           'mapping': 'option-test-field-1', 'order': 0, 'deliver': True,
+                           'type': 'select', 'form': 1, 'base_field': 1}])
