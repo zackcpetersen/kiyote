@@ -12,7 +12,8 @@ from buyers.models import BuyerContract, Offer
 from clients.models import Client
 from locations import constants as locations_constants
 from locations.models import Location
-from partners.models import Campaign, PartnerContract
+from partners.models import Campaign, Channel, PartnerContract, \
+    PricingTierGroup, PricingTier
 from products.models.core_models import Brand, Product, ProductGroup
 
 
@@ -71,9 +72,16 @@ class GeoVendabilityTests(TenantTestCase):
         self.earth.save()
 
         self.client1 = Client.objects.create(name='Client1', slug='client1')
+        self.channel = Channel.objects.create(name='Testing Channel')
+        self.pricing_tier_group = PricingTierGroup.objects.create(
+            name='Testing Pricing Tier Group')
+        self.pricing_tier = PricingTier.objects.create(
+            pricing_tier_group=self.pricing_tier_group, lower_bound=12,
+            upper_bound=15, payout=5, payout_type='Margin')
         self.pc1 = PartnerContract.objects.create(name='PartnerContract1',
                                                   client=self.client1,
-                                                  parent=None)
+                                                  parent=None,
+                                                  channel=self.channel)
         self.campaign1 = Campaign.objects.create(contract=self.pc1,
                                                  name='Campaign1',
                                                  code='campaign1')
@@ -99,10 +107,11 @@ class GeoVendabilityTests(TenantTestCase):
             scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.earth,
             world=self.earth)
 
-        self.bc1 = BuyerContract.objects.create(
+        bc1 = BuyerContract.objects.create(
             name='BuyerContract1', client=self.client1, parent=None)
-        self.bc1.geo.locations.add(location2)
-        self.bc1.save()
+        bc1.channels.add(self.channel)
+        bc1.geo.locations.add(location2)
+        bc1.save()
 
         brand = Brand.objects.create(
             name='Test Brand', short_description='testing',
@@ -116,8 +125,7 @@ class GeoVendabilityTests(TenantTestCase):
         product1 = Product.objects.create(name='Product1',
                                           short_description='testing',
                                           product_group=product_group)
-        Offer.objects.create(name='Offer1', contract=self.bc1,
-                             product=product1)
+        Offer.objects.create(name='Offer1', contract=bc1, product=product1)
 
         base_geo_vendability_response = self.c.get(
             '/api/search/?campaign={}&postal_code={}'.format(
@@ -125,7 +133,37 @@ class GeoVendabilityTests(TenantTestCase):
 
         self.assertEqual(
             json.loads(json.dumps(base_geo_vendability_response.json())),
-            {'brands': [], 'num_brands': 0, 'num_offers': 0}
+            {'brands': [{
+                'brand_id': 1,
+                'brand_name': 'Test Brand',
+                'contracts': [{
+                    'contract_id': 1,
+                    'contract_name': 'BuyerContract1',
+                    'client': 1,
+                    'parent': None,
+                    'buyer_group': None,
+                    'revenue_method': None,
+                    'fields': [],
+                    'is_capped': [False, []],
+                    'offers': [{
+                        'offer_id': 1,
+                        'offer_name': 'Offer1',
+                        'product_group': {
+                            'id': 1,
+                            'name': 'Test Product Group',
+                            'short_description': 'testing',
+                            'vertical': 'solar',
+                            'brand': 1
+                        },
+                        'product': {
+                            'id': 1,
+                            'name': 'Product1',
+                            'short_description': 'testing',
+                            'product_group': 1
+                        }
+                    }]
+                }]
+            }], 'num_brands': 1, 'num_offers': 1}
         )
 
     def test_nested_contract_geo_vendability(self):
@@ -134,12 +172,14 @@ class GeoVendabilityTests(TenantTestCase):
             scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.earth,
             world=self.earth)
 
-        self.bc2 = BuyerContract.objects.create(
+        bc2 = BuyerContract.objects.create(
             name='BuyerContract2', client=self.client1, parent=None)
-        self.bc3 = BuyerContract.objects.create(
-            name='BuyerContract3', client=self.client1, parent=self.bc2)
-        self.bc3.geo.locations.add(location3)
-        self.bc3.save()
+        bc2.channels.add(self.channel)
+        bc3 = BuyerContract.objects.create(
+            name='BuyerContract3', client=self.client1, parent=bc2)
+        bc3.channels.add(self.channel)
+        bc3.geo.locations.add(location3)
+        bc3.save()
 
         brand = Brand.objects.create(
             name='Test Brand', short_description='testing',
@@ -153,7 +193,7 @@ class GeoVendabilityTests(TenantTestCase):
         product2 = Product.objects.create(name='Product2',
                                           short_description='testing',
                                           product_group=product_group)
-        Offer.objects.create(name='Offer2', contract=self.bc2,
+        Offer.objects.create(name='Offer2', contract=bc3,
                              product=product2)
 
         nested_contract_geo_vendability_response = self.c.get(
@@ -162,7 +202,37 @@ class GeoVendabilityTests(TenantTestCase):
 
         self.assertEqual(
             json.loads(json.dumps(nested_contract_geo_vendability_response.json())),
-            {'brands': [], 'num_brands': 0, 'num_offers': 0}
+            {'brands': [{
+                'brand_id': 2,
+                'brand_name': 'Test Brand',
+                'contracts': [{
+                    'contract_id': 3,
+                    'contract_name': 'BuyerContract3',
+                    'client': 3,
+                    'parent': 2,
+                    'buyer_group': None,
+                    'revenue_method': None,
+                    'fields': [],
+                    'is_capped': [False, []],
+                    'offers': [{
+                        'offer_id': 2,
+                        'offer_name': 'Offer2',
+                        'product_group': {
+                            'id': 2,
+                            'name': 'Test Product Group',
+                            'short_description': 'testing',
+                            'vertical': 'solar',
+                            'brand': 2
+                        },
+                        'product': {
+                            'id': 2,
+                            'name': 'Product2',
+                            'short_description': 'testing',
+                            'product_group': 2
+                        }
+                    }]
+                }]
+            }], 'num_brands': 1, 'num_offers': 1}
         )
 
 
