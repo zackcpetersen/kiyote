@@ -6,7 +6,7 @@ from partners.models import Campaign, Channel, PartnerContract
 class CampaignSerializer(serializers.ModelSerializer):
     class Meta:
         model = Campaign
-        fields = ['contract', 'name', 'code', 'created_at', 'updated_at', 'client']
+        fields = ['contract', 'name', 'code', 'created_at', 'updated_at', 'client', 'id']
 
 
 class ChannelSerializer(serializers.ModelSerializer):
