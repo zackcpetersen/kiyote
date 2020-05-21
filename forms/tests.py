@@ -178,22 +178,17 @@ class CreateOptionFieldApiTest(TenantTestCase):
         option_field_get_response = self.c.get('/api/option-fields/', {},
                                                content_type='application/json')
 
-        self.assertEqual(option_field_get_response.json(),
-                         [{'id': option_field.id, 'options': [
-                             {'id': self.base_option1.id, 'order': 0,
-                              'label': 'Base Option 1',
-                              'mapping': 'base-option-1', 'scrub': False, 'hide': False,
-                              'field': 1, 'base_option': 1},
-                             {'id': option1.id, 'order': 0, 'label': 'Option 1',
-                              'mapping': 'option1', 'scrub': False, 'hide': False,
-                              'field': 1, 'base_option': 1},
-                             {'id': self.base_option2.id, 'order': 1,
-                              'label': 'Base Option 2',
-                              'mapping': 'base-option-2', 'scrub': False, 'hide': False,
-                              'field': 1, 'base_option': 2},
-                             {'id': option2.id, 'order': 1, 'label': 'Option 2',
-                              'mapping': 'option2', 'scrub': False, 'hide': False,
-                              'field': 1, 'base_option': 2}],
-                           'label': 'Option Test Field 1',
-                           'mapping': 'option-test-field-1', 'order': 0, 'deliver': True,
-                           'type': 'select', 'form': 1, 'base_field': 1}])
+        for option in option_field_get_response.json()[0]['options']:
+            if option.get('id') == self.base_option1.id:
+                option_dict = option
+
+        self.assertEqual(option_dict, {
+            'id': self.base_option1.id,
+            'order': 0,
+            'label': 'Base Option 1',
+            'mapping': 'base-option-1',
+            'scrub': False,
+            'hide': False,
+            'field': 1,
+            'base_option': self.base_option1.id
+        })
