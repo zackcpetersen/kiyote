@@ -23,6 +23,7 @@ TRANSACTION_SUPPRESSIONS = 'suppressions'
 TRANSACTION_GEOS = 'geos'
 TRANSACTION_PING_BACK = 'ping_back'
 TRANSACTION_DELIVERIES = 'deliveries'
+TRANSACTION_REVENUE = 'revenue'
 
 INTERNAL_SCRUB_ORDER = (
     (TRANSACTION_CHANNELS, 'Channels Check', 'ChannelStage'),
@@ -33,5 +34,6 @@ INTERNAL_SCRUB_ORDER = (
     (TRANSACTION_CAPS, 'Caps Check', 'CapStage'),
     (TRANSACTION_SUPPRESSIONS, 'Suppressions Check', 'SuppressionStage'),
     (TRANSACTION_DELIVERIES, 'Lead Delivery', 'DeliveryStage'),
-    (TRANSACTION_PING_BACK, 'Ping Back', 'PingBackStage')
+    (TRANSACTION_PING_BACK, 'Ping Back', 'PingBackStage'),
+    (TRANSACTION_REVENUE, 'Revenue', 'RevenueStage')
 )

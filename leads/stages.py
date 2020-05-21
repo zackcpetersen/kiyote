@@ -243,8 +243,6 @@ class DeliveryStage(StageInterface):
                 if buyer_contract.revenue_method == delivery.delivery:
                     self.lead.sold_at = datetime.datetime.now(tz=pytz.UTC)
                     revenue_transaction = transaction
-                    # Set revenue, payout, margin here
-                print('Lead Delivered')
                 transaction.status = TRANSACTION_STATUS_SUCCESS
                 transaction.save()
                 processed.append(transaction)
@@ -304,6 +302,31 @@ class PingBackStage(StageInterface):
             self.transaction.status = TRANSACTION_STATUS_SKIPPED
             self.transaction.save()
             return True, self.transaction
+
+
+class RevenueStage(StageInterface):  # TODO we want to rename this stage
+    def __init__(self, lead, transaction_group_uuid):
+        super(RevenueStage, self).__init__(lead)
+        self.transaction = RevenueTransaction(lead=self.lead,
+                                              status=TRANSACTION_STATUS_INITIALIZED,
+                                              group_uuid=transaction_group_uuid)
+
+    def process(self):
+        self.lead.calculate_rev_margin_payout()
+        if self.lead.revenue:
+            self.transaction.response = 'Revenue: {} Payout: {} Margin: {}'.format(
+                self.lead.revenue, self.lead.payout, self.lead.margin)
+            self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
+            self.transaction.status = TRANSACTION_STATUS_SUCCESS
+            self.transaction.save()
+            return True, self.transaction
+        self.transaction.response = 'No Revenue Per Lead Set for {}'.format(
+            self.lead.campaign.contract)
+        self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
+        self.transaction.status = TRANSACTION_STATUS_FAILED
+        self.transaction.save()
+        return False, self.transaction
+
 
 # Post Delivery
 # set revenue
