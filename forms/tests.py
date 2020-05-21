@@ -184,11 +184,11 @@ class CreateOptionFieldApiTest(TenantTestCase):
 
         self.assertEqual(option_dict, {
             'id': self.base_option1.id,
-            'order': 0,
-            'label': 'Base Option 1',
-            'mapping': 'base-option-1',
+            'order': self.base_option1.order,
+            'label': self.base_option1.label,
+            'mapping': self.base_option1.value,
             'scrub': False,
             'hide': False,
-            'field': 1,
+            'field': self.base_option1.field.pk,
             'base_option': self.base_option1.id
         })
