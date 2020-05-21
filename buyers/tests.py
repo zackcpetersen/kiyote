@@ -181,7 +181,6 @@ class BuyerContractTests(TenantTestCase):
         self.group_api_url = '/api/pricing-tier-groups/'
         self.tier_api_url = '/api/pricing-tiers/'
 
-
     def test_check_leads_in_buyer_group(self):
         """
         Test check_leads_in_buyer_group - checks all other leads within buyer contracts in
@@ -194,7 +193,6 @@ class BuyerContractTests(TenantTestCase):
 
         # Test after leads are created and duplicate email is searched
         self.assertTrue(self.buyer_contract.check_leads_in_buyer_group(email)[0])
-
 
     def test_is_suppressed(self):
         """
@@ -209,7 +207,6 @@ class BuyerContractTests(TenantTestCase):
 
         self.assertTrue(self.buyer_contract.is_suppressed(
             self.partner_contract))
-
 
     def test_caps_before_limit(self):
         bc_url = '{}{}/'.format(self.buyer_url, self.buyer_contract.pk)
@@ -235,7 +232,6 @@ class BuyerContractTests(TenantTestCase):
         # day_cap_leads_sold_count
         self.assertEqual(self.buyer_contract.day_cap_leads_sold_count(
             DayCap.objects.get(date=self.day_date.date())), 0)
-
 
     def test_caps_after_limit(self):
         self.buyer_contract.caps = self.caps
@@ -282,7 +278,6 @@ class BuyerContractTests(TenantTestCase):
         response = self.c.get(bc_url)
         self.assertTrue(response.json()['caps']['month_caps'])
         self.assertTrue(response.json()['caps']['day_caps'])
-
 
     def test_buyer_caps_calendar_creation(self):
         """
@@ -335,7 +330,6 @@ class BuyerContractTests(TenantTestCase):
         self.assertEqual(self.buyer_contract.caps.daycap_set.get(
             date=day_date).limit, day_limit)
 
-
     def test_partner_channel_api(self):
         # Create Channels
         channel = Channel.objects.create(name="My Channel")
@@ -380,7 +374,6 @@ class BuyerContractTests(TenantTestCase):
         self.assertFalse(bc_channel_pc_no_channel)
         self.assertFalse(bc_no_channel_pc_channel)
         self.assertFalse(bc_no_channel_pc_no_channel)
-
 
     def create_leads(self):
         for i in range(1, 5):
