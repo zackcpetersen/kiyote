@@ -296,6 +296,28 @@ class PartnerContractTests(TenantTestCase):
         # Test that channels exist
         self.assertEqual(buyer_response_after_update.json().get('channel'), channel.pk)
 
+        # Test that descendant partner contract cannot add channel if anscestor has one
+        # Create descendant partner contract
+        desc_pc = PartnerContract.objects.create(
+            client=self.client, name='child pc', parent=self.partner_contract)
+
+        # get partner contract data for patch request
+        desc_pc_url = '{}{}/'.format(self.partner_url, desc_pc.pk)
+
+        desc_pc_get_response = self.c.get(desc_pc_url)
+        desc_pc_data = desc_pc_get_response.json()
+        desc_pc_data.update({
+            'id': desc_pc.pk,
+            'channel': channel.pk
+        })
+
+        # Patch partner contract with channel
+        desc_pc_patch_response = self.c.patch(
+            desc_pc_url, content_type='application/json', data=desc_pc_data)
+
+        # Assert that it isn't allowed
+        self.assertEqual(desc_pc_patch_response.status_code, 409)
+
     def test_partner_channel_api(self):
         pc_url = '{}{}/'.format(self.partner_url, self.partner_contract.pk)
         channel = Channel.objects.create(name="My Channel")

@@ -38,9 +38,10 @@ class PartnerExceptionPingBackNotFound(PartnerContractException):
 class PartnerChannelNotAllowedException(APIException):
     status_code = 409
 
-    def __init__(self, partner_contract, channel):
-        self.detail = 'No channels allowed for {}. {} has channels'.format(
-            channel, partner_contract)
+    def __init__(self, pc, contract_with_channels, channel):
+        self.detail = '{} not allowed for {}. {} already has {}'.format(
+            channel, pc, contract_with_channels, channel
+        )
 
 
 class PricingTierDoesNotExist(APIException):

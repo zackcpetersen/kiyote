@@ -16,16 +16,17 @@ from partners.exceptions import PartnerContractIsCappedException, \
     PartnerContractIsSuppressedException
 
 
-@receiver(pre_save, sender='partners.Channel')
+@receiver(pre_save, sender='partners.PartnerContract')
 def check_partner_contract_family_channels(sender, instance, **kwargs):
-    if instance.pk and hasattr(instance, 'partner_contract'):
-        contract_with_channels = instance.partner_contract.get_family().filter(
-            channels__isnull=False).exclude(pk=instance.partner_contract.pk).distinct()
+    if instance.pk and hasattr(instance, 'channel') and instance.channel:
+        contract_with_channels = instance.get_family().filter(
+            channel__isnull=False).exclude(pk=instance.pk).distinct()
         if contract_with_channels:
-            raise PartnerChannelNotAllowedException(contract_with_channels, instance)
+            raise PartnerChannelNotAllowedException(
+                instance, contract_with_channels, instance.channel)
 
 
-pre_save.connect(check_partner_contract_family_channels, sender='partners.Channel')
+pre_save.connect(check_partner_contract_family_channels, sender='partners.PartnerContract')
 
 
 class PartnerContractFormMixin(models.Model):
