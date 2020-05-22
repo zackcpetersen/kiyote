@@ -80,8 +80,7 @@
     "pricing_tier_group": 1,
     "lower_bound": "0.00",
     "upper_bound": "9.99",
-    "payout": "2.50",
-    "payout_type": "Absolute"
+    "payout": "2.50"
   }
 },
 {
@@ -91,8 +90,7 @@
     "pricing_tier_group": 1,
     "lower_bound": "10.00",
     "upper_bound": "18.99",
-    "payout": "7.50",
-    "payout_type": "Absolute"
+    "payout": "7.50"
   }
 },
 {
@@ -102,8 +100,7 @@
     "pricing_tier_group": 1,
     "lower_bound": "19.00",
     "upper_bound": "25.99",
-    "payout": "13.50",
-    "payout_type": "Absolute"
+    "payout": "13.50"
   }
 },
 {
@@ -113,8 +110,7 @@
     "pricing_tier_group": 1,
     "lower_bound": "26.00",
     "upper_bound": "31.99",
-    "payout": "15.50",
-    "payout_type": "Absolute"
+    "payout": "15.50"
   }
 },
 {
@@ -124,8 +120,7 @@
     "pricing_tier_group": 1,
     "lower_bound": "32.00",
     "upper_bound": "37.99",
-    "payout": "18.50",
-    "payout_type": "Absolute"
+    "payout": "18.50"
   }
 },
 {
@@ -135,8 +130,7 @@
     "pricing_tier_group": 1,
     "lower_bound": "38.00",
     "upper_bound": "45.99",
-    "payout": "22.50",
-    "payout_type": "Absolute"
+    "payout": "22.50"
   }
 },
 {
@@ -146,8 +140,7 @@
     "pricing_tier_group": 1,
     "lower_bound": "46.00",
     "upper_bound": "199.99",
-    "payout": "25.50",
-    "payout_type": "Absolute"
+    "payout": "25.50"
   }
 },
 {

@@ -1,12 +1,3 @@
-# TODO will we need different types of pricing tiers?
-PRICINGTIER_ABSOLUTE = 'Absolute'
-PRICINGTIER_MARGIN = 'Margin'
-
-PRICINGTIER_TYPES = (
-    (PRICINGTIER_ABSOLUTE, PRICINGTIER_ABSOLUTE),
-    (PRICINGTIER_MARGIN, PRICINGTIER_MARGIN)
-)
-
 # calendar used for testing assertions
 calendar = {
     'month_caps':
