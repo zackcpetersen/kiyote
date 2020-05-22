@@ -22,7 +22,7 @@ class CreateFormApiTest(TenantTestCase):
     def test_api_form_create(self):
         form_create_response = self.c.post('/api/forms/', {})
         self.assertEqual(
-            json.loads(json.dumps(form_create_response.json())),
+            form_create_response.json(),
             {
                 "fields": [],
                 "id": 1
@@ -63,7 +63,7 @@ class CreateTextFieldApiTest(TenantTestCase):
                 'base_field': self.base_text_field.pk
             }, content_type='application/json')
         self.assertEqual(
-            json.loads(json.dumps(text_field_create_response.json())),
+            text_field_create_response.json(),
             {"id": 1,
              "label": "Text Test Field 1",
              "mapping": "text-test-field-1",
@@ -176,48 +176,31 @@ class CreateOptionFieldApiTest(TenantTestCase):
         self.maxDiff = None
         option_field_get_response = self.c.get('/api/option-fields/', {},
                                                content_type='application/json')
+
         self.assertEqual(
-            json.loads(json.dumps(option_field_get_response.json())),
-            [{"id": 1,
-             "options": [
-                 {"id": 3,
-                  "order": 0,
-                  "label": "Option 1",
-                  "mapping": "option1",
-                  "scrub": False,
-                  "hide": False,
-                  "field": 1,
-                  "base_option": 1},
-                 {'base_option': 1,
-                  'field': 1,
-                  'hide': False,
-                  'id': 2,
-                  'label': 'Base Option 1',
-                  'mapping': 'base-option-1',
-                  'order': 0,
-                  'scrub': False},
-                 {"id": 4,
-                  "order": 1,
-                  "label": "Option 2",
-                  "mapping": "option2",
-                  "scrub": False,
-                  "hide": False,
-                  "field": 1,
-                  "base_option": 2},
-                 {'base_option': 2,
-                  'field': 1,
-                  'hide': False,
-                  'id': 1,
-                  'label': 'Base Option 2',
-                  'mapping': 'base-option-2',
-                  'order': 1,
-                  'scrub': False}
-             ],
-             "label": "Option Test Field 1",
-             "mapping": "option-test-field-1",
-             "deliver": True,
-              "type": "select",
-              "order": 0,
-             "form": 1,
-             "base_field": 1}]
+            option_field_get_response.json(),
+            [{
+                'base_field': 1,
+                'deliver': True,
+                'form': 1,
+                'id': 1,
+                'label': 'Option Test Field 1',
+                'mapping': 'option-test-field-1',
+                'options': [
+                    {'base_option': 1, 'field': 1, 'hide': False, 'id': 3,
+                     'label': 'Option 1', 'mapping': 'option1', 'order': 0,
+                     'scrub': False},
+                    {'base_option': 1, 'field': 1, 'hide': False, 'id': 2,
+                     'label': 'Base Option 1', 'mapping': 'base-option-1',
+                     'order': 0, 'scrub': False},
+                    {'base_option': 2, 'field': 1, 'hide': False, 'id': 4,
+                     'label': 'Option 2', 'mapping': 'option2', 'order': 1,
+                     'scrub': False},
+                    {'base_option': 2, 'field': 1, 'hide': False, 'id': 1,
+                     'label': 'Base Option 2', 'mapping': 'base-option-2',
+                     'order': 1, 'scrub': False}
+                ],
+                'order': 0,
+                'type': 'select',
+            }]
         )
