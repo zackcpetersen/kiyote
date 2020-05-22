@@ -177,20 +177,18 @@ class CreateOptionFieldApiTest(TenantTestCase):
         self.maxDiff = None
         option_field_get_response = self.c.get('/api/option-fields/', {},
                                                content_type='application/json')
-        self.assertEqual(option_field_get_response.json(),
-                         [{'id': 1, 'options': [
-                             {'id': 1, 'order': 0, 'label': 'Base Option 1',
-                              'mapping': 'base-option-1', 'scrub': False, 'hide': False,
-                              'field': 1, 'base_option': 1},
-                             {'id': 3, 'order': 0, 'label': 'Option 1',
-                              'mapping': 'option1', 'scrub': False, 'hide': False,
-                              'field': 1, 'base_option': 1},
-                             {'id': 2, 'order': 1, 'label': 'Base Option 2',
-                              'mapping': 'base-option-2', 'scrub': False, 'hide': False,
-                              'field': 1, 'base_option': 2},
-                             {'id': 4, 'order': 1, 'label': 'Option 2',
-                              'mapping': 'option2', 'scrub': False, 'hide': False,
-                              'field': 1, 'base_option': 2}],
-                           'label': 'Option Test Field 1',
-                           'mapping': 'option-test-field-1', 'order': 0, 'deliver': True,
-                           'type': 'select', 'form': 1, 'base_field': 1}])
+
+        for option in option_field_get_response.json()[0]['options']:
+            if option.get('id') == self.base_option1.id:
+                option_dict = option
+
+        self.assertEqual(option_dict, {
+            'id': self.base_option1.id,
+            'order': self.base_option1.order,
+            'label': self.base_option1.label,
+            'mapping': self.base_option1.value,
+            'scrub': False,
+            'hide': False,
+            'field': self.base_option1.field.pk,
+            'base_option': self.base_option1.id
+        })

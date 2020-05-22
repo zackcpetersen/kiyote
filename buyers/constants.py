@@ -1,5 +1,6 @@
 BUYER_GROUP_DAYS = 60
 
+# calendar used for testing assertions
 calendar = {
     'month_caps':
         [{

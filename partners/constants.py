@@ -7,6 +7,7 @@ PRICINGTIER_TYPES = (
     (PRICINGTIER_MARGIN, PRICINGTIER_MARGIN)
 )
 
+# calendar used for testing assertions
 calendar = {
     'month_caps':
         [{
