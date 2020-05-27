@@ -168,7 +168,4 @@ class LocationHandler(object):
         new_location = Location.objects.create(name=name, code=code,
                                                scope=scope, parent=parent,
                                                world=self.world)
-        loc_str = (name, code, scope, parent.name)
-        msg = constants.CREATE_LOCATION_MESSAGE
-        print(msg.format(loc_str, parent))
         return new_location
