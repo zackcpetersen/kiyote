@@ -38,7 +38,7 @@ class BrandApiTests(TenantTestCase):
         brand_create_response = self.c.post('/api/brands/', brand_data)
 
         self.assertEqual(
-            json.loads(json.dumps(brand_create_response.json())),
+            brand_create_response.json(),
             {
                 "id": 1,
                 "name": "Test Brand",
@@ -78,7 +78,7 @@ class BrandApiTests(TenantTestCase):
                                               imagefield_content)
 
         self.assertEqual(
-            json.loads(json.dumps(add_brand_logo_response.json())),
+            add_brand_logo_response.json(),
             {'id': 1, 'created_at': '2020-04-22T12:00:01Z',
              'updated_at': '2020-04-22T12:00:01Z',
              'image': 'http://tenant.test.com/media/test/products_brandlogo/test_image.jpg',
@@ -127,7 +127,7 @@ class CampusApiTests(TenantTestCase):
         campus_create_response = self.c.post('/api/campuses/', campus_data)
 
         self.assertEqual(
-            json.loads(json.dumps(campus_create_response.json())),
+            campus_create_response.json(),
             {
                 "id": 1,
                 "name": "Test Campus",
@@ -180,7 +180,7 @@ class CampusApiTests(TenantTestCase):
                                                imagefield_content)
 
         self.assertEqual(
-            json.loads(json.dumps(add_campus_logo_response.json())),
+            add_campus_logo_response.json(),
             {'id': 1, 'created_at': '2020-04-22T12:00:01Z',
              'updated_at': '2020-04-22T12:00:01Z',
              'image': 'http://tenant.test.com/media/test/products_campuslogo/test_image.jpg',
@@ -221,7 +221,7 @@ class ProductApiTests(TenantTestCase):
         product_create_response = self.c.post('/api/products/', product_data)
 
         self.assertEqual(
-            json.loads(json.dumps(product_create_response.json())),
+            product_create_response.json(),
             {
                 "id": 1,
                 "name": "Test Product",
@@ -276,7 +276,7 @@ class EducationProductApiTests(TenantTestCase):
             '/api/education-products/', education_product_data)
 
         self.assertEqual(
-            json.loads(json.dumps(education_product_create_response.json())),
+            education_product_create_response.json(),
             {
                 "product_group": 1,
                 "id": 1,
