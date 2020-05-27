@@ -292,9 +292,7 @@ class EducationProductApiTests(TenantTestCase):
 
 
 def tearDownModule():
-    print("Deleting temporary files...")
     try:
         shutil.rmtree(os.path.join(settings.PROJECT_ROOT, "media/test"))
-    except OSError as e:
-        print(e)
+    except OSError:
         pass
