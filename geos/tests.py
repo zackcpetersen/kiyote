@@ -97,7 +97,7 @@ class GeoVendabilityTests(TenantTestCase):
                 self.campaign1.code, location1.code))
 
         self.assertEqual(
-            json.loads(json.dumps(failed_geo_vendability_response.json())),
+            failed_geo_vendability_response.json(),
             {'brands': [], 'num_brands': 0, 'num_offers': 0}
         )
 
@@ -132,7 +132,7 @@ class GeoVendabilityTests(TenantTestCase):
                 self.campaign1.code, location2.code))
 
         self.assertEqual(
-            json.loads(json.dumps(base_geo_vendability_response.json())),
+            base_geo_vendability_response.json(),
             {'brands': [{
                 'brand_id': 1,
                 'brand_name': 'Test Brand',
@@ -201,7 +201,7 @@ class GeoVendabilityTests(TenantTestCase):
                 self.campaign1.code, location3.code))
 
         self.assertEqual(
-            json.loads(json.dumps(nested_contract_geo_vendability_response.json())),
+            nested_contract_geo_vendability_response.json(),
             {'brands': [{
                 'brand_id': 2,
                 'brand_name': 'Test Brand',
@@ -308,7 +308,7 @@ class GeoApiTest(TenantTestCase):
         })
 
         self.assertEqual(
-            json.loads(json.dumps(add_locations_response.json())),
+            add_locations_response.json(),
             "Locations <TreeQuerySet [<Location: 84101>, <Location: 84105>, "
             "<Location: 84111>, <Location: 84070>]> added to Geo object (5)"
         )
@@ -322,7 +322,7 @@ class GeoApiTest(TenantTestCase):
             })
 
         self.assertEqual(
-            json.loads(json.dumps(nuke_replace_locations_response.json())),
+            nuke_replace_locations_response.json(),
             "All locations removed for Geo object (5). Locations "
             "<TreeQuerySet [<Location: 84070>]> added to Geo object (5)"
         )
@@ -339,7 +339,7 @@ class GeoApiTest(TenantTestCase):
         })
 
         self.assertEqual(
-            json.loads(json.dumps(city_not_allowed_response.json())),
+            city_not_allowed_response.json(),
             {
                 "detail": "Adding locations by city code not allowed: ['salt "
                           "lake city', 'sandy']"
@@ -369,7 +369,7 @@ class GeoApiTest(TenantTestCase):
         })
 
         self.assertEqual(
-            json.loads(json.dumps(remove_locations_response.json())),
+            remove_locations_response.json(),
             "Locations <TreeQuerySet [<Location: 84101>, <Location: 84105>]> "
             "removed from Geo object (6)"
         )
@@ -394,7 +394,7 @@ class GeoApiTest(TenantTestCase):
             '/api/geo-add-location/', {'geo': bc1.geo.pk,
                                        'csv_file': csv_file})
         self.assertEqual(
-            json.loads(json.dumps(add_csv_upload_locations_response.json())),
+            add_csv_upload_locations_response.json(),
             "Locations <TreeQuerySet [<Location: 36003>]> added to "
             "Geo object (4)"
         )
@@ -439,7 +439,7 @@ class GeoApiTest(TenantTestCase):
         csv_download_locations_response = self.c.get(
             '/api/geo-download-locations/?geo={}'.format('50'))
         self.assertEqual(
-            json.loads(json.dumps(csv_download_locations_response.json())),
+            csv_download_locations_response.json(),
             {'geo': [
                 'Select a valid choice. That choice is not one of the '
                 'available choices.']
