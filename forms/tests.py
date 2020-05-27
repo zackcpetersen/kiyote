@@ -170,20 +170,24 @@ class CreateOptionFieldApiTest(TenantTestCase):
         option_field = OptionField.objects.first()
         option1 = self.c.put('/api/options/1/', {
             'field': option_field.pk,
-            'base_option': self.base_option1,
+            'base_option': self.base_option1.pk,
             'order': 0,
             'label': 'Option 1',
             'mapping': 'option1',
             'scrub': False,
-            'hide': False})
+            'hide': False
+        }, content_type='application/json')
+
         option2 = self.c.put('/api/options/2/', {
             'field': option_field.pk,
-            'base_option': self.base_option2,
+            'base_option': self.base_option2.pk,
             'order': 1,
             'label': 'Option 2',
             'mapping': 'option2',
             'scrub': False,
-            'hide': False})
+            'hide': False
+        }, content_type='application/json')
+
         self.maxDiff = None
         option_field_get_response = self.c.get('/api/option-fields/', {},
                                                content_type='application/json')
