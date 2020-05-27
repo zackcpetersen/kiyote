@@ -23,7 +23,7 @@ class CreateFormApiTest(TenantTestCase):
     def test_api_form_create(self):
         form_create_response = self.c.post('/api/forms/', {})
         self.assertEqual(
-            json.loads(json.dumps(form_create_response.json())),
+            form_create_response.json(),
             {
                 "fields": [],
                 "id": 1
@@ -64,7 +64,7 @@ class CreateTextFieldApiTest(TenantTestCase):
                 'base_field': self.base_text_field.pk
             }, content_type='application/json')
         self.assertEqual(
-            json.loads(json.dumps(text_field_create_response.json())),
+            text_field_create_response.json(),
             {"id": 1,
              "label": "Text Test Field 1",
              "mapping": "text-test-field-1",
@@ -168,27 +168,44 @@ class CreateOptionFieldApiTest(TenantTestCase):
                 'base_field': self.base_option_field.pk
             }, content_type='application/json')
         option_field = OptionField.objects.first()
-        option1 = Option.objects.create(
-            field=option_field, base_option=self.base_option1, order=0,
-            label='Option 1', mapping='option1', scrub=False, hide=False)
-        option2 = Option.objects.create(
-            field=option_field, base_option=self.base_option2, order=1,
-            label='Option 2', mapping='option2', scrub=False, hide=False)
+        option1 = self.c.put('/api/options/1/', {
+            'field': option_field.pk,
+            'base_option': self.base_option1,
+            'order': 0,
+            'label': 'Option 1',
+            'mapping': 'option1',
+            'scrub': False,
+            'hide': False})
+        option2 = self.c.put('/api/options/2/', {
+            'field': option_field.pk,
+            'base_option': self.base_option2,
+            'order': 1,
+            'label': 'Option 2',
+            'mapping': 'option2',
+            'scrub': False,
+            'hide': False})
         self.maxDiff = None
         option_field_get_response = self.c.get('/api/option-fields/', {},
                                                content_type='application/json')
 
-        for option in option_field_get_response.json()[0]['options']:
-            if option.get('id') == self.base_option1.id:
-                option_dict = option
-
-        self.assertEqual(option_dict, {
-            'id': self.base_option1.id,
-            'order': self.base_option1.order,
-            'label': self.base_option1.label,
-            'mapping': self.base_option1.value,
-            'scrub': False,
-            'hide': False,
-            'field': self.base_option1.field.pk,
-            'base_option': self.base_option1.id
-        })
+        self.assertEqual(
+            option_field_get_response.json(),
+            [{
+                'base_field': 1,
+                'deliver': True,
+                'form': 1,
+                'id': 1,
+                'label': 'Option Test Field 1',
+                'mapping': 'option-test-field-1',
+                'options': [
+                    {'base_option': 1, 'field': 1, 'hide': False, 'id': 1,
+                     'label': 'Option 1', 'mapping': 'option1', 'order': 0,
+                     'scrub': False},
+                    {'base_option': 2, 'field': 1, 'hide': False, 'id': 2,
+                     'label': 'Option 2', 'mapping': 'option2', 'order': 1,
+                     'scrub': False},
+                ],
+                'order': 0,
+                'type': 'select',
+            }]
+        )
