@@ -18,7 +18,7 @@ from partners.exceptions import PartnerContractIsCappedException, \
 
 @receiver(pre_save, sender='partners.PartnerContract')
 def check_partner_contract_family_channels(sender, instance, **kwargs):
-    if instance.pk and hasattr(instance, 'channel') and instance.channel:
+    if instance.pk and instance.channel:
         contract_with_channels = instance.get_family().filter(
             channel__isnull=False).exclude(pk=instance.pk).distinct()
         if contract_with_channels:
