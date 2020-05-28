@@ -1,4 +1,5 @@
 import datetime
+import pytz
 
 import requests
 from dateutil.relativedelta import relativedelta
@@ -118,9 +119,9 @@ class PartnerContractCapsMixin(models.Model):
         except models.ObjectDoesNotExist:
             return False, []
 
-    @staticmethod
-    def date_lower(months, date):
-        return date.replace(day=1) - relativedelta(
+    def date_lower(self, months, date):
+        date_time = self.convert_to_datetime(date)
+        return date_time.replace(day=1) - relativedelta(
             months=months)
 
     # returns queryset of all days in range and the leads associated with them
@@ -190,6 +191,11 @@ class PartnerContractCapsMixin(models.Model):
             sold_at__year=day_cap.date.year,
             sold_at__month=day_cap.date.month,
             sold_at__day=day_cap.date.day).count()
+
+    @staticmethod
+    def convert_to_datetime(date):
+        # Takes date object and converts to datetime with tzinfo
+        return datetime.datetime(date.year, date.month, date.day, tzinfo=pytz.UTC)
 
 
 class PartnerContractPingBackMixin(models.Model):
