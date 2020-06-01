@@ -10,8 +10,6 @@ class SearchForm(Form):
                                 to_field_name='code')
     postal_code = ModelChoiceField(queryset=Location.objects.all(),
                                    to_field_name='code')
-    area_of_interest = ModelChoiceField(queryset=AreaOfInterest.objects.all(),
-                                        to_field_name='pk', required=False)
 
     def __init__(self, *args, **kwargs):
         super(SearchForm, self).__init__(*args, **kwargs)
@@ -28,3 +26,8 @@ class SearchForm(Form):
                         self.fields[key] = base_type_field.generate()
                 except BaseField.DoesNotExist:
                     pass
+
+
+class SearchEducationForm(SearchForm):
+    area_of_interest = ModelChoiceField(queryset=AreaOfInterest.objects.all(),
+                                        to_field_name='pk', required=False)
