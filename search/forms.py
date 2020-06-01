@@ -1,7 +1,8 @@
-from django.forms import Form, ModelChoiceField
+from django.forms import Form, ModelChoiceField, ChoiceField
 from forms.models import BaseField
 from locations.models import Location
 from partners.models import Campaign
+from products import constants as products_constants
 from products.models.education_models import AreaOfInterest
 
 
@@ -10,6 +11,7 @@ class SearchForm(Form):
                                 to_field_name='code')
     postal_code = ModelChoiceField(queryset=Location.objects.all(),
                                    to_field_name='code')
+    vertical = ChoiceField(choices=products_constants.VERTICAL_CHOICES)
 
     def __init__(self, *args, **kwargs):
         super(SearchForm, self).__init__(*args, **kwargs)
