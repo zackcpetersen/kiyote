@@ -56,8 +56,8 @@ class BaseOptionField(BaseField):
 class BaseOption(TimestampMixin, models.Model):
     field = models.ForeignKey(BaseOptionField, on_delete=models.CASCADE,
                               related_name='base_options')
-    label = models.CharField(max_length=255)
-    value = models.CharField(max_length=255)
+    label = models.CharField(max_length=255, default='')
+    value = models.CharField(max_length=255, default='')
     order = models.PositiveIntegerField(default=999)
 
     def __str__(self):
