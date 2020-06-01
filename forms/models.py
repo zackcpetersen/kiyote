@@ -202,6 +202,11 @@ class OptionField(Field):
     def base_field_name(self):
         return self.base_field.name
 
+    @property
+    def inactive_options(self):
+        active_options = self.options.values_list('base_option__pk', flat=True)
+        return self.base_field.base_options.exclude(pk__in=active_options)
+
     def generate(self):
         return django_forms.ChoiceField(
             choices=[(option.base_option.value, option.label)
@@ -273,3 +278,17 @@ class Option(models.Model):
         return 'Option: {} Mapping: {} for {} for '.format(self.label,
                                                            self.mapping,
                                                            self.field)
+
+    @classmethod
+    def clone_base_option(cls, field, base_option):
+        if not isinstance(base_option, BaseOption):
+            raise ValueError('base_option parameter must be an instance of '
+                             'BaseOption')
+
+        option = cls.objects.create(field=field,
+                                    base_option=base_option,
+                                    order=base_option.order,
+                                    label=base_option.label,
+                                    mapping=base_option.value)
+
+        return option

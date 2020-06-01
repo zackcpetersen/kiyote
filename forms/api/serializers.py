@@ -3,12 +3,6 @@ from rest_framework import serializers
 from forms.models import TextField, OptionField, Form, Option, BaseTextField, BaseOptionField, BaseOption
 
 
-class OptionSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Option
-        fields = '__all__'
-
-
 class TextFieldSerializer(serializers.ModelSerializer):
     class Meta:
         model = TextField
@@ -17,6 +11,12 @@ class TextFieldSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         return TextField.clone_base_field(validated_data.get('form'),
                                           validated_data.get('base_field'))
+
+
+class OptionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Option
+        fields = '__all__'
 
 
 class OptionFieldSerializer(serializers.ModelSerializer):
