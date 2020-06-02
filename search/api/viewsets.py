@@ -21,13 +21,12 @@ class SearchView(views.APIView):
             partner_contract = campaign.contract
             postal_code = form.cleaned_data.get('postal_code')
             vertical = form.cleaned_data.get('vertical')
-
             area_of_interest = None
-            if vertical == products_constants.EDUCATION:
-                form = SearchEducationForm(data=request.GET)
-                if form.is_valid():
-                    area_of_interest = form.cleaned_data.get(
-                        'area_of_interest')
+
+            form = self.get_vertical_search_form(vertical, request)
+            if form.is_valid():
+                area_of_interest = form.cleaned_data.get(
+                    'area_of_interest')
 
             parent_buyer_contracts = BuyerContract.objects.filter(
                 parent__isnull=True)
@@ -45,6 +44,7 @@ class SearchView(views.APIView):
 
             vendable_offers = Offer.objects.filter(
                 contract__in=vendable_buyer_contracts).distinct()
+
             if area_of_interest:
                 vendable_offers = self.check_area_of_interest(area_of_interest,
                                                               vendable_offers)
@@ -81,6 +81,11 @@ class SearchView(views.APIView):
             return Response(brands_dict)
 
         return Response(status=400, data=form.errors)
+
+    def get_vertical_search_form(self, vertical, request):
+        form_name = products_constants.VERTICAL_SEARCH_FORMS.get(vertical)
+        form = eval(form_name)(data=request.GET)
+        return form
 
     def find_vendable_buyer_contracts(self, data, buyer_contracts,
                                       partner_contract, postal_code,
