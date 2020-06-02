@@ -26,8 +26,8 @@ class BaseProduct(TimestampMixin, models.Model):
 class BaseImage(TimestampMixin, models.Model):
     image = models.ImageField(upload_to=_get_file_path,
                               height_field='height', width_field='width')
-    height = models.PositiveIntegerField()
-    width = models.PositiveIntegerField()
+    height = models.PositiveIntegerField(editable=False)
+    width = models.PositiveIntegerField(editable=False)
     total_size = models.PositiveIntegerField(editable=False)
     alt = models.CharField(max_length=255, null=True, blank=True)
 
@@ -41,8 +41,9 @@ class BaseImage(TimestampMixin, models.Model):
 
 
 class BaseScalingImage(BaseImage):
-    scale_name = models.CharField(max_length=100)
-    file_name = models.CharField(max_length=100)
+    scale_name = models.CharField(max_length=100, default='original',
+                                  editable=False)
+    file_name = models.CharField(max_length=100, editable=False)
 
     def save(self, *args, **kwargs):
         # set filename to uploaded image name
