@@ -41,8 +41,9 @@ class BaseImage(TimestampMixin, models.Model):
 
 
 class BaseScalingImage(BaseImage):
-    scale_name = models.CharField(max_length=100, default='original')
-    file_name = models.CharField(max_length=100, blank=True, null=True)
+    scale_name = models.CharField(max_length=100, default='original',
+                                  editable=False)
+    file_name = models.CharField(max_length=100, editable=False)
 
     def save(self, *args, **kwargs):
         # set filename to uploaded image name
