@@ -4,9 +4,10 @@ from rest_framework import views
 from rest_framework.response import Response
 
 from buyers.models import BuyerContract, Offer
+from products import constants as products_constants
 from products.models.core_models import Brand
 from search.api.serializers import SearchBrandSerializer, SearchBuyerContractSerializer, SearchOfferSerializer
-from search.forms import SearchForm
+from search.forms import SearchForm, SearchEducationForm
 
 
 class SearchView(views.APIView):
@@ -19,7 +20,14 @@ class SearchView(views.APIView):
             campaign = form.cleaned_data.get('campaign')
             partner_contract = campaign.contract
             postal_code = form.cleaned_data.get('postal_code')
-            area_of_interest = form.cleaned_data.get('area_of_interest')
+            vertical = form.cleaned_data.get('vertical')
+
+            area_of_interest = None
+            if vertical == products_constants.EDUCATION:
+                form = SearchEducationForm(data=request.GET)
+                if form.is_valid():
+                    area_of_interest = form.cleaned_data.get(
+                        'area_of_interest')
 
             parent_buyer_contracts = BuyerContract.objects.filter(
                 parent__isnull=True)
