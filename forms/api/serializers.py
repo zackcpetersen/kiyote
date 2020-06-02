@@ -18,6 +18,10 @@ class OptionSerializer(serializers.ModelSerializer):
         model = Option
         fields = '__all__'
 
+    def create(self, validated_data):
+        return Option.clone_base_option(validated_data.get('field'),
+                                        validated_data.get('base_option'))
+
 
 class OptionFieldSerializer(serializers.ModelSerializer):
     options = OptionSerializer(many=True, read_only=True)
