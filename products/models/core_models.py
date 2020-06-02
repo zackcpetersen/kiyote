@@ -28,7 +28,7 @@ class BaseImage(TimestampMixin, models.Model):
                               height_field='height', width_field='width')
     height = models.PositiveIntegerField()
     width = models.PositiveIntegerField()
-    total_size = models.PositiveIntegerField()
+    total_size = models.PositiveIntegerField(editable=False)
     alt = models.CharField(max_length=255, null=True, blank=True)
 
     def save(self, *args, **kwargs):
