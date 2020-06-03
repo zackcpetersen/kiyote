@@ -1,54 +1,93 @@
 from datetime import datetime
+from decimal import Decimal
 
 import pytz
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
-from buyers.models import BuyerContract, Offer
-from caps.models import MonthCap, DayCap
-from clients.models import Client
+from buyers.models import BuyerContract, BuyerGroup, Offer
+from caps.models import DayCap, Caps, MonthCap
+from clients.models import Client as ClientModel
 from contracts.models import ContractRelation
+from deliveries.models import BuyerDelivery
 from leads.models import Lead
 from partners.constants import calendar
-from partners.models import Campaign, Channel, PartnerContract
+from partners.exceptions import PricingTierLowerBoundException, UniquePricingTierException
+from partners.models import Campaign, Channel, PartnerContract, PricingTier, \
+    PricingTierGroup
 from products.models.core_models import Brand, Product, ProductGroup
 
 
-class PartnerContractSuppressionTest(TenantTestCase):
+class PartnerContractTests(TenantTestCase):
     def setUp(self):
-        self.client = Client.objects.create(name='Powerlifting Gyms',
-                                            slug='powerlifting-gym')
-        self.buyer_contract_parent = BuyerContract.objects.create(
-            client=self.client, name='Utah Gyms')
-        self.partner_contract_parent = PartnerContract.objects.create(
-            client=self.client, name='Meatheads of Utah')
-        self.contract_relation = ContractRelation.objects.create(
-            buyer_contract=self.buyer_contract_parent,
-            partner_contract=self.partner_contract_parent,
-            suppressed=True)
+        # Create Clients
+        self.client = ClientModel.objects.create(
+            name='Regular Client', slug='regular')
 
-    def test_is_suppressed(self):
-        """Test PartnerContractSuppressionMixin.is_suppressed"""
-        self.assertTrue(self.partner_contract_parent.is_suppressed(
-            self.buyer_contract_parent))
+        # Create Buyer Group
+        self.buyer_group = BuyerGroup.objects.create(name='National Gyms')
 
-
-class PartnerContractCapsTest(TenantTestCase):
-    def setUp(self):
-        # Create Client
-        self.client = Client.objects.create(name='Powerlifting Gyms',
-                                            slug='powerlifting-gym')
-
-        # Create PartnerContracts
-        self.partner_contract = PartnerContract.objects.create(
-            client=self.client, name='Powerlifters of Utah')
-
-        # Create BuyerContract
+        # Create BuyerContracts
         self.buyer_contract = BuyerContract.objects.create(
-            client=self.client, name='Capped Utah Gyms')
+            client=self.client,
+            name='Online Fitness',
+            buyer_group=self.buyer_group,
+            rpl=Decimal(10.0)
+        )
+        self.buyer_contract_secondary = BuyerContract.objects.create(
+            client=self.client,
+            name='Home Workouts',
+            buyer_group=self.buyer_group
+        )
 
-        # Create Campaign object
+        # Create Partner Contracts
+        self.partner_contract = PartnerContract.objects.create(
+            client=self.client,
+            name='PC Main'
+        )
+        self.partner_contract_secondary = PartnerContract.objects.create(
+            client=self.client,
+            name='PC Secondary'
+        )
+
+        # Create Contract Relations
+        self.contract_relation = ContractRelation.objects.create(
+            buyer_contract=self.buyer_contract,
+            partner_contract=self.partner_contract,
+            caps=Caps.objects.create()
+        )
+
+        # Create Buyer Deliveries
+        self.delivery_main = BuyerDelivery.objects.create(
+            type='MockHttpPostDelivery',
+            response_parser='MockResponseParser',
+            target='https://www.literally-doesnt-matter.com/',
+            buyer_contract=self.buyer_contract
+        )
+        self.delivery_secondary = BuyerDelivery.objects.create(
+            type='MockHttpPostDelivery',
+            response_parser='MockResponseParser',
+            target='https://www.literally-doesnt-matter.com/',
+            buyer_contract=self.buyer_contract
+        )
+
+        # Create Caps
+        self.month_date = datetime(2020, 3, 1, 0, 0, 0, 0, tzinfo=pytz.UTC)
+        self.day_date = datetime(2020, 3, 31, 20, 26, 0, 0, tzinfo=pytz.UTC)
+        self.caps = Caps.objects.create()
+        self.month_cap = MonthCap.objects.create(
+            parent=self.caps,
+            date=self.month_date.date(),
+            limit=10
+        )
+        self.day_cap = DayCap.objects.create(
+            parent=self.caps,
+            date=self.day_date.date(),
+            limit=10
+        )
+
+        # Create Campaigns
         self.campaign = Campaign.objects.create(
             contract=self.partner_contract,
             name='Operation Quarantine Get-Swole',
@@ -66,31 +105,68 @@ class PartnerContractCapsTest(TenantTestCase):
                                               short_description='testing',
                                               product_group=self.product_group)
 
-        # Create Offer object
-        self.offer_capped = Offer.objects.create(
-            name='Capped Swole Delivery To Your Door',
+        # Create Offers
+        self.offer = Offer.objects.create(
+            name='Swole Delivery To Your Utah Door',
             contract=self.buyer_contract,
             product=self.product)
+        self.offer_secondary = Offer.objects.create(
+            name='Secondary Offer',
+            contract=self.buyer_contract_secondary,
+            product=self.product
+        )
 
-        self.month_date = datetime(2020, 3, 1, 0, 0, 0, 0, tzinfo=pytz.UTC)
-        self.day_date = datetime(2020, 3, 31, 20, 26, 0, 0, tzinfo=pytz.UTC)
+        # Create Leads
+        self.lead = Lead.objects.create(
+            campaign=self.campaign,
+            offer=self.offer,
+            data={'email': 'test@gmail.com'})
 
-        # Create Caps
-        self.month_cap = MonthCap.objects.create(
-            parent=self.partner_contract.caps, date=self.month_date.date(),
-            limit=5)
+        Lead.objects.create(
+            campaign=self.campaign,
+            offer=self.offer_secondary,
+            data={'email': 'notha_test@msn.net'}
+        )
 
-        self.day_cap = DayCap.objects.create(parent=self.partner_contract.caps,
-                                             date=self.day_date.date(),
-                                             limit=5)
-
-        # create user
-        self.user = User.objects.create_user(email='caps-test@gmail.com',
-                                             first_name='zack',
+        # Create User
+        self.user = User.objects.create_user(email='test_admin@gmail.com',
+                                             first_name='admin',
                                              last_name='test',
                                              password='test')
 
+        # Login
+        self.c = TenantClient(self.tenant)
+        self.c.force_login(self.user)
+
+        # Misc
+        self.buyer_url = '/api/buyers/'
+        self.partner_url = '/api/partners/'
+        self.contract_relation_url = '/api/contract-relations/'
+        self.channel_url = '/api/channels/'
+        self.caps_calendar_url = '/api/caps-calendar/'
+        self.group_api_url = '/api/pricing-tier-groups/'
+        self.tier_api_url = '/api/pricing-tiers/'
+
+    def test_is_suppressed(self):
+        """
+        Test PartnerContractSuppressionMixin.is_suppressed
+        """
+        self.assertFalse(self.partner_contract.is_suppressed(self.buyer_contract)[0])
+        cr_url = '{}{}/'.format(self.contract_relation_url, self.contract_relation.pk)
+        response = self.c.get(cr_url, content_type='application/json')
+        update_data = response.json()
+        update_data.update({'suppressed': True})
+        self.c.put(cr_url, content_type='application/json', data=update_data)
+
+        self.assertTrue(self.partner_contract.is_suppressed(
+            self.buyer_contract))
+
     def test_caps_before_limit(self):
+        pc_url = '{}{}/'.format(self.partner_url, self.partner_contract.pk)
+        response = self.c.get(pc_url)
+        self.assertFalse(response.json()['caps']['month_caps'])
+        self.assertFalse(response.json()['caps']['day_caps'])
+
         # month_cap_is_capped
         self.assertEqual(self.partner_contract.month_cap_is_capped(
             self.month_date.date())[0], False)
@@ -111,7 +187,10 @@ class PartnerContractCapsTest(TenantTestCase):
             DayCap.objects.get(date=self.day_date.date())), 0)
 
     def test_caps_after_limit(self):
+        self.partner_contract.caps = self.caps
+        self.partner_contract.save()
         self.create_leads()
+
         # month_cap_is_capped
         self.assertEqual(self.partner_contract.month_cap_is_capped(
             self.month_date.date())[0], True)
@@ -120,42 +199,42 @@ class PartnerContractCapsTest(TenantTestCase):
             self.day_date.date())[0], True)
         # month_cap_leads_count
         self.assertEqual(self.partner_contract.month_cap_leads_count(
-            MonthCap.objects.get(date=self.month_date)), 5)
+            MonthCap.objects.get(date=self.month_date)), 10)
         # day_cap_leads_count
         self.assertEqual(self.partner_contract.day_cap_leads_count(
-            DayCap.objects.get(date=self.day_date)), 5)
+            DayCap.objects.get(date=self.day_date)), 10)
         # month_cap_leads_sold_count
         self.assertEqual(self.partner_contract.month_cap_leads_sold_count(
-            MonthCap.objects.get(date=self.month_date.date())), 5)
+            MonthCap.objects.get(date=self.month_date.date())), 10)
         # day_cap_leads_sold_count
         self.assertEqual(self.partner_contract.day_cap_leads_sold_count(
-            DayCap.objects.get(date=self.day_date.date())), 5)
+            DayCap.objects.get(date=self.day_date.date())), 10)
         # lead_count_by_month_queryset
         self.assertEqual(
             self.partner_contract.lead_count_by_month_queryset(
-                1, self.month_date)[0]['leads'], 5)
+                1, self.month_date)[0]['leads'], 10)
         # lead_count_by_day_queryset
         self.assertEqual(
             self.partner_contract.lead_count_by_day_queryset(
-                1, self.day_date)[0]['leads'], 5)
+                1, self.day_date)[0]['leads'], 10)
         # sold_leads_count_by_month_queryset
         self.assertEqual(
             self.partner_contract.sold_leads_by_month_queryset(
-                1, self.month_date)[0]['leads'], 5)
+                1, self.month_date)[0]['leads'], 10)
         # sold_leads_count_by_day_queryset
         self.assertEqual(
             self.partner_contract.sold_leads_by_day_queryset(
-                1, self.day_date)[0]['leads'], 5)
+                1, self.day_date)[0]['leads'], 10)
 
     def test_partner_caps_calendar_creation(self):
         """
         Test Creation Of Buyer Contract Caps Calendar to make sure caps, suppressions,
         is_capped,  and leads all return correct values for month and day
         """
+        # Add Caps to partner contract
+        self.partner_contract.caps = self.caps
+        self.partner_contract.save()
         self.create_leads()
-
-        self.c = TenantClient(self.tenant)
-        self.c.force_login(self.user)
 
         caps_calendar_response = self.c.get(
             '/api/caps-calendar/partners/{}/'.format(self.partner_contract.pk), data={
@@ -196,35 +275,136 @@ class PartnerContractCapsTest(TenantTestCase):
         self.assertEqual(self.partner_contract.caps.daycap_set.get(
             date=day_date).limit, day_limit)
 
+    def test_partner_contract_in_channel(self):
+        # Create Channels
+        channel = Channel.objects.create(name="My Channel")
+
+        pc_url = '{}{}/'.format(self.partner_url, self.partner_contract.pk)
+        partner_response_before_update = self.c.get(pc_url)
+
+        # Test that no channels exist yet
+        self.assertFalse(partner_response_before_update.json().get('channel'))
+
+        # Add channels via api
+        self.c.patch(
+            pc_url,
+            content_type='application/json',
+            data={'channel': channel.pk}
+        )
+        buyer_response_after_update = self.c.get(pc_url)
+
+        # Test that channels exist
+        self.assertEqual(buyer_response_after_update.json().get('channel'), channel.pk)
+
+        # Test that descendant partner contract cannot add channel if anscestor has one
+        # Create descendant partner contract
+        desc_pc = PartnerContract.objects.create(
+            client=self.client, name='child pc', parent=self.partner_contract)
+
+        # get partner contract data for patch request
+        desc_pc_url = '{}{}/'.format(self.partner_url, desc_pc.pk)
+
+        desc_pc_get_response = self.c.get(desc_pc_url)
+        desc_pc_data = desc_pc_get_response.json()
+        desc_pc_data.update({
+            'id': desc_pc.pk,
+            'channel': channel.pk
+        })
+
+        # Patch partner contract with channel
+        desc_pc_patch_response = self.c.patch(
+            desc_pc_url, content_type='application/json', data=desc_pc_data)
+
+        # Assert that it isn't allowed
+        self.assertEqual(desc_pc_patch_response.status_code, 409)
+
+    def test_partner_channel_api(self):
+        pc_url = '{}{}/'.format(self.partner_url, self.partner_contract.pk)
+        channel = Channel.objects.create(name="My Channel")
+
+        self.c.patch(
+            pc_url,
+            content_type='application/json',
+            data={'channel': channel.pk})
+        partner_response = self.c.get(pc_url)
+
+        self.assertEqual(partner_response.json().get('channel'), channel.pk)
+
+    def test_channel_api(self):
+        channel_data = {'name': 'test channel'}
+        self.c.post(self.channel_url, channel_data)
+        channel_response = self.c.get(self.channel_url)
+
+        self.assertEqual(channel_response.json()[0].get('name'), 'test channel')
+
+    def test_pricing_tier_api(self):
+        # Check that nothing exists yet
+        group_response = self.c.get(self.group_api_url)
+        self.assertFalse(group_response.json())
+
+        tier_response = self.c.get(self.tier_api_url)
+        self.assertFalse(tier_response.json())
+
+        # Create Pricing Tier Group and Tiers
+        group_data = {'name': 'test pricing tier'}
+        group_creation_response = self.c.post(self.group_api_url, data=group_data)
+        group_data.update({'id': 1})
+        self.assertEqual(group_creation_response.json(), group_data)
+
+        tier_data = {'lower_bound': '0.00',
+                     'upper_bound': '10.99',
+                     'payout': '2.50',
+                     'payout_type': 'Absolute',
+                     'pricing_tier_group': 1}
+        tier_creation_response = self.c.post(self.tier_api_url, data=tier_data)
+        tier_data.update({'id': 1})
+        self.assertEqual(tier_creation_response.json(), tier_data)
+
+        # Get request to check if they exist now
+        group_response_post_creation = self.c.get(self.group_api_url)
+        self.assertEqual([group_data], group_response_post_creation.json())
+
+        tier_response_post_creation = self.c.get(self.tier_api_url)
+        self.assertEqual([tier_data], tier_response_post_creation.json())
+
+    def test_pricing_tier_exceptions(self):
+        tier_group = PricingTierGroup.objects.create(name='my tier')
+        PricingTier.objects.create(pricing_tier_group=tier_group,
+                                   lower_bound=Decimal(0),
+                                   upper_bound=Decimal(9.99),
+                                   payout=5,
+                                   payout_type='Absolute')
+
+        try:
+            self.create_pricing_tiers(5, 15, tier_group)
+        except UniquePricingTierException as e:
+            self.assertEqual(e.status_code, 409)
+
+        try:
+            self.create_pricing_tiers(15, 10, tier_group)
+        except PricingTierLowerBoundException as e:
+            self.assertEqual(e.status_code, 409)
+
     def create_leads(self):
-        for i in range(1, 6):
+        for i in range(1, 5):
             Lead.objects.create(
                 campaign=self.campaign,
-                offer=self.offer_capped,
-                data={'email': 'capped_lead_{}@gmail.com'.format(i)})
+                offer=self.offer,
+                data={'email': 'test_lead_secondary_{}@gmail.com'.format(i)})
+            Lead.objects.create(
+                campaign=self.campaign,
+                offer=self.offer_secondary,
+                data={'email': 'test_lead_{}@gmail.com'.format(i)}
+            )
 
-        for lead in Lead.objects.filter(campaign=self.campaign,
-                                        offer=self.offer_capped):
+        for lead in Lead.objects.filter(campaign=self.campaign):
             lead.created_at = self.day_date
             lead.sold_at = self.day_date
             lead.save()
 
-
-class PartnerChannelTest(TenantTestCase):
-    def setUp(self):
-        # Create Client
-        self.client = Client.objects.create(
-            name='The Best Client', slug='best-client')
-
-        # Create Channel
-        self.channel = Channel.objects.create(name="My Channel")
-
-        # Create Partner Contracts
-        self.partner_contract_channel = PartnerContract.objects.create(
-            client=self.client, name='PC Channel', channel=self.channel)
-        self.partner_contract_no_channel = PartnerContract.objects.create(
-            client=self.client, name='PC No Channel')
-
-    def test_partner_contract_in_channel(self):
-        self.assertEqual(self.partner_contract_channel.channel, self.channel)
-        self.assertEqual(self.partner_contract_no_channel.channel, None)
+    def create_pricing_tiers(self, lower, upper, tier_group):
+        return PricingTier.objects.create(pricing_tier_group=tier_group,
+                                          lower_bound=Decimal(lower),
+                                          upper_bound=Decimal(upper),
+                                          payout=5,
+                                          payout_type='Absolute')

@@ -11,7 +11,7 @@ from forms.models import BaseOptionField, BaseOption, \
     OptionField, Option
 from locations import constants as loc_constants
 from locations.models import Location
-from partners.models import Campaign, PartnerContract
+from partners.models import Campaign, Channel, PartnerContract
 from products.models.core_models import *
 from products.models.education_models import *
 
@@ -26,11 +26,14 @@ class SearchAPITest(TenantTestCase):
 
         self.client = ClientModel.objects.create(
             name='Powerlifting Gyms', slug='powerlifting-gym')
+        
+        self.channel = Channel.objects.create(name='my channel')
 
-        self.buyer_contract_parent = BuyerContract.objects.create(
+        self.buyer_contract = BuyerContract.objects.create(
             client=self.client, name='Utah Gyms')
-        self.buyer_contract_parent.geo.locations.add(self.location)
-        self.buyer_contract_parent.geo.save()
+        self.buyer_contract.geo.locations.add(self.location)
+        self.buyer_contract.geo.save()
+        self.buyer_contract.channels.add(self.channel)
 
         self.base_hs_grad_year_field = BaseOptionField.objects.create(
             label='High School Grad Year', name='hs_grad_year',
@@ -45,7 +48,7 @@ class SearchAPITest(TenantTestCase):
             label='High School Grad year',
             mapping='hsgradyear',
             deliver=True,
-            form=self.buyer_contract_parent.form)
+            form=self.buyer_contract.form)
 
         self.hs_grad_year_field_option_1 = Option.objects.create(
             order=0, label='1995', mapping='1995', scrub=True,
@@ -55,13 +58,13 @@ class SearchAPITest(TenantTestCase):
             order=1, label='1996', mapping='1996', scrub=False,
             field=self.hs_grad_year_field, base_option=self.base_hs_grad_year_option_2)
 
-        self.partner_contract_parent = PartnerContract.objects.create(
-            client=self.client, name='Meatheads of Utah')
+        self.partner_contract = PartnerContract.objects.create(
+            client=self.client, name='Meatheads of Utah', channel=self.channel)
         self.contract_relation = ContractRelation.objects.create(
-            buyer_contract=self.buyer_contract_parent,
-            partner_contract=self.partner_contract_parent)
+            buyer_contract=self.buyer_contract,
+            partner_contract=self.partner_contract)
         self.campaign = Campaign.objects.create(
-            contract=self.partner_contract_parent, name='powerlift',
+            contract=self.partner_contract, name='powerlift',
             code='123_powerlift')
         self.brand = Brand.objects.create(name='Test Brand', alias='TB',
                                           short_description='testing',
@@ -73,53 +76,39 @@ class SearchAPITest(TenantTestCase):
                                               short_description='testing',
                                               product_group=self.product_group)
         self.offer = Offer.objects.create(name='test offer',
-                                          contract=self.buyer_contract_parent,
+                                          contract=self.buyer_contract,
                                           product=self.product)
+
+        # Create User
+        self.user = User.objects.create_user(email='test_admin@gmail.com',
+                                             first_name='admin',
+                                             last_name='test',
+                                             password='test')
+        self.c = TenantClient(self.tenant)
+        self.c.force_login(self.user)
 
     def test_search_api_suppressions(self):
         """Test SearchAPI For BuyerContractSuppressionMixin.is_suppressed"""
-        user = User.objects.create_user(email='test@gmail.com',
-                                        first_name='zack', last_name='test',
-                                        password='test')
-        self.c = TenantClient(self.tenant)
-        self.c.force_login(user)
+        data = {'campaign': self.campaign.code,
+                'postal_code': self.location.code}
+        non_suppressed_response = self.c.get('/api/search/', data)
 
-        non_suppressed_response = self.c.get('/api/search/',
-                                             {'campaign': self.campaign.code,
-                                              'postal_code': self.location.code,
-                                              'hs_grad_year': '1996'})
-        self.maxDiff = None
         # Assert that non suppressed offers return correct response
-        self.assertEqual(json.loads(
-            non_suppressed_response.content.decode('utf-8')), {
-            'offers': [{
-                'name': 'test offer', 'id': 1, 'contract': 1,
-                'form': [{'id': 1, 'options':
-                    [{'id': 1, 'order': 0, 'label': '1995',
-                      'mapping': '1995', 'scrub': True,
-                      'hide': False, 'field': 1, 'base_option': 1},
-                     {'id': 2, 'order': 1, 'label': '1996',
-                      'mapping': '1996', 'scrub': False,
-                      'hide': False, 'field': 1, 'base_option': 2}
-                     ],
-                          'label': 'High School Grad year',
-                          'mapping': 'hsgradyear',
-                          'deliver': True,
-                          'form': 1,
-                          'base_field': 1}],
-                'product': 1
-            }]
-        })
+        self.assertEqual(non_suppressed_response.json()['num_brands'], 1)
 
         # Suppress Contract Relation to test the difference in response
-        relationship = ContractRelation.objects.get(pk=1)
-        relationship.suppressed = True
-        relationship.save()
-        suppressed_response = self.c.get('/api/search/',
-                                         {'campaign': self.campaign.code,
-                                          'postal_code': self.location.code})
+        contract_relation_api = '{}{}/'.format('/api/contract-relations/',
+                                               self.contract_relation.pk)
+        contract_relation_get_response = self.c.get(contract_relation_api)
+        patch_data = contract_relation_get_response.json()
+        patch_data.update({'id': self.contract_relation.pk, 'suppressed': True})
+
+        # Patch response
+        self.c.patch(
+            contract_relation_api, content_type='application/json', data=patch_data)
+
+        # Search again
+        suppressed_response = self.c.get('/api/search/', data)
 
         # Assert that suppressed response doesn't return anything
-        self.assertEqual(
-            json.loads(suppressed_response.content.decode('utf-8')),
-            {'offers': []})
+        self.assertEqual(suppressed_response.json()['num_brands'], 0)

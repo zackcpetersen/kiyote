@@ -15,7 +15,8 @@ import json
 class CreateFormApiTest(TenantTestCase):
 
     def setUp(self):
-        User.objects.create_user(email='test@gmail.com', first_name='test', last_name='test', password='test')
+        User.objects.create_user(email='test@gmail.com', first_name='test',
+                                 last_name='test', password='test')
         self.c = TenantClient(self.tenant)
         self.c.login(username='test@gmail.com', password='test')
 
@@ -167,12 +168,26 @@ class CreateOptionFieldApiTest(TenantTestCase):
                 'base_field': self.base_option_field.pk
             }, content_type='application/json')
         option_field = OptionField.objects.first()
-        option1 = Option.objects.create(
-            field=option_field, base_option=self.base_option1, order=0,
-            label='Option 1', mapping='option1', scrub=False, hide=False)
-        option2 = Option.objects.create(
-            field=option_field, base_option=self.base_option2, order=1,
-            label='Option 2', mapping='option2', scrub=False, hide=False)
+        option1 = self.c.put('/api/options/1/', {
+            'field': option_field.pk,
+            'base_option': self.base_option1.pk,
+            'order': 0,
+            'label': 'Option 1',
+            'mapping': 'option1',
+            'scrub': False,
+            'hide': False
+        }, content_type='application/json')
+
+        option2 = self.c.put('/api/options/2/', {
+            'field': option_field.pk,
+            'base_option': self.base_option2.pk,
+            'order': 1,
+            'label': 'Option 2',
+            'mapping': 'option2',
+            'scrub': False,
+            'hide': False
+        }, content_type='application/json')
+
         self.maxDiff = None
         option_field_get_response = self.c.get('/api/option-fields/', {},
                                                content_type='application/json')
@@ -187,18 +202,12 @@ class CreateOptionFieldApiTest(TenantTestCase):
                 'label': 'Option Test Field 1',
                 'mapping': 'option-test-field-1',
                 'options': [
-                    {'base_option': 1, 'field': 1, 'hide': False, 'id': 3,
+                    {'base_option': 1, 'field': 1, 'hide': False, 'id': 1,
                      'label': 'Option 1', 'mapping': 'option1', 'order': 0,
                      'scrub': False},
-                    {'base_option': 1, 'field': 1, 'hide': False, 'id': 2,
-                     'label': 'Base Option 1', 'mapping': 'base-option-1',
-                     'order': 0, 'scrub': False},
-                    {'base_option': 2, 'field': 1, 'hide': False, 'id': 4,
+                    {'base_option': 2, 'field': 1, 'hide': False, 'id': 2,
                      'label': 'Option 2', 'mapping': 'option2', 'order': 1,
                      'scrub': False},
-                    {'base_option': 2, 'field': 1, 'hide': False, 'id': 1,
-                     'label': 'Base Option 2', 'mapping': 'base-option-2',
-                     'order': 1, 'scrub': False}
                 ],
                 'order': 0,
                 'type': 'select',

@@ -1,4 +1,5 @@
 import datetime
+import pytz
 
 import requests
 from dateutil.relativedelta import relativedelta
@@ -16,16 +17,17 @@ from partners.exceptions import PartnerContractIsCappedException, \
     PartnerContractIsSuppressedException
 
 
-@receiver(pre_save, sender='partners.Channel')
+@receiver(pre_save, sender='partners.PartnerContract')
 def check_partner_contract_family_channels(sender, instance, **kwargs):
-    if instance.pk and hasattr(instance, 'partner_contract'):
-        contract_with_channels = instance.partner_contract.get_family().filter(
-            channels__isnull=False).exclude(pk=instance.partner_contract.pk).distinct()
+    if instance.pk and instance.channel:
+        contract_with_channels = instance.get_family().filter(
+            channel__isnull=False).exclude(pk=instance.pk).distinct()
         if contract_with_channels:
-            raise PartnerChannelNotAllowedException(contract_with_channels, instance)
+            raise PartnerChannelNotAllowedException(
+                instance, contract_with_channels, instance.channel)
 
 
-pre_save.connect(check_partner_contract_family_channels, sender='partners.Channel')
+pre_save.connect(check_partner_contract_family_channels, sender='partners.PartnerContract')
 
 
 class PartnerContractFormMixin(models.Model):
@@ -117,9 +119,9 @@ class PartnerContractCapsMixin(models.Model):
         except models.ObjectDoesNotExist:
             return False, []
 
-    @staticmethod
-    def date_lower(months, date):
-        return date.replace(day=1) - relativedelta(
+    def date_lower(self, months, date):
+        date_time = self.convert_to_datetime(date)
+        return date_time.replace(day=1) - relativedelta(
             months=months)
 
     # returns queryset of all days in range and the leads associated with them
@@ -189,6 +191,11 @@ class PartnerContractCapsMixin(models.Model):
             sold_at__year=day_cap.date.year,
             sold_at__month=day_cap.date.month,
             sold_at__day=day_cap.date.day).count()
+
+    @staticmethod
+    def convert_to_datetime(date):
+        # Takes date object and converts to datetime with tzinfo
+        return datetime.datetime(date.year, date.month, date.day, tzinfo=pytz.UTC)
 
 
 class PartnerContractPingBackMixin(models.Model):
