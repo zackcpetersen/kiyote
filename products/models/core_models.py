@@ -66,6 +66,8 @@ class BaseScalingImage(BaseImage):
     def generate_scale_name(self, scale_name):
         # required to change image filename for each scale size
         old_name, ext = os.path.splitext(self.image.name)
+        if '/' in old_name:
+            _, old_name = old_name.split('/')
         return '{0}_{1}{2}'.format(old_name, scale_name, ext)
 
     def create_scales(self):
