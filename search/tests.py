@@ -69,9 +69,10 @@ class SearchAPITest(TenantTestCase):
         self.brand = Brand.objects.create(name='Test Brand', alias='TB',
                                           short_description='testing',
                                           website='www.testbrand.com')
+        self.vertical = 'education'
         self.product_group = ProductGroup.objects.create(
             name='Test Product Group', short_description='testing',
-            brand=self.brand, vertical='solar')
+            brand=self.brand, vertical=self.vertical)
         self.product = Product.objects.create(name='Test Product',
                                               short_description='testing',
                                               product_group=self.product_group)
@@ -84,13 +85,15 @@ class SearchAPITest(TenantTestCase):
                                              first_name='admin',
                                              last_name='test',
                                              password='test')
+        self.vertical = 'education'
         self.c = TenantClient(self.tenant)
         self.c.force_login(self.user)
 
     def test_search_api_suppressions(self):
         """Test SearchAPI For BuyerContractSuppressionMixin.is_suppressed"""
         data = {'campaign': self.campaign.code,
-                'postal_code': self.location.code}
+                'postal_code': self.location.code,
+                'vertical': self.vertical}
         non_suppressed_response = self.c.get('/api/search/', data)
 
         # Assert that non suppressed offers return correct response
