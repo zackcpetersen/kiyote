@@ -1,13 +1,11 @@
 EDUCATION = 'education'
-MORTGAGE = 'mortgage'
-SOLAR = 'solar'
-HOME_IMPROVEMENT = 'home_improvement'
 VERTICAL_CHOICES = (
     (EDUCATION, 'Education'),
-    (MORTGAGE, 'Mortgage'),
-    (SOLAR, 'Solar'),
-    (HOME_IMPROVEMENT, 'Home Improvement'),
 )
+
+VERTICAL_SEARCH_FORMS = {
+    EDUCATION: 'SearchEducationForm'
+}
 
 PHONE_HOME = 'home'
 PHONE_WORK = 'work'
