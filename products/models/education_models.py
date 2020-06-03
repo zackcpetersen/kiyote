@@ -2,6 +2,8 @@ from django.db import models
 
 from products import constants
 from neutron.mixins import AbstractModelMixin
+from products.exceptions import EducationProductAreaOfInterestException, \
+    EducationProductDegreeLevelException
 from products.models.core_models import BaseScalingImage, Product, ProductGroup
 
 
@@ -70,3 +72,25 @@ class EducationProduct(Product):
                                      blank=True, on_delete=models.SET_NULL,
                                      verbose_name='Degree Level')
     description = models.CharField(max_length=9999, null=True, blank=True)
+
+    def has_aoi(self, area_of_interest):
+        if self.area_of_interest.pk == area_of_interest:
+            return True, []
+        return False, [EducationProductAreaOfInterestException(
+            self, area_of_interest)]
+
+    def has_degree_level(self, degree_level):
+        if self.degree_level.pk == degree_level:
+            return True, []
+        return False, [EducationProductDegreeLevelException(
+            self, degree_level)]
+
+    def is_vendable(self, data):
+        has_aoi, aoi_exceptions = self.has_aoi(int(data.get(
+            'area_of_interest')))
+        has_degree_level, degreelvl_exceptions = self.has_degree_level(
+            data.get('degree_level'))
+        vendability = all([has_aoi])
+        exceptions = aoi_exceptions
+
+        return vendability, exceptions
