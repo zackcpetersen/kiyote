@@ -10,7 +10,8 @@ VERTICAL_CHOICES = (
 )
 
 VERTICAL_SEARCH_FORMS = {
-    EDUCATION: 'SearchEducationForm'
+    EDUCATION: 'SearchEducationForm',
+    SOLAR: 'SearchForm'
 }
 
 PHONE_HOME = 'home'
