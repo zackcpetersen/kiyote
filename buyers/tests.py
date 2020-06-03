@@ -189,7 +189,7 @@ class BuyerContractTests(TenantTestCase):
         # Test before any leads are created
         email = 'test_lead_1@gmail.com'
         self.assertFalse(self.buyer_contract.check_leads_in_buyer_group(email)[0])
-        self.create_leads()
+        self.create_leads(datetime.now(tz=pytz.UTC))
 
         # Test after leads are created and duplicate email is searched
         self.assertTrue(self.buyer_contract.check_leads_in_buyer_group(email)[0])
@@ -236,7 +236,7 @@ class BuyerContractTests(TenantTestCase):
     def test_caps_after_limit(self):
         self.buyer_contract.caps = self.caps
         self.buyer_contract.save()
-        self.create_leads()
+        self.create_leads(self.day_date)
 
         # month_cap_is_capped
         self.assertTrue(self.buyer_contract.month_cap_is_capped(
@@ -288,7 +288,7 @@ class BuyerContractTests(TenantTestCase):
         # Add Caps to buyer contract
         self.buyer_contract.caps = self.caps
         self.buyer_contract.save()
-        self.create_leads()
+        self.create_leads(self.day_date)
 
         caps_calendar_response = self.c.get('/api/caps-calendar/buyers/{}/'.format(
             self.buyer_contract.pk), data={
@@ -375,7 +375,7 @@ class BuyerContractTests(TenantTestCase):
         self.assertFalse(bc_no_channel_pc_channel)
         self.assertFalse(bc_no_channel_pc_no_channel)
 
-    def create_leads(self):
+    def create_leads(self, date):
         for i in range(1, 5):
             Lead.objects.create(
                 campaign=self.campaign,
@@ -388,6 +388,6 @@ class BuyerContractTests(TenantTestCase):
             )
 
         for lead in Lead.objects.filter(campaign=self.campaign):
-            lead.created_at = self.day_date
-            lead.sold_at = self.day_date
+            lead.created_at = date
+            lead.sold_at = date
             lead.save()
