@@ -87,6 +87,12 @@ class BrandApiTests(TenantTestCase):
              'file_name': 'test_image.jpg', 'brand': 2}
         )
 
+        get_brand_logo_response = self.c.get('/api/brand-logos/1/')
+        self.assertEqual(
+            get_brand_logo_response.status_code,
+            200
+        )
+
 
 class CampusApiTests(TenantTestCase):
     def setUp(self):
@@ -187,6 +193,12 @@ class CampusApiTests(TenantTestCase):
              'height': 300, 'width': 300, 'total_size': 90000,
              'alt': 'test-image', 'scale_name': 'original',
              'file_name': 'test_image.jpg', 'campus': 2}
+        )
+
+        get_campus_logo_response = self.c.get('/api/campus-logos/1/')
+        self.assertEqual(
+            get_campus_logo_response.status_code,
+            200
         )
 
 

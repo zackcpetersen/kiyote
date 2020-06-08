@@ -89,8 +89,8 @@ class EducationProduct(Product):
         has_aoi, aoi_exceptions = self.has_aoi(int(data.get(
             'area_of_interest')))
         has_degree_level, degreelvl_exceptions = self.has_degree_level(
-            data.get('degree_level'))
-        vendability = all([has_aoi])
-        exceptions = aoi_exceptions
+            int(data.get('degree_level')))
+        vendability = all([has_aoi, has_degree_level])
+        exceptions = aoi_exceptions + degreelvl_exceptions
 
         return vendability, exceptions
