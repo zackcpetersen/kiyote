@@ -15,7 +15,7 @@ from contracts.models import ContractRelation
 from leads.models import Lead
 from partners.models import Campaign
 from partners.models import PartnerContract
-from products.models import Product
+from products.models.core_models import Brand, Product, ProductGroup
 
 
 class ContractRelationSuppressionUpdateTest(TenantTestCase):
@@ -111,7 +111,16 @@ class ContractRelationCapsTest(TenantTestCase):
             code='get-swole')
 
         # Create Product
-        self.product = Product.objects.create(name='Quarantine Muscle Egg')
+        self.brand = Brand.objects.create(
+            name='Test Brand', short_description='testing',
+            created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
+        self.product_group = ProductGroup.objects.create(
+            name='Test Product Group', short_description='testing',
+            brand=self.brand, vertical='solar', created_at=datetime.now(),
+            updated_at=datetime.now())
+        self.product = Product.objects.create(name='Quarantine Muscle Egg',
+                                              short_description='testing',
+                                              product_group=self.product_group)
 
         # Create Offer object
         self.offer_capped = Offer.objects.create(

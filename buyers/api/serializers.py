@@ -9,11 +9,9 @@ from partners.api.serializers import ChannelSerializer
 
 
 class OfferSerializer(serializers.ModelSerializer):
-    form = FieldRelatedField(many=True, read_only=True)
-
     class Meta:
         model = Offer
-        fields = ['name', 'id', 'contract', 'product', 'form', 'client']
+        fields = ['name', 'pk', 'contract', 'product', 'client']
 
 
 class BuyerContractSerializer(serializers.ModelSerializer):
@@ -23,8 +21,9 @@ class BuyerContractSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = BuyerContract
-        fields = ['name', 'rpl', 'client', 'form', 'parent', 'caps', 'geo', 'deliveries',
-                  'channels', 'buyer_group', 'revenue_method', 'id']
+        fields = ['id', 'name', 'rpl', 'client', 'form', 'parent', 'caps',
+                  'geo', 'deliveries', 'channels', 'buyer_group',
+                  'revenue_method']
 
 
 class PartnerSuppressionSerializer(serializers.ModelSerializer):

@@ -6,7 +6,8 @@ from buyers.exceptions import BuyerContractDuplicateFieldException
 from buyers.models import BuyerContract
 from clients.models import Client
 from forms import constants
-from forms.models import BaseOption, BaseOptionField, BaseTextField, Option, OptionField, TextField
+from forms.models import BaseOption, BaseOptionField, BaseTextField, Option, \
+    OptionField, TextField
 
 import json
 
@@ -21,9 +22,10 @@ class CreateFormApiTest(TenantTestCase):
     def test_api_form_create(self):
         form_create_response = self.c.post('/api/forms/', {})
         self.assertEqual(
-            json.loads(json.dumps(form_create_response.json())),
+            form_create_response.json(),
             {
-                "fields": []
+                "fields": [],
+                "id": 1
             }
         )
 
@@ -31,11 +33,13 @@ class CreateFormApiTest(TenantTestCase):
 class CreateTextFieldApiTest(TenantTestCase):
 
     def setUp(self):
-        User.objects.create_user(email='test@gmail.com', first_name='test', last_name='test', password='test')
+        User.objects.create_user(email='test@gmail.com', first_name='test',
+                                 last_name='test', password='test')
         self.c = TenantClient(self.tenant)
         self.c.login(username='test@gmail.com', password='test')
         self.client = Client.objects.create(name='test_client')
-        self.buyer_contract = BuyerContract.objects.create(client=self.client, name='buyer contract 1')
+        self.buyer_contract = BuyerContract.objects.create(
+            client=self.client, name='buyer contract 1')
         self.base_text_field = BaseTextField.objects.create(
             name='text-field-1',
             label='Text Field 1',
@@ -43,17 +47,28 @@ class CreateTextFieldApiTest(TenantTestCase):
             type=constants.FIELD_TYPE_TEXT)
 
     def test_api_text_field_create(self):
-        text_field_create_response = self.c.post('/api/text-field/', {
-            'label': 'Text Test Field 1',
-            'mapping': 'text-test-field-1',
-            'deliver': True,
+        base_text_field_clone_response = self.c.post('/api/text-fields/', {
+            'label': self.base_text_field.label,
+            'mapping': '',
             'form': self.buyer_contract.form.pk,
+            'type': 'text',
             'base_field': self.base_text_field.pk})
+        text_field_create_response = self.c.put(
+            '/api/text-fields/1/', {
+                'label': 'Text Test Field 1',
+                'mapping': 'text-test-field-1',
+                'deliver': True,
+                'order': 0,
+                'form': self.buyer_contract.form.pk,
+                'base_field': self.base_text_field.pk
+            }, content_type='application/json')
         self.assertEqual(
-            json.loads(json.dumps(text_field_create_response.json())),
+            text_field_create_response.json(),
             {"id": 1,
              "label": "Text Test Field 1",
              "mapping": "text-test-field-1",
+             "order": 0,
+             "type": "text",
              "deliver": True,
              "form": 1,
              "base_field": 1}
@@ -62,11 +77,13 @@ class CreateTextFieldApiTest(TenantTestCase):
 
 class DuplicateFieldExceptionTest(TenantTestCase):
     def setUp(self):
-        User.objects.create_user(email='test@gmail.com', first_name='test', last_name='test', password='test')
+        User.objects.create_user(email='test@gmail.com', first_name='test',
+                                 last_name='test', password='test')
         self.c = TenantClient(self.tenant)
         self.c.login(username='test@gmail.com', password='test')
         self.client = Client.objects.create(name='test_client')
-        self.buyer_contract = BuyerContract.objects.create(client=self.client, name='buyer contract 1')
+        self.buyer_contract = BuyerContract.objects.create(
+            client=self.client, name='buyer contract 1')
         self.base_text_field = BaseTextField.objects.create(
             name='text-field-1',
             label='Text Field 1',
@@ -79,12 +96,18 @@ class DuplicateFieldExceptionTest(TenantTestCase):
             type=constants.FIELD_TYPE_SELECT)
 
     def test_duplicate_option_field_exception(self):
-        OptionField.objects.create(label='Option Test Field 1', mapping='option-test-field-1', deliver=True,
-                                   form=self.buyer_contract.form, base_field=self.base_option_field)
+        OptionField.objects.create(label='Option Test Field 1',
+                                   mapping='option-test-field-1',
+                                   deliver=True,
+                                   form=self.buyer_contract.form,
+                                   base_field=self.base_option_field)
 
         with self.assertRaises(BuyerContractDuplicateFieldException):
-            OptionField.objects.create(label='Option Test Field 1', mapping='option-test-field-1', deliver=True,
-                                       form=self.buyer_contract.form, base_field=self.base_option_field)
+            OptionField.objects.create(label='Option Test Field 1',
+                                       mapping='option-test-field-1',
+                                       deliver=True,
+                                       form=self.buyer_contract.form,
+                                       base_field=self.base_option_field)
 
     def test_duplicate_text_field_exception(self):
         TextField.objects.create(label='Text Test Field 1',
@@ -104,11 +127,13 @@ class DuplicateFieldExceptionTest(TenantTestCase):
 class CreateOptionFieldApiTest(TenantTestCase):
 
     def setUp(self):
-        User.objects.create_user(email='test@gmail.com', first_name='test', last_name='test', password='test')
+        User.objects.create_user(email='test@gmail.com', first_name='test',
+                                 last_name='test', password='test')
         self.c = TenantClient(self.tenant)
         self.c.login(username='test@gmail.com', password='test')
         self.client = Client.objects.create(name='test_client')
-        self.buyer_contract = BuyerContract.objects.create(client=self.client, name='buyer contract 1')
+        self.buyer_contract = BuyerContract.objects.create(
+            client=self.client, name='buyer contract 1')
         self.base_option_field = BaseOptionField.objects.create(
             name='option-field-1',
             label='Option Field 1',
@@ -126,12 +151,21 @@ class CreateOptionFieldApiTest(TenantTestCase):
             order=1)
 
     def test_api_option_field_create(self):
-        option_field_create = self.c.post('/api/option-field/', {
-            'label': 'Option Test Field 1',
-            'mapping': 'option-test-field-1',
-            'deliver': True,
+        base_option_field_clone_response = self.c.post('/api/option-fields/', {
+            'label': self.base_option_field.label,
+            'mapping': '',
+            'type': 'select',
             'form': self.buyer_contract.form.pk,
             'base_field': self.base_option_field.pk})
+        option_field_create_response = self.c.put(
+            '/api/option-fields/1/', {
+                'label': 'Option Test Field 1',
+                'mapping': 'option-test-field-1',
+                'delivery': True,
+                'order': 0,
+                'form': self.buyer_contract.form.pk,
+                'base_field': self.base_option_field.pk
+            }, content_type='application/json')
         option_field = OptionField.objects.first()
         option1 = Option.objects.create(
             field=option_field, base_option=self.base_option1, order=0,
@@ -140,31 +174,33 @@ class CreateOptionFieldApiTest(TenantTestCase):
             field=option_field, base_option=self.base_option2, order=1,
             label='Option 2', mapping='option2', scrub=False, hide=False)
         self.maxDiff = None
-        option_field_get_response = self.c.get('/api/option-field/')
+        option_field_get_response = self.c.get('/api/option-fields/', {},
+                                               content_type='application/json')
+
         self.assertEqual(
-            json.loads(json.dumps(option_field_get_response.json())),
-            [{"id": 1,
-             "options": [
-                 {"id": 1,
-                  "order": 0,
-                  "label": "Option 1",
-                  "mapping": "option1",
-                  "scrub": False,
-                  "hide": False,
-                  "field": 1,
-                  "base_option": 1},
-                 {"id": 2,
-                  "order": 1,
-                  "label": "Option 2",
-                  "mapping": "option2",
-                  "scrub": False,
-                  "hide": False,
-                  "field": 1,
-                  "base_option": 2}
-             ],
-             "label": "Option Test Field 1",
-             "mapping": "option-test-field-1",
-             "deliver": True,
-             "form": 1,
-             "base_field": 1}]
+            option_field_get_response.json(),
+            [{
+                'base_field': 1,
+                'deliver': True,
+                'form': 1,
+                'id': 1,
+                'label': 'Option Test Field 1',
+                'mapping': 'option-test-field-1',
+                'options': [
+                    {'base_option': 1, 'field': 1, 'hide': False, 'id': 3,
+                     'label': 'Option 1', 'mapping': 'option1', 'order': 0,
+                     'scrub': False},
+                    {'base_option': 1, 'field': 1, 'hide': False, 'id': 2,
+                     'label': 'Base Option 1', 'mapping': 'base-option-1',
+                     'order': 0, 'scrub': False},
+                    {'base_option': 2, 'field': 1, 'hide': False, 'id': 4,
+                     'label': 'Option 2', 'mapping': 'option2', 'order': 1,
+                     'scrub': False},
+                    {'base_option': 2, 'field': 1, 'hide': False, 'id': 1,
+                     'label': 'Base Option 2', 'mapping': 'base-option-2',
+                     'order': 1, 'scrub': False}
+                ],
+                'order': 0,
+                'type': 'select',
+            }]
         )

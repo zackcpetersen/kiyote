@@ -1,5 +1,6 @@
 import os
 import json
+from datetime import datetime
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django_tenants.test.cases import TenantTestCase
@@ -11,8 +12,9 @@ from buyers.models import BuyerContract, Offer
 from clients.models import Client
 from locations import constants as locations_constants
 from locations.models import Location
-from partners.models import Campaign, PartnerContract
-from products.models import Product
+from partners.models import Campaign, Channel, PartnerContract, \
+    PricingTierGroup, PricingTier
+from products.models.core_models import Brand, Product, ProductGroup
 
 
 class GeoSaveTests(TenantTestCase):
@@ -70,88 +72,167 @@ class GeoVendabilityTests(TenantTestCase):
         self.earth.save()
 
         self.client1 = Client.objects.create(name='Client1', slug='client1')
+        self.channel = Channel.objects.create(name='Testing Channel')
+        self.pricing_tier_group = PricingTierGroup.objects.create(
+            name='Testing Pricing Tier Group')
+        self.pricing_tier = PricingTier.objects.create(
+            pricing_tier_group=self.pricing_tier_group, lower_bound=12,
+            upper_bound=15, payout=5, payout_type='Margin')
         self.pc1 = PartnerContract.objects.create(name='PartnerContract1',
                                                   client=self.client1,
-                                                  parent=None)
+                                                  parent=None,
+                                                  channel=self.channel)
         self.campaign1 = Campaign.objects.create(contract=self.pc1,
                                                  name='Campaign1',
                                                  code='campaign1')
 
     def test_failed_geo_vendability(self):
-        self.location1 = Location.objects.create(
+        location1 = Location.objects.create(
             name='10010', code='10010',
             scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.earth,
             world=self.earth)
 
         failed_geo_vendability_response = self.c.get(
             '/api/search/?campaign={}&postal_code={}'.format(
-                self.campaign1.code, self.location1.code))
+                self.campaign1.code, location1.code))
 
         self.assertEqual(
-            json.loads(json.dumps(failed_geo_vendability_response.json())),
-            {"offers": []}
+            failed_geo_vendability_response.json(),
+            {'brands': [], 'num_brands': 0, 'num_offers': 0}
         )
 
     def test_base_geo_vendability(self):
-        self.location2 = Location.objects.create(
+        location2 = Location.objects.create(
             name='84101', code='84101',
             scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.earth,
             world=self.earth)
 
-        self.bc1 = BuyerContract.objects.create(
+        bc1 = BuyerContract.objects.create(
             name='BuyerContract1', client=self.client1, parent=None)
-        self.bc1.geo.locations.add(self.location2)
-        self.bc1.save()
+        bc1.channels.add(self.channel)
+        bc1.geo.locations.add(location2)
+        bc1.save()
 
-        product1 = Product.objects.create(name='Product1')
-        Offer.objects.create(name='Offer1', contract=self.bc1,
-                             product=product1)
+        brand = Brand.objects.create(
+            name='Test Brand', short_description='testing',
+            created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
+
+        product_group = ProductGroup.objects.create(
+            name='Test Product Group', short_description='testing',
+            brand=brand, vertical='solar', created_at=datetime.now(),
+            updated_at=datetime.now())
+
+        product1 = Product.objects.create(name='Product1',
+                                          short_description='testing',
+                                          product_group=product_group)
+        Offer.objects.create(name='Offer1', contract=bc1, product=product1)
 
         base_geo_vendability_response = self.c.get(
             '/api/search/?campaign={}&postal_code={}'.format(
-                self.campaign1.code, self.location2.code))
+                self.campaign1.code, location2.code))
 
         self.assertEqual(
-            json.loads(json.dumps(base_geo_vendability_response.json())),
-            {"offers": [
-                {"name": "Offer1",
-                 "pk": 1,
-                 "contract": 1,
-                 "product": 1,
-                 "form": []}
-            ]}
+            base_geo_vendability_response.json(),
+            {'brands': [{
+                'brand_id': 1,
+                'brand_name': 'Test Brand',
+                'contracts': [{
+                    'contract_id': 1,
+                    'contract_name': 'BuyerContract1',
+                    'client': 1,
+                    'parent': None,
+                    'buyer_group': None,
+                    'revenue_method': None,
+                    'fields': [],
+                    'is_capped': [False, []],
+                    'offers': [{
+                        'offer_id': 1,
+                        'offer_name': 'Offer1',
+                        'product_group': {
+                            'id': 1,
+                            'name': 'Test Product Group',
+                            'short_description': 'testing',
+                            'vertical': 'solar',
+                            'brand': 1
+                        },
+                        'product': {
+                            'id': 1,
+                            'name': 'Product1',
+                            'short_description': 'testing',
+                            'product_group': 1
+                        }
+                    }]
+                }]
+            }], 'num_brands': 1, 'num_offers': 1}
         )
 
     def test_nested_contract_geo_vendability(self):
-        self.location3 = Location.objects.create(
+        location3 = Location.objects.create(
             name='90210', code='90210',
             scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.earth,
             world=self.earth)
 
-        self.bc2 = BuyerContract.objects.create(
+        bc2 = BuyerContract.objects.create(
             name='BuyerContract2', client=self.client1, parent=None)
-        self.bc3 = BuyerContract.objects.create(
-            name='BuyerContract3', client=self.client1, parent=self.bc2)
-        self.bc3.geo.locations.add(self.location3)
-        self.bc3.save()
+        bc2.channels.add(self.channel)
+        bc3 = BuyerContract.objects.create(
+            name='BuyerContract3', client=self.client1, parent=bc2)
+        bc3.channels.add(self.channel)
+        bc3.geo.locations.add(location3)
+        bc3.save()
 
-        product2 = Product.objects.create(name='Product2')
-        Offer.objects.create(name='Offer2', contract=self.bc2,
+        brand = Brand.objects.create(
+            name='Test Brand', short_description='testing',
+            created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
+
+        product_group = ProductGroup.objects.create(
+            name='Test Product Group', short_description='testing',
+            brand=brand, vertical='solar', created_at=datetime.now(),
+            updated_at=datetime.now())
+
+        product2 = Product.objects.create(name='Product2',
+                                          short_description='testing',
+                                          product_group=product_group)
+        Offer.objects.create(name='Offer2', contract=bc3,
                              product=product2)
 
         nested_contract_geo_vendability_response = self.c.get(
             '/api/search/?campaign={}&postal_code={}'.format(
-                self.campaign1.code, self.location3.code))
+                self.campaign1.code, location3.code))
 
         self.assertEqual(
-            json.loads(json.dumps(nested_contract_geo_vendability_response.json())),
-            {"offers": [
-                {"name": "Offer2",
-                 "pk": 2,
-                 "contract": 2,
-                 "product": 2,
-                 "form": []}
-            ]}
+            nested_contract_geo_vendability_response.json(),
+            {'brands': [{
+                'brand_id': 2,
+                'brand_name': 'Test Brand',
+                'contracts': [{
+                    'contract_id': 3,
+                    'contract_name': 'BuyerContract3',
+                    'client': 3,
+                    'parent': 2,
+                    'buyer_group': None,
+                    'revenue_method': None,
+                    'fields': [],
+                    'is_capped': [False, []],
+                    'offers': [{
+                        'offer_id': 2,
+                        'offer_name': 'Offer2',
+                        'product_group': {
+                            'id': 2,
+                            'name': 'Test Product Group',
+                            'short_description': 'testing',
+                            'vertical': 'solar',
+                            'brand': 2
+                        },
+                        'product': {
+                            'id': 2,
+                            'name': 'Product2',
+                            'short_description': 'testing',
+                            'product_group': 2
+                        }
+                    }]
+                }]
+            }], 'num_brands': 1, 'num_offers': 1}
         )
 
 
@@ -227,7 +308,7 @@ class GeoApiTest(TenantTestCase):
         })
 
         self.assertEqual(
-            json.loads(json.dumps(add_locations_response.json())),
+            add_locations_response.json(),
             "Locations <TreeQuerySet [<Location: 84101>, <Location: 84105>, "
             "<Location: 84111>, <Location: 84070>]> added to Geo object (5)"
         )
@@ -241,7 +322,7 @@ class GeoApiTest(TenantTestCase):
             })
 
         self.assertEqual(
-            json.loads(json.dumps(nuke_replace_locations_response.json())),
+            nuke_replace_locations_response.json(),
             "All locations removed for Geo object (5). Locations "
             "<TreeQuerySet [<Location: 84070>]> added to Geo object (5)"
         )
@@ -258,7 +339,7 @@ class GeoApiTest(TenantTestCase):
         })
 
         self.assertEqual(
-            json.loads(json.dumps(city_not_allowed_response.json())),
+            city_not_allowed_response.json(),
             {
                 "detail": "Adding locations by city code not allowed: ['salt "
                           "lake city', 'sandy']"
@@ -288,7 +369,7 @@ class GeoApiTest(TenantTestCase):
         })
 
         self.assertEqual(
-            json.loads(json.dumps(remove_locations_response.json())),
+            remove_locations_response.json(),
             "Locations <TreeQuerySet [<Location: 84101>, <Location: 84105>]> "
             "removed from Geo object (6)"
         )
@@ -313,7 +394,7 @@ class GeoApiTest(TenantTestCase):
             '/api/geo-add-location/', {'geo': bc1.geo.pk,
                                        'csv_file': csv_file})
         self.assertEqual(
-            json.loads(json.dumps(add_csv_upload_locations_response.json())),
+            add_csv_upload_locations_response.json(),
             "Locations <TreeQuerySet [<Location: 36003>]> added to "
             "Geo object (4)"
         )
@@ -358,7 +439,7 @@ class GeoApiTest(TenantTestCase):
         csv_download_locations_response = self.c.get(
             '/api/geo-download-locations/?geo={}'.format('50'))
         self.assertEqual(
-            json.loads(json.dumps(csv_download_locations_response.json())),
+            csv_download_locations_response.json(),
             {'geo': [
                 'Select a valid choice. That choice is not one of the '
                 'available choices.']
