@@ -53,13 +53,13 @@ class CreateTextFieldApiTest(TenantTestCase):
             'mapping': '',
             'form': self.buyer_contract.form.pk,
             'type': 'text',
+            'order': 0,
             'base_field': self.base_text_field.pk})
         text_field_create_response = self.c.put(
             '/api/text-fields/1/', {
                 'label': 'Text Test Field 1',
                 'mapping': 'text-test-field-1',
                 'deliver': True,
-                'order': 0,
                 'form': self.buyer_contract.form.pk,
                 'base_field': self.base_text_field.pk
             }, content_type='application/json')
@@ -156,18 +156,55 @@ class CreateOptionFieldApiTest(TenantTestCase):
             'label': self.base_option_field.label,
             'mapping': '',
             'type': 'select',
+            'order': 0,
             'form': self.buyer_contract.form.pk,
             'base_field': self.base_option_field.pk})
+
+        self.assertEqual(
+            base_option_field_clone_response.json(),
+            {
+                'id': 1,
+                'options': [
+                    {
+                        'id': 2,
+                        'order': 0,
+                        'label': 'Base Option 1',
+                        'mapping': 'base-option-1',
+                        'scrub': False,
+                        'hide': False,
+                        'field': 1,
+                        'base_option': 1
+                    },
+                    {
+                        'id': 1,
+                        'order': 1,
+                        'label': 'Base Option 2',
+                        'mapping': 'base-option-2',
+                        'scrub': False,
+                        'hide': False,
+                        'field': 1,
+                        'base_option': 2
+                    }
+                ],
+                'label': 'Option Field 1',
+                'mapping': None,
+                'order': 0,
+                'deliver': True,
+                'type': 'select',
+                'form': 1,
+                'base_field': 1
+            }
+        )
+
         option_field_create_response = self.c.put(
             '/api/option-fields/1/', {
                 'label': 'Option Test Field 1',
                 'mapping': 'option-test-field-1',
                 'delivery': True,
-                'order': 0,
                 'form': self.buyer_contract.form.pk,
                 'base_field': self.base_option_field.pk
             }, content_type='application/json')
-        option_field = OptionField.objects.first()
+        option_field = OptionField.objects.get(label='Option Test Field 1')
         option1 = self.c.put('/api/options/1/', {
             'field': option_field.pk,
             'base_option': self.base_option1.pk,
