@@ -2,6 +2,7 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 
+import pytz
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
@@ -161,6 +162,10 @@ class LeadTests(TenantTestCase):
             data=update_data
         )
         self.assertEqual(patch_response.json().get('rpl'), '20.00')
+
+        # RevenueStage requires that the lead be sold to work
+        self.lead.sold_at = datetime.now(tz=pytz.UTC)
+        self.lead.save()
 
         rev_stage = self.get_rev_stage()
         success, transaction = rev_stage.process()

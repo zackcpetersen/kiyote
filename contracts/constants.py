@@ -1,3 +1,4 @@
+# calendar used for testing assertions
 calendar = {
     'month_caps': [{
         'date': '2020-02-01',

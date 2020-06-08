@@ -1,5 +1,4 @@
 import os
-import json
 from datetime import datetime
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -14,7 +13,9 @@ from locations import constants as locations_constants
 from locations.models import Location
 from partners.models import Campaign, Channel, PartnerContract, \
     PricingTierGroup, PricingTier
-from products.models.core_models import Brand, Product, ProductGroup
+from products.models.core_models import Brand
+from products.models.education_models import AreaOfInterest, Campus, \
+    EducationDegreeLevel, EducationProduct
 
 
 class GeoSaveTests(TenantTestCase):
@@ -93,7 +94,7 @@ class GeoVendabilityTests(TenantTestCase):
             world=self.earth)
 
         failed_geo_vendability_response = self.c.get(
-            '/api/search/?campaign={}&postal_code={}'.format(
+            '/api/search/?campaign={}&postal_code={}&vertical=education'.format(
                 self.campaign1.code, location1.code))
 
         self.assertEqual(
@@ -117,19 +118,29 @@ class GeoVendabilityTests(TenantTestCase):
             name='Test Brand', short_description='testing',
             created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
 
-        product_group = ProductGroup.objects.create(
-            name='Test Product Group', short_description='testing',
-            brand=brand, vertical='solar', created_at=datetime.now(),
-            updated_at=datetime.now())
+        campus = Campus.objects.create(
+            name='Test Campus', short_description='testing',
+            created_at=datetime.now(), updated_at=datetime.now(),
+            brand=brand, vertical='education', address1='123 test ln',
+            address2='Ste 300', city='Salt Lake City', state='UT',
+            postal_code='84101', phone_type='work', phone_number='8015551234',
+            phone_extension='1234', description='testing',
+            is_online=False)
+        area_of_interest = AreaOfInterest.objects.create(
+            title='Business & Management')
+        degree_level = EducationDegreeLevel.objects.create(
+            name='Associates')
 
-        product1 = Product.objects.create(name='Product1',
-                                          short_description='testing',
-                                          product_group=product_group)
+        product1 = EducationProduct.objects.create(
+            name='Product1', short_description='testing',
+            created_at=datetime.now(), updated_at=datetime.now(),
+            product_group=campus, degree_level=degree_level,
+            area_of_interest=area_of_interest, description='testing')
         Offer.objects.create(name='Offer1', contract=bc1, product=product1)
 
         base_geo_vendability_response = self.c.get(
-            '/api/search/?campaign={}&postal_code={}'.format(
-                self.campaign1.code, location2.code))
+            '/api/search/?campaign={}&postal_code={}&vertical=education&area_of_interest={}'.format(
+                self.campaign1.code, location2.code, area_of_interest.pk))
 
         self.assertEqual(
             base_geo_vendability_response.json(),
@@ -150,16 +161,29 @@ class GeoVendabilityTests(TenantTestCase):
                         'offer_name': 'Offer1',
                         'product_group': {
                             'id': 1,
-                            'name': 'Test Product Group',
+                            'name': 'Test Campus',
                             'short_description': 'testing',
-                            'vertical': 'solar',
+                            'vertical': 'education',
+                            'is_online': False,
+                            'address1': '123 test ln',
+                            'address2': 'Ste 300',
+                            'city': 'Salt Lake City',
+                            'state': 'UT',
+                            'postal_code': '84101',
+                            'phone_type': 'work',
+                            'phone_number': '8015551234',
+                            'phone_extension': '1234',
+                            'description': 'testing',
                             'brand': 1
                         },
                         'product': {
                             'id': 1,
                             'name': 'Product1',
                             'short_description': 'testing',
-                            'product_group': 1
+                            'description': 'testing',
+                            'product_group': 1,
+                            'area_of_interest': 1,
+                            'degree_level': 1
                         }
                     }]
                 }]
@@ -185,20 +209,30 @@ class GeoVendabilityTests(TenantTestCase):
             name='Test Brand', short_description='testing',
             created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
 
-        product_group = ProductGroup.objects.create(
-            name='Test Product Group', short_description='testing',
-            brand=brand, vertical='solar', created_at=datetime.now(),
-            updated_at=datetime.now())
+        campus = Campus.objects.create(
+            name='Test Campus', short_description='testing',
+            created_at=datetime.now(), updated_at=datetime.now(),
+            brand=brand, vertical='education', address1='123 test ln',
+            address2='Ste 300', city='Salt Lake City', state='UT',
+            postal_code='84101', phone_type='work', phone_number='8015551234',
+            phone_extension='1234', description='testing',
+            is_online=False)
+        area_of_interest = AreaOfInterest.objects.create(
+            title='Business & Management')
+        degree_level = EducationDegreeLevel.objects.create(
+            name='Associates')
 
-        product2 = Product.objects.create(name='Product2',
-                                          short_description='testing',
-                                          product_group=product_group)
+        product2 = EducationProduct.objects.create(
+            name='Product2', short_description='testing',
+            created_at=datetime.now(), updated_at=datetime.now(),
+            product_group=campus, degree_level=degree_level,
+            area_of_interest=area_of_interest, description='testing')
         Offer.objects.create(name='Offer2', contract=bc3,
                              product=product2)
 
         nested_contract_geo_vendability_response = self.c.get(
-            '/api/search/?campaign={}&postal_code={}'.format(
-                self.campaign1.code, location3.code))
+            '/api/search/?campaign={}&postal_code={}&vertical=education&area_of_interest={}'.format(
+                self.campaign1.code, location3.code, area_of_interest.pk))
 
         self.assertEqual(
             nested_contract_geo_vendability_response.json(),
@@ -219,16 +253,29 @@ class GeoVendabilityTests(TenantTestCase):
                         'offer_name': 'Offer2',
                         'product_group': {
                             'id': 2,
-                            'name': 'Test Product Group',
+                            'name': 'Test Campus',
                             'short_description': 'testing',
-                            'vertical': 'solar',
+                            'vertical': 'education',
+                            'is_online': False,
+                            'address1': '123 test ln',
+                            'address2': 'Ste 300',
+                            'city': 'Salt Lake City',
+                            'state': 'UT',
+                            'postal_code': '84101',
+                            'phone_type': 'work',
+                            'phone_number': '8015551234',
+                            'phone_extension': '1234',
+                            'description': 'testing',
                             'brand': 2
                         },
                         'product': {
                             'id': 2,
                             'name': 'Product2',
                             'short_description': 'testing',
-                            'product_group': 2
+                            'description': 'testing',
+                            'product_group': 2,
+                            'area_of_interest': 2,
+                            'degree_level': 2
                         }
                     }]
                 }]

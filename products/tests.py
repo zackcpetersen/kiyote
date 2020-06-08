@@ -277,7 +277,6 @@ class EducationProductApiTests(TenantTestCase):
             'short_description': 'Testing education product creation',
             'created_at': datetime.now(),
             'updated_at': datetime.now(),
-            'brand': self.brand.pk,
             'product_group': self.campus.pk,
             'degree_level': self.degree_level.pk,
             'area_of_interest': self.area_of_interest.pk,
@@ -304,9 +303,7 @@ class EducationProductApiTests(TenantTestCase):
 
 
 def tearDownModule():
-    print("Deleting temporary files...")
     try:
         shutil.rmtree(os.path.join(settings.PROJECT_ROOT, "media/test"))
-    except OSError as e:
-        print(e)
+    except OSError:
         pass
