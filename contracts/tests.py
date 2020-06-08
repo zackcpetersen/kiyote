@@ -32,15 +32,13 @@ class ContractRelationTests(TenantTestCase):
             pricing_tier_group=self.tier_group,
             lower_bound=Decimal(0.0),
             upper_bound=Decimal(9.99),
-            payout=Decimal(2.5),
-            payout_type='Absolute'
+            payout=Decimal(2.5)
         )
         PricingTier.objects.create(
             pricing_tier_group=self.tier_group,
             lower_bound=Decimal(10.0),
             upper_bound=Decimal(19.99),
-            payout=Decimal(5.0),
-            payout_type='Absolute'
+            payout=Decimal(5.0)
         )
 
         # Create custom pricing tier
@@ -49,15 +47,13 @@ class ContractRelationTests(TenantTestCase):
             pricing_tier_group=self.custom_tier,
             lower_bound=Decimal(100.0),
             upper_bound=Decimal(124.99),
-            payout=Decimal(24.99),
-            payout_type='Absolute'
+            payout=Decimal(24.99)
         )
         PricingTier.objects.create(
             pricing_tier_group=self.custom_tier,
             lower_bound=Decimal(125.0),
             upper_bound=Decimal(149.99),
-            payout=Decimal(50.0),
-            payout_type='Absolute'
+            payout=Decimal(50.0)
         )
 
         # Create BuyerContracts
