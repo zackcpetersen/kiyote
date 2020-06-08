@@ -14,7 +14,6 @@ from contracts.models import ContractRelation
 from leads import constants as lead_constants
 from leads.models import Lead
 from leads.stages import RevenueStage
-from partners.constants import PRICINGTIER_ABSOLUTE
 from partners.models import Campaign, PartnerContract, PricingTier, PricingTierGroup
 from products.models.core_models import Brand, Product, ProductGroup
 
@@ -36,20 +35,20 @@ class LeadTests(TenantTestCase):
             pricing_tier_group=self.tier_j,
             lower_bound=Decimal(0.0),
             upper_bound=Decimal(9.99),
-            payout=Decimal(2.5),
-            payout_type=PRICINGTIER_ABSOLUTE)
+            payout=Decimal(2.5)
+        )
         self.ten_to_nineteen = PricingTier.objects.create(
             pricing_tier_group=self.tier_j,
             lower_bound=Decimal(10.0),
             upper_bound=Decimal(18.99),
-            payout=Decimal(7.5),
-            payout_type=PRICINGTIER_ABSOLUTE)
+            payout=Decimal(7.5)
+        )
         self.nineteen_to_twenty_five = PricingTier.objects.create(
             pricing_tier_group=self.tier_j,
             lower_bound=Decimal(19.0),
             upper_bound=Decimal(25.99),
-            payout=Decimal(13.5),
-            payout_type=PRICINGTIER_ABSOLUTE)
+            payout=Decimal(13.5)
+        )
 
         # Create Custom Pricing Tier Group
         self.custom_tier_group = PricingTierGroup.objects.create(name='CustomTier')
@@ -58,14 +57,14 @@ class LeadTests(TenantTestCase):
             pricing_tier_group=self.custom_tier_group,
             lower_bound=Decimal(0.0),
             upper_bound=Decimal(99.99),
-            payout=Decimal(15.0),
-            payout_type=PRICINGTIER_ABSOLUTE)
+            payout=Decimal(15.0)
+        )
         self.one_hundred_two_hundred = PricingTier.objects.create(
             pricing_tier_group=self.custom_tier_group,
             lower_bound=Decimal(100.0),
             upper_bound=Decimal(199.99),
-            payout=Decimal(75.0),
-            payout_type=PRICINGTIER_ABSOLUTE)
+            payout=Decimal(75.0)
+        )
 
         # Create Partner Contracts
         self.partner_contract = PartnerContract.objects.create(

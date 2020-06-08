@@ -354,7 +354,6 @@ class PartnerContractTests(TenantTestCase):
         tier_data = {'lower_bound': '0.00',
                      'upper_bound': '10.99',
                      'payout': '2.50',
-                     'payout_type': 'Absolute',
                      'pricing_tier_group': 1}
         tier_creation_response = self.c.post(self.tier_api_url, data=tier_data)
         tier_data.update({'id': 1})
@@ -372,8 +371,7 @@ class PartnerContractTests(TenantTestCase):
         PricingTier.objects.create(pricing_tier_group=tier_group,
                                    lower_bound=Decimal(0),
                                    upper_bound=Decimal(9.99),
-                                   payout=5,
-                                   payout_type='Absolute')
+                                   payout=5)
 
         try:
             self.create_pricing_tiers(5, 15, tier_group)
@@ -406,5 +404,4 @@ class PartnerContractTests(TenantTestCase):
         return PricingTier.objects.create(pricing_tier_group=tier_group,
                                           lower_bound=Decimal(lower),
                                           upper_bound=Decimal(upper),
-                                          payout=5,
-                                          payout_type='Absolute')
+                                          payout=5)

@@ -5,7 +5,6 @@ from django.dispatch import receiver
 
 from contracts.models import Contract
 from neutron.mixins import TimestampMixin
-from partners import constants as partner_constants
 from partners.exceptions import PricingTierLowerBoundException, \
     UniquePricingTierException, PricingTierDoesNotExist
 from partners.mixins import PartnerContractPingBackMixin, \
@@ -84,9 +83,6 @@ class PricingTier(models.Model):
     lower_bound = models.DecimalField(max_digits=5, decimal_places=2)
     upper_bound = models.DecimalField(max_digits=5, decimal_places=2)
     payout = models.DecimalField(max_digits=5, decimal_places=2)
-    payout_type = models.CharField(max_length=40,
-                                   choices=partner_constants.PRICINGTIER_TYPES,
-                                   default=partner_constants.PRICINGTIER_ABSOLUTE)
 
     class Meta:
         constraints = [
