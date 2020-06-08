@@ -78,7 +78,7 @@ class GeoVendabilityTests(TenantTestCase):
             name='Testing Pricing Tier Group')
         self.pricing_tier = PricingTier.objects.create(
             pricing_tier_group=self.pricing_tier_group, lower_bound=12,
-            upper_bound=15, payout=5, payout_type='Margin')
+            upper_bound=15, payout=5)
         self.pc1 = PartnerContract.objects.create(name='PartnerContract1',
                                                   client=self.client1,
                                                   parent=None,
