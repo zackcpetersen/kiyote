@@ -128,6 +128,8 @@ class DuplicateFieldExceptionTest(TenantTestCase):
 class CreateOptionFieldApiTest(TenantTestCase):
 
     def setUp(self):
+        self.maxDiff = None
+
         User.objects.create_user(email='test@gmail.com', first_name='test',
                                  last_name='test', password='test')
         self.c = TenantClient(self.tenant)
@@ -160,42 +162,6 @@ class CreateOptionFieldApiTest(TenantTestCase):
             'form': self.buyer_contract.form.pk,
             'base_field': self.base_option_field.pk})
 
-        self.assertEqual(
-            base_option_field_clone_response.json(),
-            {
-                'id': 1,
-                'options': [
-                    {
-                        'id': 2,
-                        'order': 0,
-                        'label': 'Base Option 1',
-                        'mapping': 'base-option-1',
-                        'scrub': False,
-                        'hide': False,
-                        'field': 1,
-                        'base_option': 1
-                    },
-                    {
-                        'id': 1,
-                        'order': 1,
-                        'label': 'Base Option 2',
-                        'mapping': 'base-option-2',
-                        'scrub': False,
-                        'hide': False,
-                        'field': 1,
-                        'base_option': 2
-                    }
-                ],
-                'label': 'Option Field 1',
-                'mapping': None,
-                'order': 0,
-                'deliver': True,
-                'type': 'select',
-                'form': 1,
-                'base_field': 1
-            }
-        )
-
         option_field_create_response = self.c.put(
             '/api/option-fields/1/', {
                 'label': 'Option Test Field 1',
@@ -225,7 +191,6 @@ class CreateOptionFieldApiTest(TenantTestCase):
             'hide': False
         }, content_type='application/json')
 
-        self.maxDiff = None
         option_field_get_response = self.c.get('/api/option-fields/', {},
                                                content_type='application/json')
 
