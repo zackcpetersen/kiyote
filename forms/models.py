@@ -150,14 +150,14 @@ class TextField(Field):
                                                          self.form.pk)
 
     @classmethod
-    def clone_base_field(cls, form, base_field):
+    def clone_base_field(cls, form, order, base_field):
         if not isinstance(base_field, BaseTextField):
             raise ValueError('base_field parameter must be an instance of '
                              'BaseTextField')
 
         return cls.objects.create(base_field=base_field, form=form,
                                   label=base_field.label, mapping=None,
-                                  type=base_field.type)
+                                  type=base_field.type, order=order)
 
     @property
     def base_field_type(self):
@@ -202,6 +202,11 @@ class OptionField(Field):
     def base_field_name(self):
         return self.base_field.name
 
+    @property
+    def inactive_options(self):
+        active_options = self.options.values_list('base_option__pk', flat=True)
+        return self.base_field.base_options.exclude(pk__in=active_options)
+
     def generate(self):
         return django_forms.ChoiceField(
             choices=[(option.base_option.value, option.label)
@@ -228,23 +233,20 @@ class OptionField(Field):
         return django_forms.CharField(initial=value_mapping.mapping)
 
     @classmethod
-    def clone_base_field(cls, form, base_field):
+    def clone_base_field(cls, form, order, base_field):
         if not isinstance(base_field, BaseOptionField):
             raise ValueError('base_field parameter must be an instance of '
                              'BaseOptionField')
 
         field = cls.objects.create(base_field=base_field, form=form,
                                    label=base_field.label, mapping=None,
-                                   type=base_field.type)
+                                   type=base_field.type, order=order)
 
         base_options = BaseOption.objects.filter(field=base_field)
 
         for base_option in base_options:
-            field.options.create(base_option=base_option,
-                                 field=field,
-                                 order=base_option.order,
-                                 label=base_option.label,
-                                 mapping=base_option.value)
+            option = Option.clone_base_option(field, base_option)
+            field.options.add(option)
 
         return field
 
@@ -273,3 +275,17 @@ class Option(models.Model):
         return 'Option: {} Mapping: {} for {} for '.format(self.label,
                                                            self.mapping,
                                                            self.field)
+
+    @classmethod
+    def clone_base_option(cls, field, base_option):
+        if not isinstance(base_option, BaseOption):
+            raise ValueError('base_option parameter must be an instance of '
+                             'BaseOption')
+
+        option = cls.objects.create(field=field,
+                                    base_option=base_option,
+                                    order=base_option.order,
+                                    label=base_option.label,
+                                    mapping=base_option.value)
+
+        return option
