@@ -53,13 +53,13 @@ class CreateTextFieldApiTest(TenantTestCase):
             'mapping': '',
             'form': self.buyer_contract.form.pk,
             'type': 'text',
+            'order': 0,
             'base_field': self.base_text_field.pk})
         text_field_create_response = self.c.put(
             '/api/text-fields/1/', {
                 'label': 'Text Test Field 1',
                 'mapping': 'text-test-field-1',
                 'deliver': True,
-                'order': 0,
                 'form': self.buyer_contract.form.pk,
                 'base_field': self.base_text_field.pk
             }, content_type='application/json')
@@ -128,6 +128,8 @@ class DuplicateFieldExceptionTest(TenantTestCase):
 class CreateOptionFieldApiTest(TenantTestCase):
 
     def setUp(self):
+        self.maxDiff = None
+
         User.objects.create_user(email='test@gmail.com', first_name='test',
                                  last_name='test', password='test')
         self.c = TenantClient(self.tenant)
@@ -156,18 +158,19 @@ class CreateOptionFieldApiTest(TenantTestCase):
             'label': self.base_option_field.label,
             'mapping': '',
             'type': 'select',
+            'order': 0,
             'form': self.buyer_contract.form.pk,
             'base_field': self.base_option_field.pk})
+
         option_field_create_response = self.c.put(
             '/api/option-fields/1/', {
                 'label': 'Option Test Field 1',
                 'mapping': 'option-test-field-1',
                 'delivery': True,
-                'order': 0,
                 'form': self.buyer_contract.form.pk,
                 'base_field': self.base_option_field.pk
             }, content_type='application/json')
-        option_field = OptionField.objects.first()
+        option_field = OptionField.objects.get(label='Option Test Field 1')
         option1 = self.c.put('/api/options/1/', {
             'field': option_field.pk,
             'base_option': self.base_option1.pk,
@@ -188,7 +191,6 @@ class CreateOptionFieldApiTest(TenantTestCase):
             'hide': False
         }, content_type='application/json')
 
-        self.maxDiff = None
         option_field_get_response = self.c.get('/api/option-fields/', {},
                                                content_type='application/json')
 
