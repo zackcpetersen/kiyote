@@ -426,6 +426,50 @@ class GeoApiTest(TenantTestCase):
             }
         )
 
+    def test_locations_not_in_database(self):
+        bc1 = BuyerContract.objects.create(name='BuyerContract1',
+                                           client=self.client1,
+                                           parent=None)
+        locations_flat_list = '999,1000'
+        locations_not_in_db_response = self.c.post('/api/geo-add-location/', {
+            'geo': bc1.geo.pk,
+            'locations': locations_flat_list
+        })
+
+        self.assertEqual(
+            locations_not_in_db_response.json(),
+            {
+                "detail": "Locations matching codes ['999', '1000'] do not "
+                          "exist in database"
+            }
+        )
+
+    def test_location_not_found_in_geo(self):
+        location1 = Location.objects.create(
+            name='84101', code='84101',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+        location2 = Location.objects.create(
+            name='84105', code='84105',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+        bc1 = BuyerContract.objects.create(name='BuyerContract1',
+                                           client=self.client1,
+                                           parent=None)
+        locations_flat_list = '{}'.format(location1.code)
+        self.c.post('/api/geo-add-location/', {
+            'geo': bc1.geo.pk,
+            'locations': locations_flat_list
+        })
+
+        bc1_has_location = BuyerContract.has_location(bc1, location2)
+        self.assertEqual(
+            bc1_has_location[1][0].detail,
+            "Location for 84105 not found in BuyerContract1 (7)"
+        )
+
+
+
     def test_flat_list_remove_locations(self):
         location1 = Location.objects.create(
             name='84101', code='84101',
