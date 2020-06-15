@@ -211,7 +211,7 @@ class BuyerContractCapsMixin(models.Model):
         if check_ancestors:
             vendability = []
             exceptions = []
-            the_ansc = [ancestor.is_capped(check_ancestors=False) for ancestor in
+            the_ansc = [ancestor.is_capped(check_ancestors=False, date=date) for ancestor in
                         self.get_ancestors(ascending=True, include_self=True)]
             for is_vendable, exceptions in the_ansc:
                 vendability.append(is_vendable)

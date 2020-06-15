@@ -79,12 +79,12 @@ class PartnerContractTests(TenantTestCase):
         self.month_cap = MonthCap.objects.create(
             parent=self.caps,
             date=self.month_date.date(),
-            limit=10
+            limit=5
         )
         self.day_cap = DayCap.objects.create(
             parent=self.caps,
             date=self.day_date.date(),
-            limit=10
+            limit=5
         )
 
         # Create Campaigns
@@ -186,6 +186,9 @@ class PartnerContractTests(TenantTestCase):
         self.assertEqual(self.partner_contract.day_cap_leads_sold_count(
             DayCap.objects.get(date=self.day_date.date())), 0)
 
+        # is_capped for partner contract
+        self.assertFalse(self.partner_contract.is_capped(date=self.day_date)[0])
+
     def test_caps_after_limit(self):
         self.partner_contract.caps = self.caps
         self.partner_contract.save()
@@ -225,6 +228,9 @@ class PartnerContractTests(TenantTestCase):
         self.assertEqual(
             self.partner_contract.sold_leads_by_day_queryset(
                 1, self.day_date)[0]['leads'], 10)
+
+        # is_capped for partner contract
+        self.assertTrue(self.partner_contract.is_capped(date=self.day_date)[0])
 
     def test_partner_caps_calendar_creation(self):
         """
