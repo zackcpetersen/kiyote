@@ -231,6 +231,9 @@ class BuyerContractTests(TenantTestCase):
         self.assertEqual(self.buyer_contract.day_cap_leads_sold_count(
             DayCap.objects.get(date=self.day_date.date())), 0)
 
+        # is_capped for buyer contract
+        self.assertFalse(self.buyer_contract.is_capped(self.day_date)[0])
+
     def test_caps_after_limit(self):
         self.buyer_contract.caps = self.caps
         self.buyer_contract.save()
@@ -270,6 +273,9 @@ class BuyerContractTests(TenantTestCase):
         self.assertEqual(
             self.buyer_contract.sold_leads_by_day_queryset(
                 1, self.day_date)[0]['leads'], 5)
+
+        # is_capped for buyer contract
+        self.assertTrue(self.buyer_contract.is_capped(date=self.day_date)[0])
 
         # Test api endpoint
         bc_url = '{}{}/'.format(self.buyer_url, self.buyer_contract.pk)

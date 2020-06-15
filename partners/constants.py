@@ -184,7 +184,7 @@ calendar = {
             ],
         }, {
             'date': '2020-03-01',
-            'limit': 10,
+            'limit': 5,
             'leads': 10,
             'is_capped': True,
             'day_caps': [
@@ -370,7 +370,7 @@ calendar = {
                 },
                 {
                     'date': '2020-03-31',
-                    'limit': 10,
+                    'limit': 5,
                     'leads': 10,
                     'is_capped': True,
                 },
