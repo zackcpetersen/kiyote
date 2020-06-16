@@ -116,6 +116,7 @@ class DeliveryTests(TenantTestCase):
         parsed_response = response_parser.parse(json_data)
 
         self.assertEqual(parsed_response, delivery_constants.response)
+        self.assertTrue(response_parser.is_successful(parsed_response))
 
     def test_delivery_transaction_creation(self):
         transaction = DeliveryTransaction(

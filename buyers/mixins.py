@@ -70,16 +70,16 @@ def check_contract_family_locations(sender, instance, **kwargs):
 pre_save.connect(check_contract_family_locations, sender=Geo)
 
 
-@receiver(pre_save, sender=Channel)
+@receiver(pre_save, sender='buyers.BuyerContract')
 def check_buyer_contract_family_channels(sender, instance, **kwargs):
-    if instance.pk and hasattr(instance, 'buyer_contract'):
-        contract_with_channels = instance.buyer_contract.get_family().filter(
-            channels__isnull=False).exclude(pk=instance.buyer_contract.pk).distinct()
+    if instance.pk and hasattr(instance, 'channel'):
+        contract_with_channels = instance.get_family().filter(
+            channels__isnull=False).exclude(pk=instance.pk).distinct()
         if contract_with_channels:
             raise BuyerChannelNotAllowedException(contract_with_channels, instance)
 
 
-pre_save.connect(check_buyer_contract_family_channels, sender=Channel)
+pre_save.connect(check_buyer_contract_family_channels, sender='buyers.BuyerContract')
 
 
 class BuyerContractFormMixin(models.Model):
@@ -96,10 +96,10 @@ class BuyerContractFormMixin(models.Model):
     def save(self, *args, **kwargs):
         if not self.form:
             self.form = Form.objects.create()
+            super(BuyerContractFormMixin, self).save(*args, **kwargs)
         else:
+            super(BuyerContractFormMixin, self).save(*args, **kwargs)
             self.check_inherited_form_rules()
-
-        super(BuyerContractFormMixin, self).save(*args, **kwargs)
 
     def check_inherited_form_rules(self):
         ancestors = self.get_ancestors(include_self=False)
@@ -211,7 +211,7 @@ class BuyerContractCapsMixin(models.Model):
         if check_ancestors:
             vendability = []
             exceptions = []
-            the_ansc = [ancestor.is_capped(check_ancestors=False) for ancestor in
+            the_ansc = [ancestor.is_capped(check_ancestors=False, date=date) for ancestor in
                         self.get_ancestors(ascending=True, include_self=True)]
             for is_vendable, exceptions in the_ansc:
                 vendability.append(is_vendable)
