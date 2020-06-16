@@ -143,3 +143,7 @@ dmypy.json
 
 # media folder
 media/
+
+# local
+/organizations/management/
+.coveragerc
