@@ -1,18 +1,25 @@
 from django.db import models
-
 from django import forms as django_forms
+
 from forms import constants
+from neutron.mixins import TimestampMixin
 
 
 # Base Fields
-class BaseField(models.Model):
+class BaseField(TimestampMixin, models.Model):
     name = models.CharField(verbose_name='Form Field Name', max_length=255)
     label = models.CharField(verbose_name='Form Field Label', max_length=255)
     description = models.CharField(verbose_name='Form Field Description',
-                                   max_length=510)
+                                   max_length=510, null=True, blank=True)
 
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
+    @property
+    def get_base_type_field(self):
+        if hasattr(self, 'basetextfield'):
+            return self.basetextfield
+        elif hasattr(self, 'baseoptionfield'):
+            return self.baseoptionfield
+        else:
+            return None
 
     def __str__(self):
         return 'BaseField: {}'.format(self.name)
@@ -22,6 +29,11 @@ class BaseTextField(BaseField):
     type = models.CharField(
         max_length=255, choices=constants.TEXT_FIELD_TYPE_CHOICES)
 
+    def generate(self):
+        return django_forms.CharField(label=self.label,
+                                      help_text=self.description,
+                                      required=False)
+
     def __str__(self):
         return 'BaseTextField: {}'.format(self.name)
 
@@ -30,19 +42,23 @@ class BaseOptionField(BaseField):
     type = models.CharField(
         choices=constants.OPTION_FIELD_TYPE_CHOICES, max_length=255)
 
+    def generate(self):
+        return django_forms.ChoiceField(
+            choices=[(base_option.value, base_option.label)
+                     for base_option in self.base_options.all()],
+            label=self.label,
+            help_text=self.description, required=False)
+
     def __str__(self):
         return 'BaseOptionField: {}'.format(self.name)
 
 
-class BaseOption(models.Model):
+class BaseOption(TimestampMixin, models.Model):
     field = models.ForeignKey(BaseOptionField, on_delete=models.CASCADE,
                               related_name='base_options')
-    label = models.CharField(max_length=255)
-    value = models.CharField(max_length=255)
+    label = models.CharField(max_length=255, default='')
+    value = models.CharField(max_length=255, default='')
     order = models.PositiveIntegerField(default=999)
-
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return 'BaseOption: {} for {}'.format(self.value, self.field)
@@ -78,6 +94,15 @@ class Form(models.Model):
             django_form.fields[field.get_type_field.base_field.name] = generated_field
         return django_form
 
+    def generate_delivery_data(self, data=None):
+        django_form = django_forms.Form()
+        for field in self.fields.all():
+            field_name = data.get(field.get_type_field.base_field.name)
+            if field_name:
+                generated_field = field.generate_delivery_field(field_name)
+                django_form.fields[field.mapping] = generated_field
+        return django_form
+
 
 class Field(models.Model):
 
@@ -85,7 +110,9 @@ class Field(models.Model):
                              related_name='fields')
     label = models.CharField(max_length=1020, null=True, blank=True)
     mapping = models.CharField(max_length=2048, null=True, blank=True)
+    order = models.PositiveSmallIntegerField(default=0)
     deliver = models.BooleanField(default=True)
+    type = models.CharField(max_length=1020, null=True, blank=True)
 
     def __str__(self):
         return 'Field: {} Mapping: {} for {}'.format(self.label, self.mapping,
@@ -109,6 +136,9 @@ class Field(models.Model):
     def generate_search_field(self):
         return self.get_type_field.generate_search_field()
 
+    def generate_delivery_field(self, value):
+        return self.get_type_field.generate_delivery_field(value)
+
 
 class TextField(Field):
     base_field = models.ForeignKey('forms.BaseTextField',
@@ -120,15 +150,14 @@ class TextField(Field):
                                                          self.form.pk)
 
     @classmethod
-    def clone_base_field(cls, form, base_field):
+    def clone_base_field(cls, form, order, base_field):
         if not isinstance(base_field, BaseTextField):
             raise ValueError('base_field parameter must be an instance of '
                              'BaseTextField')
 
-        return cls.objects.create(base_field=base_field,
-                                  form=form,
-                                  label=base_field.label,
-                                  mapping=None)
+        return cls.objects.create(base_field=base_field, form=form,
+                                  label=base_field.label, mapping=None,
+                                  type=base_field.type, order=order)
 
     @property
     def base_field_type(self):
@@ -151,6 +180,9 @@ class TextField(Field):
                                       help_text=self.base_field.description,
                                       required=False)
 
+    def generate_delivery_field(self, value):
+        return django_forms.CharField(initial=value)
+
 
 class OptionField(Field):
     base_field = models.ForeignKey('forms.BaseOptionField',
@@ -169,6 +201,11 @@ class OptionField(Field):
     @property
     def base_field_name(self):
         return self.base_field.name
+
+    @property
+    def inactive_options(self):
+        active_options = self.options.values_list('base_option__pk', flat=True)
+        return self.base_field.base_options.exclude(pk__in=active_options)
 
     def generate(self):
         return django_forms.ChoiceField(
@@ -191,25 +228,25 @@ class OptionField(Field):
             label=self.label,
             help_text=self.base_field.description, required=False)
 
+    def generate_delivery_field(self, value):
+        value_mapping = self.options.get(base_option__value=value)
+        return django_forms.CharField(initial=value_mapping.mapping)
+
     @classmethod
-    def clone_base_field(cls, form, base_field):
+    def clone_base_field(cls, form, order, base_field):
         if not isinstance(base_field, BaseOptionField):
             raise ValueError('base_field parameter must be an instance of '
                              'BaseOptionField')
 
-        field = cls.objects.create(base_field=base_field,
-                                   form=form,
-                                   label=base_field.label,
-                                   mapping=None)
+        field = cls.objects.create(base_field=base_field, form=form,
+                                   label=base_field.label, mapping=None,
+                                   type=base_field.type, order=order)
 
         base_options = BaseOption.objects.filter(field=base_field)
 
         for base_option in base_options:
-            field.options.create(base_option=base_option,
-                                 field=field,
-                                 order=base_option.order,
-                                 label=base_option.label,
-                                 mapping=base_option.value)
+            option = Option.clone_base_option(field, base_option)
+            field.options.add(option)
 
         return field
 
@@ -238,3 +275,17 @@ class Option(models.Model):
         return 'Option: {} Mapping: {} for {} for '.format(self.label,
                                                            self.mapping,
                                                            self.field)
+
+    @classmethod
+    def clone_base_option(cls, field, base_option):
+        if not isinstance(base_option, BaseOption):
+            raise ValueError('base_option parameter must be an instance of '
+                             'BaseOption')
+
+        option = cls.objects.create(field=field,
+                                    base_option=base_option,
+                                    order=base_option.order,
+                                    label=base_option.label,
+                                    mapping=base_option.value)
+
+        return option

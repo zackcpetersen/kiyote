@@ -1,14 +1,13 @@
 from django.db import models
 
+from neutron.mixins import TimestampMixin
 
-class Client(models.Model):
+
+class Client(TimestampMixin, models.Model):
     name = models.CharField(
         max_length=255, blank=False, db_index=True,
         verbose_name="Client Name")
     slug = models.SlugField(db_index=True)
-
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return 'Client: {}'.format(self.name)

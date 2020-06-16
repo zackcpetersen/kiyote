@@ -1,10 +1,19 @@
-from rest_framework import viewsets
+import copy
+import datetime
 
-from partners.api.serializers import PartnerContractSerializer, CampaignSerializer
+from rest_framework import viewsets, views
 from rest_framework.authentication import SessionAuthentication, TokenAuthentication
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 
-from partners.models import PartnerContract, Campaign
+from caps.controllers import ContractCapsCalendarController
+from partners.api.serializers import CampaignSerializer, ChannelSerializer, \
+    PartnerContractSerializer
+from partners.api.serializers import PricingTierGroupSerializer, PricingTierSerializer
+from partners.forms import PartnerContractCapsForm
+from partners.models import Campaign, Channel, PartnerContract
+from partners.models import PricingTierGroup, \
+    PricingTier
 
 
 class CampaignViewSet(viewsets.ModelViewSet):
@@ -29,3 +38,61 @@ class PartnerContractViewSet(viewsets.ModelViewSet):
     serializer_class = PartnerContractSerializer
 
 
+class PartnerContractCalendar(ContractCapsCalendarController, views.APIView):
+    def get(self, request, pk):
+        data = copy.deepcopy(request.GET)
+        data.update({'partner_contract': pk})
+        form = PartnerContractCapsForm(data=data)
+        if form.is_valid():
+            partner_contract = form.cleaned_data.get('partner_contract')
+            date = form.cleaned_data.get('date').replace(day=1) if form.cleaned_data.get(
+                'date') else datetime.date.today().replace(day=1)
+            months = form.cleaned_data.get('months') if form.cleaned_data.get(
+                'months') else 1
+            serializer = self.generate_caps(partner_contract, months, date)
+            # need to add contract is_capped on this level - new serializer?
+            return Response({"month_caps": serializer.data})
+
+    def sold_leads_query(self, months, partner_contract, date):
+        day = PartnerContract.objects.get(
+            pk=partner_contract.pk).sold_leads_by_day_queryset(months, date)
+        month = PartnerContract.objects.get(
+            pk=partner_contract.pk).sold_leads_by_month_queryset(months, date)
+
+        day_leads = self.queryset_to_dict(day, ['sold_date', 'leads'])
+        month_leads = self.queryset_to_dict(month, ['sold_date', 'leads'])
+
+        return day_leads, month_leads
+
+
+class ChannelViewSet(viewsets.ModelViewSet):
+    """
+    API Endpoint to create, view and edit channels
+    """
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    queryset = Channel.objects.all().order_by('name')
+    serializer_class = ChannelSerializer
+
+
+class PricingTierGroupViewSet(viewsets.ModelViewSet):
+    """
+    API Endpoint to create, view and edit Pricing Tier Groups
+    """
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    queryset = PricingTierGroup.objects.all()
+    serializer_class = PricingTierGroupSerializer
+
+
+class PricingTierViewSet(viewsets.ModelViewSet):
+    """
+    API Endpoint to create, view and edit Pricing Tiers
+    """
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    queryset = PricingTier.objects.all()
+    serializer_class = PricingTierSerializer

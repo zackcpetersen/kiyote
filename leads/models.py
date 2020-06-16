@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.contrib.postgres.fields import JSONField
 from django.db import models
 
@@ -7,6 +9,11 @@ from leads import constants as leads_constants
 class Lead(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    sold_at = models.DateTimeField(null=True)
+
+    margin = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
+    payout = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
+    revenue = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
 
     data = JSONField(null=True)
 
@@ -24,11 +31,45 @@ class Lead(models.Model):
                                                   self.data.get('last_name')
                                                   )))
 
+    def get_revenue(self):
+        for contract in self.offer.contract.get_ancestors(
+                include_self=True, ascending=True):
+            if contract.rpl:
+                return contract.rpl
+
+    def calculate_payout(self):
+        pricing_tier = self.get_custom_pricing_tier()
+        if pricing_tier:
+            return pricing_tier.payout
+        elif self.campaign.contract.pricing_tier_group:
+            tier = self.campaign.contract.pricing_tier_group.get_applicable_tier(self.revenue)
+            return tier.payout
+        return Decimal(0.0)
+
+    def calculate_margin(self):
+        return self.revenue - self.payout
+
+    def get_custom_pricing_tier(self):
+        relation_manager = self.campaign.contract.buyer_contract_relation
+        if relation_manager.filter(buyer_contract=self.offer.contract):
+            contract_relation = relation_manager.get(buyer_contract=self.offer.contract)
+            if contract_relation.pricing_tier_group:
+                return contract_relation.pricing_tier_group.get_applicable_tier(self.revenue)
+            return None
+        return None
+
+    def calculate_rev_margin_payout(self):
+        self.revenue = self.get_revenue()
+        self.payout = self.calculate_payout()
+        self.margin = self.calculate_margin()
+        self.save()
+
 
 class Transaction(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     completed_at = models.DateTimeField(null=True, blank=True)
+    group_uuid = models.CharField(max_length=36, editable=False)
 
     status = models.CharField(
         max_length=40, choices=leads_constants.TRANSACTION_STATUS_CHOICES)
@@ -37,11 +78,19 @@ class Transaction(models.Model):
                              on_delete=models.PROTECT)
 
 
-class FormTransaction(Transaction):
+class ChannelTransaction(Transaction):
     response = models.TextField(null=True, blank=True)
 
 
 class DuplicateTransaction(Transaction):
+    response = models.TextField(null=True, blank=True)
+
+
+class GeoTransaction(Transaction):
+    response = models.TextField(null=True, blank=True)
+
+
+class FormTransaction(Transaction):
     response = models.TextField(null=True, blank=True)
 
 
@@ -50,4 +99,23 @@ class CapTransaction(Transaction):
 
 
 class SuppressionTransaction(Transaction):
+    response = models.TextField(null=True, blank=True)
+
+
+class BuyerGroupTransaction(Transaction):
+    response = models.TextField(null=True, blank=True)
+
+
+class PingBackTransaction(Transaction):
+    request = models.TextField(null=True, blank=True)
+    response = models.TextField(null=True, blank=True)
+    ping_back_url = models.URLField(null=True, blank=True)
+
+
+class DeliveryTransaction(Transaction):
+    request = models.TextField(null=True, blank=True)
+    response = models.TextField(null=True, blank=True)
+
+
+class RevenueTransaction(Transaction):
     response = models.TextField(null=True, blank=True)

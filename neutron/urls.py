@@ -14,22 +14,29 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.conf import settings
+from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import path, include
-
+from django.views.generic import TemplateView
 from rest_framework import routers
+from rest_framework.schemas import get_schema_view
+
 from accounts.api.urls import router as accounts_router
+from accounts.api.urls import urlpatterns as accounts_url_patterns
 from buyers.api.urls import router as buyers_router
+from buyers.api.urls import urlpatterns as buyer_url_patterns
 from caps.api.urls import router as caps_router
 from clients.api.urls import router as clients_router
+from contracts.api.urls import router as contract_router
+from contracts.api.urls import urlpatterns as contract_relation_url_patterns
+from deliveries.api.urls import router as deliveries_router
 from forms.api.urls import router as forms_router
+from geos.api.urls import urlpatterns as geos_url_patterns
+from leads.api.urls import urlpatterns as leads_url_patterns
 from organizations.api.urls import router as organizations_router
 from partners.api.urls import router as partners_router
+from partners.api.urls import urlpatterns as partner_url_patterns
 from products.api.urls import router as products_router
-
-from accounts.api.urls import urlpatterns as accounts_url_patterns
-from leads.api.urls import urlpatterns as leads_url_patterns
-from buyers.api.urls import urlpatterns as buyer_url_patterns
 from search.api.urls import urlpatterns as search_url_patterns
 
 router = routers.DefaultRouter()
@@ -37,22 +44,33 @@ router.registry.extend(accounts_router.registry)
 router.registry.extend(buyers_router.registry)
 router.registry.extend(caps_router.registry)
 router.registry.extend(clients_router.registry)
+router.registry.extend(contract_router.registry)
+router.registry.extend(deliveries_router.registry)
 router.registry.extend(forms_router.registry)
 router.registry.extend(organizations_router.registry)
 router.registry.extend(partners_router.registry)
 router.registry.extend(products_router.registry)
 
-api_url_patterns = router.urls +\
-                   search_url_patterns +\
-                   accounts_url_patterns +\
-                   leads_url_patterns +\
-                   buyer_url_patterns
+api_url_patterns = accounts_url_patterns + \
+                   buyer_url_patterns + \
+                   contract_relation_url_patterns + \
+                   geos_url_patterns + \
+                   leads_url_patterns + \
+                   partner_url_patterns + \
+                   router.urls + \
+                   search_url_patterns
 
 urlpatterns = [
-    path('api/', include(api_url_patterns)),
     path('admin/', admin.site.urls),
+    path('api/', include(api_url_patterns)),
     path('api-auth/', include('rest_framework.urls', namespace='rest_framework')),
-]
+    path('openapi', get_schema_view(title="Neutron API Docs", version="1.0.0"),
+         name='openapi-schema'),
+    path('swagger-ui/', TemplateView.as_view(
+        template_name='swagger-ui.html',
+        extra_context={'schema_url':'openapi-schema'}
+    ), name='swagger-ui')
+] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
 if settings.DEBUG:
     import debug_toolbar

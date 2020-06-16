@@ -3,8 +3,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework import views
 from rest_framework.response import Response
 
-from leads.constants import TRANSACTION_ORDER
-from leads.controllers import LeadSubmissionController
+from leads.constants import INTERNAL_SCRUB_ORDER
+from leads.controllers import LeadStageController
 from leads.forms import LeadSubmitForm
 from leads.models import Lead
 
@@ -21,11 +21,16 @@ class SubmissionView(views.APIView):
                 campaign=form.cleaned_data.get('campaign'),
                 data=request.data)
 
-            stages = TRANSACTION_ORDER
-            controller = LeadSubmissionController(lead=lead, stages=stages)
-            return Response(status=200)
+            #change to syncrenous stages only
+            stages = INTERNAL_SCRUB_ORDER
+            controller = LeadStageController(lead=lead, stages=stages)
+            successful = controller.execute_stages(False)
+            if successful:
+                return Response(status=200)
+            else:
+                return Response(status=400)
 
         else:
-            print("INVALUD")
+            print("INVALID")
 
-            return Response(status=400)
+            return Response(status=400, data=form.errors)

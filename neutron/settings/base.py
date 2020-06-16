@@ -37,6 +37,9 @@ TENANT_DOMAIN_MODEL = "organizations.Domain"
 
 # Auth User Model
 AUTH_USER_MODEL = 'accounts.User'
+REST_AUTH_SERIALIZERS = {
+    'USER_DETAILS_SERIALIZER': 'accounts.api.serializers.UserSerializer'
+}
 
 # Application definition
 SHARED_APPS = [
@@ -67,6 +70,7 @@ TENANT_APPS = [
     'caps',
     'clients',
     'contracts',
+    'deliveries',
     'forms',
     'geos',
     'leads',
@@ -92,6 +96,12 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
 ]
 
+DEFAULT_PARSER_CLASSES = [
+    'rest_framework.parsers.JSONParser',
+    'rest_framework.parsers.FormParser',
+    'rest_framework.parsers.MultiPartParser'
+]
+
 CORS_ORIGIN_WHITELIST = []
 
 ROOT_URLCONF = 'neutron.urls'
@@ -99,7 +109,7 @@ ROOT_URLCONF = 'neutron.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': ['neutron/templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -117,6 +127,8 @@ TEMPLATES = [
 WSGI_APPLICATION = 'neutron.wsgi.application'
 
 PROJECT_ROOT = os.path.join(os.path.dirname(__file__), '../..')
+MEDIA_ROOT = os.path.join(PROJECT_ROOT, "media")
+MEDIA_URL = '/media/'
 STATIC_ROOT = os.path.join(PROJECT_ROOT, "static")
 STATIC_URL = '/static/'
 
@@ -165,10 +177,17 @@ USE_TZ = True
 STATIC_URL = '/static/'
 
 REST_FRAMEWORK = {
+    'EXCEPTION_HANDLER': 'neutron.exception_handler.neutron_exception_handler',
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework.authentication.SessionAuthentication',
         'rest_framework.authentication.TokenAuthentication',
     ]
 }
 
+
+# Celery
+
+CELERY_ACCEPT_CONTENT = ['application/json']
+CELERY_RESULT_SERIALIZER = 'json'
+CELERY_TASK_SERIALIZER = 'json'
 

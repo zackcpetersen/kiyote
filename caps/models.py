@@ -10,9 +10,10 @@ from caps import constants
 
 class Caps(models.Model):
     def __str__(self):
-        return 'Caps: Month Caps {} Day Caps {}'.format(
+        return 'Caps: Month Caps {} Day Caps {} ({})'.format(
             self.monthcap_set.count(),
             self.daycap_set.count(),
+            self.pk
         )
 
     def __bool__(self):
@@ -27,18 +28,17 @@ class Caps(models.Model):
         return self.monthcap_set.all()
 
     @staticmethod
-    def date_lower(months):
-        return datetime.date.today().replace(day=1) - relativedelta(
-            months=months)
+    def date_lower(months, date):
+        return date - relativedelta(months=months)
 
-    def caps_count_by_day(self, months):
+    def caps_count_by_day_queryset(self, months, date):
         return self.daycap_set.filter(date__gte=self.date_lower(
-            months)).annotate(cap_date=TruncDay('date')).values(
+            months, date)).annotate(cap_date=TruncDay('date')).values(
             'cap_date').annotate(limit=Sum('limit')).values('cap_date', 'limit')
 
-    def caps_count_by_month(self, months):
+    def caps_count_by_month_queryset(self, months, date):
         return self.monthcap_set.filter(date__gte=self.date_lower(
-            months)).annotate(cap_date=TruncMonth('date')).values(
+            months, date)).annotate(cap_date=TruncMonth('date')).values(
             'cap_date').annotate(limit=Sum('limit')).values('cap_date', 'limit')
 
 

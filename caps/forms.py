@@ -1,8 +1,6 @@
-from django.forms import Form, ModelChoiceField
-
-from caps.models import Caps
-from buyers.models import BuyerContract
+from django.forms import Form, DateField, IntegerField
 
 
 class CapsForm(Form):
-    buyer_contract = ModelChoiceField(queryset=BuyerContract.objects.all())
+    date = DateField(required=False)
+    months = IntegerField(required=False, min_value=1)
