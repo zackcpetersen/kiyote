@@ -13,4 +13,3 @@ class Command(BaseCommand):
 
         self.stdout.write(self.style.SUCCESS(
             'Successfully created new Org and Domain for tenant neutron'))
-
