@@ -32,6 +32,7 @@ class LeadStageController:
 # Delivery Stage Restart, Re Run delivery, post delivery, and ping back as chain.
 
 
+# I am unsure if we need this because we only have one type of regex to worry about
 # class RegexCreator:
 #     def __init__(self):
 #         self.regex_type = 'variable'
