@@ -119,3 +119,22 @@ class DeliveryTransaction(Transaction):
 
 class RevenueTransaction(Transaction):
     response = models.TextField(null=True, blank=True)
+
+
+class TransactionReasonMapping(models.Model):
+    reason = models.ForeignKey('leads.Reason', on_delete=models.PROTECT)
+    delivery = models.ForeignKey('leads.DeliveryTransaction', on_delete=models.PROTECT)
+    regex = models.CharField(max_length=255)
+    # regex_pieces = this is a custom model in proton - DictionaryListField. Do we need it if we're only using variable?
+
+
+class Reason(models.Model):
+    name = models.CharField(max_length=255)
+    description = models.TextField()
+    # parent_reason = models.ForeignKey('deliveries.Reason', blank=True, null=True)
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        ordering = ('name',)
