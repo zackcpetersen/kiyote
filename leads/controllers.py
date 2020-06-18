@@ -45,6 +45,14 @@ class LeadStageController:
 
 
 class ReasonController:
+    @staticmethod
+    def get_reason(message, delivery):
+        reason_mappings = TransactionReasonMapping.objects.filter(deliver=delivery)
+        for mapping in reason_mappings:
+            match = re.search(mapping.regex, message)
+            if match:
+                return mapping.reason, match.groups()
+            return None, ()
 
     @staticmethod
     def get_or_create_reason_mapping(reason, delivery):
