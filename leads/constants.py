@@ -43,13 +43,6 @@ REGEX_TYPE_NUMBER = 'Number - (\d+)'
 REGEX_TYPE_NUMBER_FIXED = 'Number_fixed - (\d{{{}}})'
 REGEX_TYPE_VARIABLE = 'Variable - (.+)'
 
-REGEX_GENERATOR_TYPES = (
-    (REGEX_TYPE_INVARIANT, 'Invariant'),
-    (REGEX_TYPE_NUMBER, 'Number'),
-    (REGEX_TYPE_NUMBER_FIXED, 'Fixed Number'),
-    (REGEX_TYPE_VARIABLE, 'Variable')
-)
-
 REGEX_VALUE_INVARIANT = '{}'
 REGEX_VALUE_NUMBER = '(\d+)'
 REGEX_VALUE_NUMBER_FIXED = '(\d{{{}}})'
