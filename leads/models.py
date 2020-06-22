@@ -141,4 +141,4 @@ class Reason(models.Model):
 
 class RegexPieces(models.Model):
     regex_type = models.CharField(choices=leads_constants.REGEX_GENERATOR_TYPES, max_length=255)
-    regex_values = models.CharField(choices=leads_constants.REGEX_GENERATOR_VALUES, max_length=255)
+    regex_value = models.CharField(choices=leads_constants.REGEX_GENERATOR_VALUES, max_length=255)

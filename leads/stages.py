@@ -7,6 +7,7 @@ from neutron.celery import celery_app
 
 from leads.constants import TRANSACTION_STATUS_SUCCESS, \
     TRANSACTION_STATUS_FAILED, TRANSACTION_STATUS_INITIALIZED, TRANSACTION_STATUS_SKIPPED
+from leads.controllers import ReasonController
 from leads.models import *
 
 
@@ -251,6 +252,8 @@ class DeliveryStage(StageInterface):
                 transaction.save()
                 processed.append(transaction)
 
+            reason = self.reason_mapping(delivery.parsed_response)
+
         # TODO we will want to set a constraint so that a buyer contract must have a
         #  revenue method if it has deliveries - will allow us to eliminate this code
         if processed:
@@ -266,6 +269,11 @@ class DeliveryStage(StageInterface):
             return success, successful_transaction
         else:
             return False, None
+
+    def reason_mapping(self, parsed_response):
+        reason_controller = ReasonController()
+        reason, regex_groups = reason_controller.get_reason(parsed_response, self)
+        return reason
 
 
 class PingBackStage(StageInterface):

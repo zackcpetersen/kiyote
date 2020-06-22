@@ -32,33 +32,19 @@ class LeadStageController:
 # Delivery Stage Restart, Re Run delivery, post delivery, and ping back as chain.
 
 
-# I am unsure if we need this because we only have one type of regex to worry about
-# class RegexCreator:
-#     def __init__(self):
-#         self.regex_type = 'variable'
-#         self.regex_value = '(.+)'
-#
-#     def create_regex(self, reason):
-#         reason_value = re.escape(reason)
-#         regex_builder = '{}{}'.format(self.regex_value, reason_value)
-#         return regex_builder
-
-
 class ReasonController:
     @staticmethod
-    def get_reason(message, delivery):
+    def get_reason(reason, delivery):
         reason_mappings = TransactionReasonMapping.objects.filter(delivery=delivery)
         for mapping in reason_mappings:
-            match = re.search(mapping.regex, message)
+            match = re.search(mapping.regex.regex_value, reason)
             if match:
                 return mapping.reason, match.groups()
             return None, ()
+        return None, ()
 
     @staticmethod
-    def get_or_create_reason_mapping(reason, delivery):
-        # creator = RegexCreator()
-        # regex = creator.create_regex(reason)
-        regex = '(.+)'
+    def get_or_create_reason_mapping(reason, delivery, regex):
         mapping = TransactionReasonMapping.objects.get(reason=reason, delivery=delivery)
         if mapping:
             return mapping
