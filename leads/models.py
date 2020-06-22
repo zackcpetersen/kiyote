@@ -124,8 +124,7 @@ class RevenueTransaction(Transaction):
 class TransactionReasonMapping(models.Model):
     reason = models.ForeignKey('leads.Reason', on_delete=models.PROTECT)
     delivery = models.ForeignKey('leads.DeliveryTransaction', on_delete=models.PROTECT)
-    regex = models.CharField(max_length=255)
-    # regex_pieces = this is a custom model in proton - DictionaryListField. Do we need it if we're only using variable?
+    regex = models.ForeignKey('leads.RegexPieces', on_delete=models.PROTECT)
 
 
 class Reason(models.Model):
@@ -138,3 +137,8 @@ class Reason(models.Model):
 
     class Meta:
         ordering = ('name',)
+
+
+class RegexPieces(models.Model):
+    regex_type = models.CharField(choices=leads_constants.REGEX_GENERATOR_TYPES, max_length=255)
+    regex_values = models.CharField(choices=leads_constants.REGEX_GENERATOR_VALUES, max_length=255)

@@ -1,7 +1,7 @@
 from django.forms import Form, ModelChoiceField, CharField
 
 from buyers.models import Offer
-from leads.models import DeliveryTransaction, Reason
+from leads.models import DeliveryTransaction, Reason, RegexPieces
 from partners.models import Campaign
 
 
@@ -12,6 +12,7 @@ class LeadSubmitForm(Form):
 
 
 class ReasonMappingForm(Form):
-    delivery = ModelChoiceField(queryset=DeliveryTransaction.objects.all())  # this may need to be filtered to only include deliveries with associated lead
+    # TODO need to hook this in still
+    delivery = ModelChoiceField(queryset=DeliveryTransaction.objects.all())
     reason = ModelChoiceField(queryset=Reason.objects.all())
-    regex = CharField(max_length=255)
+    regex = ModelChoiceField(queryset=RegexPieces.objects.all())
