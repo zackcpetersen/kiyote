@@ -1,6 +1,7 @@
 from rest_framework import serializers
+
 from buyers.models import Offer
-from leads.models import Reason, TransactionReasonMapping, RegexPieces
+from leads.models import Reason, RegexPieces, TransactionReasonMapping
 from partners.models import Campaign
 
 

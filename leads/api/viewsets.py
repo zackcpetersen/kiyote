@@ -6,8 +6,8 @@ from rest_framework.response import Response
 from leads.constants import INTERNAL_SCRUB_ORDER
 from leads.controllers import LeadStageController
 from leads.forms import LeadSubmitForm
-from leads.models import Lead, Reason, TransactionReasonMapping, RegexPieces
-from leads.api.serializers import ReasonSerializer, TransactionReasonMappingSerializer, RegexPiecesSerializer
+from leads.models import Lead, Reason, RegexPieces, TransactionReasonMapping
+from leads.api.serializers import ReasonSerializer, RegexPiecesSerializer, TransactionReasonMappingSerializer
 
 
 class SubmissionView(views.APIView):
@@ -36,6 +36,7 @@ class SubmissionView(views.APIView):
 
             return Response(status=400, data=form.errors)
 
+
 class ReasonViewSet(viewsets.ModelViewSet):
     authentication_classes = [SessionAuthentication, TokenAuthentication]
     permission_classes = [IsAuthenticated]
@@ -44,17 +45,17 @@ class ReasonViewSet(viewsets.ModelViewSet):
     serializer_class = ReasonSerializer
 
 
-class TransactionReasonMappingViewSet(viewsets.ModelViewSet):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
-
-    queryset = TransactionReasonMapping.objects.all()
-    serializer_class = TransactionReasonMappingSerializer
-
-
 class RegexPiecesViewSet(viewsets.ModelViewSet):
     authentication_classes = [SessionAuthentication, TokenAuthentication]
     permission_classes = [IsAuthenticated]
 
     queryset = RegexPieces.objects.all()
     serializer_class = RegexPiecesSerializer
+
+
+class TransactionReasonMappingViewSet(viewsets.ModelViewSet):
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    queryset = TransactionReasonMapping.objects.all()
+    serializer_class = TransactionReasonMappingSerializer
