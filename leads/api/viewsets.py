@@ -6,8 +6,8 @@ from rest_framework.response import Response
 from leads.constants import INTERNAL_SCRUB_ORDER
 from leads.controllers import LeadStageController
 from leads.forms import LeadSubmitForm
-from leads.models import Lead, Reason
-from leads.api.serializers import ReasonSerializer
+from leads.models import Lead, Reason, TransactionReasonMapping, RegexPieces
+from leads.api.serializers import ReasonSerializer, TransactionReasonMappingSerializer, RegexPiecesSerializer
 
 
 class SubmissionView(views.APIView):
@@ -42,3 +42,19 @@ class ReasonViewSet(viewsets.ModelViewSet):
 
     queryset = Reason.objects.all()
     serializer_class = ReasonSerializer
+
+
+class TransactionReasonMappingViewSet(viewsets.ModelViewSet):
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    queryset = TransactionReasonMapping.objects.all()
+    serializer_class = TransactionReasonMappingSerializer
+
+
+class RegexPiecesViewSet(viewsets.ModelViewSet):
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    queryset = RegexPieces.objects.all()
+    serializer_class = RegexPiecesSerializer

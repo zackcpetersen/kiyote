@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from buyers.models import Offer
-from leads.models import Reason
+from leads.models import Reason, TransactionReasonMapping, RegexPieces
 from partners.models import Campaign
 
 
@@ -13,4 +13,16 @@ class LeadSerializer(serializers.Serializer):
 class ReasonSerializer(serializers.ModelSerializer):
     class Meta:
         model = Reason
+        fields = '__all__'
+
+
+class TransactionReasonMappingSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TransactionReasonMapping
+        fields = '__all__'
+
+
+class RegexPiecesSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = RegexPieces
         fields = '__all__'

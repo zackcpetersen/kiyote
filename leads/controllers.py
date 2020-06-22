@@ -30,22 +30,3 @@ class LeadStageController:
     # If all stages are successful run delivery, post delivery, and ping back as chain
 # Pre Delivery Stage Restart.  Rerun Stage as chord and check if delivery stages should run with callback
 # Delivery Stage Restart, Re Run delivery, post delivery, and ping back as chain.
-
-
-class ReasonController:
-    @staticmethod
-    def get_reason(reason, delivery):
-        reason_mappings = TransactionReasonMapping.objects.filter(delivery=delivery)
-        for mapping in reason_mappings:
-            match = re.search(mapping.regex.regex_value, reason)
-            if match:
-                return mapping.reason, match.groups()
-            return None, ()
-        return None, ()
-
-    @staticmethod
-    def get_or_create_reason_mapping(reason, delivery, regex):
-        mapping = TransactionReasonMapping.objects.get(reason=reason, delivery=delivery)
-        if mapping:
-            return mapping
-        return TransactionReasonMapping.objects.create(reason=reason, delivery=delivery, regex=regex)
