@@ -12,7 +12,7 @@ from caps.models import Caps
 from clients.models import Client
 from contracts.models import ContractRelation
 from leads import constants as lead_constants
-from leads.models import Lead
+from leads.models import DeliveryTransaction, Lead, Reason, RegexPieces, TransactionReasonMapping
 from leads.stages import RevenueStage
 from partners.models import Campaign, PartnerContract, PricingTier, PricingTierGroup
 from products.models.core_models import Brand, Product, ProductGroup
@@ -191,6 +191,46 @@ class LeadTests(TenantTestCase):
         self.assertEqual(self.lead.revenue, Decimal(20.0))
         self.assertEqual(self.lead.margin, Decimal(5.0))
         self.assertEqual(self.lead.payout, Decimal(15.0))
+
+    def test_transaction_reason_mapping(self):
+        # create reason
+        reason_url = '/api/reasons/'
+        message = 'success'
+        reason_data = {'name': message, 'description': 'successful lead delivery'}
+        self.assertEqual(self.c.post(reason_url, reason_data).status_code, 201)
+
+        # create regex pieces
+        regex_url = '/api/regex_pieces/'
+        for value in lead_constants.REGEX_GENERATOR_VALUES:
+            regex_data = {'regex_value': value[0]}
+            self.assertEqual(self.c.post(regex_url, regex_data).status_code, 201)
+
+        # create delivery transaction
+        delivery = DeliveryTransaction.objects.create(
+            group_uuid=str(uuid.uuid4()),
+            status=lead_constants.TRANSACTION_STATUS_INITIALIZED,
+            lead=self.lead
+        )
+
+        # create transaction reason mapping
+        mapping_url = '/api/transaction_reason_mapping/'
+        reason = Reason.objects.first()
+        mapping_data = {
+            'reason': reason.pk,  # variable
+            'delivery': delivery.pk,
+            'regex': RegexPieces.objects.get(regex_value='(.+)').pk
+        }
+        reason_mapping_response = self.c.post(mapping_url, mapping_data)
+        self.assertEqual(reason_mapping_response.status_code, 201)
+
+        # test TransactionReasonMapping get_reason
+        id = reason_mapping_response.json()['id']
+        reason_mapping = TransactionReasonMapping.objects.get(id=id)
+
+        success_regex = reason_mapping.regex.create_regex(message)
+
+        reason, match = reason_mapping.get_reason(success_regex)
+        self.assertEqual(reason.name, reason.name)
 
     def get_rev_stage(self):
         revenue = lead_constants.TRANSACTION_REVENUE

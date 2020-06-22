@@ -127,13 +127,10 @@ class TransactionReasonMapping(models.Model):
     delivery = models.ForeignKey('leads.DeliveryTransaction', on_delete=models.PROTECT)
     regex = models.ForeignKey('leads.RegexPieces', on_delete=models.PROTECT)
 
-    def get_reason(self, reason, delivery):
-        reason_mappings = self.objects.filter(reason=reason, delivery=delivery)
-        for mapping in reason_mappings:
-            match = re.search(mapping.regex.regex_value, reason)
-            if match:
-                return mapping.reason, match.groups()
-            return None, ()
+    def get_reason(self, reason):
+        match = re.search(self.regex.regex_value, reason)
+        if match:
+            return self.reason, match.group()
         return None, ()
 
     def get_or_create_reason_mapping(self, reason, delivery, regex):
@@ -156,8 +153,13 @@ class Reason(models.Model):
 
 
 class RegexPieces(models.Model):
-    regex_type = models.CharField(choices=leads_constants.REGEX_GENERATOR_TYPES, max_length=255)
     regex_value = models.CharField(choices=leads_constants.REGEX_GENERATOR_VALUES, max_length=255)
 
     def __str__(self):
-        return self.regex_type
+        return self.regex_value
+
+    def create_regex(self, message):
+        regex_builder = ''
+        value = re.escape(message) if self.regex_value != leads_constants.REGEX_TYPE_NUMBER_FIXED else len(message)
+        regex_builder += self.regex_value.format(value)
+        return regex_builder
