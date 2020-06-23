@@ -201,6 +201,7 @@ class CreateOptionFieldApiTest(TenantTestCase):
                 'deliver': True,
                 'form': 1,
                 'id': 1,
+                'inactive_options': [],
                 'label': 'Option Test Field 1',
                 'mapping': 'option-test-field-1',
                 'options': [
