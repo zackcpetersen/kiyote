@@ -12,7 +12,7 @@ from caps.models import Caps
 from clients.models import Client
 from contracts.models import ContractRelation
 from leads import constants as lead_constants
-from leads.models import DeliveryTransaction, Lead, Reason, RegexPieces, TransactionReasonMapping
+from leads.models import DeliveryTransaction, Lead, Reason, RegexType, TransactionReasonMapping
 from leads.stages import RevenueStage
 from partners.models import Campaign, PartnerContract, PricingTier, PricingTierGroup
 from products.models.core_models import Brand, Product, ProductGroup
@@ -200,7 +200,7 @@ class LeadTests(TenantTestCase):
         self.assertEqual(self.c.post(reason_url, reason_data).status_code, 201)
 
         # create regex pieces
-        regex_url = '/api/regex_pieces/'
+        regex_url = '/api/regex-type/'
         for value in lead_constants.REGEX_GENERATOR_VALUES:
             regex_data = {'regex_value': value[0]}
             self.assertEqual(self.c.post(regex_url, regex_data).status_code, 201)
@@ -213,12 +213,12 @@ class LeadTests(TenantTestCase):
         )
 
         # create transaction reason mapping
-        mapping_url = '/api/transaction_reason_mapping/'
-        reason = Reason.objects.first()
+        mapping_url = '/api/transaction-reason-mapping/'
+        reason_obj = Reason.objects.get(name=message)
         mapping_data = {
-            'reason': reason.pk,  # variable
+            'reason': reason_obj.pk,  # variable
             'delivery': delivery.pk,
-            'regex': RegexPieces.objects.get(regex_value='(.+)').pk
+            'regex': RegexType.objects.get(regex_value='(.+)').pk
         }
         reason_mapping_response = self.c.post(mapping_url, mapping_data)
         self.assertEqual(reason_mapping_response.status_code, 201)
@@ -230,7 +230,7 @@ class LeadTests(TenantTestCase):
         success_regex = reason_mapping.regex.create_regex(message)
 
         reason, match = reason_mapping.get_reason(success_regex)
-        self.assertEqual(reason.name, reason.name)
+        self.assertEqual(reason.name, reason_obj.name)
 
     def get_rev_stage(self):
         revenue = lead_constants.TRANSACTION_REVENUE

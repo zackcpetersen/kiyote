@@ -1,7 +1,7 @@
 from django.contrib import admin
 
 from leads.models import Lead, DuplicateTransaction, FormTransaction, \
-    CapTransaction, SuppressionTransaction, DeliveryTransaction, Reason, RegexPieces, TransactionReasonMapping
+    CapTransaction, SuppressionTransaction, DeliveryTransaction, Reason, RegexType, TransactionReasonMapping
 
 
 class LeadsAdmin(admin.ModelAdmin):
@@ -15,5 +15,5 @@ admin.site.register(CapTransaction, LeadsAdmin)
 admin.site.register(SuppressionTransaction, LeadsAdmin)
 admin.site.register(DeliveryTransaction, LeadsAdmin)
 admin.site.register(Reason, LeadsAdmin)
-admin.site.register(RegexPieces, LeadsAdmin)
+admin.site.register(RegexType, LeadsAdmin)
 admin.site.register(TransactionReasonMapping, LeadsAdmin)

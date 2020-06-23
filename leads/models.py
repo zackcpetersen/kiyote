@@ -125,7 +125,7 @@ class RevenueTransaction(Transaction):
 class TransactionReasonMapping(models.Model):
     reason = models.ForeignKey('leads.Reason', on_delete=models.PROTECT)
     delivery = models.ForeignKey('leads.DeliveryTransaction', on_delete=models.PROTECT)
-    regex = models.ForeignKey('leads.RegexPieces', on_delete=models.PROTECT)
+    regex = models.ForeignKey('leads.RegexType', on_delete=models.PROTECT)
 
     def get_reason(self, reason):
         match = re.search(self.regex.regex_value, reason)
@@ -143,7 +143,6 @@ class TransactionReasonMapping(models.Model):
 class Reason(models.Model):
     name = models.CharField(max_length=255)
     description = models.TextField()
-    # parent_reason = models.ForeignKey('deliveries.Reason', blank=True, null=True)
 
     def __str__(self):
         return self.name
@@ -152,8 +151,8 @@ class Reason(models.Model):
         ordering = ('name',)
 
 
-class RegexPieces(models.Model):
-    regex_value = models.CharField(choices=leads_constants.REGEX_GENERATOR_VALUES, max_length=255)
+class RegexType(models.Model):
+    regex_value = models.CharField(choices=leads_constants.REGEX_GENERATOR_VALUES, max_length=255, unique=True)
 
     def __str__(self):
         return self.regex_value
