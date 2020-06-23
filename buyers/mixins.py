@@ -345,7 +345,7 @@ class BuyerContractGeosMixin(models.Model):
             self.geo = Geo.objects.create()
         super(BuyerContractGeosMixin, self).save(*args, **kwargs)
 
-    def has_location(self, location, check_ancestors=True):
+    def has_location(self, location, check_ancestors=True, use_elastic=True):
         if check_ancestors:
             vendability = []
             exceptions = []

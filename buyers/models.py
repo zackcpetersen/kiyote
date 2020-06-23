@@ -53,14 +53,15 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
 
     def is_vendable(self, data, postal_code, partner_contract):
         is_suppressed, suppression_exceptions = self.is_suppressed(
-            partner_contract, False)
+            partner_contract, check_ancestors=False)
         bc_is_capped, bc_caps_exceptions = self.is_capped(
             check_ancestors=False)
         cr_is_capped, cr_caps_exceptions = self.get_contract_relation_caps(
             partner_contract)
-        is_form_valid, forms_exceptions = self.search_form_is_valid(data,
-                                                                    False)
-        has_location, geos_exceptions = self.has_location(postal_code, False)
+        is_form_valid, forms_exceptions = self.search_form_is_valid(
+            data, check_ancestors=False)
+        has_location, geos_exceptions = self.has_location(
+            postal_code, check_ancestors=False, use_elastic=True)
         buyer_group_dupe, buyer_group_exceptions = self.check_leads_in_buyer_group(
             data.get('email'))
         channel_allowed, channel_exceptions = self.check_channels(
