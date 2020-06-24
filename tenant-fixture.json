@@ -218,7 +218,7 @@
     "field": 8,
     "label": "Male",
     "value": "male",
-    "order": 999
+    "order": 1
   }
 },
 {
@@ -230,7 +230,7 @@
     "field": 8,
     "label": "Female",
     "value": "female",
-    "order": 999
+    "order": 2
   }
 },
 {
@@ -242,7 +242,7 @@
     "field": 7,
     "label": "UT",
     "value": "ut",
-    "order": 999
+    "order": 1
   }
 },
 {
@@ -254,7 +254,7 @@
     "field": 7,
     "label": "AL",
     "value": "al",
-    "order": 999
+    "order": 2
   }
 },
 {
@@ -266,7 +266,7 @@
     "field": 7,
     "label": "CO",
     "value": "co",
-    "order": 999
+    "order": 3
   }
 },
 {
@@ -278,7 +278,7 @@
     "field": 7,
     "label": "VA",
     "value": "va",
-    "order": 999
+    "order": 4
   }
 },
 {
@@ -290,7 +290,7 @@
     "field": 7,
     "label": "WA",
     "value": "wa",
-    "order": 999
+    "order": 5
   }
 },
 {
@@ -325,9 +325,9 @@
     "form": 1,
     "label": "Gender",
     "mapping": "gender",
-    "order": 0,
+    "order": 1,
     "deliver": true,
-    "type": null
+    "type": "select"
   }
 },
 {
@@ -337,9 +337,9 @@
     "form": 2,
     "label": "State",
     "mapping": "state",
-    "order": 0,
+    "order": 1,
     "deliver": true,
-    "type": null
+    "type": "select"
   }
 },
 {
@@ -349,9 +349,9 @@
     "form": 1,
     "label": "First Name",
     "mapping": "FName",
-    "order": 0,
+    "order": 2,
     "deliver": true,
-    "type": null
+    "type": "text"
   }
 },
 {
@@ -361,9 +361,9 @@
     "form": 1,
     "label": "Last Name",
     "mapping": "LName",
-    "order": 0,
+    "order": 3,
     "deliver": true,
-    "type": null
+    "type": "text"
   }
 },
 {
@@ -373,9 +373,9 @@
     "form": 1,
     "label": "Postal Code",
     "mapping": "zip",
-    "order": 0,
+    "order": 4,
     "deliver": true,
-    "type": null
+    "type": "text"
   }
 },
 {
@@ -385,9 +385,9 @@
     "form": 1,
     "label": "Phone",
     "mapping": "phone1",
-    "order": 0,
+    "order": 5,
     "deliver": true,
-    "type": null
+    "type": "text"
   }
 },
 {
@@ -397,9 +397,9 @@
     "form": 1,
     "label": "City",
     "mapping": "city",
-    "order": 0,
+    "order": 6,
     "deliver": true,
-    "type": null
+    "type": "text"
   }
 },
 {
@@ -409,9 +409,9 @@
     "form": 1,
     "label": "Email Address",
     "mapping": "email",
-    "order": 0,
+    "order": 7,
     "deliver": true,
-    "type": null
+    "type": "text"
   }
 },
 {
@@ -476,7 +476,7 @@
   "fields": {
     "field": 1,
     "base_option": 1,
-    "order": 0,
+    "order": 1,
     "label": "Male",
     "mapping": "m",
     "scrub": false,
@@ -489,7 +489,7 @@
   "fields": {
     "field": 1,
     "base_option": 2,
-    "order": 1,
+    "order": 2,
     "label": "Female",
     "mapping": "f",
     "scrub": false,
@@ -502,7 +502,7 @@
   "fields": {
     "field": 2,
     "base_option": 3,
-    "order": 0,
+    "order": 1,
     "label": "UT",
     "mapping": "ut",
     "scrub": false,
@@ -515,7 +515,7 @@
   "fields": {
     "field": 2,
     "base_option": 4,
-    "order": 1,
+    "order": 2,
     "label": "AL",
     "mapping": "al",
     "scrub": false,
@@ -541,7 +541,7 @@
   "fields": {
     "field": 2,
     "base_option": 6,
-    "order": 0,
+    "order": 4,
     "label": "VA",
     "mapping": "va",
     "scrub": false,
