@@ -211,7 +211,8 @@ class OptionField(Field):
             inactive_options.append({'base_field': base_option.field.pk,
                                      'label': base_option.label,
                                      'value': base_option.value,
-                                     'order': base_option.order})
+                                     'order': base_option.order,
+                                     'base_option': base_option.id})
         return inactive_options
 
     def generate(self):
