@@ -205,7 +205,14 @@ class OptionField(Field):
     @property
     def inactive_options(self):
         active_options = self.options.values_list('base_option__pk', flat=True)
-        return self.base_field.base_options.exclude(pk__in=active_options)
+        inactive_options = []
+        for base_option in self.base_field.base_options.exclude(
+                pk__in=active_options):
+            inactive_options.append({'base_field': base_option.field.pk,
+                                     'label': base_option.label,
+                                     'value': base_option.value,
+                                     'order': base_option.order})
+        return inactive_options
 
     def generate(self):
         return django_forms.ChoiceField(
