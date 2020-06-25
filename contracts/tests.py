@@ -216,11 +216,11 @@ class ContractRelationTests(TenantTestCase):
         self.assertFalse(response.json()['caps']['day_caps'])
 
         # month_cap_is_capped
-        self.assertEqual(self.contract_relation.month_cap_is_capped(
-            self.month_date.date())[0], False)
+        self.assertFalse(self.contract_relation.month_cap_is_capped(
+            self.month_date.date())[0])
         # day_cap_is_capped
-        self.assertEqual(self.contract_relation.day_cap_is_capped(
-            self.day_date.date())[0], False)
+        self.assertFalse(self.contract_relation.day_cap_is_capped(
+            self.day_date.date())[0])
         # month_cap_leads_count
         self.assertEqual(self.contract_relation.month_cap_leads_count(
             MonthCap.objects.get(date=self.month_date.date())), 0)
@@ -234,17 +234,20 @@ class ContractRelationTests(TenantTestCase):
         self.assertEqual(self.contract_relation.day_cap_leads_sold_count(
             DayCap.objects.get(date=self.day_date.date())), 0)
 
+        # is_capped for contract relation
+        self.assertFalse(self.contract_relation.is_capped(self.day_date)[0])
+
     def test_caps_after_limit(self):
         self.contract_relation.caps = self.caps
         self.buyer_contract.save()
         self.create_leads()
 
         # month_cap_is_capped
-        self.assertEqual(self.contract_relation.month_cap_is_capped(
-            self.month_date.date())[0], True)
+        self.assertTrue(self.contract_relation.month_cap_is_capped(
+            self.month_date.date())[0])
         # day_cap_is_capped
-        self.assertEqual(self.contract_relation.day_cap_is_capped(
-            self.day_date.date())[0], True)
+        self.assertTrue(self.contract_relation.day_cap_is_capped(
+            self.day_date.date())[0])
         # month_cap_leads_count
         self.assertEqual(self.contract_relation.month_cap_leads_count(
             MonthCap.objects.get(date=self.month_date.date())), 5)
@@ -273,6 +276,10 @@ class ContractRelationTests(TenantTestCase):
         self.assertEqual(
             self.contract_relation.sold_leads_by_day_queryset(
                 1, self.day_date)[0]['leads'], 5)
+
+        # is_capped for contract relation
+        self.assertTrue(self.contract_relation.is_capped(self.day_date)[0])
+
 
     def test_contract_relation_caps_calendar_creation(self):
         """

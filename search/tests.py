@@ -1,5 +1,3 @@
-import json
-
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
@@ -313,7 +311,7 @@ class SearchFilteringTests(TenantTestCase):
 
         degree_level_not_match_response = self.c.get('/api/search/', data)
 
-        # Assert that non-matching AOI returns nothing
+        # Assert that non-matching Degree Level returns nothing
         self.assertEqual(
             degree_level_not_match_response.json(),
             {'brands': [],

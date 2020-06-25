@@ -74,7 +74,7 @@ class PartnerContractCapsMixin(models.Model):
         if check_ancestors:
             vendability = []
             exceptions = []
-            the_ansc = [ancestor.is_capped(check_ancestors=False)
+            the_ansc = [ancestor.is_capped(check_ancestors=False, date=date)
                         for ancestor in self.get_ancestors(ascending=True,
                                                            include_self=True)]
             for is_vendable, exceptions in the_ansc:
@@ -96,7 +96,7 @@ class PartnerContractCapsMixin(models.Model):
     def month_cap_is_capped(self, date):
         try:
             month_cap = self.caps.monthcap_set.get(date=date)
-            leads = self.month_cap_leads_count(month_cap)
+            leads = self.month_cap_leads_sold_count(month_cap)
             if leads >= month_cap.limit:
                 return True, [PartnerContractIsCappedException(
                     self, leads, month_cap)]
@@ -109,7 +109,7 @@ class PartnerContractCapsMixin(models.Model):
     def day_cap_is_capped(self, date):
         try:
             day_cap = self.caps.daycap_set.get(date=date)
-            leads = self.day_cap_leads_count(day_cap)
+            leads = self.day_cap_leads_sold_count(day_cap)
             if leads >= day_cap.limit:
                 return True, [PartnerContractIsCappedException(
                     self, leads, day_cap)]
