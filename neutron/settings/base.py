@@ -191,4 +191,4 @@ CELERY_RESULT_SERIALIZER = 'json'
 CELERY_TASK_SERIALIZER = 'json'
 
 # Elasticsearch
-ELASTIC_SEARCH_URL = 'http://0.0.0.0:9200/'
+ELASTIC_SEARCH_URL = 'http://localhost:9200/'

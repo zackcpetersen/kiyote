@@ -1,3 +1,6 @@
+import hashlib
+import json
+
 from django.db import models
 from mptt.models import MPTTModel, TreeForeignKey
 from locations import constants
@@ -32,3 +35,36 @@ class Location(MPTTModel):
         earth.world = earth
         earth.save()
         return earth
+
+
+class LocationSetHashManager(models.Manager):
+    def get_or_create_by_set(self, location_qs):
+        location_hash, location_set = self.hash_location_set(location_qs)
+        new_location_set = location_set
+        for ls_hash in self.filter(hash_str=location_hash):
+            existing_set = set(json.loads(ls_hash.locations_json))
+            if new_location_set == existing_set:
+                return ls_hash
+
+        # No existing hash matched.
+        return self.create(hash_str=location_hash,
+                           locations_json=json.dumps(list(location_set)))
+
+    @staticmethod
+    def hash_location_set(location_qs):
+        locations = set(location_qs.values_list('pk', flat=True))
+        location_strings = [str(l) for l in sorted(locations)]
+        h = hashlib.sha1()
+        h.update(",".join(location_strings))
+        return h.hexdigest(), locations
+
+
+class LocationSetHash(models.Model):
+    hash_str = models.CharField(max_length=128)  # support up to SHA512
+    locations_json = models.TextField()
+
+    objects = LocationSetHashManager()
+
+    @property
+    def location_list(self):
+        return json.loads(self.locations_json)

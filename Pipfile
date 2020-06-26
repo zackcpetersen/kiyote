@@ -7,7 +7,6 @@ verify_ssl = true
 django-debug-toolbar = "*"
 ipython = "*"
 pipenv-setup = "*"
-elasticsearch = "*"
 
 [packages]
 django = "*"
@@ -28,6 +27,8 @@ freezegun = "*"
 PyYAML = "*"
 uritemplate = "*"
 pipenv = "*"
+elasticsearch = "*"
+elasticsearch-dsl = "*"
 
 [requires]
 python_version = "3.8"

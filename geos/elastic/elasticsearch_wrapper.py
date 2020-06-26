@@ -1,5 +1,7 @@
+from buyers.models import Offer
 from geos import constants as geos_constants
 from geos.elastic.elasticsearch_router import ElasticSearchConnector
+from locations.models import LocationSetHash
 
 
 class ElasticSearchWrapper(object):
@@ -12,71 +14,108 @@ class ElasticSearchWrapper(object):
 
     def __init__(self):
         self.conn = ElasticSearchConnector.get_connection(self.INDEX_NAME)
+        self.recently_indexed_hashes = list()
+        self.locations = dict()
+
+    def load_locations(self, locations_qs):
+        for loc in locations_qs:
+            self.locations[loc.id] = loc
+
+    def expand_locations(self, locations_qs):
+        self.load_locations(locations_qs)
+        initial_locations = [x for x in self.locations.items()]
+        for loc_id, loc in initial_locations:
+            if loc.scope != 'postal_code':
+                self.expand_location(loc)
+
+    def expand_location(self, loc):
+        new_locations = self.cache.get_location_children(loc.id)
+        for new_loc in new_locations:
+            if new_loc.scope != 'postal_code':
+                self.expand_location(new_loc)
+            self.locations[new_loc.id] = new_loc
+
+    def get_location_docs(self, offer):
+        doc_list = list()
+        for _, loc in self.locations.items():
+            doc_list.append(self.get_offer_loc_as_doc(offer, loc))
+        return doc_list
+
+    @staticmethod
+    def get_offer_loc_as_doc(offer, location):
+        loc_dict = {
+            'hash_id': offer.locations_hash_id,
+            'location_id': location.id,
+            'code': location.code,
+            'scope': location.scope,
+        }
+        if location.scope == 'postal_code':
+            loc_dict.update(
+                {'region': {
+                    'code': location.parent.parent.code,
+                    'scope': location.parent.parent.scope,
+                    'location_id': location.parent.parent.id,
+                }})
+        elif location.scope == 'city':
+            loc_dict.update(
+                {'region': {
+                    'code': location.parent.code,
+                    'scope': location.parent.scope,
+                    'location_id': location.parent.id,
+                }})
+
+        return loc_dict
 
     def reindex_offers(self, offers):
-        acc = 0
+        documents = 0
         offer_count = 0
-        if isinstance(offers, (list, tuple, OfferQuerySet, OfferGroupQuerySet)):
-            for offer in offers:
-                acc += self._reindex_offer(offer)
-                offer_count += 1
-        else:
-            acc += self._reindex_offer(offers)
+        for offer in offers:
+            documents += self.reindex_offer(offer)
             offer_count += 1
-        return {'offers': offer_count, 'documents': acc}
+        return {'offers': offer_count, 'documents': documents}
 
-    def _reindex_offer(self, offer):
-        if isinstance(offer, Offer):
-            locations_qs = offer.inherited_locations
-        else:
-            locations_qs = offer.locations.all()
+    def get_current_locations(self, offer, limit=10):
+        fq = ['hash_id:{}'.format(offer.locations_hash_id)]
+        current_locations = self.conn.search(
+            index=self.INDEX_NAME, doc_type=self.DOC_TYPE,
+            q=fq, size=limit)
+        hits = current_locations.get('hits', {})
+        return hits
+
+    def reindex_offer(self, offer):
+        locations_qs = offer.contract.geo.locations.all()
 
         if not locations_qs.exists():
             # Remove hash and continue if there is no recruitment area
-            msg = "Offer {} has an empty recruitment area."
-            log.info(msg.format(offer.pk))
             if offer.locations_hash:
-                msg = "Offer {} now has no recruitment area.  Removing hash..."
-                log.info(msg.format(offer.pk))
                 offer.locations_hash = None
                 offer.save()
             return 0
-
-        log.info("Reindex offer: {}".format(offer.pk))
 
         new_hash = LocationSetHash.objects.get_or_create_by_set(
             locations_qs)
 
         if offer.locations_hash != new_hash:
-            msg = "Offer {} has a new hash: {}"
-            log.info(msg.format(offer.pk, new_hash.hash_str))
             offer.locations_hash = new_hash
             offer.save()
 
         if new_hash.hash_str in self.recently_indexed_hashes:
             return 0
-        msg = "Offer {} has hash that was not recently reindexed: {}"
-        log.info(msg.format(offer.pk, new_hash.hash_str))
         self.recently_indexed_hashes.append(new_hash.hash_str)
 
         insert_docs = list()
         delete_docs = set()
 
-        locs = self._get_offer_locs(offer, locations_qs)
-        location_docs = locs.get_location_docs()
+        self.expand_locations(locations_qs)
+        location_docs = self.get_location_docs(offer)
 
-        current_locations = self._get_current_locations(offer, location_docs)
+        current_locations = self.get_current_locations(offer)
 
         if current_locations.get('total').get('value', 0) == 0 and len(location_docs) == 0:
             return 0
 
-        log.info("  Offer: {}, ElasticSearch: {}, Expected: {}"
-                  "".format(offer.pk,
-                            current_locations.get('total').get('value', 0),
-                            len(location_docs)))
-
-        current_locations = self._get_current_locations(
-            offer, location_docs, current_locations.get('total').get('value', 0))
+        current_locations = self.get_current_locations(
+            offer, current_locations.get('total').get('value', 0))
 
         current_location_list = current_locations.get('hits', [])
 

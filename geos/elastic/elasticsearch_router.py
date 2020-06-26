@@ -1,12 +1,34 @@
-import re
-
 from django.conf import settings
-
 from elasticsearch import Elasticsearch
+
+from geos import constants
 
 
 class ElasticSearchConnector():
     es_connection = None
+
+    INDEX_CONFIG = {
+        constants.ES_GEOS_INDEX: {
+            'mappings': {
+                'properties': {
+                    'code': {
+                        'type': 'keyword',
+                        'fields': {
+                            'raw': {'type': 'keyword',
+                                    'index': 'false'},
+                        },
+                    },
+                    'scope': {
+                        'type': 'keyword',
+                        'index': 'false',
+                    },
+                    'region': {
+                        'type': 'nested',
+                    },
+                },
+            },
+        },
+    }
 
     @classmethod
     def get_connection(cls, *indices):
@@ -24,11 +46,4 @@ class ElasticSearchConnector():
         conf = cls.INDEX_CONFIG.get(index)
         if conf:
             return conf
-
-        # Try config by pattern match
-        for pattern, index_name in cls.INDEX_PATTERN:
-            if re.match(pattern, index):
-                return cls.INDEX_CONFIG.get(index_name)
-
-        # No special config found, return empty config
         return {}
