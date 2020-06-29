@@ -112,6 +112,10 @@ class Offer(TimestampMixin, models.Model):
     contract = models.ForeignKey(BuyerContract, on_delete=models.PROTECT)
     product = models.ForeignKey('products.Product', on_delete=models.PROTECT)
 
+    locations_hash = models.ForeignKey('locations.LocationSetHash',
+                                       null=True, blank=True,
+                                       on_delete=models.PROTECT)
+
     def __str__(self):
         return 'Offer: {}'.format(self.name)
 

@@ -1,21 +1,13 @@
 import logging
 import time
-import traceback
 
-from django.conf import settings
 from django.core.management.base import BaseCommand
-from itertools import zip_longest
 
 from buyers.models import Offer
 from geos.elastic.elasticsearch_wrapper import ElasticSearchWrapper
+from geos.utils import chunk
 
 log = logging.getLogger(__name__)
-
-
-def chunk(iterable, chunksize):
-    for segment in zip_longest(*[iter(iterable)] * chunksize,
-                               fillvalue=None):
-        yield [x for x in segment if x is not None]
 
 
 class Command(BaseCommand):
@@ -52,6 +44,5 @@ class Command(BaseCommand):
             return self.elastic_wrapper.reindex_offers(offer_iter)
         except Exception as e:
             print("Error in reindex_offers(): {}".format(e))
-            traceback.print_exc()
             print(e)
             return dict()

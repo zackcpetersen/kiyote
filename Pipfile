@@ -29,6 +29,7 @@ uritemplate = "*"
 pipenv = "*"
 elasticsearch = "*"
 elasticsearch-dsl = "*"
+ElasticMock = "*"
 
 [requires]
 python_version = "3.8"

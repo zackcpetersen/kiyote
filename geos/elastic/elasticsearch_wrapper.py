@@ -1,7 +1,13 @@
-from buyers.models import Offer
+import logging
+
+from elasticsearch.helpers import bulk
+
 from geos import constants as geos_constants
 from geos.elastic.elasticsearch_router import ElasticSearchConnector
+from geos.utils import chunk
 from locations.models import LocationSetHash
+
+log = logging.getLogger(__name__)
 
 
 class ElasticSearchWrapper(object):
@@ -10,7 +16,6 @@ class ElasticSearchWrapper(object):
     MAX_CHANGESET_SIZE = 25000
     SLEEP_TIME = 60
     INDEX_NAME = geos_constants.ES_GEOS_INDEX
-    DOC_TYPE = 'locations'
 
     def __init__(self):
         self.conn = ElasticSearchConnector.get_connection(self.INDEX_NAME)
@@ -24,16 +29,16 @@ class ElasticSearchWrapper(object):
     def expand_locations(self, locations_qs):
         self.load_locations(locations_qs)
         initial_locations = [x for x in self.locations.items()]
-        for loc_id, loc in initial_locations:
-            if loc.scope != 'postal_code':
-                self.expand_location(loc)
+        for location_id, location in initial_locations:
+            if location.scope != 'postal_code':
+                self.expand_location(location)
 
-    def expand_location(self, loc):
-        new_locations = self.cache.get_location_children(loc.id)
-        for new_loc in new_locations:
-            if new_loc.scope != 'postal_code':
-                self.expand_location(new_loc)
-            self.locations[new_loc.id] = new_loc
+    def expand_location(self, location):
+        children_locations = location.get_descendants()
+        for child_location in children_locations:
+            if child_location.scope != 'postal_code':
+                self.expand_location(child_location)
+            self.locations[child_location.id] = child_location
 
     def get_location_docs(self, offer):
         doc_list = list()
@@ -77,10 +82,57 @@ class ElasticSearchWrapper(object):
     def get_current_locations(self, offer, limit=10):
         fq = ['hash_id:{}'.format(offer.locations_hash_id)]
         current_locations = self.conn.search(
-            index=self.INDEX_NAME, doc_type=self.DOC_TYPE,
-            q=fq, size=limit)
+            index=self.INDEX_NAME, q=fq, size=limit)
         hits = current_locations.get('hits', {})
         return hits
+
+    @staticmethod
+    def update_docs(insert_docs, delete_docs, current_location_list,
+                     location_docs):
+        indexed_locations_set = set()
+        for loc_rec in current_location_list:
+            loc = loc_rec['_source']
+            loc_id = loc.get('location_id')
+
+            if loc_id not in indexed_locations_set:
+                indexed_locations_set.add(loc_id)
+            else:
+                # if location_id found in set then this is a duplicate
+                delete_docs.add(loc_rec['_id'])
+
+        expected_location_set = set()
+        for doc in location_docs:
+            location_id = doc['location_id']
+            expected_location_set.add(location_id)
+            if location_id not in indexed_locations_set:
+                insert_docs.append(doc)
+
+        for loc_rec in current_location_list:
+            if loc_rec['_source']['location_id'] not in expected_location_set:
+                delete_docs.add(loc_rec['_id'])
+
+    def handle_update(self, offer, insert_docs, delete_docs):
+        try:
+            if delete_docs:
+                for segment in chunk(delete_docs, self.MAX_CHANGESET_SIZE):
+                    segment_docs = [
+                        {
+                            '_op_type': 'delete',
+                            '_index': self.INDEX_NAME,
+                            '_id': d,
+                        } for d in segment]
+                    bulk(self.conn, segment_docs)
+            if insert_docs:
+                for segment in chunk(insert_docs, self.MAX_CHANGESET_SIZE):
+                    bulk(self.conn, segment, index=self.INDEX_NAME)
+        except Exception as e:
+            log.error("Problem updating index for offer {}: "
+                      "{}".format(offer.pk, e))
+            print(e)
+
+        if insert_docs or delete_docs:
+            log.info("offer_id:{} - {} inserted, {} deleted".format(
+                offer.pk, len(insert_docs), len(delete_docs)))
 
     def reindex_offer(self, offer):
         locations_qs = offer.contract.geo.locations.all()
@@ -119,8 +171,8 @@ class ElasticSearchWrapper(object):
 
         current_location_list = current_locations.get('hits', [])
 
-        self._update_docs(
+        self.update_docs(
             insert_docs, delete_docs, current_location_list, location_docs)
 
-        self._handle_update(offer, insert_docs, delete_docs)
-        return len(insert_docs)+len(delete_docs)
+        self.handle_update(offer, insert_docs, delete_docs)
+        return current_location_list

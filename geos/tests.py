@@ -4,11 +4,14 @@ from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
+from elasticmock import elasticmock
 
 from accounts.models import User
 from buyers.exceptions import BuyerContractGeoNotAllowedException
 from buyers.models import BuyerContract, Offer
 from clients.models import Client
+from geos import constants as geos_constants
+from geos.elastic.elasticsearch_wrapper import ElasticSearchWrapper
 from geos.models import Geo
 from locations import constants as locations_constants
 from locations.models import Location
@@ -619,3 +622,88 @@ class GeoApiTest(TenantTestCase):
 
         no_params_passed_failed_response = self.c.post(
             '/api/geo-add-location/', {'geo': bc1.geo.pk})
+
+
+class GeoElasticTests(TenantTestCase):
+    def setUp(self):
+        self.maxDiff = None
+        user = User.objects.create_user(email='test@gmail.com',
+                                        first_name='test', last_name='test',
+                                        password='test')
+        self.c = TenantClient(self.tenant)
+        self.c.force_login(user)
+
+        self.earth = Location.objects.create(
+            name='Earth', code='earth',
+            scope=locations_constants.SCOPE_PLANET, parent=None)
+        self.earth.world = self.earth
+        self.earth.save()
+
+        self.client1 = Client.objects.create(name='Client1', slug='client1')
+
+        self.location1 = Location.objects.create(
+            name='United States', code='us',
+            scope=locations_constants.SCOPE_COUNTRY, parent=self.earth,
+            world=self.earth)
+        self.location2 = Location.objects.create(
+            name='Utah', code='ut',
+            scope=locations_constants.SCOPE_REGION, parent=self.location1,
+            world=self.earth)
+        self.location3 = Location.objects.create(
+            name='Salt Lake City', code='salt lake city',
+            scope=locations_constants.SCOPE_CITY, parent=self.location2,
+            world=self.earth)
+        self.location4 = Location.objects.create(
+            name='84101', code='84101',
+            scope=locations_constants.SCOPE_POSTAL_CODE,
+            parent=self.location3, world=self.earth)
+
+        self.bc1 = BuyerContract.objects.create(
+            name='BuyerContract1', client=self.client1, parent=None)
+        self.bc1.geo.locations.add(self.location4)
+        self.bc1.save()
+
+        self.brand = Brand.objects.create(
+            name='Test Brand', short_description='testing',
+            created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
+
+        self.campus = Campus.objects.create(
+            name='Test Campus', short_description='testing',
+            created_at=datetime.now(), updated_at=datetime.now(),
+            brand=self.brand, vertical='education', address1='123 test ln',
+            address2='Ste 300', city='Salt Lake City', state='UT',
+            postal_code='84101', phone_type='work', phone_number='8015551234',
+            phone_extension='1234', description='testing',
+            is_online=False)
+        self.area_of_interest = AreaOfInterest.objects.create(
+            title='Business & Management')
+        self.degree_level = EducationDegreeLevel.objects.create(
+            name='Associates')
+
+        self.product1 = EducationProduct.objects.create(
+            name='Product1', short_description='testing',
+            created_at=datetime.now(), updated_at=datetime.now(),
+            product_group=self.campus, degree_level=self.degree_level,
+            area_of_interest=self.area_of_interest, description='testing')
+        self.offer = Offer.objects.create(name='Offer1', contract=self.bc1,
+                                          product=self.product1)
+
+    @elasticmock
+    def test_reindex_geos(self):
+        expected_document = {
+            "hash_id": 1,
+            "location_id": 5,
+            "code": "84101",
+            "scope": "postal_code",
+            "region": {
+                "code": "ut",
+                "scope": "region",
+                "location_id": 3
+            }
+        }
+
+        elastic = ElasticSearchWrapper()
+        es_docs = elastic.reindex_offer(self.offer)
+
+        document = es_docs[0].get('_source')
+        self.assertEqual(expected_document, document)

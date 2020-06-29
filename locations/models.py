@@ -53,9 +53,9 @@ class LocationSetHashManager(models.Manager):
     @staticmethod
     def hash_location_set(location_qs):
         locations = set(location_qs.values_list('pk', flat=True))
-        location_strings = [str(l) for l in sorted(locations)]
+        location_strings = [str(loc) for loc in sorted(locations)]
         h = hashlib.sha1()
-        h.update(",".join(location_strings))
+        h.update(",".join(location_strings).encode())
         return h.hexdigest(), locations
 
 
