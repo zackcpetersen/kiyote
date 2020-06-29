@@ -124,23 +124,36 @@ class RevenueTransaction(Transaction):
 
 class ReasonMapping(models.Model):
     reason = models.ForeignKey('leads.Reason', on_delete=models.PROTECT)
-    delivery = models.ForeignKey('leads.DeliveryTransaction', on_delete=models.PROTECT)
+    delivery = models.ForeignKey('leads.DeliveryTransaction',
+                                 on_delete=models.PROTECT,
+                                 blank=True, null=True)
 
-    # override save to run get_reason whenever a new mapping is made
-    # to look backwards at deliveries that don't have reasons
+    def save(self, *args, **kwargs):
+        for delivery in DeliveryTransaction.objects.filter(reasonmapping__isnull=True):
+            reason, regex_match = self.get_reason(re.escape(str(delivery.response)))
+            if reason:
+                self.delivery = delivery
+
+        super(ReasonMapping, self).save(*args, **kwargs)
+
+    def __str__(self):
+        return '{} - Delivery: {}'.format(self.reason.name, self.delivery.pk)
 
     @property
-    def create_regex(self):
-        regex_builder = ''
-        for piece in self.regexpiece_set.all():
-            escaped_value = re.escape(piece.regex_pattern)
-            regex_builder += piece.regex_type.format(escaped_value)
-        return regex_builder
+    def combined_regex(self):
+        if self.regexpiece_set.exists():
+            regex_builder = ''
+            for piece in self.regexpiece_set.all().order_by('order'):
+                escaped_value = re.escape(piece.regex_pattern)
+                regex_builder += piece.regex_type.format(escaped_value)
+            return regex_builder
+        return None
 
     def get_reason(self, reason):
-        match = re.search(self.regex.regex_type, reason)
-        if match:
-            return self.reason, match.group()
+        if self.combined_regex:
+            match = re.search(self.combined_regex, reason)
+            if match:
+                return self.reason, match.group()
         return None, ()
 
 
@@ -156,10 +169,16 @@ class Reason(models.Model):
 
 
 class RegexPiece(models.Model):
-    regex_type = models.CharField(choices=leads_constants.REGEX_GENERATOR_VALUES, max_length=255, unique=True)
+    regex_type = models.CharField(choices=leads_constants.REGEX_GENERATOR_VALUES, max_length=255)
     regex_pattern = models.CharField(max_length=255)
     reason_mapping = models.ForeignKey('leads.ReasonMapping', on_delete=models.PROTECT)
-    order = models.IntegerField(unique=True)  # make constraint - needs to be unique per reason mapping
+    order = models.IntegerField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['reason_mapping', 'order'], name='unique_reason_ordering')
+        ]
+        ordering = ['order']
 
     def __str__(self):
-        return self.regex_pattern
+        return '{} - {}'.format(self.regex_type, self.regex_pattern)

@@ -195,42 +195,58 @@ class LeadTests(TenantTestCase):
     def test_transaction_reason_mapping(self):
         # create reason
         reason_url = '/api/reasons/'
-        message = 'success'
-        reason_data = {'name': message, 'description': 'successful lead delivery'}
-        self.assertEqual(self.c.post(reason_url, reason_data).status_code, 201)
-
-        # create regex pieces
-        regex_url = '/api/regex-type/'
-        for value in lead_constants.REGEX_GENERATOR_VALUES:
-            regex_data = {'regex_piece': value[0]}
-            self.assertEqual(self.c.post(regex_url, regex_data).status_code, 201)
+        success_message = 'success'
+        reason_data = {'name': success_message, 'description': 'successful lead delivery'}
+        reason_response = self.c.post(reason_url, reason_data)
+        self.assertEqual(reason_response.status_code, 201)
 
         # create delivery transaction
         delivery = DeliveryTransaction.objects.create(
             group_uuid=str(uuid.uuid4()),
             status=lead_constants.TRANSACTION_STATUS_INITIALIZED,
-            lead=self.lead
+            lead=self.lead,
+            # making fake response for test purposes
         )
 
         # create transaction reason mapping
-        mapping_url = '/api/transaction-reason-mapping/'
-        reason_obj = Reason.objects.get(name=message)
+        mapping_url = '/api/reason-mapping/'
+        reason_pk = reason_response.json().get('id')
         mapping_data = {
-            'reason': reason_obj.pk,  # variable
-            'delivery': delivery.pk,
-            'regex': RegexType.objects.get(regex_value='(.+)').pk
+            'reason': reason_pk,
+            'delivery': delivery.pk
         }
         reason_mapping_response = self.c.post(mapping_url, mapping_data)
         self.assertEqual(reason_mapping_response.status_code, 201)
 
+        # create regex pieces
+        regex_url = '/api/regex-piece/'
+        regex_data = {
+            'regex_type':  lead_constants.REGEX_VALUE_VARIABLE,
+            'regex_pattern': 'variable - this can be anything',
+            'order': 1,
+            'reason_mapping': reason_response.json().get('id')
+        }
+        regex_response_1 = self.c.post(regex_url, regex_data)
+        self.assertEqual(regex_response_1.status_code, 201)
+
+        regex_data = {
+            'regex_type': lead_constants.REGEX_VALUE_INVARIANT,
+            'regex_pattern': 'success',
+            'order': 2,
+            'reason_mapping': reason_response.json().get('id')
+        }
+        regex_response_2 = self.c.post(regex_url, regex_data)
+        self.assertEqual(regex_response_2.status_code, 201)
+
         # test TransactionReasonMapping get_reason
         id = reason_mapping_response.json()['id']
-        reason_mapping = TransactionReasonMapping.objects.get(id=id)
+        reason_mapping = ReasonMapping.objects.get(id=id)
 
-        success_regex = reason_mapping.regex.create_regex(message)
+        # assert that combined_regex is working properly
+        self.assertEqual('(.+)success', reason_mapping.combined_regex)
 
-        reason, match = reason_mapping.get_reason(success_regex)
-        self.assertEqual(reason.name, reason_obj.name)
+        reason, match = reason_mapping.get_reason('successful')
+        self.assertEqual(reason.name, reason_response.json().get('name'))
 
     def get_rev_stage(self):
         revenue = lead_constants.TRANSACTION_REVENUE
