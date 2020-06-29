@@ -1,8 +1,6 @@
-import re
 import uuid
 
 from leads.constants import INTERNAL_SCRUB_ORDER
-from leads.models import Reason, TransactionReasonMapping
 from leads.stages import *
 from neutron.celery import celery_app
 

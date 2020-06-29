@@ -7,8 +7,8 @@ from leads.api import viewsets as lead_views
 router = routers.DefaultRouter()
 
 router.register(r'reasons', lead_views.ReasonViewSet)
-router.register(r'regex-type', lead_views.RegexTypeViewSet)
-router.register(r'transaction-reason-mapping', lead_views.TransactionReasonMappingViewSet)
+router.register(r'regex-piece', lead_views.RegexPieceViewSet)
+router.register(r'reason-mapping', lead_views.ReasonMappingViewSet)
 
 
 urlpatterns = [

@@ -12,7 +12,7 @@ from caps.models import Caps
 from clients.models import Client
 from contracts.models import ContractRelation
 from leads import constants as lead_constants
-from leads.models import DeliveryTransaction, Lead, Reason, RegexType, TransactionReasonMapping
+from leads.models import DeliveryTransaction, Lead, Reason, RegexPiece, ReasonMapping
 from leads.stages import RevenueStage
 from partners.models import Campaign, PartnerContract, PricingTier, PricingTierGroup
 from products.models.core_models import Brand, Product, ProductGroup
@@ -202,7 +202,7 @@ class LeadTests(TenantTestCase):
         # create regex pieces
         regex_url = '/api/regex-type/'
         for value in lead_constants.REGEX_GENERATOR_VALUES:
-            regex_data = {'regex_value': value[0]}
+            regex_data = {'regex_piece': value[0]}
             self.assertEqual(self.c.post(regex_url, regex_data).status_code, 201)
 
         # create delivery transaction

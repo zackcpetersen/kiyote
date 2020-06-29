@@ -122,22 +122,26 @@ class RevenueTransaction(Transaction):
     response = models.TextField(null=True, blank=True)
 
 
-class TransactionReasonMapping(models.Model):
+class ReasonMapping(models.Model):
     reason = models.ForeignKey('leads.Reason', on_delete=models.PROTECT)
     delivery = models.ForeignKey('leads.DeliveryTransaction', on_delete=models.PROTECT)
-    regex = models.ForeignKey('leads.RegexType', on_delete=models.PROTECT)
+
+    # override save to run get_reason whenever a new mapping is made
+    # to look backwards at deliveries that don't have reasons
+
+    @property
+    def create_regex(self):
+        regex_builder = ''
+        for piece in self.regexpiece_set.all():
+            escaped_value = re.escape(piece.regex_pattern)
+            regex_builder += piece.regex_type.format(escaped_value)
+        return regex_builder
 
     def get_reason(self, reason):
-        match = re.search(self.regex.regex_value, reason)
+        match = re.search(self.regex.regex_type, reason)
         if match:
             return self.reason, match.group()
         return None, ()
-
-    def get_or_create_reason_mapping(self, reason, delivery, regex):
-        mapping = self.objects.get(reason=reason, delivery=delivery, regex=regex)
-        return mapping if mapping else self.objects.create(
-            reason=reason, delivery=delivery, regex=regex
-        )
 
 
 class Reason(models.Model):
@@ -151,14 +155,11 @@ class Reason(models.Model):
         ordering = ('name',)
 
 
-class RegexType(models.Model):
-    regex_value = models.CharField(choices=leads_constants.REGEX_GENERATOR_VALUES, max_length=255, unique=True)
+class RegexPiece(models.Model):
+    regex_type = models.CharField(choices=leads_constants.REGEX_GENERATOR_VALUES, max_length=255, unique=True)
+    regex_pattern = models.CharField(max_length=255)
+    reason_mapping = models.ForeignKey('leads.ReasonMapping', on_delete=models.PROTECT)
+    order = models.IntegerField(unique=True)  # make constraint - needs to be unique per reason mapping
 
     def __str__(self):
-        return self.regex_value
-
-    def create_regex(self, message):
-        regex_builder = ''
-        value = re.escape(message) if self.regex_value != leads_constants.REGEX_TYPE_NUMBER_FIXED else len(message)
-        regex_builder += self.regex_value.format(value)
-        return regex_builder
+        return self.regex_pattern
