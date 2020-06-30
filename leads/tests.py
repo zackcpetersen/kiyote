@@ -1,6 +1,7 @@
 import uuid
 from datetime import datetime
 from decimal import Decimal
+import re
 
 import pytz
 from django_tenants.test.cases import TenantTestCase
@@ -11,6 +12,7 @@ from buyers.models import BuyerContract, Offer
 from caps.models import Caps
 from clients.models import Client
 from contracts.models import ContractRelation
+from deliveries import constants as delivery_constants
 from leads import constants as lead_constants
 from leads.models import DeliveryTransaction, Lead, Reason, RegexPiece, ReasonMapping
 from leads.stages import RevenueStage
@@ -196,7 +198,7 @@ class LeadTests(TenantTestCase):
         # create reason
         reason_url = '/api/reasons/'
         success_message = 'success'
-        reason_data = {'name': success_message, 'description': 'successful lead delivery'}
+        reason_data = {'name': 'successful lead delivery', 'description': 'successful lead delivery'}
         reason_response = self.c.post(reason_url, reason_data)
         self.assertEqual(reason_response.status_code, 201)
 
@@ -206,6 +208,7 @@ class LeadTests(TenantTestCase):
             status=lead_constants.TRANSACTION_STATUS_INITIALIZED,
             lead=self.lead,
             # making fake response for test purposes
+            response=delivery_constants.response
         )
 
         # create transaction reason mapping
@@ -222,7 +225,7 @@ class LeadTests(TenantTestCase):
         regex_url = '/api/regex-piece/'
         regex_data = {
             'regex_type':  lead_constants.REGEX_VALUE_VARIABLE,
-            'regex_pattern': 'variable - this can be anything',
+            'regex_pattern': 'this allows for data before the invariant part',
             'order': 1,
             'reason_mapping': reason_response.json().get('id')
         }
@@ -238,14 +241,33 @@ class LeadTests(TenantTestCase):
         regex_response_2 = self.c.post(regex_url, regex_data)
         self.assertEqual(regex_response_2.status_code, 201)
 
+        regex_data = {
+            'regex_type': lead_constants.REGEX_VALUE_VARIABLE,
+            'regex_pattern': 'allows for data between success and true',
+            'order': 3,
+            'reason_mapping': reason_response.json().get('id')
+        }
+        regex_response_2 = self.c.post(regex_url, regex_data)
+        self.assertEqual(regex_response_2.status_code, 201)
+
+        regex_data = {
+            'regex_type': lead_constants.REGEX_VALUE_INVARIANT,
+            'regex_pattern': 'True',
+            'order': 4,
+            'reason_mapping': reason_response.json().get('id')
+        }
+        regex_response_2 = self.c.post(regex_url, regex_data)
+        self.assertEqual(regex_response_2.status_code, 201)
+
         # test TransactionReasonMapping get_reason
         id = reason_mapping_response.json()['id']
         reason_mapping = ReasonMapping.objects.get(id=id)
 
         # assert that combined_regex is working properly
-        self.assertEqual('(.+)success', reason_mapping.combined_regex)
+        pattern = '{}{}{}{}'.format('(.+)', re.escape('success'), '(.+)', 'True')
+        self.assertEqual(pattern, reason_mapping.combined_regex)
 
-        reason, match = reason_mapping.get_reason('successful')
+        reason, match = reason_mapping.get_reason(delivery.response)
         self.assertEqual(reason.name, reason_response.json().get('name'))
 
     def get_rev_stage(self):
