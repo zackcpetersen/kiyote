@@ -389,12 +389,16 @@ class LeadTests(TenantTestCase):
                                            re.escape('False'))
         self.assertEqual(failed_mapping.combined_regex, failed_pattern)
 
+        # grab lead pk's
+        successful_lead_pk = successful_delivery.lead.pk
+        failed_lead_pk = failed_delivery.lead.pk
+
         # run historical deliveries to add reasons to leads
         successful_mapping.historic_deliveries()
         failed_mapping.historic_deliveries()
 
-        self.assertTrue(successful_delivery.lead.reason)
-        self.assertTrue(failed_delivery.lead.reason)
+        self.assertTrue(Lead.objects.get(pk=successful_lead_pk).reason)
+        self.assertTrue(Lead.objects.get(pk=failed_lead_pk).reason)
 
     def get_rev_stage(self):
         revenue = lead_constants.TRANSACTION_REVENUE
