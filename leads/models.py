@@ -146,7 +146,7 @@ class ReasonMapping(models.Model):
 
     def get_reason(self, reason):
         if self.combined_regex:
-            escaped_reason = re.escape(str(reason))
+            escaped_reason = str(reason)
             match = re.search(self.combined_regex, escaped_reason)
             if match:
                 return self.reason, match.group()
