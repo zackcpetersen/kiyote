@@ -7,11 +7,13 @@ from django_tenants.test.client import TenantClient
 
 from accounts.models import User
 from buyers.constants import calendar
+from buyers.exceptions import BuyerChannelNotAllowedException, BuyerContractDuplicateFieldException
 from buyers.models import BuyerContract, Offer, BuyerGroup
 from caps.models import MonthCap, DayCap, Caps
 from clients.models import Client as ClientModel
 from contracts.models import ContractRelation
 from deliveries.models import BuyerDelivery
+from forms.models import BaseTextField, Form, TextField
 from leads.models import Lead
 from partners.models import Campaign, Channel, PartnerContract, PricingTier, \
     PricingTierGroup
@@ -229,6 +231,9 @@ class BuyerContractTests(TenantTestCase):
         self.assertEqual(self.buyer_contract.day_cap_leads_sold_count(
             DayCap.objects.get(date=self.day_date.date())), 0)
 
+        # is_capped for buyer contract
+        self.assertFalse(self.buyer_contract.is_capped(self.day_date)[0])
+
     def test_caps_after_limit(self):
         self.buyer_contract.caps = self.caps
         self.buyer_contract.save()
@@ -268,6 +273,9 @@ class BuyerContractTests(TenantTestCase):
         self.assertEqual(
             self.buyer_contract.sold_leads_by_day_queryset(
                 1, self.day_date)[0]['leads'], 5)
+
+        # is_capped for buyer contract
+        self.assertTrue(self.buyer_contract.is_capped(date=self.day_date)[0])
 
         # Test api endpoint
         bc_url = '{}{}/'.format(self.buyer_url, self.buyer_contract.pk)
@@ -370,6 +378,48 @@ class BuyerContractTests(TenantTestCase):
         self.assertFalse(bc_channel_pc_no_channel)
         self.assertFalse(bc_no_channel_pc_channel)
         self.assertFalse(bc_no_channel_pc_no_channel)
+
+        # check receiver in buyers/mixins to make sure we can't create dupe channel in contract family
+        self.buyer_contract_child = BuyerContract.objects.create(
+            client=self.client,
+            name='Online Fitness',
+            buyer_group=self.buyer_group,
+            rpl=Decimal(10.0),
+            parent=self.buyer_contract
+        )
+        with self.assertRaises(BuyerChannelNotAllowedException):
+            self.buyer_contract_child.channel = channel
+            self.buyer_contract_child.save()
+
+    def test_buyer_contract_form(self):
+        base_field = BaseTextField.objects.create(
+            name='phone1', label='Phone 1', type='text')
+        # create duplicate text field
+        text_field = TextField.objects.create(
+            form=self.buyer_contract.form, label='Phone', mapping='phone1', order=0, base_field=base_field)
+        self.buyer_contract.name = 'updated name'
+        self.buyer_contract.save()
+
+        # assert duplicate field exception gets raised
+        with self.assertRaises(BuyerContractDuplicateFieldException):
+            TextField.objects.create(
+                form=self.buyer_contract.form, label='Phone', mapping='phone1', order=0, base_field=base_field)
+
+        # Create lead with phone number for search form is valid check
+        lead = Lead.objects.create(campaign=self.campaign, offer=self.offer, data={'phone1': '4804206969'})
+        valid, exceptions = self.buyer_contract.search_form_is_valid(lead.data)
+        self.assertTrue(valid)
+
+        # test scrub form is valid
+        valid, exceptions = self.buyer_contract.scrub_form_is_valid(lead.data)
+        self.assertTrue(valid)
+
+        # raise Buyer Contract form exception
+        base_field.name = 'yo_mamma'
+        base_field.save()
+
+        valid, exceptions = self.buyer_contract.scrub_form_is_valid(lead.data)
+        self.assertFalse(valid)
 
     def create_leads(self, date):
         for i in range(1, 5):
