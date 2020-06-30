@@ -158,8 +158,7 @@ class ReasonMapping(models.Model):
             reason, regex_match = self.get_reason(delivery.response)
             if reason:
                 delivery.lead.reason = reason
-                delivery.save()
-                print(delivery.lead.reason)
+                delivery.lead.save()
 
 
 class Reason(models.Model):
