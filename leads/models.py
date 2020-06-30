@@ -151,7 +151,8 @@ class ReasonMapping(models.Model):
 
     def get_reason(self, reason):
         if self.combined_regex:
-            match = re.search(self.combined_regex, reason)
+            escaped_reason = re.escape(str(reason))
+            match = re.search(self.combined_regex, escaped_reason)
             if match:
                 return self.reason, match.group()
         return None, ()
@@ -165,7 +166,7 @@ class Reason(models.Model):
         return self.name
 
     class Meta:
-        ordering = ('name',)
+        ordering = ['name']
 
 
 class RegexPiece(models.Model):
