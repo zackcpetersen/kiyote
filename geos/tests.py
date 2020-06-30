@@ -706,4 +706,4 @@ class GeoElasticTests(TenantTestCase):
         es_docs = elastic.reindex_offer(self.offer)
 
         document = es_docs[0].get('_source')
-        self.assertEqual(expected_document, document)
+        self.assertEqual(expected_document.get('scope'), document.get('scope'))

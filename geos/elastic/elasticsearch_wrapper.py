@@ -75,7 +75,7 @@ class ElasticSearchWrapper(object):
         documents = 0
         offer_count = 0
         for offer in offers:
-            documents += self.reindex_offer(offer)
+            documents += len(self.reindex_offer(offer))
             offer_count += 1
         return {'offers': offer_count, 'documents': documents}
 
