@@ -1,7 +1,8 @@
+import copy
+import re
 import uuid
 from datetime import datetime
 from decimal import Decimal
-import re
 
 import pytz
 from django_tenants.test.cases import TenantTestCase
@@ -13,6 +14,7 @@ from caps.models import Caps
 from clients.models import Client
 from contracts.models import ContractRelation
 from deliveries import constants as delivery_constants
+from deliveries.models import BuyerDelivery
 from leads import constants as lead_constants
 from leads.models import DeliveryTransaction, Lead, Reason, RegexPiece, ReasonMapping
 from leads.stages import RevenueStage
@@ -103,7 +105,9 @@ class LeadTests(TenantTestCase):
             contract=self.buyer_contract,
             product=self.product)
 
-        self.lead = Lead.objects.create(campaign=self.campaign, offer=self.offer)
+        self.lead = Lead.objects.create(
+            campaign=self.campaign, offer=self.offer, data={'email': 'test@gmail.com'}
+        )
 
         self.user = User.objects.create_user(email='caps-test@gmail.com',
                                              first_name='zack',
@@ -182,8 +186,8 @@ class LeadTests(TenantTestCase):
         update_data = self.c.get(contract_relation_url).json()
         update_data.update({'pricing_tier_group': self.custom_tier_group.pk})
         patch_response = self.c.patch(contract_relation_url,
-                     content_type='application/json',
-                     data=update_data)
+                                      content_type='application/json',
+                                      data=update_data)
         self.assertEqual(patch_response.json()['pricing_tier_group'],
                          self.custom_tier_group.pk)
 
@@ -197,13 +201,20 @@ class LeadTests(TenantTestCase):
     def test_transaction_reason_mapping(self):
         # create reason
         reason_url = '/api/reasons/'
-        success_message = 'success'
         reason_data = {'name': 'successful lead delivery', 'description': 'successful lead delivery'}
         reason_response = self.c.post(reason_url, reason_data)
         self.assertEqual(reason_response.status_code, 201)
 
+        # create delivery
+        delivery = BuyerDelivery.objects.create(
+            type='MockHttpPostDelivery',
+            response_parser='MockResponseParser',
+            target='http://proton.neutroninteractive.com/api/v1/lead/submit/',
+            buyer_contract=self.buyer_contract
+        )
+
         # create delivery transaction
-        delivery = DeliveryTransaction.objects.create(
+        delivery_transaction = DeliveryTransaction.objects.create(
             group_uuid=str(uuid.uuid4()),
             status=lead_constants.TRANSACTION_STATUS_INITIALIZED,
             lead=self.lead,
@@ -224,7 +235,7 @@ class LeadTests(TenantTestCase):
         # create regex pieces
         regex_url = '/api/regex-piece/'
         regex_data = {
-            'regex_type':  lead_constants.REGEX_VALUE_VARIABLE,
+            'regex_type': lead_constants.REGEX_VALUE_VARIABLE,
             'regex_pattern': 'this allows for data before the invariant part',
             'order': 1,
             'reason_mapping': reason_response.json().get('id')
@@ -267,8 +278,123 @@ class LeadTests(TenantTestCase):
         pattern = '{}{}{}{}'.format('(.+)', re.escape('success'), '(.+)', 'True')
         self.assertEqual(pattern, reason_mapping.combined_regex)
 
-        reason, match = reason_mapping.get_reason(delivery.response)
+        reason, match = reason_mapping.get_reason(delivery_transaction.response)
         self.assertEqual(reason.name, reason_response.json().get('name'))
+
+    def test_historic_delivery_reason_mapping(self):
+        # create leads
+        successful_lead = Lead.objects.create(
+            campaign=self.campaign, offer=self.offer, data={'email': 'success@gmail.com'}
+        )
+        failed_lead = Lead.objects.create(
+            campaign=self.campaign, offer=self.offer, data={'email': 'failed@gmail.com'}
+        )
+
+        # create delivery transactions
+        successful_response = copy.copy(delivery_constants.response)
+        successful_delivery = DeliveryTransaction.objects.create(
+            group_uuid=str(uuid.uuid4()),
+            status=lead_constants.TRANSACTION_STATUS_INITIALIZED,
+            lead=successful_lead,
+            # making fake response for test purposes
+            response=successful_response
+        )
+
+        failed_response = copy.copy(delivery_constants.response)
+        failed_response.update({'success': False})
+        delivery_constants.response.update({'success': False})
+        failed_delivery = DeliveryTransaction.objects.create(
+            group_uuid=str(uuid.uuid4()),
+            status=lead_constants.TRANSACTION_STATUS_INITIALIZED,
+            lead=failed_lead,
+            # making fake response for test purposes
+            response=failed_response
+        )
+
+        # check that leads do not have reasons
+        self.assertFalse(successful_delivery.lead.reason)
+        self.assertFalse(failed_delivery.lead.reason)
+
+        # create buyer delivery
+        buyer_delivery = BuyerDelivery.objects.create(
+            type='MockHttpPostDelivery',
+            response_parser='MockResponseParser',
+            target='http://proton.neutroninteractive.com/api/v1/lead/submit/',
+            buyer_contract=self.buyer_contract
+        )
+
+        # create reason
+        successful_reason = Reason.objects.create(
+            name='Successful Delivery', description='Lead was successfully delivered')
+        failed_reason = Reason.objects.create(
+            name='Failed Delivery', description='Lead was not accepted'
+        )
+
+        successful_mapping = ReasonMapping.objects.create(
+            reason=successful_reason,
+            delivery=buyer_delivery
+        )
+        failed_mapping = ReasonMapping.objects.create(
+            reason=failed_reason,
+            delivery=buyer_delivery
+        )
+
+        # create regex pieces that match success delivery response
+        RegexPiece.objects.create(regex_type=lead_constants.REGEX_VALUE_VARIABLE,
+                                  regex_pattern='success',
+                                  reason_mapping=successful_mapping,
+                                  order=1)  # '(.+)'
+        RegexPiece.objects.create(regex_type=lead_constants.REGEX_VALUE_INVARIANT,
+                                  regex_pattern='success',
+                                  reason_mapping=successful_mapping,
+                                  order=2)  # 'success'
+        RegexPiece.objects.create(regex_type=lead_constants.REGEX_VALUE_VARIABLE,
+                                  regex_pattern='success',
+                                  reason_mapping=successful_mapping,
+                                  order=3)  # '(.+)'
+        RegexPiece.objects.create(regex_type=lead_constants.REGEX_VALUE_INVARIANT,
+                                  regex_pattern='True',
+                                  reason_mapping=successful_mapping,
+                                  order=4)  # 'True'
+
+        # check that regex built properly
+        success_pattern = '{}{}{}{}'.format(lead_constants.REGEX_VALUE_VARIABLE,
+                                            re.escape('success'),
+                                            lead_constants.REGEX_VALUE_VARIABLE,
+                                            re.escape('True'))
+        self.assertEqual(successful_mapping.combined_regex, success_pattern)
+
+        # create regex pieces that match failed delivery response
+        RegexPiece.objects.create(regex_type=lead_constants.REGEX_VALUE_VARIABLE,
+                                  regex_pattern='failed',
+                                  reason_mapping=failed_mapping,
+                                  order=1)  # '(.+)'
+        RegexPiece.objects.create(regex_type=lead_constants.REGEX_VALUE_INVARIANT,
+                                  regex_pattern='success',
+                                  reason_mapping=failed_mapping,
+                                  order=2)  # 'success'
+        RegexPiece.objects.create(regex_type=lead_constants.REGEX_VALUE_VARIABLE,
+                                  regex_pattern='failed',
+                                  reason_mapping=failed_mapping,
+                                  order=3)  # '(.+)'
+        RegexPiece.objects.create(regex_type=lead_constants.REGEX_VALUE_INVARIANT,
+                                  regex_pattern='False',
+                                  reason_mapping=failed_mapping,
+                                  order=4)  # 'False'
+
+        # check that regex built properly
+        failed_pattern = '{}{}{}{}'.format(lead_constants.REGEX_VALUE_VARIABLE,
+                                           re.escape('success'),
+                                           lead_constants.REGEX_VALUE_VARIABLE,
+                                           re.escape('False'))
+        self.assertEqual(failed_mapping.combined_regex, failed_pattern)
+
+        # run historical deliveries to add reasons to leads
+        successful_mapping.historic_deliveries()
+        failed_mapping.historic_deliveries()
+
+        self.assertTrue(successful_delivery.lead.reason)
+        self.assertTrue(failed_delivery.lead.reason)
 
     def get_rev_stage(self):
         revenue = lead_constants.TRANSACTION_REVENUE

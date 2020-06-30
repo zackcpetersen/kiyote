@@ -25,6 +25,9 @@ class Lead(models.Model):
     offer = models.ForeignKey(
         'buyers.Offer', null=True, blank=True, on_delete=models.PROTECT)
 
+    reason = models.ForeignKey(
+        'leads.Reason', blank=True, null=True, on_delete=models.PROTECT)
+
     def __str__(self):
         return "Lead {} {}".format(
             self.pk, self.data.get('email',
@@ -124,17 +127,9 @@ class RevenueTransaction(Transaction):
 
 class ReasonMapping(models.Model):
     reason = models.ForeignKey('leads.Reason', on_delete=models.PROTECT)
-    delivery = models.ForeignKey('leads.DeliveryTransaction',
+    delivery = models.ForeignKey('deliveries.BuyerDelivery',
                                  on_delete=models.PROTECT,
                                  blank=True, null=True)
-
-    def save(self, *args, **kwargs):
-        for delivery in DeliveryTransaction.objects.filter(reasonmapping__isnull=True):
-            reason, regex_match = self.get_reason(re.escape(str(delivery.response)))
-            if reason:
-                self.delivery = delivery
-
-        super(ReasonMapping, self).save(*args, **kwargs)
 
     def __str__(self):
         return '{} - Delivery: {}'.format(self.reason.name, self.delivery.pk)
@@ -156,6 +151,15 @@ class ReasonMapping(models.Model):
             if match:
                 return self.reason, match.group()
         return None, ()
+
+    def historic_deliveries(self):
+        # does this need to be filtered further? currently checking all leads without a reason
+        for delivery in DeliveryTransaction.objects.filter(lead__reason__isnull=True):
+            reason, regex_match = self.get_reason(delivery.response)
+            if reason:
+                delivery.lead.reason = reason
+                delivery.save()
+                print(delivery.lead.reason)
 
 
 class Reason(models.Model):
