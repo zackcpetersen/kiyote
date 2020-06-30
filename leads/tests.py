@@ -213,13 +213,14 @@ class LeadTests(TenantTestCase):
             buyer_contract=self.buyer_contract
         )
 
+        delivery_response = copy.deepcopy(delivery_constants.response)
         # create delivery transaction
         delivery_transaction = DeliveryTransaction.objects.create(
             group_uuid=str(uuid.uuid4()),
             status=lead_constants.TRANSACTION_STATUS_INITIALIZED,
             lead=self.lead,
             # making fake response for test purposes
-            response=delivery_constants.response
+            response=delivery_response
         )
 
         # create transaction reason mapping
@@ -291,7 +292,7 @@ class LeadTests(TenantTestCase):
         )
 
         # create delivery transactions
-        successful_response = copy.copy(delivery_constants.response)
+        successful_response = copy.deepcopy(delivery_constants.response)
         successful_delivery = DeliveryTransaction.objects.create(
             group_uuid=str(uuid.uuid4()),
             status=lead_constants.TRANSACTION_STATUS_INITIALIZED,
@@ -300,9 +301,8 @@ class LeadTests(TenantTestCase):
             response=successful_response
         )
 
-        failed_response = copy.copy(delivery_constants.response)
+        failed_response = copy.deepcopy(delivery_constants.response)
         failed_response.update({'success': False})
-        delivery_constants.response.update({'success': False})
         failed_delivery = DeliveryTransaction.objects.create(
             group_uuid=str(uuid.uuid4()),
             status=lead_constants.TRANSACTION_STATUS_INITIALIZED,
