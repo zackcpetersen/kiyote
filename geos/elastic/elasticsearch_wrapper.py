@@ -40,16 +40,17 @@ class ElasticSearchWrapper(object):
                 self.expand_location(child_location)
             self.locations[child_location.id] = child_location
 
-    def get_location_docs(self, offer):
+    def get_location_docs(self, buyer_contract):
         doc_list = list()
         for _, loc in self.locations.items():
-            doc_list.append(self.get_offer_loc_as_doc(offer, loc))
+            doc_list.append(self.get_buyer_contract_loc_as_doc(
+                buyer_contract, loc))
         return doc_list
 
     @staticmethod
-    def get_offer_loc_as_doc(offer, location):
+    def get_buyer_contract_loc_as_doc(buyer_contract, location):
         loc_dict = {
-            'hash_id': offer.locations_hash_id,
+            'hash_id': buyer_contract.locations_hash_id,
             'location_id': location.id,
             'code': location.code,
             'scope': location.scope,
@@ -71,16 +72,17 @@ class ElasticSearchWrapper(object):
 
         return loc_dict
 
-    def reindex_offers(self, offers):
+    def reindex_buyer_contracts(self, buyer_contracts):
         documents = 0
-        offer_count = 0
-        for offer in offers:
-            documents += len(self.reindex_offer(offer))
-            offer_count += 1
-        return {'offers': offer_count, 'documents': documents}
+        buyer_contract_count = 0
+        for buyer_contract in buyer_contracts:
+            documents += len(self.reindex_buyer_contract(buyer_contract))
+            buyer_contract_count += 1
+        return {'buyer_contracts': buyer_contract_count,
+                'documents': documents}
 
-    def get_current_locations(self, offer, limit=10):
-        fq = ['hash_id:{}'.format(offer.locations_hash_id)]
+    def get_current_locations(self, buyer_contract, limit=10):
+        fq = ['hash_id:{}'.format(buyer_contract.locations_hash_id)]
         current_locations = self.conn.search(
             index=self.INDEX_NAME, q=fq, size=limit)
         hits = current_locations.get('hits', {})
@@ -88,7 +90,7 @@ class ElasticSearchWrapper(object):
 
     @staticmethod
     def update_docs(insert_docs, delete_docs, current_location_list,
-                     location_docs):
+                    location_docs):
         indexed_locations_set = set()
         for loc_rec in current_location_list:
             loc = loc_rec['_source']
@@ -111,7 +113,7 @@ class ElasticSearchWrapper(object):
             if loc_rec['_source']['location_id'] not in expected_location_set:
                 delete_docs.add(loc_rec['_id'])
 
-    def handle_update(self, offer, insert_docs, delete_docs):
+    def handle_update(self, buyer_contract, insert_docs, delete_docs):
         try:
             if delete_docs:
                 for segment in chunk(delete_docs, self.MAX_CHANGESET_SIZE):
@@ -126,30 +128,30 @@ class ElasticSearchWrapper(object):
                 for segment in chunk(insert_docs, self.MAX_CHANGESET_SIZE):
                     bulk(self.conn, segment, index=self.INDEX_NAME)
         except Exception as e:
-            log.error("Problem updating index for offer {}: "
-                      "{}".format(offer.pk, e))
+            log.error("Problem updating index for buyer_contract {}: "
+                      "{}".format(buyer_contract.pk, e))
             print(e)
 
         if insert_docs or delete_docs:
-            log.info("offer_id:{} - {} inserted, {} deleted".format(
-                offer.pk, len(insert_docs), len(delete_docs)))
+            log.info("buyer_contract_id:{} - {} inserted, {} deleted".format(
+                buyer_contract.pk, len(insert_docs), len(delete_docs)))
 
-    def reindex_offer(self, offer):
-        locations_qs = offer.contract.geo.locations.all()
+    def reindex_buyer_contract(self, buyer_contract):
+        locations_qs = buyer_contract.geo.locations.all()
 
         if not locations_qs.exists():
             # Remove hash and continue if there is no recruitment area
-            if offer.locations_hash:
-                offer.locations_hash = None
-                offer.save()
+            if buyer_contract.locations_hash:
+                buyer_contract.locations_hash = None
+                buyer_contract.save()
             return 0
 
         new_hash = LocationSetHash.objects.get_or_create_by_set(
             locations_qs)
 
-        if offer.locations_hash != new_hash:
-            offer.locations_hash = new_hash
-            offer.save()
+        if buyer_contract.locations_hash != new_hash:
+            buyer_contract.locations_hash = new_hash
+            buyer_contract.save()
 
         if new_hash.hash_str in self.recently_indexed_hashes:
             return 0
@@ -159,20 +161,20 @@ class ElasticSearchWrapper(object):
         delete_docs = set()
 
         self.expand_locations(locations_qs)
-        location_docs = self.get_location_docs(offer)
+        location_docs = self.get_location_docs(buyer_contract)
 
-        current_locations = self.get_current_locations(offer)
+        current_locations = self.get_current_locations(buyer_contract)
 
         if current_locations.get('total').get('value', 0) == 0 and len(location_docs) == 0:
             return 0
 
         current_locations = self.get_current_locations(
-            offer, current_locations.get('total').get('value', 0))
+            buyer_contract, current_locations.get('total').get('value', 0))
 
         current_location_list = current_locations.get('hits', [])
 
         self.update_docs(
             insert_docs, delete_docs, current_location_list, location_docs)
 
-        self.handle_update(offer, insert_docs, delete_docs)
+        self.handle_update(buyer_contract, insert_docs, delete_docs)
         return current_location_list
