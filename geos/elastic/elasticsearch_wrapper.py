@@ -1,13 +1,9 @@
-import logging
-
 from elasticsearch.helpers import bulk
 
 from geos import constants as geos_constants
 from geos.elastic.elasticsearch_router import ElasticSearchConnector
 from geos.utils import chunk
 from locations.models import LocationSetHash
-
-log = logging.getLogger(__name__)
 
 
 class ElasticSearchWrapper(object):
@@ -112,7 +108,7 @@ class ElasticSearchWrapper(object):
             if loc_rec['_source']['location_id'] not in expected_location_set:
                 delete_docs.add(loc_rec['_id'])
 
-    def handle_update(self, buyer_contract, insert_docs, delete_docs):
+    def handle_update(self, insert_docs, delete_docs):
         try:
             if delete_docs:
                 for segment in chunk(delete_docs, self.MAX_CHANGESET_SIZE):
@@ -126,14 +122,8 @@ class ElasticSearchWrapper(object):
             if insert_docs:
                 for segment in chunk(insert_docs, self.MAX_CHANGESET_SIZE):
                     bulk(self.conn, segment, index=self.INDEX_NAME)
-        except Exception as e:
-            log.error("Problem updating index for buyer_contract {}: "
-                      "{}".format(buyer_contract.pk, e))
-            print(e)
-
-        if insert_docs or delete_docs:
-            log.info("buyer_contract_id:{} - {} inserted, {} deleted".format(
-                buyer_contract.pk, len(insert_docs), len(delete_docs)))
+        except Exception:
+            pass
 
     def reindex_buyer_contract(self, buyer_contract):
         locations_qs = buyer_contract.geo.locations.all()
@@ -164,7 +154,8 @@ class ElasticSearchWrapper(object):
 
         current_locations = self.get_current_locations(buyer_contract)
 
-        if current_locations.get('total').get('value', 0) == 0 and len(location_docs) == 0:
+        if current_locations.get('total').get('value', 0) == 0 and len(
+                location_docs) == 0:
             return 0
 
         current_locations = self.get_current_locations(
@@ -172,8 +163,8 @@ class ElasticSearchWrapper(object):
 
         current_location_list = current_locations.get('hits', [])
 
-        self.update_docs(
-            insert_docs, delete_docs, current_location_list, location_docs)
+        self.update_docs(insert_docs, delete_docs, current_location_list,
+                         location_docs)
 
-        self.handle_update(buyer_contract, insert_docs, delete_docs)
+        self.handle_update(insert_docs, delete_docs)
         return current_location_list
