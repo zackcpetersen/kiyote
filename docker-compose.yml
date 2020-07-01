@@ -21,6 +21,28 @@ services:
     volumes:
       - redis-data:/var/lib/redis/
 
+  elasticsearch:
+    image: elasticsearch:7.8.0
+    environment:
+      - xpack.security.enabled=false
+      - discovery.type=single-node
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    cap_add:
+      - IPC_LOCK
+    volumes:
+      - elasticsearch-data:/var/lib/elasticsearch/data/
+    ports:
+      - 9200:9200
+      - 9300:9300
+
 volumes:
   postgres-data:
   redis-data:
+  elasticsearch-data:
+    driver: local
