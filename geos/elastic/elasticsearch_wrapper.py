@@ -14,7 +14,6 @@ class ElasticSearchWrapper(object):
     DEFAULT_ROW_LIMIT = 10000
     MAX_ROW_LIMIT = 200000
     MAX_CHANGESET_SIZE = 25000
-    SLEEP_TIME = 60
     INDEX_NAME = geos_constants.ES_GEOS_INDEX
 
     def __init__(self):
