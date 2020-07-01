@@ -246,26 +246,8 @@ class LeadTests(TenantTestCase):
 
         regex_data = {
             'regex_type': lead_constants.REGEX_VALUE_INVARIANT,
-            'regex_pattern': 'success',
+            'regex_pattern': "'success': True",
             'order': 2,
-            'reason_mapping': reason_response.json().get('id')
-        }
-        regex_response_2 = self.c.post(regex_url, regex_data)
-        self.assertEqual(regex_response_2.status_code, 201)
-
-        regex_data = {
-            'regex_type': lead_constants.REGEX_VALUE_VARIABLE,
-            'regex_pattern': 'allows for data between success and true',
-            'order': 3,
-            'reason_mapping': reason_response.json().get('id')
-        }
-        regex_response_2 = self.c.post(regex_url, regex_data)
-        self.assertEqual(regex_response_2.status_code, 201)
-
-        regex_data = {
-            'regex_type': lead_constants.REGEX_VALUE_INVARIANT,
-            'regex_pattern': 'True',
-            'order': 4,
             'reason_mapping': reason_response.json().get('id')
         }
         regex_response_2 = self.c.post(regex_url, regex_data)
@@ -276,7 +258,7 @@ class LeadTests(TenantTestCase):
         reason_mapping = ReasonMapping.objects.get(id=id)
 
         # assert that combined_regex is working properly
-        pattern = '{}{}{}{}'.format('(.+)', re.escape('success'), '(.+)', 'True')
+        pattern = '{}{}'.format('(.+)', re.escape("'success': True"))
         self.assertEqual(pattern, reason_mapping.combined_regex)
 
         reason, match = reason_mapping.get_reason(delivery_transaction.response)
