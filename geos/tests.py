@@ -627,12 +627,6 @@ class GeoApiTest(TenantTestCase):
 class GeoElasticTests(TenantTestCase):
     def setUp(self):
         self.maxDiff = None
-        user = User.objects.create_user(email='test@gmail.com',
-                                        first_name='test', last_name='test',
-                                        password='test')
-        self.c = TenantClient(self.tenant)
-        self.c.force_login(user)
-
         self.earth = Location.objects.create(
             name='Earth', code='earth',
             scope=locations_constants.SCOPE_PLANET, parent=None)
@@ -663,31 +657,6 @@ class GeoElasticTests(TenantTestCase):
         self.bc1.geo.locations.add(self.location4)
         self.bc1.save()
 
-        self.brand = Brand.objects.create(
-            name='Test Brand', short_description='testing',
-            created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
-
-        self.campus = Campus.objects.create(
-            name='Test Campus', short_description='testing',
-            created_at=datetime.now(), updated_at=datetime.now(),
-            brand=self.brand, vertical='education', address1='123 test ln',
-            address2='Ste 300', city='Salt Lake City', state='UT',
-            postal_code='84101', phone_type='work', phone_number='8015551234',
-            phone_extension='1234', description='testing',
-            is_online=False)
-        self.area_of_interest = AreaOfInterest.objects.create(
-            title='Business & Management')
-        self.degree_level = EducationDegreeLevel.objects.create(
-            name='Associates')
-
-        self.product1 = EducationProduct.objects.create(
-            name='Product1', short_description='testing',
-            created_at=datetime.now(), updated_at=datetime.now(),
-            product_group=self.campus, degree_level=self.degree_level,
-            area_of_interest=self.area_of_interest, description='testing')
-        self.offer = Offer.objects.create(name='Offer1', contract=self.bc1,
-                                          product=self.product1)
-
     @elasticmock
     def test_reindex_geos(self):
         expected_document = {
@@ -703,7 +672,7 @@ class GeoElasticTests(TenantTestCase):
         }
 
         elastic = ElasticSearchWrapper()
-        es_docs = elastic.reindex_offer(self.offer)
+        es_docs = elastic.reindex_buyer_contract(self.bc1)
 
         document = es_docs[0].get('_source')
         self.assertEqual(expected_document.get('scope'), document.get('scope'))

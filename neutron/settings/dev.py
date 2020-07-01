@@ -30,6 +30,8 @@ CELERY_BROKER_URL = 'redis://localhost:6379'
 CELERY_RESULT_BACKEND = 'redis://localhost:6379'
 CELERY_TASK_ALWAYS_EAGER = True
 
+USE_ELASTIC = False
+
 try:
     from neutron.settings.dev_local import *
 except ImportError:
