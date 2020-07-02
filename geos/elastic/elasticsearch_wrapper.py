@@ -16,6 +16,7 @@ class ElasticSearchWrapper(object):
         self.conn = ElasticSearchConnector.get_connection(self.INDEX_NAME)
         self.recently_indexed_hashes = list()
         self.locations = dict()
+        self.current_location_list = list()
 
     def load_locations(self, locations_qs):
         for loc in locations_qs:
@@ -68,13 +69,9 @@ class ElasticSearchWrapper(object):
         return loc_dict
 
     def reindex_buyer_contracts(self, buyer_contracts):
-        documents = 0
-        buyer_contract_count = 0
         for buyer_contract in buyer_contracts:
-            documents += len(self.reindex_buyer_contract(buyer_contract))
-            buyer_contract_count += 1
-        return {'buyer_contracts': buyer_contract_count,
-                'documents': documents}
+            self.reindex_buyer_contract(buyer_contract)
+        return self.current_location_list
 
     def get_current_locations(self, buyer_contract, limit=10):
         fq = ['hash_id:{}'.format(buyer_contract.locations_hash_id)]
@@ -161,10 +158,16 @@ class ElasticSearchWrapper(object):
         current_locations = self.get_current_locations(
             buyer_contract, current_locations.get('total').get('value', 0))
 
-        current_location_list = current_locations.get('hits', [])
+        self.current_location_list.extend(hit for hit in current_locations.get(
+            'hits', []))
 
-        self.update_docs(insert_docs, delete_docs, current_location_list,
+        self.update_docs(insert_docs, delete_docs, self.current_location_list,
                          location_docs)
 
         self.handle_update(insert_docs, delete_docs)
-        return current_location_list
+
+        current_locations = self.get_current_locations(buyer_contract)
+        self.current_location_list.extend(hit for hit in current_locations.get(
+            'hits', []))
+
+        return self.current_location_list

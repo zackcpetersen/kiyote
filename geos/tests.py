@@ -627,6 +627,9 @@ class GeoApiTest(TenantTestCase):
 class GeoElasticTests(TenantTestCase):
     def setUp(self):
         self.maxDiff = None
+
+        self.elastic = ElasticSearchWrapper()
+
         self.earth = Location.objects.create(
             name='Earth', code='earth',
             scope=locations_constants.SCOPE_PLANET, parent=None)
@@ -659,20 +662,19 @@ class GeoElasticTests(TenantTestCase):
 
     @elasticmock
     def test_reindex_geos(self):
+        es_docs = self.elastic.reindex_buyer_contracts([self.bc1])
+
         expected_document = {
-            "hash_id": 1,
-            "location_id": 5,
-            "code": "84101",
-            "scope": "postal_code",
+            "hash_id": self.bc1.locations_hash.id,
+            "location_id": self.location4.id,
+            "code": self.location4.code,
+            "scope": self.location4.scope,
             "region": {
-                "code": "ut",
-                "scope": "region",
-                "location_id": 3
+                "code": self.location2.code,
+                "scope": self.location2.scope,
+                "location_id": self.location2.id
             }
         }
 
-        elastic = ElasticSearchWrapper()
-        es_docs = elastic.reindex_buyer_contract(self.bc1)
-
         document = es_docs[0].get('_source')
-        self.assertEqual(expected_document.get('scope'), document.get('scope'))
+        self.assertEqual(expected_document, document)
