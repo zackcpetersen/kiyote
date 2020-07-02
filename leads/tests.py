@@ -209,7 +209,7 @@ class LeadTests(TenantTestCase):
         delivery = BuyerDelivery.objects.create(
             type='MockHttpPostDelivery',
             response_parser='MockResponseParser',
-            target='http://proton.neutroninteractive.com/api/v1/lead/submit/',
+            target='localhost:8000/api/submit/',
             buyer_contract=self.buyer_contract
         )
 
@@ -301,7 +301,7 @@ class LeadTests(TenantTestCase):
         buyer_delivery = BuyerDelivery.objects.create(
             type='MockHttpPostDelivery',
             response_parser='MockResponseParser',
-            target='http://proton.neutroninteractive.com/api/v1/lead/submit/',
+            target='localhost:8000/api/submit/',
             buyer_contract=self.buyer_contract
         )
 
