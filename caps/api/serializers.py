@@ -21,7 +21,7 @@ class CapsSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Caps
-        fields = ['pk', 'month_caps', 'day_caps']
+        fields = ['id', 'month_caps', 'day_caps']
 
 
 class DayCapGenericSerializer(serializers.Serializer):
