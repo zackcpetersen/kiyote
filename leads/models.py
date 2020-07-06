@@ -1,4 +1,5 @@
 from decimal import Decimal
+import re
 
 from django.contrib.postgres.fields import JSONField
 from django.db import models
@@ -23,6 +24,9 @@ class Lead(models.Model):
 
     offer = models.ForeignKey(
         'buyers.Offer', null=True, blank=True, on_delete=models.PROTECT)
+
+    reason = models.ForeignKey(
+        'leads.Reason', blank=True, null=True, on_delete=models.PROTECT)
 
     def __str__(self):
         return "Lead {} {}".format(
@@ -119,3 +123,66 @@ class DeliveryTransaction(Transaction):
 
 class RevenueTransaction(Transaction):
     response = models.TextField(null=True, blank=True)
+
+
+class ReasonMapping(models.Model):
+    reason = models.ForeignKey('leads.Reason', on_delete=models.PROTECT)
+    delivery = models.ForeignKey('deliveries.BuyerDelivery',
+                                 on_delete=models.PROTECT,
+                                 blank=True, null=True)
+
+    def __str__(self):
+        return '{} - Delivery: {}'.format(self.reason.name, self.delivery.pk)
+
+    @property
+    def combined_regex(self):
+        if self.regexpiece_set.exists():
+            regex_builder = ''
+            for piece in self.regexpiece_set.all():
+                escaped_value = re.escape(piece.regex_pattern)
+                regex_builder += piece.regex_type.format(escaped_value)
+            return regex_builder
+        return None
+
+    def get_reason(self, reason):
+        if self.combined_regex:
+            escaped_reason = str(reason)
+            match = re.search(self.combined_regex, escaped_reason)
+            if match:
+                return self.reason, match.group()
+        return None, ()
+
+    def historic_deliveries(self):
+        # does this need to be filtered further? currently checking all leads without a reason
+        for delivery in DeliveryTransaction.objects.filter(lead__reason__isnull=True):
+            reason, regex_match = self.get_reason(delivery.response)
+            if reason:
+                delivery.lead.reason = reason
+                delivery.lead.save()
+
+
+class Reason(models.Model):
+    name = models.CharField(max_length=255)
+    description = models.TextField()
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        ordering = ['name']
+
+
+class RegexPiece(models.Model):
+    regex_type = models.CharField(choices=leads_constants.REGEX_GENERATOR_VALUES, max_length=255)
+    regex_pattern = models.CharField(max_length=255)
+    reason_mapping = models.ForeignKey('leads.ReasonMapping', on_delete=models.PROTECT)
+    order = models.IntegerField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['reason_mapping', 'order'], name='unique_reason_ordering')
+        ]
+        ordering = ['order']
+
+    def __str__(self):
+        return '{} - {}'.format(self.regex_type, self.regex_pattern)

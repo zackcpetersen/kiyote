@@ -1,12 +1,13 @@
-from rest_framework.authentication import SessionAuthentication, BasicAuthentication
+from rest_framework.authentication import SessionAuthentication, BasicAuthentication, TokenAuthentication
 from rest_framework.permissions import IsAuthenticated
-from rest_framework import views
+from rest_framework import views, viewsets
 from rest_framework.response import Response
 
 from leads.constants import INTERNAL_SCRUB_ORDER
 from leads.controllers import LeadStageController
 from leads.forms import LeadSubmitForm
-from leads.models import Lead
+from leads.models import Lead, Reason, RegexPiece, ReasonMapping
+from leads.api.serializers import ReasonSerializer, RegexPieceSerializer, ReasonMappingSerializer
 
 
 class SubmissionView(views.APIView):
@@ -34,3 +35,27 @@ class SubmissionView(views.APIView):
             print("INVALID")
 
             return Response(status=400, data=form.errors)
+
+
+class ReasonViewSet(viewsets.ModelViewSet):
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    queryset = Reason.objects.all()
+    serializer_class = ReasonSerializer
+
+
+class RegexPieceViewSet(viewsets.ModelViewSet):
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    queryset = RegexPiece.objects.all()
+    serializer_class = RegexPieceSerializer
+
+
+class ReasonMappingViewSet(viewsets.ModelViewSet):
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    queryset = ReasonMapping.objects.all()
+    serializer_class = ReasonMappingSerializer

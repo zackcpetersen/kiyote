@@ -32,6 +32,7 @@ from contracts.api.urls import urlpatterns as contract_relation_url_patterns
 from deliveries.api.urls import router as deliveries_router
 from forms.api.urls import router as forms_router
 from geos.api.urls import urlpatterns as geos_url_patterns
+from leads.api.urls import router as leads_router
 from leads.api.urls import urlpatterns as leads_url_patterns
 from organizations.api.urls import router as organizations_router
 from partners.api.urls import router as partners_router
@@ -47,6 +48,7 @@ router.registry.extend(clients_router.registry)
 router.registry.extend(contract_router.registry)
 router.registry.extend(deliveries_router.registry)
 router.registry.extend(forms_router.registry)
+router.registry.extend(leads_router.registry)
 router.registry.extend(organizations_router.registry)
 router.registry.extend(partners_router.registry)
 router.registry.extend(products_router.registry)
