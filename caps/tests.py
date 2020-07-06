@@ -33,7 +33,7 @@ class CapsTests(TenantTestCase):
 
         # Create parent cap
         caps_post_response = self.c.post(self.caps_url)
-        self.assertEqual(caps_post_response.json()['pk'], 1)
+        self.assertEqual(caps_post_response.json()['id'], 1)
 
         # Create Month and Day caps
         month_cap_data = {
