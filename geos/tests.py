@@ -13,8 +13,9 @@ from clients.models import Client
 from geos import constants as geos_constants
 from geos.elastic.elasticsearch_wrapper import ElasticSearchWrapper
 from geos.models import Geo
+from geos.utils import chunk
 from locations import constants as locations_constants
-from locations.models import Location
+from locations.models import Location, LocationSetHash
 from partners.models import Campaign, Channel, PartnerContract, \
     PricingTierGroup, PricingTier
 from products.models.core_models import Brand
@@ -662,7 +663,10 @@ class GeoElasticTests(TenantTestCase):
 
     @elasticmock
     def test_reindex_geos(self):
-        es_docs = self.elastic.reindex_buyer_contracts([self.bc1])
+        buyer_contracts = [self.bc1]
+        es_docs = []
+        for segment in chunk(buyer_contracts, 125):
+            es_docs = self.elastic.reindex_buyer_contracts(segment)
 
         expected_document = {
             "hash_id": self.bc1.locations_hash.id,
@@ -676,5 +680,28 @@ class GeoElasticTests(TenantTestCase):
             }
         }
 
-        document = es_docs[0].get('_source')
-        self.assertEqual(expected_document, document)
+        for es_doc in es_docs:
+            document = es_doc.get('_source')
+            self.assertEqual(expected_document, document)
+
+        has_location, location_exception = self.bc1.has_location_elastic(
+            self.location4)
+        self.assertTrue(has_location)
+
+    @elasticmock
+    def test_x_expand_locations(self):
+        self.elastic.expand_locations([self.location2])
+
+        locations_dict = {'locations': []}
+        for loc_id, location in self.elastic.locations.items():
+            locations_dict['locations'].append(
+                {'code': location.code, 'scope': location.scope})
+        expected_locations = {
+            'locations': [
+                {'code': 'ut', 'scope': 'region'},
+                {'code': '84101', 'scope': 'postal_code'},
+                {'code': 'salt lake city', 'scope': 'city'}
+            ]
+        }
+
+        self.assertEqual(expected_locations, locations_dict)
