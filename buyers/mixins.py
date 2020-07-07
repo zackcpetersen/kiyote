@@ -1,5 +1,6 @@
 import datetime
 import pytz
+import time
 
 from dateutil.relativedelta import relativedelta
 from django.db import models
@@ -391,6 +392,8 @@ class BuyerContractGeosMixin(models.Model):
 
     @staticmethod
     def location_elastic_search(elastic, contract):
+        # elasticsearch needs time to populate the index so that searches work
+        time.sleep(.25)
         res = elastic.conn.search(
             filter_path=['hits.hits._source'],
             size=elastic.DEFAULT_ROW_LIMIT,

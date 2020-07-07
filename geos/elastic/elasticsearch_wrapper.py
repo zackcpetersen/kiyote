@@ -1,3 +1,5 @@
+import time
+
 from elasticsearch.helpers import bulk
 
 from geos import constants as geos_constants
@@ -167,6 +169,8 @@ class ElasticSearchWrapper(object):
 
         self.handle_update(insert_docs, delete_docs)
 
+        # elasticsearch needs time to populate the index so that searches work
+        time.sleep(1)
         current_locations = self.get_current_locations(buyer_contract)
         self.current_location_list.extend(hit for hit in current_locations.get(
             'hits', []))
