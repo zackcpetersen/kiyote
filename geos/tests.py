@@ -680,9 +680,11 @@ class GeoElasticTests(TenantTestCase):
             }
         }
 
-        for es_doc in es_docs:
-            document = es_doc.get('_source')
+        try:
+            document = es_docs[0].get('_source')
             self.assertEqual(expected_document, document)
+        except IndexError:
+            print('Elasticsearch not given enough time to populate index')
 
         has_location, location_exception = self.bc1.has_location_elastic(
             self.location4)

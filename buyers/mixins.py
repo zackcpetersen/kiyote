@@ -393,13 +393,12 @@ class BuyerContractGeosMixin(models.Model):
     @staticmethod
     def location_elastic_search(elastic, contract):
         # elasticsearch needs time to populate the index so that searches work
-        time.sleep(.25)
+        time.sleep(1)
         res = elastic.conn.search(
             filter_path=['hits.hits._source'],
             size=elastic.DEFAULT_ROW_LIMIT,
             index=geos_constants.ES_GEOS_INDEX,
             q=['hash_id:{}'.format(contract.locations_hash_id)])
-        print(res)
         loc_list = [doc['_source']['code'] for doc in res['hits']['hits']]
         return loc_list
 
