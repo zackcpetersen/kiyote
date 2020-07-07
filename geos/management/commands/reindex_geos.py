@@ -18,8 +18,9 @@ class Command(BaseCommand):
         except KeyboardInterrupt:
             pass
 
-    def add_locations(self, offer_iter):
+    def add_locations(self, buyer_contract_segment):
         try:
-            self.elastic_wrapper.reindex_buyer_contracts(offer_iter)
+            self.elastic_wrapper.reindex_buyer_contracts(
+                buyer_contract_segment)
         except Exception:
             pass
