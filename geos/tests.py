@@ -1,4 +1,6 @@
 import os
+import time
+
 from datetime import datetime
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -686,6 +688,8 @@ class GeoElasticTests(TenantTestCase):
         except IndexError:
             print('Elasticsearch not given enough time to populate index')
 
+        # elasticsearch needs time to populate the index so that searches work
+        time.sleep(1)
         has_location, location_exception = self.bc1.has_location_elastic(
             self.location4)
         self.assertTrue(has_location)
