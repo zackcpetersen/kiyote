@@ -77,6 +77,7 @@ class ElasticSearchWrapper(object):
         fq = ['hash_id:{}'.format(buyer_contract.locations_hash_id)]
         current_locations = self.conn.search(
             index=self.INDEX_NAME, q=fq, size=limit)
+        print(current_locations)
         hits = current_locations.get('hits', {})
         return hits
 

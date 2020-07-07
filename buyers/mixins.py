@@ -396,6 +396,7 @@ class BuyerContractGeosMixin(models.Model):
             size=elastic.DEFAULT_ROW_LIMIT,
             index=geos_constants.ES_GEOS_INDEX,
             q=['hash_id:{}'.format(contract.locations_hash_id)])
+        print(res)
         loc_list = [doc['_source']['code'] for doc in res['hits']['hits']]
         return loc_list
 
