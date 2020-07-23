@@ -54,9 +54,15 @@ class BaseTextFieldSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class OptionSerializer(serializers.ModelSerializer):
+class OptionGetSerializer(serializers.ModelSerializer):
     base_option = BaseOptionSerializer(read_only=True)
 
+    class Meta:
+        model = Option
+        fields = '__all__'
+
+
+class OptionPostSerializer(serializers.ModelSerializer):
     class Meta:
         model = Option
         fields = '__all__'
@@ -67,7 +73,7 @@ class OptionSerializer(serializers.ModelSerializer):
 
 
 class OptionFieldSerializer(serializers.ModelSerializer):
-    options = OptionSerializer(many=True, read_only=True)
+    options = OptionGetSerializer(many=True, read_only=True)
     inactive_options = serializers.ReadOnlyField()
 
     class Meta:
