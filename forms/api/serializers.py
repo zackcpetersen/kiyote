@@ -55,7 +55,7 @@ class BaseTextFieldSerializer(serializers.ModelSerializer):
 
 
 class OptionSerializer(serializers.ModelSerializer):
-    baseoption = BaseOptionSerializer(read_only=True)
+    base_option = BaseOptionSerializer(read_only=True)
 
     class Meta:
         model = Option
