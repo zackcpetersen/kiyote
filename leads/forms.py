@@ -1,4 +1,5 @@
 from django.forms import Form, ModelChoiceField
+
 from buyers.models import Offer
 from partners.models import Campaign
 

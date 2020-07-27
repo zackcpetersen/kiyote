@@ -145,5 +145,4 @@ dmypy.json
 media/
 
 # local
-/organizations/management/
 .coveragerc

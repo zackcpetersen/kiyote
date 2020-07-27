@@ -1,0 +1,15 @@
+from django.core.management.base import BaseCommand, CommandError
+from organizations.models import Domain, Organization
+
+
+class Command(BaseCommand):
+    help = 'Creates Organization for Django Tenant'
+
+    def handle(self, *args, **kwargs):
+        org = Organization.objects.create(
+            name='neutron', slug='neutron', schema_name='neutron')
+        Domain.objects.create(
+            domain='127.0.0.1', tenant=org, is_primary=True)
+
+        self.stdout.write(self.style.SUCCESS(
+            'Successfully created new Org and Domain for tenant neutron'))
