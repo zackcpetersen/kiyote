@@ -212,7 +212,7 @@ class OptionField(Field):
                                      'label': base_option.label,
                                      'value': base_option.value,
                                      'order': base_option.order,
-                                     'base_option': base_option.id})
+                                     'base_option': base_option})
         return inactive_options
 
     def generate(self):
