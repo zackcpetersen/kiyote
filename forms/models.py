@@ -215,6 +215,7 @@ class OptionField(Field):
                     'value': base_option.value,
                     'order': base_option.order,
                     'base_option': {
+                        'id': base_option.id,
                         'field': base_option.field.pk,
                         'label': base_option.label,
                         'value': base_option.value,
