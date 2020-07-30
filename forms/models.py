@@ -127,6 +127,10 @@ class Field(models.Model):
         else:
             return None
 
+    @property
+    def contract(self):
+        return self.form.buyer_contract.pk
+
     def generate(self):
         return self.get_type_field.generate()
 
