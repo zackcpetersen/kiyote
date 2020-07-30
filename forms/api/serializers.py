@@ -71,6 +71,7 @@ class OptionPostSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         return Option.clone_base_option(validated_data.get('field'),
+                                        validated_data.get('order'),
                                         validated_data.get('base_option'))
 
 

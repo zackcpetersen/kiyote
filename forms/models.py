@@ -291,14 +291,14 @@ class Option(models.Model):
                                                            self.field)
 
     @classmethod
-    def clone_base_option(cls, field, base_option):
+    def clone_base_option(cls, field, order, base_option):
         if not isinstance(base_option, BaseOption):
             raise ValueError('base_option parameter must be an instance of '
                              'BaseOption')
 
         option = cls.objects.create(field=field,
                                     base_option=base_option,
-                                    order=base_option.order,
+                                    order=order,
                                     label=base_option.label,
                                     mapping=base_option.value)
 
