@@ -259,7 +259,8 @@ class OptionField(Field):
         base_options = BaseOption.objects.filter(field=base_field)
 
         for base_option in base_options:
-            option = Option.clone_base_option(field, base_option)
+            option = Option.clone_base_option(field, base_option.order,
+                                              base_option)
             field.options.add(option)
 
         return field
