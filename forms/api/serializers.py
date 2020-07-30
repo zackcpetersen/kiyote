@@ -4,6 +4,8 @@ from forms.models import TextField, OptionField, Form, Option, BaseTextField,\
 
 
 class TextFieldSerializer(serializers.ModelSerializer):
+    contract = serializers.ReadOnlyField()
+
     class Meta:
         model = TextField
         fields = '__all__'
@@ -75,6 +77,7 @@ class OptionPostSerializer(serializers.ModelSerializer):
 class OptionFieldSerializer(serializers.ModelSerializer):
     options = OptionGetSerializer(many=True, read_only=True)
     inactive_options = serializers.ReadOnlyField()
+    contract = serializers.ReadOnlyField()
 
     class Meta:
         model = OptionField
