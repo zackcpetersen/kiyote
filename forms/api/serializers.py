@@ -1,9 +1,11 @@
 from rest_framework import serializers
-
-from forms.models import TextField, OptionField, Form, Option, BaseTextField, BaseOptionField, BaseOption
+from forms.models import TextField, OptionField, Form, Option, BaseTextField,\
+    BaseOptionField, BaseOption
 
 
 class TextFieldSerializer(serializers.ModelSerializer):
+    contract = serializers.ReadOnlyField()
+
     class Meta:
         model = TextField
         fields = '__all__'
@@ -14,30 +16,6 @@ class TextFieldSerializer(serializers.ModelSerializer):
                                           validated_data.get('base_field'))
 
 
-class OptionSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Option
-        fields = '__all__'
-
-    def create(self, validated_data):
-        return Option.clone_base_option(validated_data.get('field'),
-                                        validated_data.get('base_option'))
-
-
-class OptionFieldSerializer(serializers.ModelSerializer):
-    options = OptionSerializer(many=True, read_only=True)
-    inactive_options = serializers.ReadOnlyField()
-
-    class Meta:
-        model = OptionField
-        fields = '__all__'
-
-    def create(self, validated_data):
-        return OptionField.clone_base_field(validated_data.get('form'),
-                                            validated_data.get('order'),
-                                            validated_data.get('base_field'))
-
-
 class FieldRelatedField(serializers.RelatedField):
     def to_representation(self, field):
         if isinstance(field.get_type_field, TextField):
@@ -46,7 +24,6 @@ class FieldRelatedField(serializers.RelatedField):
             serializer = OptionFieldSerializer(field.get_type_field)
         else:
             raise Exception('Unexpected subclass type of Field object')
-
         return serializer.data
 
 
@@ -77,3 +54,37 @@ class BaseTextFieldSerializer(serializers.ModelSerializer):
     class Meta:
         model = BaseTextField
         fields = '__all__'
+
+
+class OptionGetSerializer(serializers.ModelSerializer):
+    base_option = BaseOptionSerializer(read_only=True)
+
+    class Meta:
+        model = Option
+        fields = '__all__'
+
+
+class OptionPostSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Option
+        fields = '__all__'
+
+    def create(self, validated_data):
+        return Option.clone_base_option(validated_data.get('field'),
+                                        validated_data.get('order'),
+                                        validated_data.get('base_option'))
+
+
+class OptionFieldSerializer(serializers.ModelSerializer):
+    options = OptionGetSerializer(many=True, read_only=True)
+    inactive_options = serializers.ReadOnlyField()
+    contract = serializers.ReadOnlyField()
+
+    class Meta:
+        model = OptionField
+        fields = '__all__'
+
+    def create(self, validated_data):
+        return OptionField.clone_base_field(validated_data.get('form'),
+                                            validated_data.get('order'),
+                                            validated_data.get('base_field'))

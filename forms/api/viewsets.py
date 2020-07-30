@@ -3,7 +3,7 @@ from rest_framework.response import Response
 
 from forms.models import Form, BaseTextField, BaseOptionField, BaseOption, TextField, OptionField, Option
 from forms.api.serializers import FormSerializer, BaseOptionFieldSerializer, \
-    BaseTextFieldSerializer, BaseOptionSerializer, OptionFieldSerializer, TextFieldSerializer, OptionSerializer
+    BaseTextFieldSerializer, BaseOptionSerializer, OptionFieldSerializer, TextFieldSerializer, OptionPostSerializer, OptionGetSerializer
 
 
 class FormViewSet(viewsets.ModelViewSet):
@@ -43,7 +43,11 @@ class OptionFormSet(viewsets.ModelViewSet):
     API endpoint that allows Options to be viewed.
     """
     queryset = Option.objects.all()
-    serializer_class = OptionSerializer
+
+    def get_serializer_class(self):
+        if self.action == 'create':
+            return OptionPostSerializer
+        return OptionGetSerializer
 
 
 class OptionFieldFormSet(viewsets.ModelViewSet):
