@@ -1,11 +1,11 @@
 from django.db import models
 from mptt.models import MPTTModel, TreeForeignKey
 
-from contracts.mixins import ContractRelationCapsMixin
+from contracts.mixins import ContractRelationCapsMixin, StatusMixin
 from neutron.mixins import TimestampMixin
 
 
-class Contract(TimestampMixin, MPTTModel):
+class Contract(TimestampMixin, StatusMixin, MPTTModel):
     client = models.ForeignKey('clients.Client', on_delete=models.PROTECT)
     name = models.CharField(max_length=100, db_index=True)
 

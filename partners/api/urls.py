@@ -13,4 +13,5 @@ router.register(r'pricing-tiers', partner_views.PricingTierViewSet)
 
 urlpatterns = [
     path('caps-calendar/partners/<pk>/', partner_views.PartnerContractCalendar.as_view()),
+    path('bulk-update-partner-status/', partner_views.BulkUpdatePartnerContractStatus.as_view())
 ]
