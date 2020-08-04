@@ -6,9 +6,5 @@ class ContractUpdateStatusController:
 
     def update_contracts(self):
         self.contracts.update(status=self.status)
-        response_data = []
-        for contract in self.contracts:
-            serializer = self.serializer(contract)
-            response_data.append(serializer.data)
-
-        return response_data
+        serializer = self.serializer(self.contracts, many=True)
+        return serializer.data
