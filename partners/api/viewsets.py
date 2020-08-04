@@ -7,7 +7,6 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from caps.controllers import ContractCapsCalendarController
-from contracts.controllers import ContractUpdateStatusController
 from partners.api.serializers import CampaignSerializer, ChannelSerializer, \
     PartnerContractSerializer, PartnerContractUpdateStatusSerializer
 from partners.api.serializers import PricingTierGroupSerializer, PricingTierSerializer
@@ -107,10 +106,10 @@ class BulkUpdatePartnerContractStatus(views.APIView):
     def post(self, request):
         form = PartnerContractUpdateStatusForm(request.data)
         if form.is_valid():
-            update_controller = ContractUpdateStatusController(form.cleaned_data['status'],
-                                                               form.cleaned_data['partner_contracts'],
-                                                               PartnerContractUpdateStatusSerializer)
-            response_data = update_controller.update_contracts()
+            contracts = form.cleaned_data['partner_contracts']
+            status = form.cleaned_data['status']
+            contracts.update(status=status)
+            serializer = PartnerContractUpdateStatusSerializer(contracts, many=True)
 
-            return Response(status=200, data=response_data)
+            return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)

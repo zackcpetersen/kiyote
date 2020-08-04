@@ -11,7 +11,6 @@ from buyers.api.serializers import OfferSerializer, BuyerContractSerializer, Buy
 from buyers.forms import BuyerContractCapsForm, BuyerContractUpdateStatusForm
 from buyers.models import Offer, BuyerContract
 from caps.controllers import ContractCapsCalendarController
-from contracts.controllers import ContractUpdateStatusController
 
 
 class OfferViewSet(viewsets.ModelViewSet):
@@ -71,10 +70,10 @@ class BulkUpdateBuyerContractStatus(views.APIView):
     def post(self, request):
         form = BuyerContractUpdateStatusForm(request.data)
         if form.is_valid():
-            update_controller = ContractUpdateStatusController(form.cleaned_data['status'],
-                                                               form.cleaned_data['buyer_contracts'],
-                                                               BuyerContractUpdateStatusSerializer)
-            response_data = update_controller.update_contracts()
+            contracts = form.cleaned_data['buyer_contracts']
+            status = form.cleaned_data['status']
+            contracts.update(status=status)
+            serializer = BuyerContractUpdateStatusSerializer(contracts, many=True)
 
-            return Response(status=200, data=response_data)
+            return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
