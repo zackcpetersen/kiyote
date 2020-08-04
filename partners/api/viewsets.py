@@ -103,6 +103,7 @@ class BulkUpdatePartnerContractStatus(views.APIView):
     API Endpoint to update Partner Contract Status
     """
     authentication_classes = [SessionAuthentication, TokenAuthentication]
+
     def post(self, request):
         form = PartnerContractUpdateStatusForm(request.data)
         if form.is_valid():
