@@ -7,8 +7,8 @@ from rest_framework.authentication import SessionAuthentication, \
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from buyers.api.serializers import OfferSerializer, BuyerContractSerializer
-from buyers.forms import BuyerContractCapsForm
+from buyers.api.serializers import OfferSerializer, BuyerContractSerializer, BuyerContractUpdateStatusSerializer
+from buyers.forms import BuyerContractCapsForm, BuyerContractUpdateStatusForm
 from buyers.models import Offer, BuyerContract
 from caps.controllers import ContractCapsCalendarController
 
@@ -60,3 +60,21 @@ class BuyerContractCalendar(ContractCapsCalendarController, views.APIView):
         month_leads = self.queryset_to_dict(month, ['sold_date', 'leads'])
 
         return day_leads, month_leads
+
+
+class BulkUpdateBuyerContractStatus(views.APIView):
+    """
+    API Endpoint to update Buyer Contract Status
+    """
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+
+    def post(self, request):
+        form = BuyerContractUpdateStatusForm(request.data)
+        if form.is_valid():
+            contracts = form.cleaned_data['buyer_contracts']
+            status = form.cleaned_data['status']
+            contracts.update(status=status)
+            serializer = BuyerContractUpdateStatusSerializer(contracts, many=True)
+
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)

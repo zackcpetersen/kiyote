@@ -11,6 +11,7 @@ from buyers.exceptions import BuyerChannelNotAllowedException, BuyerContractDupl
 from buyers.models import BuyerContract, Offer, BuyerGroup
 from caps.models import MonthCap, DayCap, Caps
 from clients.models import Client as ClientModel
+from contracts import constants as contract_constants
 from contracts.models import ContractRelation
 from deliveries.models import BuyerDelivery
 from forms.models import BaseTextField, Form, TextField
@@ -178,6 +179,7 @@ class BuyerContractTests(TenantTestCase):
         self.caps_calendar_url = '/api/caps-calendar/'
         self.group_api_url = '/api/pricing-tier-groups/'
         self.tier_api_url = '/api/pricing-tiers/'
+        self.update_buyer_contract_status_url = '/api/bulk-update-buyer-status/'
 
     def test_check_leads_in_buyer_group(self):
         """
@@ -420,6 +422,35 @@ class BuyerContractTests(TenantTestCase):
 
         valid, exceptions = self.buyer_contract.scrub_form_is_valid(lead.data)
         self.assertFalse(valid)
+
+    def test_update_buyer_contract_status(self):
+        # Assert that buyer contracts are currently paused
+        contract_url = '{}{}/'.format(self.buyer_url, self.buyer_contract.pk)
+        bc_response = self.c.get(contract_url)
+        self.assertEqual(bc_response.json()['status'], contract_constants.STATUS_PAUSED)
+
+        # Set both buyer contracts to active (pass pks as a list)
+        status = contract_constants.STATUS_ACTIVE
+        status_data = {
+            'buyer_contracts': [self.buyer_contract.pk, self.buyer_contract_secondary.pk],
+            'status': status
+        }
+        bc_status_response = self.c.post(self.update_buyer_contract_status_url, data=status_data)
+
+        # Assert that contracts were updated
+        assert_data = [
+            {
+                'id': self.buyer_contract.pk,
+                'name': self.buyer_contract.name,
+                'status': status
+            },
+            {
+                'id': self.buyer_contract_secondary.pk,
+                'name': self.buyer_contract_secondary.name,
+                'status': status
+            }
+        ]
+        self.assertEqual(bc_status_response.json(), assert_data)
 
     def create_leads(self, date):
         for i in range(1, 5):

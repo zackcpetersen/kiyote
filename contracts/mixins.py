@@ -7,8 +7,18 @@ from django.db.models import Count
 from django.db.models.functions import TruncDay, TruncMonth
 
 from caps.models import Caps
+from contracts import constants
 from contracts.exceptions import ContractRelationIsCappedException
 from leads.models import Lead
+
+
+class StatusMixin(models.Model):
+    status = models.CharField(max_length=40,
+                              choices=constants.CONTRACT_STATUS_CHOICES,
+                              default=constants.STATUS_PAUSED)
+
+    class Meta:
+        abstract = True
 
 
 class ContractRelationCapsMixin(models.Model):

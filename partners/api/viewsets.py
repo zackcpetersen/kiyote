@@ -8,9 +8,9 @@ from rest_framework.response import Response
 
 from caps.controllers import ContractCapsCalendarController
 from partners.api.serializers import CampaignSerializer, ChannelSerializer, \
-    PartnerContractSerializer
+    PartnerContractSerializer, PartnerContractUpdateStatusSerializer
 from partners.api.serializers import PricingTierGroupSerializer, PricingTierSerializer
-from partners.forms import PartnerContractCapsForm
+from partners.forms import PartnerContractCapsForm, PartnerContractUpdateStatusForm
 from partners.models import Campaign, Channel, PartnerContract
 from partners.models import PricingTierGroup, \
     PricingTier
@@ -96,3 +96,21 @@ class PricingTierViewSet(viewsets.ModelViewSet):
 
     queryset = PricingTier.objects.all()
     serializer_class = PricingTierSerializer
+
+
+class BulkUpdatePartnerContractStatus(views.APIView):
+    """
+    API Endpoint to update Partner Contract Status
+    """
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+
+    def post(self, request):
+        form = PartnerContractUpdateStatusForm(request.data)
+        if form.is_valid():
+            contracts = form.cleaned_data['partner_contracts']
+            status = form.cleaned_data['status']
+            contracts.update(status=status)
+            serializer = PartnerContractUpdateStatusSerializer(contracts, many=True)
+
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
