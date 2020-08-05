@@ -26,6 +26,8 @@ services:
     environment:
       - xpack.security.enabled=false
       - discovery.type=single-node
+    networks:
+      - elasticsearch
     ulimits:
       memlock:
         soft: -1
@@ -45,6 +47,20 @@ services:
     image: kibana:7.8.0
     volumes:
       - ./kibana.yml:/usr/share/kibana/config/kibana.yml
+    depends_on:
+      - 'elasticsearch'
+    environment:
+      SERVER_HOST: 0.0.0.0
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+    networks:
+      - elasticsearch
+    ports:
+      - 5601:5601
+    expose:
+      - '5601'
+
+networks:
+  elasticsearch:
 
 volumes:
   postgres-data:
