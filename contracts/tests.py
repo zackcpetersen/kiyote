@@ -372,6 +372,7 @@ class ContractRelationTests(TenantTestCase):
             }
         ]
 
+        # Assert suppressions are correct
         self.assertEqual(suppression_response.json(), response_data)
 
     def create_leads(self):
