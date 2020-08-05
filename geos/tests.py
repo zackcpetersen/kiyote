@@ -682,14 +682,12 @@ class GeoElasticTests(TenantTestCase):
             }
         }
 
-        try:
-            document = es_docs[0].get('_source')
-            self.assertEqual(expected_document, document)
-        except IndexError:
-            print('Elasticsearch not given enough time to populate index')
-
         # elasticsearch needs time to populate the index so that searches work
         time.sleep(1)
+
+        document = es_docs[0].get('_source')
+        self.assertEqual(expected_document, document)
+
         has_location, location_exception = self.bc1.has_location_elastic(
             self.location4)
         self.assertTrue(has_location)
