@@ -9,6 +9,7 @@ from accounts.models import User
 from buyers.models import BuyerContract, BuyerGroup, Offer
 from caps.models import DayCap, Caps, MonthCap
 from clients.models import Client as ClientModel
+from contracts import constants as contract_constants
 from contracts.models import ContractRelation
 from deliveries.models import BuyerDelivery
 from leads.models import Lead
@@ -146,6 +147,7 @@ class PartnerContractTests(TenantTestCase):
         self.caps_calendar_url = '/api/caps-calendar/'
         self.group_api_url = '/api/pricing-tier-groups/'
         self.tier_api_url = '/api/pricing-tiers/'
+        self.update_partner_contract_status_url = '/api/bulk-update-partner-status/'
 
     def test_is_suppressed(self):
         """
@@ -388,6 +390,35 @@ class PartnerContractTests(TenantTestCase):
             self.create_pricing_tiers(15, 10, tier_group)
         except PricingTierLowerBoundException as e:
             self.assertEqual(e.status_code, 409)
+
+    def test_update_partner_contract_status(self):
+        # Assert that partner contracts status is currently 'paused'
+        contract_url = '{}{}/'.format(self.partner_url, self.partner_contract.pk)
+        pc_response = self.c.get(contract_url)
+        self.assertEqual(pc_response.json()['status'], contract_constants.STATUS_PAUSED)
+
+        # Set both partner contracts to active (send pks in a list)
+        status = contract_constants.STATUS_ACTIVE
+        status_data = {
+            'partner_contracts': [self.partner_contract.pk, self.partner_contract_secondary.pk],
+            'status': status
+        }
+        pc_status_response = self.c.post(self.update_partner_contract_status_url, data=status_data)
+
+        # Assert that both contracts were updated
+        assert_data = [
+            {
+                'id': self.partner_contract.pk,
+                'name': self.partner_contract.name,
+                'status': status
+            },
+            {
+                'id': self.partner_contract_secondary.pk,
+                'name': self.partner_contract_secondary.name,
+                'status': status
+            }
+        ]
+        self.assertEqual(pc_status_response.json(), assert_data)
 
     def create_leads(self):
         for i in range(1, 5):
