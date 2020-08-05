@@ -149,9 +149,6 @@ class ElasticSearchWrapper(object):
         self.expand_locations(locations_qs)
         location_docs = self.get_location_docs(buyer_contract)
 
-        print('Found {} locations in Buyer Contract: {}'.format(
-            len(location_docs), buyer_contract))
-
         current_locations = self.get_current_locations(buyer_contract)
 
         if current_locations.get('total').get('value', 0) == 0 and len(
@@ -166,11 +163,6 @@ class ElasticSearchWrapper(object):
 
         self.update_docs(insert_docs, delete_docs, self.current_location_list,
                          location_docs)
-
-        if insert_docs:
-            print('Adding {} documents into index'.format(len(insert_docs)))
-        if delete_docs:
-            print('Removing {} documents from index'.format(len(delete_docs)))
 
         self.handle_update(insert_docs, delete_docs)
 

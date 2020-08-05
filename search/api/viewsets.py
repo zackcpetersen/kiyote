@@ -100,7 +100,6 @@ class SearchView(views.APIView):
         for buyer_contract in buyer_contracts:
             is_vendable, exceptions = buyer_contract.is_vendable(
                 data, postal_code, partner_contract, use_elastic)
-            print('{} - {}'.format(buyer_contract, str(exceptions)))
             if is_vendable:
                 if buyer_contract.offer_set.exists():
                     vendable_buyer_contracts_pks.add(buyer_contract.pk)
