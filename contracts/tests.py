@@ -175,6 +175,7 @@ class ContractRelationTests(TenantTestCase):
         self.caps_calendar_url = '/api/caps-calendar/'
         self.group_api_url = '/api/pricing-tier-groups/'
         self.tier_api_url = '/api/pricing-tiers/'
+        self.bulk_edit_suppression_api_url = '/api/bulk-update-suppressions/'
 
     def test_update_contract_relation_suppression(self):
         """
@@ -280,7 +281,6 @@ class ContractRelationTests(TenantTestCase):
         # is_capped for contract relation
         self.assertTrue(self.contract_relation.is_capped(self.day_date)[0])
 
-
     def test_contract_relation_caps_calendar_creation(self):
         """
         Test Creation Of Buyer Contract Caps Calendar to make sure caps, suppressions,
@@ -330,6 +330,49 @@ class ContractRelationTests(TenantTestCase):
             date__month=month_date.month).limit, month_limit)
         self.assertEqual(self.contract_relation.caps.daycap_set.get(
             date=day_date).limit, day_limit)
+
+    def test_bulk_update_suppressions(self):
+        # Assert that suppression is False
+        relation_url = '{}{}/'.format(self.contract_relation_url, self.contract_relation.pk)
+        relation_response = self.c.get(relation_url)
+        self.assertFalse(relation_response.json()['suppressed'])
+
+        # Set suppression to True
+        suppressed = True
+        request_data = {
+            'suppressed': suppressed,
+            'buyer_contracts': [self.buyer_contract.pk, self.buyer_contract_secondary.pk],
+            'partner_contracts': [self.partner_contract.pk, self.partner_contract_secondary.pk]
+        }
+        suppression_response = self.c.post(self.bulk_edit_suppression_api_url, data=request_data)
+        response_data = [
+            {
+                'id': 1,
+                'suppressed': suppressed,
+                'buyer_contract': self.buyer_contract.pk,
+                'partner_contract': self.partner_contract.pk
+            },
+            {
+                'id': 2,
+                'suppressed': suppressed,
+                'buyer_contract': self.buyer_contract.pk,
+                'partner_contract': self.partner_contract_secondary.pk
+            },
+            {
+                'id': 3,
+                'suppressed': suppressed,
+                'buyer_contract': self.buyer_contract_secondary.pk,
+                'partner_contract': self.partner_contract.pk
+            },
+            {
+                'id': 4,
+                'suppressed': suppressed,
+                'buyer_contract': self.buyer_contract_secondary.pk,
+                'partner_contract': self.partner_contract_secondary.pk
+            }
+        ]
+
+        self.assertEqual(suppression_response.json(), response_data)
 
     def create_leads(self):
         for i in range(1, 5):
