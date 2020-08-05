@@ -127,6 +127,10 @@ class Field(models.Model):
         else:
             return None
 
+    @property
+    def contract(self):
+        return self.form.buyer_contract.pk
+
     def generate(self):
         return self.get_type_field.generate()
 
@@ -208,11 +212,13 @@ class OptionField(Field):
         inactive_options = []
         for base_option in self.base_field.base_options.exclude(
                 pk__in=active_options):
-            inactive_options.append({'base_field': base_option.field.pk,
-                                     'label': base_option.label,
-                                     'value': base_option.value,
-                                     'order': base_option.order,
-                                     'base_option': base_option.id})
+            inactive_options.append({
+                'base_field': base_option.field.pk,
+                'label': base_option.label,
+                'value': base_option.value,
+                'order': base_option.order,
+                'base_option': base_option.id
+            })
         return inactive_options
 
     def generate(self):
@@ -253,7 +259,8 @@ class OptionField(Field):
         base_options = BaseOption.objects.filter(field=base_field)
 
         for base_option in base_options:
-            option = Option.clone_base_option(field, base_option)
+            option = Option.clone_base_option(field, base_option.order,
+                                              base_option)
             field.options.add(option)
 
         return field
@@ -285,14 +292,14 @@ class Option(models.Model):
                                                            self.field)
 
     @classmethod
-    def clone_base_option(cls, field, base_option):
+    def clone_base_option(cls, field, order, base_option):
         if not isinstance(base_option, BaseOption):
             raise ValueError('base_option parameter must be an instance of '
                              'BaseOption')
 
         option = cls.objects.create(field=field,
                                     base_option=base_option,
-                                    order=base_option.order,
+                                    order=order,
                                     label=base_option.label,
                                     mapping=base_option.value)
 
