@@ -9,5 +9,7 @@ router.register(r'contract-relations', contract_views.ContractRelationViewSet)
 
 urlpatterns = [
     path('caps-calendar/relations/<pk>/',
-         contract_views.ContractRelationCalendar.as_view())
+         contract_views.ContractRelationCalendar.as_view()),
+    path('bulk-update-suppressions/',
+         contract_views.BulkUpdateSuppressions.as_view())
 ]
