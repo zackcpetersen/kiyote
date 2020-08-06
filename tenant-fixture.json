@@ -243,8 +243,6 @@
   "model": "forms.baseoption",
   "pk": 1,
   "fields": {
-    "created_at": "2020-04-03T16:35:44.158Z",
-    "updated_at": "2020-04-03T16:35:44.158Z",
     "field": 8,
     "label": "Male",
     "value": "male",
@@ -255,8 +253,6 @@
   "model": "forms.baseoption",
   "pk": 2,
   "fields": {
-    "created_at": "2020-04-03T16:35:50.821Z",
-    "updated_at": "2020-04-03T16:35:50.821Z",
     "field": 8,
     "label": "Female",
     "value": "female",
@@ -267,8 +263,6 @@
   "model": "forms.baseoption",
   "pk": 3,
   "fields": {
-    "created_at": "2020-04-03T16:36:01.585Z",
-    "updated_at": "2020-04-03T16:36:01.585Z",
     "field": 7,
     "label": "UT",
     "value": "ut",
@@ -279,8 +273,6 @@
   "model": "forms.baseoption",
   "pk": 4,
   "fields": {
-    "created_at": "2020-04-03T16:36:06.951Z",
-    "updated_at": "2020-04-03T16:36:06.951Z",
     "field": 7,
     "label": "AL",
     "value": "al",
@@ -291,8 +283,6 @@
   "model": "forms.baseoption",
   "pk": 5,
   "fields": {
-    "created_at": "2020-04-03T16:36:16.204Z",
-    "updated_at": "2020-04-03T16:36:16.204Z",
     "field": 7,
     "label": "CO",
     "value": "co",
@@ -303,8 +293,6 @@
   "model": "forms.baseoption",
   "pk": 6,
   "fields": {
-    "created_at": "2020-04-03T16:36:30.575Z",
-    "updated_at": "2020-04-03T16:36:30.575Z",
     "field": 7,
     "label": "VA",
     "value": "va",
@@ -315,8 +303,6 @@
   "model": "forms.baseoption",
   "pk": 7,
   "fields": {
-    "created_at": "2020-04-03T16:36:35.606Z",
-    "updated_at": "2020-04-03T16:36:35.606Z",
     "field": 7,
     "label": "WA",
     "value": "wa",
