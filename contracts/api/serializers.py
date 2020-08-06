@@ -10,3 +10,9 @@ class ContractRelationSerializer(serializers.ModelSerializer):
     class Meta:
         model = ContractRelation
         fields = '__all__'
+
+
+class SuppressionUpdateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ContractRelation
+        fields = ['id', 'suppressed', 'buyer_contract', 'partner_contract']

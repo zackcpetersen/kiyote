@@ -1,13 +1,15 @@
 from django.urls import path
 from rest_framework import routers
 
-from contracts.api import viewsets as contract_relation_views
+from contracts.api import viewsets as contract_views
 
 router = routers.DefaultRouter()
 
-router.register(r'contract-relations', contract_relation_views.ContractRelationViewSet)
+router.register(r'contract-relations', contract_views.ContractRelationViewSet)
 
 urlpatterns = [
     path('caps-calendar/relations/<pk>/',
-         contract_relation_views.ContractRelationCalendar.as_view()),
+         contract_views.ContractRelationCalendar.as_view()),
+    path('bulk-update-suppressions/',
+         contract_views.BulkUpdateSuppressions.as_view())
 ]
