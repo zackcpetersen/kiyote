@@ -179,7 +179,7 @@ class BuyerContractTests(TenantTestCase):
         self.caps_calendar_url = '/api/caps-calendar/'
         self.group_api_url = '/api/pricing-tier-groups/'
         self.tier_api_url = '/api/pricing-tiers/'
-        self.update_buyer_contract_status_url = '/api/bulk-update-buyer-status/'
+        self.update_buyer_contract_status_url = '/api/update-status/buyers/'
 
     def test_check_leads_in_buyer_group(self):
         """
@@ -432,7 +432,7 @@ class BuyerContractTests(TenantTestCase):
         # Set both buyer contracts to active (pass pks as a list)
         status = contract_constants.STATUS_ACTIVE
         status_data = {
-            'buyer_contracts': [self.buyer_contract.pk, self.buyer_contract_secondary.pk],
+            'contracts': [self.buyer_contract.pk, self.buyer_contract_secondary.pk],
             'status': status
         }
         bc_status_response = self.c.post(self.update_buyer_contract_status_url, data=status_data)

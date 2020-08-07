@@ -147,7 +147,7 @@ class PartnerContractTests(TenantTestCase):
         self.caps_calendar_url = '/api/caps-calendar/'
         self.group_api_url = '/api/pricing-tier-groups/'
         self.tier_api_url = '/api/pricing-tiers/'
-        self.update_partner_contract_status_url = '/api/bulk-update-partner-status/'
+        self.update_partner_contract_status_url = '/api/update-status/partners/'
 
     def test_is_suppressed(self):
         """
@@ -400,7 +400,7 @@ class PartnerContractTests(TenantTestCase):
         # Set both partner contracts to active (send pks in a list)
         status = contract_constants.STATUS_ACTIVE
         status_data = {
-            'partner_contracts': [self.partner_contract.pk, self.partner_contract_secondary.pk],
+            'contracts': [self.partner_contract.pk, self.partner_contract_secondary.pk],
             'status': status
         }
         pc_status_response = self.c.post(self.update_partner_contract_status_url, data=status_data)

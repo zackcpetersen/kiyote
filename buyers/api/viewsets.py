@@ -7,10 +7,11 @@ from rest_framework.authentication import SessionAuthentication, \
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from buyers.api.serializers import OfferSerializer, BuyerContractSerializer, BuyerContractUpdateStatusSerializer
-from buyers.forms import BuyerContractCapsForm, BuyerContractUpdateStatusForm
+from buyers.api.serializers import OfferSerializer, BuyerContractSerializer, BuyerContractStatusSerializer
+from buyers.forms import BuyerContractCapsForm, BuyerContractStatusForm
 from buyers.models import Offer, BuyerContract
 from caps.controllers import ContractCapsCalendarController
+from contracts import constants as contract_constants
 
 
 class OfferViewSet(viewsets.ModelViewSet):
@@ -69,12 +70,22 @@ class BulkUpdateBuyerContractStatus(views.APIView):
     authentication_classes = [SessionAuthentication, TokenAuthentication]
 
     def post(self, request):
-        form = BuyerContractUpdateStatusForm(request.data)
+        form = BuyerContractStatusForm(request.data)
         if form.is_valid():
-            contracts = form.cleaned_data['buyer_contracts']
+            contracts = form.cleaned_data['contracts']
             status = form.cleaned_data['status']
             contracts.update(status=status)
-            serializer = BuyerContractUpdateStatusSerializer(contracts, many=True)
+            serializer = BuyerContractStatusSerializer(contracts, many=True)
 
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
+
+
+class ArchivedBuyerContracts(views.APIView):
+    def get(self, request):
+        archived_contracts = BuyerContract.objects.filter(
+            status=contract_constants.STATUS_ARCHIVED)
+
+        serializer = BuyerContractStatusSerializer(archived_contracts, many=True)
+
+        return Response(serializer.data)
