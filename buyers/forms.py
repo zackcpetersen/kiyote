@@ -8,5 +8,5 @@ class BuyerContractCapsForm(CapsForm):
     buyer_contract = ModelChoiceField(queryset=BuyerContract.objects.all())
 
 
-class BuyerContractUpdateStatusForm(ContractUpdateStatusForm):
-    buyer_contracts = ModelMultipleChoiceField(queryset=BuyerContract.objects.all())
+class BuyerContractStatusForm(ContractUpdateStatusForm):
+    contracts = ModelMultipleChoiceField(queryset=BuyerContract.objects.all())
