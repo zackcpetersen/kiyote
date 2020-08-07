@@ -179,7 +179,8 @@ class BuyerContractTests(TenantTestCase):
         self.caps_calendar_url = '/api/caps-calendar/'
         self.group_api_url = '/api/pricing-tier-groups/'
         self.tier_api_url = '/api/pricing-tiers/'
-        self.update_buyer_contract_status_url = '/api/bulk-update-buyer-status/'
+        self.update_buyer_contract_status_url = '/api/update-status/buyers/'
+        self.archived_contracts_url = '/api/archived-contracts/buyers/'
 
     def test_check_leads_in_buyer_group(self):
         """
@@ -424,33 +425,20 @@ class BuyerContractTests(TenantTestCase):
         self.assertFalse(valid)
 
     def test_update_buyer_contract_status(self):
-        # Assert that buyer contracts are currently paused
-        contract_url = '{}{}/'.format(self.buyer_url, self.buyer_contract.pk)
-        bc_response = self.c.get(contract_url)
-        self.assertEqual(bc_response.json()['status'], contract_constants.STATUS_PAUSED)
+        # Assert that there are no archived contracts currently
+        archived_response = self.c.get(self.archived_contracts_url)
+        self.assertFalse(archived_response.json())
 
-        # Set both buyer contracts to active (pass pks as a list)
-        status = contract_constants.STATUS_ACTIVE
+        # Set both partner contracts to archived (send pks in a list)
+        status = contract_constants.STATUS_ARCHIVED
         status_data = {
-            'buyer_contracts': [self.buyer_contract.pk, self.buyer_contract_secondary.pk],
+            'contracts': [self.buyer_contract.pk, self.buyer_contract_secondary.pk],
             'status': status
         }
         bc_status_response = self.c.post(self.update_buyer_contract_status_url, data=status_data)
 
-        # Assert that contracts were updated
-        assert_data = [
-            {
-                'id': self.buyer_contract.pk,
-                'name': self.buyer_contract.name,
-                'status': status
-            },
-            {
-                'id': self.buyer_contract_secondary.pk,
-                'name': self.buyer_contract_secondary.name,
-                'status': status
-            }
-        ]
-        self.assertEqual(bc_status_response.json(), assert_data)
+        archived_contracts = self.c.get(self.archived_contracts_url)
+        self.assertEqual(bc_status_response.json(), archived_contracts.json())
 
     def create_leads(self, date):
         for i in range(1, 5):

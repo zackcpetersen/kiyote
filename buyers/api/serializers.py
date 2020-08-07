@@ -24,7 +24,7 @@ class BuyerContractSerializer(serializers.ModelSerializer):
                   'channels', 'buyer_group', 'revenue_method', 'status', 'id']
 
 
-class BuyerContractUpdateStatusSerializer(serializers.ModelSerializer):
+class BuyerContractStatusSerializer(serializers.ModelSerializer):
     class Meta:
         model = BuyerContract
         fields = ['id', 'name', 'status']
