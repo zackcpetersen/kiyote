@@ -210,10 +210,10 @@ class CreateOptionFieldApiTest(TenantTestCase):
                     {
                         'base_option': {
                             'field': 1,
-                            'id': 2,
-                            'label': 'Base Option 2',
-                            'order': 1,
-                            'value': 'base-option-2'
+                            'id': 1,
+                            'label': 'Base Option 1',
+                            'order': 0,
+                            'value': 'base-option-1'
                         },
                         'field': 1,
                         'hide': False,
@@ -226,10 +226,10 @@ class CreateOptionFieldApiTest(TenantTestCase):
                     {
                         'base_option': {
                             'field': 1,
-                            'id': 1,
-                            'label': 'Base Option 1',
-                            'order': 0,
-                            'value': 'base-option-1'
+                            'id': 2,
+                            'label': 'Base Option 2',
+                            'order': 1,
+                            'value': 'base-option-2'
                         },
                         'field': 1,
                         'hide': False,
