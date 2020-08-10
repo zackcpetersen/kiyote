@@ -429,7 +429,7 @@ class BuyerContractTests(TenantTestCase):
         archived_response = self.c.get(self.archived_contracts_url)
         self.assertFalse(archived_response.json())
 
-        # Set both partner contracts to archived (send pks in a list)
+        # Set both buyer contracts to archived (send pks in a list)
         status = contract_constants.STATUS_ARCHIVED
         status_data = {
             'contracts': [self.buyer_contract.pk, self.buyer_contract_secondary.pk],
