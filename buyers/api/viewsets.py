@@ -9,10 +9,12 @@ from rest_framework.response import Response
 
 from buyers.api.serializers import BuyerContractFormSerializer, BuyerContractSerializer, \
     BuyerContractStatusSerializer, OfferSerializer
-from buyers.forms import BuyerContractCapsForm, BuyerContractFieldsForm, BuyerContractStatusForm
+from buyers.forms import BuyerContractCapsForm, BuyerContractCreateTextFieldForm, BuyerContractCreateOptionFieldForm, \
+    BuyerContractDeleteFieldsForm, BuyerContractStatusForm
 from buyers.models import Offer, BuyerContract
 from caps.controllers import ContractCapsCalendarController
 from contracts import constants as contract_constants
+from forms.models import TextField, OptionField
 
 
 class OfferViewSet(viewsets.ModelViewSet):
@@ -92,10 +94,46 @@ class ArchivedBuyerContracts(views.APIView):
         return Response(status=200, data=serializer.data)
 
 
+class CreateFormFields:
+    def create_fields(self, form, field_model):
+        contracts = form.cleaned_data['contracts']
+        for contract in contracts:
+            field_model.objects.create(
+                base_field=form.cleaned_data['base_field'],
+                form=contract.form,
+                label=form.cleaned_data['label'],
+                mapping=form.cleaned_data['mapping'],
+                order=form.cleaned_data['order'],
+                deliver=form.cleaned_data['deliver'],
+                type=form.cleaned_data['type'])
+
+
+class CreateBuyerContractFormTextFields(views.APIView):
+    def post(self, request):
+        form = BuyerContractCreateTextFieldForm(request.data)
+
+        if form.is_valid():
+            CreateFormFields().create_fields(form, TextField)
+            serializer = BuyerContractFormSerializer(form.cleaned_data['contracts'], many=True)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+
+class CreateBuyerContractFormOptionFields(views.APIView):
+    def post(self, request):
+        form = BuyerContractCreateOptionFieldForm(request.data)
+
+        if form.is_valid():
+            CreateFormFields().create_fields(form, OptionField)
+            serializer = BuyerContractFormSerializer(form.cleaned_data['contracts'], many=True)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+
 class DeleteBuyerContractFormFields(views.APIView):
     def post(self, request):
         fields = request.data.get('fields')
-        form = BuyerContractFieldsForm(request.data, fields=fields)
+        form = BuyerContractDeleteFieldsForm(request.data, fields=fields)
 
         if form.is_valid():
             contract = form.cleaned_data['contract']
