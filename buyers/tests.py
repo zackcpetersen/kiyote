@@ -527,14 +527,14 @@ class BuyerContractTests(TenantTestCase):
         # Delete form fields
         delete_data = {
             'contract': self.buyer_contract.pk,
-            'fields': [1, 3, 5, 7]
+            'fields': [field.pk for field in self.buyer_contract.form.fields.all()]
         }
         delete_response = self.c.post(self.delete_fields_url, data=delete_data)
         self.assertFalse(delete_response.json()['form']['fields'])
 
         delete_data = {
             'contract': self.buyer_contract_secondary.pk,
-            'fields': [2, 4, 6, 8]
+            'fields': [field.pk for field in self.buyer_contract_secondary.form.fields.all()]
         }
         delete_response = self.c.post(self.delete_fields_url, data=delete_data)
         self.assertFalse(delete_response.json()['form']['fields'])
