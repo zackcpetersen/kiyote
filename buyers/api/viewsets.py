@@ -132,8 +132,7 @@ class CreateBuyerContractFormOptionFields(views.APIView):
 
 class DeleteBuyerContractFormFields(views.APIView):
     def post(self, request):
-        fields = request.data.get('fields')
-        form = BuyerContractDeleteFieldsForm(request.data, fields=fields)
+        form = BuyerContractDeleteFieldsForm(request.data)
 
         if form.is_valid():
             contract = form.cleaned_data['contract']

@@ -4,7 +4,7 @@ from buyers.models import BuyerContract
 from caps.forms import CapsForm
 from contracts.forms import ContractUpdateStatusForm
 from forms import constants as form_constants
-from forms.models import BaseTextField, BaseOptionField
+from forms.models import BaseTextField, BaseOptionField, Field
 
 
 class BuyerContractCapsForm(CapsForm):
@@ -37,18 +37,4 @@ class BuyerContractCreateOptionFieldForm(BuyerContractCreateFieldsForm):
 
 class BuyerContractDeleteFieldsForm(Form):
     contract = ModelChoiceField(queryset=BuyerContract.objects.all())
-
-    # TODO really considering just doing it the simpler way and not
-    #  returning an error if the field isn't a part of the buyer contract form.
-    #  Could remove the whole init() and just filter in the viewset.
-    #  only downside is that it will not return an error if incorrect Field values are passed.
-    #  Current setup does not handle all errors I would like
-
-    def __init__(self, *args, **kwargs):
-        fields = kwargs.pop('fields', None)
-        super(BuyerContractDeleteFieldsForm, self).__init__(*args, **kwargs)
-        if fields and type(self.data['contract']) == int and BuyerContract.objects.filter(
-                pk=self.data['contract']).exists():
-            self.fields['fields'] = ModelMultipleChoiceField(
-                queryset=BuyerContract.objects.get(
-                    pk=self.data['contract']).form.fields.filter(pk__in=fields))
+    fields = ModelMultipleChoiceField(queryset=Field.objects.all())
