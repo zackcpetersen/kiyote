@@ -7,8 +7,9 @@ from rest_framework.authentication import SessionAuthentication, \
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from buyers.api.serializers import OfferSerializer, BuyerContractSerializer, BuyerContractStatusSerializer
-from buyers.forms import BuyerContractCapsForm, BuyerContractStatusForm
+from buyers.api.serializers import BuyerContractFormSerializer, BuyerContractSerializer, \
+    BuyerContractStatusSerializer, OfferSerializer
+from buyers.forms import BuyerContractCapsForm, BuyerContractFieldsForm, BuyerContractStatusForm
 from buyers.models import Offer, BuyerContract
 from caps.controllers import ContractCapsCalendarController
 from contracts import constants as contract_constants
@@ -88,4 +89,19 @@ class ArchivedBuyerContracts(views.APIView):
 
         serializer = BuyerContractStatusSerializer(archived_contracts, many=True)
 
-        return Response(serializer.data)
+        return Response(status=200, data=serializer.data)
+
+
+class DeleteBuyerContractFormFields(views.APIView):
+    def post(self, request):
+        fields = request.data.get('fields')
+        form = BuyerContractFieldsForm(request.data, fields=fields)
+
+        if form.is_valid():
+            contract = form.cleaned_data['contract']
+            field_pks = form.cleaned_data['fields'].values('pk')
+            contract.form.fields.filter(pk__in=field_pks).delete()
+            serializer = BuyerContractFormSerializer(contract)
+
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
