@@ -9,8 +9,8 @@ from rest_framework.response import Response
 
 from buyers.api.serializers import BuyerContractFormSerializer, BuyerContractSerializer, \
     BuyerContractStatusSerializer, OfferSerializer
-from buyers.forms import BuyerContractCapsForm, BuyerContractCreateTextFieldForm, BuyerContractCreateOptionFieldForm, \
-    BuyerContractDeleteFieldsForm, BuyerContractStatusForm
+from buyers.forms import BuyerContractCapsForm, BuyerContractCreateTextFieldForm, \
+    BuyerContractCreateOptionFieldForm, BuyerContractDeleteFieldsForm, BuyerContractStatusForm
 from buyers.models import Offer, BuyerContract
 from caps.controllers import ContractCapsCalendarController
 from contracts import constants as contract_constants
