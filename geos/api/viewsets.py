@@ -7,12 +7,9 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
 from geos.api.serializers import GeoSerializer
-from geos.exceptions import GeoLocationNotExistsException,\
-    GeoAddLocationByCityNotAllowedException
 from geos.forms import GeoAddLocationForm, GeoRemoveLocationForm, \
     GeoDownloadLocationsForm
 from locations import constants
-from locations.models import Location
 
 
 class GeoAddLocationView(views.APIView):
