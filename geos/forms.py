@@ -1,5 +1,4 @@
 from django import forms
-from django.db.models import Aggregate
 
 from geos import exceptions as geo_exceptions
 from geos.models import Geo
