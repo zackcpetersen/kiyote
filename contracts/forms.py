@@ -18,7 +18,7 @@ class ContractUpdateStatusForm(Form):
 class BulkUpdateSuppressionsForm(Form):
     buyer_contracts = ModelMultipleChoiceField(queryset=BuyerContract.objects.all())
     partner_contracts = ModelMultipleChoiceField(queryset=PartnerContract.objects.all())
-    suppressed = ChoiceField(choices=[(True, 'True'), (False, 'False')])
+    suppressed = BooleanField(required=False)
 
 
 class ContractSuppressionForm(Form):
