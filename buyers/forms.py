@@ -1,3 +1,4 @@
+from django import forms
 from django.forms import BooleanField, CharField, ChoiceField, Form, IntegerField, ModelChoiceField, \
     ModelMultipleChoiceField
 from buyers.models import BuyerContract
@@ -38,3 +39,15 @@ class BuyerContractCreateOptionFieldForm(BuyerContractCreateFieldsForm):
 class BuyerContractDeleteFieldsForm(Form):
     contract = ModelChoiceField(queryset=BuyerContract.objects.all())
     fields = ModelMultipleChoiceField(queryset=Field.objects.all())
+
+    def clean(self):
+        if self.cleaned_data.get('fields') and self.cleaned_data.get('contract'):
+            valid_fields = self.cleaned_data['contract'].form.fields.filter(
+                pk__in=self.cleaned_data['fields'].values('pk')).values_list('pk', flat=True)
+            fields = self.cleaned_data['fields'].values_list('pk', flat=True)
+
+            invalid_fields = list(set(fields) - set(valid_fields))
+            if invalid_fields:
+                err = forms.ValidationError('{} does not have the selected field(s): {}'.format(
+                    self.cleaned_data['contract'], invalid_fields))
+                self.add_error('fields', err)
