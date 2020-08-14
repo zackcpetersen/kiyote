@@ -13,5 +13,7 @@ urlpatterns = [
     path('bulk-update-suppressions/',
          contract_views.BulkUpdateSuppressions.as_view()),
     path('copy-buyer-suppressions/',
-         contract_views.CopyContractSuppressions.as_view())
+         contract_views.CopyBuyerContractSuppressions.as_view()),
+    path('copy-partner-suppressions/',
+         contract_views.CopyPartnerContractSuppressions.as_view())
 ]

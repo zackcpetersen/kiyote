@@ -9,7 +9,8 @@ from rest_framework.response import Response
 from caps.controllers import ContractCapsCalendarController
 from contracts.api.serializers import CopyContractRelationSerializer, ContractRelationSerializer, \
     SuppressionUpdateSerializer
-from contracts.forms import BulkUpdateSuppressionsForm, ContractRelationCapsForm, CopyBuyerContractSuppressionForm
+from contracts.forms import BulkUpdateSuppressionsForm, ContractRelationCapsForm, CopyBuyerContractSuppressionForm, \
+    CopyPartnerContractSuppressionForm
 from contracts.models import ContractRelation
 
 
@@ -69,32 +70,59 @@ class BulkUpdateSuppressions(views.APIView):
         return Response(status=400, data=form.errors)
 
 
-class CopyContractSuppressions(views.APIView):
-    def post(self, request):
-        form = CopyBuyerContractSuppressionForm(request.data)
-        if form.is_valid():
-            copy_relations = self.CopyContractRelations()
-            for buyer_contract in form.cleaned_data['destination_contracts']:
-                for relation in form.cleaned_data['source_contract'].contract_relations.all():
-                    contract_relation = buyer_contract.contract_relations.get_or_create(
-                        buyer_contract=buyer_contract,
-                        partner_contract=relation.partner_contract,
-                        suppressed=relation.suppressed)
+class CopyContractRelations(views.APIView):
+    def copy_relations(self, source, destinations, type_buyer):
+        copy_relations = self.CopyContractRelations()
+        for contract in destinations:
+            for relation in source.contract_relations.all().distinct():
+                buyer_contract = contract if type_buyer else relation.buyer_contract
+                partner_contract = contract if type_buyer else relation.partner_contract
 
-                    # Second item in get_or_create tuple says whether a new contract_relation
-                    # was created or if it already exists
-                    if contract_relation[1]:
-                        copy_relations.new_relations_created.append(contract_relation[0])
-                        continue
-                    copy_relations.existing_relations.append(contract_relation[0])
+                contract_relation = contract.contract_relations.get_or_create(
+                    buyer_contract=buyer_contract,
+                    partner_contract=partner_contract,
+                    suppressed=relation.suppressed)
 
-            serializer = CopyContractRelationSerializer(copy_relations)
-            return Response(status=200, data=serializer.data)
-        return Response(status=400, data=form.errors)
+                # Second item in get_or_create tuple says whether a new contract_relation
+                # was created or if it already exists
+                if contract_relation[1]:
+                    copy_relations.new_relations_created.append(contract_relation[0])
+                    continue
+                copy_relations.existing_relations.append(contract_relation[0])
+
+        return copy_relations
 
     class CopyContractRelations:
-        # Exists as a clean way to separate contract relations that have been
-        # created vs ones that already exists
+        # A way to separate new vs existing
+        # contract relations from get_or_create
         def __init__(self):
             self.new_relations_created = []
             self.existing_relations = []
+
+
+class CopyBuyerContractSuppressions(CopyContractRelations):
+    def post(self, request):
+        form = CopyBuyerContractSuppressionForm(request.data)
+        if form.is_valid():
+            copied_relations = self.copy_relations(
+                form.cleaned_data['source_contract'],
+                form.cleaned_data['destination_contracts'],
+                True)
+
+            serializer = CopyContractRelationSerializer(copied_relations)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+
+class CopyPartnerContractSuppressions(CopyContractRelations):
+    def post(self, request):
+        form = CopyPartnerContractSuppressionForm(request.data)
+        if form.is_valid():
+            copied_relations = self.copy_relations(
+                form.cleaned_data['source_contract'],
+                form.cleaned_data['destination_contracts'],
+                False)
+
+            serializer = CopyContractRelationSerializer(copied_relations)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
