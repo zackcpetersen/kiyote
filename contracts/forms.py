@@ -26,8 +26,8 @@ class CopyBuyerContractSuppressionForm(Form):
     destination_contracts = ModelMultipleChoiceField(BuyerContract.objects.all())
 
     def clean_source_contract(self):
-        if not self.cleaned_data['source_contract'].partner_contract_relations.exists():
-            err = ValidationError('Source Contract does not have existing suppressions!')
+        if not self.cleaned_data['source_contract'].contract_relations.exists():
+            err = ValidationError('Source Contract does not have any existing suppressions!')
             self.add_error('source_contract', err)
 
         return self.cleaned_data['source_contract']

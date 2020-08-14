@@ -75,8 +75,8 @@ class CopyContractSuppressions(views.APIView):
         if form.is_valid():
             copy_relations = self.CopyContractRelations()
             for buyer_contract in form.cleaned_data['destination_contracts']:
-                for relation in form.cleaned_data['source_contract'].partner_contract_relations.all():
-                    contract_relation = buyer_contract.partner_contract_relations.get_or_create(
+                for relation in form.cleaned_data['source_contract'].contract_relations.all():
+                    contract_relation = buyer_contract.contract_relations.get_or_create(
                         buyer_contract=buyer_contract,
                         partner_contract=relation.partner_contract,
                         suppressed=relation.suppressed)
