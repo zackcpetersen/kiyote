@@ -7,15 +7,15 @@ from django_tenants.test.client import TenantClient
 
 from accounts.models import User
 from buyers.constants import calendar
-from buyers.exceptions import BuyerChannelNotAllowedException, BuyerContractDuplicateFieldException
+from buyers.exceptions import BuyerChannelNotAllowedException, \
+    BuyerContractDuplicateFieldException
 from buyers.models import BuyerContract, Offer, BuyerGroup
 from caps.models import MonthCap, DayCap, Caps
 from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
 from contracts.models import ContractRelation
 from deliveries.models import BuyerDelivery
-from forms import constants as form_constants
-from forms.models import BaseTextField, BaseOptionField, TextField, OptionField
+from forms.models import BaseTextField, TextField
 from leads.models import Lead
 from partners.models import Campaign, Channel, PartnerContract, PricingTier, \
     PricingTierGroup
@@ -182,9 +182,6 @@ class BuyerContractTests(TenantTestCase):
         self.tier_api_url = '/api/pricing-tiers/'
         self.update_buyer_contract_status_url = '/api/update-status/buyers/'
         self.archived_contracts_url = '/api/archived-contracts/buyers/'
-        self.create_text_fields_url = '/api/create-text-fields/buyers/'
-        self.create_option_fields_url = '/api/create-option-fields/buyers/'
-        self.delete_fields_url = '/api/delete-fields/buyers/'
 
     def test_check_leads_in_buyer_group(self):
         """
@@ -443,106 +440,6 @@ class BuyerContractTests(TenantTestCase):
 
         archived_contracts = self.c.get(self.archived_contracts_url)
         self.assertEqual(bc_status_response.json(), archived_contracts.json())
-
-    def test_buyer_contract_form_field_add_delete(self):
-        # Assert no form fields exist
-        bc_response = self.c.get('{}{}/'.format(self.buyer_url, self.buyer_contract.pk))
-        self.assertFalse(bc_response.json()['form']['fields'])
-
-        # Create base form fields
-        self.base_text_first_name = BaseTextField.objects.create(
-            type=form_constants.FIELD_TYPE_TEXT,
-            name='First Name',
-            label='first_name',
-        )
-        self.base_text_phone = BaseTextField.objects.create(
-            type=form_constants.FIELD_TYPE_TEXT,
-            name='Phone Number',
-            label='phone',
-        )
-        self.base_option_state = BaseOptionField.objects.create(
-            type=form_constants.FIELD_TYPE_SELECT,
-            name='State',
-            label='state',
-        )
-        self.base_option_gender = BaseOptionField.objects.create(
-            type=form_constants.FIELD_TYPE_SELECT,
-            name='Gender',
-            label='gender',
-        )
-
-        # Create form fields
-        label = 'First_name'
-        order = 1
-        text_field_data = {
-            'contracts': [self.buyer_contract.pk, self.buyer_contract_secondary.pk],
-            'base_field': self.base_text_first_name.pk,
-            'type': form_constants.FIELD_TYPE_TEXT,
-            'label': label,
-            'mapping': label.lower(),
-            'order': order,
-            'deliver': True
-        }
-        self.create_form_fields(self.create_text_fields_url, label, text_field_data)
-
-        label = 'Phone'
-        order += 1
-        text_field_data = {
-            'contracts': [self.buyer_contract.pk, self.buyer_contract_secondary.pk],
-            'base_field': self.base_text_phone.pk,
-            'type': form_constants.FIELD_TYPE_TEXT,
-            'label': label,
-            'mapping': label.lower(),
-            'order': order,
-            'deliver': True
-        }
-        self.create_form_fields(self.create_text_fields_url, label, text_field_data)
-
-        label = 'State'
-        order += 1
-        option_field_data = {
-            'contracts': [self.buyer_contract.pk, self.buyer_contract_secondary.pk],
-            'base_field': self.base_option_state.pk,
-            'type': form_constants.FIELD_TYPE_SELECT,
-            'label': label,
-            'mapping': label.lower(),
-            'order': order,
-            'deliver': False
-        }
-        self.create_form_fields(self.create_option_fields_url, label, option_field_data)
-
-        label = 'Gender'
-        order += 1
-        option_field_data = {
-            'contracts': [self.buyer_contract.pk, self.buyer_contract_secondary.pk],
-            'base_field': self.base_option_gender.pk,
-            'type': form_constants.FIELD_TYPE_SELECT,
-            'label': label,
-            'mapping': 'gender',
-            'order': order,
-            'deliver': False
-        }
-        self.create_form_fields(self.create_option_fields_url, label, option_field_data)
-
-        # Delete form fields
-        delete_data = {
-            'contract': self.buyer_contract.pk,
-            'fields': [field.pk for field in self.buyer_contract.form.fields.all()]
-        }
-        delete_response = self.c.post(self.delete_fields_url, data=delete_data)
-        self.assertFalse(delete_response.json()['form']['fields'])
-
-        delete_data = {
-            'contract': self.buyer_contract_secondary.pk,
-            'fields': [field.pk for field in self.buyer_contract_secondary.form.fields.all()]
-        }
-        delete_response = self.c.post(self.delete_fields_url, data=delete_data)
-        self.assertFalse(delete_response.json()['form']['fields'])
-
-    def create_form_fields(self, url, label, data):
-        response = self.c.post(url, data=data)
-        for contract in response.json():
-            self.assertEqual(contract['form']['fields'][-1]['label'], label)
 
     def create_leads(self, date):
         for i in range(1, 5):

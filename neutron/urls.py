@@ -31,6 +31,7 @@ from contracts.api.urls import router as contract_router
 from contracts.api.urls import urlpatterns as contract_relation_url_patterns
 from deliveries.api.urls import router as deliveries_router
 from forms.api.urls import router as forms_router
+from forms.api.urls import urlpatterns as forms_url_patterns
 from geos.api.urls import urlpatterns as geos_url_patterns
 from leads.api.urls import router as leads_router
 from leads.api.urls import urlpatterns as leads_url_patterns
@@ -56,6 +57,7 @@ router.registry.extend(products_router.registry)
 api_url_patterns = accounts_url_patterns + \
                    buyer_url_patterns + \
                    contract_relation_url_patterns + \
+                   forms_url_patterns + \
                    geos_url_patterns + \
                    leads_url_patterns + \
                    partner_url_patterns + \
