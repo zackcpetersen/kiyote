@@ -70,11 +70,11 @@ class TextFieldFormSet(viewsets.ModelViewSet):
 class CreateFormFields(views.APIView):
     @staticmethod
     def create_fields(form, field_model):
-        contracts = form.cleaned_data['contracts']
-        for contract in contracts:
+        contract_forms = form.cleaned_data['contract_forms']
+        for contract_form in contract_forms:
             field_model.objects.create(
                 base_field=form.cleaned_data['base_field'],
-                form=contract.form,
+                form=contract_form,
                 label=form.cleaned_data['label'],
                 mapping=form.cleaned_data['mapping'],
                 order=form.cleaned_data['order'],
@@ -88,8 +88,8 @@ class CreateBuyerContractFormTextFields(CreateFormFields):
 
         if form.is_valid():
             self.create_fields(form, TextField)
-            serializer = form_serializers.BuyerContractFormSerializer(
-                form.cleaned_data['contracts'], many=True)
+            serializer = form_serializers.FormSerializer(
+                form.cleaned_data['contract_forms'], many=True)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 
@@ -100,8 +100,8 @@ class CreateBuyerContractFormOptionFields(CreateFormFields):
 
         if form.is_valid():
             self.create_fields(form, OptionField)
-            serializer = form_serializers.BuyerContractFormSerializer(
-                form.cleaned_data['contracts'], many=True)
+            serializer = form_serializers.FormSerializer(
+                form.cleaned_data['contract_forms'], many=True)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 
@@ -111,10 +111,10 @@ class DeleteBuyerContractFormFields(views.APIView):
         form = form_forms.BuyerContractDeleteFieldsForm(request.data)
 
         if form.is_valid():
-            contract = form.cleaned_data['contract']
+            contract_form = form.cleaned_data['form']
             field_pks = form.cleaned_data['fields'].values('pk')
-            contract.form.fields.filter(pk__in=field_pks).delete()
-            serializer = form_serializers.BuyerContractFormSerializer(contract)
+            contract_form.fields.filter(pk__in=field_pks).delete()
+            serializer = form_serializers.FormSerializer(contract_form)
 
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
