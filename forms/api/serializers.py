@@ -1,4 +1,6 @@
 from rest_framework import serializers
+
+from buyers.models import BuyerContract
 from forms.models import TextField, OptionField, Form, Option, BaseTextField,\
     BaseOptionField, BaseOption
 
@@ -88,3 +90,11 @@ class OptionFieldSerializer(serializers.ModelSerializer):
         return OptionField.clone_base_field(validated_data.get('form'),
                                             validated_data.get('order'),
                                             validated_data.get('base_field'))
+
+
+class BuyerContractFormSerializer(serializers.ModelSerializer):
+    form = FormSerializer(many=False, read_only=True)
+
+    class Meta:
+        model = BuyerContract
+        fields = ['id', 'name', 'form']
