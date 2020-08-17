@@ -1,4 +1,4 @@
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 from decimal import Decimal
 
 import pytz
@@ -17,7 +17,7 @@ from partners.models import Campaign, PartnerContract, PricingTierGroup, Pricing
 from products.models.core_models import Brand, Product, ProductGroup
 
 
-class ContractRelationTests(TenantTestCase):
+class ContractTests(TenantTestCase):
     def setUp(self):
         # Create Clients
         self.client = ClientModel.objects.create(
@@ -178,6 +178,8 @@ class ContractRelationTests(TenantTestCase):
         self.bulk_edit_suppression_api_url = '/api/bulk-update-suppressions/'
         self.copy_partner_suppression_api = '/api/copy-partner-suppressions/'
         self.copy_buyer_suppression_api = '/api/copy-buyer-suppressions/'
+        self.schedule_buyer_contract_api = '/api/schedule-start/buyers/'
+        self.schedule_partner_contract_api = '/api/schedule-start/partners/'
 
     def test_update_contract_relation_suppression(self):
         """
@@ -431,6 +433,50 @@ class ContractRelationTests(TenantTestCase):
         }
 
         self.assertEqual(copy_request.json(), response_data)
+
+    def test_update_contract_scheduled_start(self):
+        # Assert that no schedules exists
+        buyer_response = self.c.get('{}{}/'.format(self.buyer_url, self.buyer_contract.pk))
+        partner_response = self.c.get('{}{}/'.format(self.partner_url, self.partner_contract.pk))
+        self.assertFalse(buyer_response.json()['scheduled_start'])
+        self.assertFalse(partner_response.json()['scheduled_start'])
+
+        buyer_response = self.c.get('{}{}/'.format(self.buyer_url, self.buyer_contract_secondary.pk))
+        partner_response = self.c.get('{}{}/'.format(self.partner_url, self.partner_contract_secondary.pk))
+        self.assertFalse(buyer_response.json()['scheduled_start'])
+        self.assertFalse(partner_response.json()['scheduled_start'])
+
+        # Add schedules
+        start_at = str(date.today() + timedelta(days=7))
+        # Buyer contracts
+        post_data = {
+            "contracts": [self.buyer_contract.pk, self.buyer_contract_secondary.pk],
+            "start": start_at
+        }
+
+        response = self.c.post(self.schedule_buyer_contract_api, data=post_data)
+        for contract in response.json():
+            self.assertEqual(contract['scheduled_start'], start_at)
+
+        # Partner Contracts
+        post_data = {
+            "contracts": [self.partner_contract.pk, self.partner_contract_secondary.pk],
+            "start": start_at
+        }
+
+        response = self.c.post(self.schedule_partner_contract_api, data=post_data)
+        for contract in response.json():
+            self.assertEqual(contract['scheduled_start'], start_at)
+
+        # Try to set date in the past
+        start_at = str(date.today() - timedelta(days=7))
+        post_data = {
+            "contracts": [self.buyer_contract.pk, self.buyer_contract_secondary.pk],
+            "start": start_at
+        }
+
+        response = self.c.post(self.schedule_buyer_contract_api, data=post_data)
+        self.assertEqual(response.json()['start'], ['Start date must be in the future!'])
 
     def create_leads(self):
         for i in range(1, 5):

@@ -46,6 +46,8 @@ class ScheduleStartForm(Form):
     start = DateField()
 
     def clean_start(self):
-        if self.cleaned_data['start'] <= datetime.date.today():
-            err = ValidationError('Start date must be in the future!')
-            self.add_error('start', err)
+        if self.cleaned_data['start'] >= datetime.date.today():
+            return self.cleaned_data['start']
+
+        err = ValidationError('Start date must be in the future!')
+        self.add_error('start', err)
