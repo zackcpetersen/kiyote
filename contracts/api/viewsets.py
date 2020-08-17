@@ -7,6 +7,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from caps.controllers import ContractCapsCalendarController
+from caps.models import Caps
 from contracts.api.serializers import CopyContractRelationSerializer, ContractRelationSerializer, \
     SuppressionUpdateSerializer
 from contracts.forms import BulkUpdateSuppressionsForm, ContractRelationCapsForm, CopyBuyerContractSuppressionForm, \
@@ -76,19 +77,18 @@ class CopyContractRelations(views.APIView):
         for contract in destinations:
             for relation in source.contract_relations.all().distinct():
                 buyer_contract = contract if type_buyer else relation.buyer_contract
-                partner_contract = contract if type_buyer else relation.partner_contract
+                partner_contract = contract if not type_buyer else relation.partner_contract
 
-                contract_relation = contract.contract_relations.get_or_create(
+                contract_relation, created = contract.contract_relations.get_or_create(
                     buyer_contract=buyer_contract,
                     partner_contract=partner_contract,
-                    suppressed=relation.suppressed)
+                    suppressed=relation.suppressed,
+                    defaults={'caps': Caps.objects.create()})
 
-                # Second item in get_or_create tuple says whether a new contract_relation
-                # was created or if it already exists
-                if contract_relation[1]:
-                    copy_relations.new_relations_created.append(contract_relation[0])
+                if created:
+                    copy_relations.new_relations_created.append(contract_relation)
                     continue
-                copy_relations.existing_relations.append(contract_relation[0])
+                copy_relations.existing_relations.append(contract_relation)
 
         return copy_relations
 
