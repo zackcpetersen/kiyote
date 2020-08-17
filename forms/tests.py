@@ -282,7 +282,7 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
         label = 'First_name'
         order = 1
         text_field_data = {
-            'contracts': [self.buyer_contract.pk, self.buyer_contract_secondary.pk],
+            'contract_forms': [self.buyer_contract.form.pk, self.buyer_contract_secondary.form.pk],
             'base_field': self.base_text_first_name.pk,
             'type': constants.FIELD_TYPE_TEXT,
             'label': label,
@@ -295,7 +295,7 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
         label = 'Phone'
         order += 1
         text_field_data = {
-            'contracts': [self.buyer_contract.pk, self.buyer_contract_secondary.pk],
+            'contract_forms': [self.buyer_contract.form.pk, self.buyer_contract_secondary.form.pk],
             'base_field': self.base_text_phone.pk,
             'type': constants.FIELD_TYPE_TEXT,
             'label': label,
@@ -308,7 +308,7 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
         label = 'State'
         order += 1
         option_field_data = {
-            'contracts': [self.buyer_contract.pk, self.buyer_contract_secondary.pk],
+            'contract_forms': [self.buyer_contract.form.pk, self.buyer_contract_secondary.form.pk],
             'base_field': self.base_option_state.pk,
             'type': constants.FIELD_TYPE_SELECT,
             'label': label,
@@ -321,7 +321,7 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
         label = 'Gender'
         order += 1
         option_field_data = {
-            'contracts': [self.buyer_contract.pk, self.buyer_contract_secondary.pk],
+            'contract_forms': [self.buyer_contract.form.pk, self.buyer_contract_secondary.form.pk],
             'base_field': self.base_option_gender.pk,
             'type': constants.FIELD_TYPE_SELECT,
             'label': label,
@@ -333,20 +333,20 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
 
         # Delete form fields
         delete_data = {
-            'contract': self.buyer_contract.pk,
+            'form': self.buyer_contract.form.pk,
             'fields': [field.pk for field in self.buyer_contract.form.fields.all()]
         }
         delete_response = self.c.post(self.delete_fields_url, data=delete_data)
-        self.assertFalse(delete_response.json()['form']['fields'])
+        self.assertFalse(delete_response.json()['fields'])
 
         delete_data = {
-            'contract': self.buyer_contract_secondary.pk,
+            'form': self.buyer_contract_secondary.form.pk,
             'fields': [field.pk for field in self.buyer_contract_secondary.form.fields.all()]
         }
         delete_response = self.c.post(self.delete_fields_url, data=delete_data)
-        self.assertFalse(delete_response.json()['form']['fields'])
+        self.assertFalse(delete_response.json()['fields'])
 
     def create_form_fields(self, url, label, data):
         response = self.c.post(url, data=data)
-        for contract in response.json():
-            self.assertEqual(contract['form']['fields'][-1]['label'], label)
+        for form in response.json():
+            self.assertEqual(form['fields'][-1]['label'], label)
