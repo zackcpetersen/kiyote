@@ -21,7 +21,8 @@ class GeoForm(forms.Form):
             valid_locations = Location.objects.filter(code__in=locations).distinct()
             invalid_locations = set(locations) - set(valid_locations.values_list('code', flat=True))
             if invalid_locations:
-                raise geo_exceptions.GeoLocationNotExistsException(list(invalid_locations))
+                error_locations = list(invalid_locations).sort()
+                raise geo_exceptions.GeoLocationNotExistsException(error_locations)
 
             return valid_locations
 
