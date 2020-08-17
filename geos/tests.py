@@ -1,5 +1,6 @@
 import os
 from datetime import datetime
+
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django_tenants.test.cases import TenantTestCase
@@ -451,16 +452,16 @@ class GeoApiTest(TenantTestCase):
         )
 
     def test_locations_not_in_database(self):
-        locations_flat_list = '999, 1000'
+        locations_flat_list = '1000, 999'
         locations_not_in_db_response = self.c.post(self.add_locations_api, {
             'geos': self.bc1.geo.pk,
             'locations': locations_flat_list
         })
 
-        locations = [loc.strip() for loc in locations_flat_list.split(',')]
-        locations_set = list(set(locations))
+        locations = locations_flat_list.split(', ')
+        sorted_locations = locations.sort()
         detail_str = "Locations matching codes {} do not exist in database".format(
-            locations_set)
+            sorted_locations)
 
         self.assertEqual(
             locations_not_in_db_response.json(),
