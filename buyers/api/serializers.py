@@ -27,3 +27,9 @@ class BuyerContractStatusSerializer(serializers.ModelSerializer):
     class Meta:
         model = BuyerContract
         fields = ['id', 'name', 'status']
+
+
+class ScheduleBuyerContractSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BuyerContract
+        fields = ['id', 'name', 'status', 'scheduled_start']

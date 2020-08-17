@@ -10,8 +10,10 @@ from caps.controllers import ContractCapsCalendarController
 from contracts import constants as contract_constants
 from partners.api.serializers import CampaignSerializer, ChannelSerializer, \
     PartnerContractSerializer, PartnerContractStatusSerializer
-from partners.api.serializers import PricingTierGroupSerializer, PricingTierSerializer
-from partners.forms import PartnerContractCapsForm, PartnerContractStatusForm
+from partners.api.serializers import PricingTierGroupSerializer, PricingTierSerializer, \
+    SchedulePartnerContractSerializer
+from partners.forms import PartnerContractCapsForm, PartnerContractStatusForm, \
+    SchedulePartnerContractForm
 from partners.models import Campaign, Channel, PartnerContract
 from partners.models import PricingTierGroup, \
     PricingTier
@@ -125,3 +127,15 @@ class ArchivedPartnerContracts(views.APIView):
         serializer = PartnerContractStatusSerializer(archived_contracts, many=True)
 
         return Response(serializer.data)
+
+
+class SchedulePartnerContract(views.APIView):
+    def post(self, request):
+        form = SchedulePartnerContractForm(request.data)
+        if form.is_valid():
+            contracts = form.cleaned_data['contracts']
+            contracts.update(scheduled_start=form.cleaned_data['start'],
+                             status=contract_constants.STATUS_PAUSED)
+            serializer = SchedulePartnerContractSerializer(contracts, many=True)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)

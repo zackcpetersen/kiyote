@@ -8,8 +8,9 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from buyers.api.serializers import BuyerContractSerializer, \
-    BuyerContractStatusSerializer, OfferSerializer
-from buyers.forms import BuyerContractCapsForm, BuyerContractStatusForm
+    BuyerContractStatusSerializer, OfferSerializer, ScheduleBuyerContractSerializer
+from buyers.forms import BuyerContractCapsForm, ScheduleBuyerContractForm, \
+    BuyerContractStatusForm
 from buyers.models import Offer, BuyerContract
 from caps.controllers import ContractCapsCalendarController
 from contracts import constants as contract_constants
@@ -90,3 +91,15 @@ class ArchivedBuyerContracts(views.APIView):
         serializer = BuyerContractStatusSerializer(archived_contracts, many=True)
 
         return Response(status=200, data=serializer.data)
+
+
+class ScheduleBuyerContract(views.APIView):
+    def post(self, request):
+        form = ScheduleBuyerContractForm(request.data)
+        if form.is_valid():
+            contracts = form.cleaned_data['contracts']
+            contracts.update(scheduled_start=form.cleaned_data['start'],
+                             status=contract_constants.STATUS_PAUSED)
+            serializer = ScheduleBuyerContractSerializer(contracts, many=True)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)

@@ -1,4 +1,7 @@
-from django.forms import BooleanField, ChoiceField, Form, ModelChoiceField, ModelMultipleChoiceField, ValidationError
+import datetime
+
+from django.forms import BooleanField, ChoiceField, DateField, Form, ModelChoiceField, \
+    ModelMultipleChoiceField, ValidationError
 
 from buyers.models import BuyerContract
 from contracts import constants
@@ -37,3 +40,12 @@ class CopyBuyerContractSuppressionForm(ContractSuppressionForm):
 class CopyPartnerContractSuppressionForm(ContractSuppressionForm):
     source_contract = ModelChoiceField(PartnerContract.objects.all())
     destination_contracts = ModelMultipleChoiceField(PartnerContract.objects.all())
+
+
+class ScheduleStartForm(Form):
+    start = DateField()
+
+    def clean_start(self):
+        if self.cleaned_data['start'] <= datetime.date.today():
+            err = ValidationError('Start date must be in the future!')
+            self.add_error('start', err)
