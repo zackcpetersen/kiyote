@@ -459,9 +459,9 @@ class GeoApiTest(TenantTestCase):
         })
 
         locations = locations_flat_list.split(', ')
-        locations_set = locations.sort()
+        sorted_locations = locations.sort()
         detail_str = "Locations matching codes {} do not exist in database".format(
-            locations_set)
+            sorted_locations)
 
         self.assertEqual(
             locations_not_in_db_response.json(),
