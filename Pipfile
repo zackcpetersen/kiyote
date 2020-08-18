@@ -27,6 +27,8 @@ freezegun = "*"
 PyYAML = "*"
 uritemplate = "*"
 pipenv = "*"
+django-celery-results = "*"
+django-celery-beat = "*"
 
 [requires]
 python_version = "3.8"
