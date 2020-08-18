@@ -20,7 +20,6 @@ def run_tasks_all_schemas():
 @shared_task
 def schedule_start_contracts():
     """Task that sets all contracts scheduled to start to active"""
-    print('My name is Zack')
     for model in [BuyerContract, PartnerContract]:
         model.objects.filter(scheduled_start=datetime.date.today()).update(
             scheduled_start=None,
