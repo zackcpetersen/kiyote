@@ -1,5 +1,5 @@
-import datetime
 import copy
+import datetime
 
 from rest_framework import views, viewsets
 from rest_framework.authentication import SessionAuthentication, TokenAuthentication
@@ -7,8 +7,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from caps.controllers import ContractCapsCalendarController
-from contracts.api.serializers import ContractRelationSerializer
-from contracts.forms import ContractRelationCapsForm
+from contracts.api.serializers import ContractRelationSerializer, SuppressionUpdateSerializer
+from contracts.forms import BulkUpdateSuppressionsForm, ContractRelationCapsForm
 from contracts.models import ContractRelation
 
 
@@ -48,3 +48,21 @@ class ContractRelationCalendar(ContractCapsCalendarController, views.APIView):
         month_leads = self.queryset_to_dict(month, ['sold_date', 'leads'])
 
         return day_leads, month_leads
+
+
+class BulkUpdateSuppressions(views.APIView):
+    def post(self, request):
+        form = BulkUpdateSuppressionsForm(request.data)
+        if form.is_valid():
+            contract_relations = []
+            for buyer in form.cleaned_data['buyer_contracts']:
+                for partner in form.cleaned_data['partner_contracts']:
+                    relation = ContractRelation.objects.get_or_create(
+                        buyer_contract=buyer, partner_contract=partner)[0]
+                    relation.suppressed = form.cleaned_data['suppressed']
+                    relation.save()
+                    contract_relations.append(relation)
+            serializer = SuppressionUpdateSerializer(contract_relations, many=True)
+
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)

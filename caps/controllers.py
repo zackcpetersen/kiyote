@@ -4,7 +4,7 @@ import datetime
 from dateutil.relativedelta import relativedelta
 
 from caps.api.serializers import MonthCapGenericSerializer
-from caps.models import Caps, DayCap, MonthCap
+from caps.models import Caps
 
 
 class ContractCapsCalendarController:
@@ -42,41 +42,26 @@ class ContractCapsCalendarController:
         for date in month_range:
             get_month_leads = month_leads.get(date, 0)
             get_month_caps = month_caps.get(date, None)
-            try:
-                generic_month_cap = self.MonthCapGeneric(
-                    date=date.replace(day=1),
-                    limit=get_month_caps,
-                    leads=get_month_leads,
-                    is_capped=(
-                        get_month_leads >= get_month_caps if get_month_caps
-                        else False))
-            except MonthCap.DoesNotExist:
-                generic_month_cap = self.MonthCapGeneric(
-                    date=date.replace(day=1), limit=None)
-                generic_month_cap.leads = get_month_leads
-                generic_month_cap.is_capped = (
-                    get_month_leads >= get_month_caps if get_month_caps else
-                    False)
+            generic_month_cap = self.MonthCapGeneric(
+                date=date.replace(day=1),
+                limit=get_month_caps,
+                leads=get_month_leads,
+                is_capped=(
+                    get_month_leads >= get_month_caps if get_month_caps
+                    else False))
 
             for day in range(1, calendar.monthrange(date.year, date.month)[1] + 1):
                 date = datetime.date(date.year, date.month, day)
                 get_day_leads = day_leads.get(date, 0)
                 get_day_caps = day_caps.get(date, None)
 
-                try:
-                    generic_day_cap = self.DayCapGeneric(
-                        date=date,
-                        limit=get_day_caps,
-                        leads=get_day_leads,
-                        is_capped=(
-                            get_day_leads >= get_day_caps if get_day_caps else
-                            False))
-                except DayCap.DoesNotExist:
-                    generic_day_cap = self.DayCapGeneric(date=date, limit=None)
-                    generic_day_cap.leads = get_day_leads
-                    generic_day_cap.is_capped = (
+                generic_day_cap = self.DayCapGeneric(
+                    date=date,
+                    limit=get_day_caps,
+                    leads=get_day_leads,
+                    is_capped=(
                         get_day_leads >= get_day_caps if get_day_caps else
-                        False)
+                        False))
 
                 generic_month_cap.day_caps.append(generic_day_cap)
             new_caps.append(generic_month_cap)

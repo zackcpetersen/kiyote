@@ -11,4 +11,6 @@ class ClientSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Client
-        fields = ['name', 'id', 'slug', 'buyercontract_set', 'partnercontract_set']
+        fields = ['name', 'id', 'slug', 'buyercontract_set',
+                  'partnercontract_set']
+        lookup_field = 'slug'

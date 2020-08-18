@@ -7,10 +7,11 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from caps.controllers import ContractCapsCalendarController
+from contracts import constants as contract_constants
 from partners.api.serializers import CampaignSerializer, ChannelSerializer, \
-    PartnerContractSerializer
+    PartnerContractSerializer, PartnerContractStatusSerializer
 from partners.api.serializers import PricingTierGroupSerializer, PricingTierSerializer
-from partners.forms import PartnerContractCapsForm
+from partners.forms import PartnerContractCapsForm, PartnerContractStatusForm
 from partners.models import Campaign, Channel, PartnerContract
 from partners.models import PricingTierGroup, \
     PricingTier
@@ -96,3 +97,31 @@ class PricingTierViewSet(viewsets.ModelViewSet):
 
     queryset = PricingTier.objects.all()
     serializer_class = PricingTierSerializer
+
+
+class BulkUpdatePartnerContractStatus(views.APIView):
+    """
+    API Endpoint to update Partner Contract Status
+    """
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+
+    def post(self, request):
+        form = PartnerContractStatusForm(request.data)
+        if form.is_valid():
+            contracts = form.cleaned_data['contracts']
+            status = form.cleaned_data['status']
+            contracts.update(status=status)
+            serializer = PartnerContractStatusSerializer(contracts, many=True)
+
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+
+class ArchivedPartnerContracts(views.APIView):
+    def get(self, request):
+        archived_contracts = PartnerContract.objects.filter(
+            status=contract_constants.STATUS_ARCHIVED)
+
+        serializer = PartnerContractStatusSerializer(archived_contracts, many=True)
+
+        return Response(serializer.data)

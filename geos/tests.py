@@ -1,5 +1,4 @@
 import os
-import json
 from datetime import datetime
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -10,11 +9,46 @@ from accounts.models import User
 from buyers.exceptions import BuyerContractGeoNotAllowedException
 from buyers.models import BuyerContract, Offer
 from clients.models import Client
+from geos.models import Geo
 from locations import constants as locations_constants
 from locations.models import Location
 from partners.models import Campaign, Channel, PartnerContract, \
     PricingTierGroup, PricingTier
-from products.models.core_models import Brand, Product, ProductGroup
+from products.models.core_models import Brand
+from products.models.education_models import AreaOfInterest, Campus, \
+    EducationDegreeLevel, EducationProduct
+
+
+class GeoModelMethodTests(TenantTestCase):
+    def setUp(self):
+        self.maxDiff = None
+
+        self.earth = Location.objects.create(
+            name='Earth', code='earth',
+            scope=locations_constants.SCOPE_PLANET, parent=None)
+        self.earth.world = self.earth
+        self.earth.save()
+
+        self.location1 = Location.objects.create(
+            name='10010', code='10010',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.earth,
+            world=self.earth)
+
+        self.client1 = Client.objects.create(name='Client1', slug='client1')
+        self.buyer_contract1 = BuyerContract.objects.create(
+            name='BuyerContract1', client=self.client1, parent=None)
+
+    def test_get_locations_by_codes(self):
+        locations = Geo.get_locations_by_codes([self.location1.code])
+
+        self.assertEqual(locations.first(), self.location1)
+
+    def test_save_locations(self):
+        geo = Geo.objects.first()
+        geo.save_locations([self.location1])
+
+        self.assertEqual(geo.locations.first(), self.location1)
+
 
 
 class GeoSaveTests(TenantTestCase):
@@ -77,7 +111,7 @@ class GeoVendabilityTests(TenantTestCase):
             name='Testing Pricing Tier Group')
         self.pricing_tier = PricingTier.objects.create(
             pricing_tier_group=self.pricing_tier_group, lower_bound=12,
-            upper_bound=15, payout=5, payout_type='Margin')
+            upper_bound=15, payout=5)
         self.pc1 = PartnerContract.objects.create(name='PartnerContract1',
                                                   client=self.client1,
                                                   parent=None,
@@ -93,7 +127,7 @@ class GeoVendabilityTests(TenantTestCase):
             world=self.earth)
 
         failed_geo_vendability_response = self.c.get(
-            '/api/search/?campaign={}&postal_code={}'.format(
+            '/api/search/?campaign={}&postal_code={}&vertical=education'.format(
                 self.campaign1.code, location1.code))
 
         self.assertEqual(
@@ -117,19 +151,29 @@ class GeoVendabilityTests(TenantTestCase):
             name='Test Brand', short_description='testing',
             created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
 
-        product_group = ProductGroup.objects.create(
-            name='Test Product Group', short_description='testing',
-            brand=brand, vertical='solar', created_at=datetime.now(),
-            updated_at=datetime.now())
+        campus = Campus.objects.create(
+            name='Test Campus', short_description='testing',
+            created_at=datetime.now(), updated_at=datetime.now(),
+            brand=brand, vertical='education', address1='123 test ln',
+            address2='Ste 300', city='Salt Lake City', state='UT',
+            postal_code='84101', phone_type='work', phone_number='8015551234',
+            phone_extension='1234', description='testing',
+            is_online=False)
+        area_of_interest = AreaOfInterest.objects.create(
+            title='Business & Management')
+        degree_level = EducationDegreeLevel.objects.create(
+            name='Associates')
 
-        product1 = Product.objects.create(name='Product1',
-                                          short_description='testing',
-                                          product_group=product_group)
+        product1 = EducationProduct.objects.create(
+            name='Product1', short_description='testing',
+            created_at=datetime.now(), updated_at=datetime.now(),
+            product_group=campus, degree_level=degree_level,
+            area_of_interest=area_of_interest, description='testing')
         Offer.objects.create(name='Offer1', contract=bc1, product=product1)
 
         base_geo_vendability_response = self.c.get(
-            '/api/search/?campaign={}&postal_code={}'.format(
-                self.campaign1.code, location2.code))
+            '/api/search/?campaign={}&postal_code={}&vertical=education&area_of_interest={}'.format(
+                self.campaign1.code, location2.code, area_of_interest.pk))
 
         self.assertEqual(
             base_geo_vendability_response.json(),
@@ -150,16 +194,29 @@ class GeoVendabilityTests(TenantTestCase):
                         'offer_name': 'Offer1',
                         'product_group': {
                             'id': 1,
-                            'name': 'Test Product Group',
+                            'name': 'Test Campus',
                             'short_description': 'testing',
-                            'vertical': 'solar',
+                            'vertical': 'education',
+                            'is_online': False,
+                            'address1': '123 test ln',
+                            'address2': 'Ste 300',
+                            'city': 'Salt Lake City',
+                            'state': 'UT',
+                            'postal_code': '84101',
+                            'phone_type': 'work',
+                            'phone_number': '8015551234',
+                            'phone_extension': '1234',
+                            'description': 'testing',
                             'brand': 1
                         },
                         'product': {
                             'id': 1,
                             'name': 'Product1',
                             'short_description': 'testing',
-                            'product_group': 1
+                            'description': 'testing',
+                            'product_group': 1,
+                            'area_of_interest': 1,
+                            'degree_level': 1
                         }
                     }]
                 }]
@@ -185,20 +242,30 @@ class GeoVendabilityTests(TenantTestCase):
             name='Test Brand', short_description='testing',
             created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
 
-        product_group = ProductGroup.objects.create(
-            name='Test Product Group', short_description='testing',
-            brand=brand, vertical='solar', created_at=datetime.now(),
-            updated_at=datetime.now())
+        campus = Campus.objects.create(
+            name='Test Campus', short_description='testing',
+            created_at=datetime.now(), updated_at=datetime.now(),
+            brand=brand, vertical='education', address1='123 test ln',
+            address2='Ste 300', city='Salt Lake City', state='UT',
+            postal_code='84101', phone_type='work', phone_number='8015551234',
+            phone_extension='1234', description='testing',
+            is_online=False)
+        area_of_interest = AreaOfInterest.objects.create(
+            title='Business & Management')
+        degree_level = EducationDegreeLevel.objects.create(
+            name='Associates')
 
-        product2 = Product.objects.create(name='Product2',
-                                          short_description='testing',
-                                          product_group=product_group)
+        product2 = EducationProduct.objects.create(
+            name='Product2', short_description='testing',
+            created_at=datetime.now(), updated_at=datetime.now(),
+            product_group=campus, degree_level=degree_level,
+            area_of_interest=area_of_interest, description='testing')
         Offer.objects.create(name='Offer2', contract=bc3,
                              product=product2)
 
         nested_contract_geo_vendability_response = self.c.get(
-            '/api/search/?campaign={}&postal_code={}'.format(
-                self.campaign1.code, location3.code))
+            '/api/search/?campaign={}&postal_code={}&vertical=education&area_of_interest={}'.format(
+                self.campaign1.code, location3.code, area_of_interest.pk))
 
         self.assertEqual(
             nested_contract_geo_vendability_response.json(),
@@ -219,16 +286,29 @@ class GeoVendabilityTests(TenantTestCase):
                         'offer_name': 'Offer2',
                         'product_group': {
                             'id': 2,
-                            'name': 'Test Product Group',
+                            'name': 'Test Campus',
                             'short_description': 'testing',
-                            'vertical': 'solar',
+                            'vertical': 'education',
+                            'is_online': False,
+                            'address1': '123 test ln',
+                            'address2': 'Ste 300',
+                            'city': 'Salt Lake City',
+                            'state': 'UT',
+                            'postal_code': '84101',
+                            'phone_type': 'work',
+                            'phone_number': '8015551234',
+                            'phone_extension': '1234',
+                            'description': 'testing',
                             'brand': 2
                         },
                         'product': {
                             'id': 2,
                             'name': 'Product2',
                             'short_description': 'testing',
-                            'product_group': 2
+                            'description': 'testing',
+                            'product_group': 2,
+                            'area_of_interest': 2,
+                            'degree_level': 2
                         }
                     }]
                 }]
@@ -346,6 +426,50 @@ class GeoApiTest(TenantTestCase):
             }
         )
 
+    def test_locations_not_in_database(self):
+        bc1 = BuyerContract.objects.create(name='BuyerContract1',
+                                           client=self.client1,
+                                           parent=None)
+        locations_flat_list = '999,1000'
+        locations_not_in_db_response = self.c.post('/api/geo-add-location/', {
+            'geo': bc1.geo.pk,
+            'locations': locations_flat_list
+        })
+
+        self.assertEqual(
+            locations_not_in_db_response.json(),
+            {
+                "detail": "Locations matching codes ['999', '1000'] do not "
+                          "exist in database"
+            }
+        )
+
+    def test_location_not_found_in_geo(self):
+        location1 = Location.objects.create(
+            name='84101', code='84101',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+        location2 = Location.objects.create(
+            name='84105', code='84105',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+        bc1 = BuyerContract.objects.create(name='BuyerContract1',
+                                           client=self.client1,
+                                           parent=None)
+        locations_flat_list = '{}'.format(location1.code)
+        self.c.post('/api/geo-add-location/', {
+            'geo': bc1.geo.pk,
+            'locations': locations_flat_list
+        })
+
+        bc1_has_location = BuyerContract.has_location(bc1, location2)
+        self.assertEqual(
+            bc1_has_location[1][0].detail,
+            "Location for 84105 not found in BuyerContract1 (7)"
+        )
+
+
+
     def test_flat_list_remove_locations(self):
         location1 = Location.objects.create(
             name='84101', code='84101',
@@ -445,3 +569,53 @@ class GeoApiTest(TenantTestCase):
                 'available choices.']
             }
         )
+
+    def test_x_flat_csv_failed_upload(self):
+        location1 = Location.objects.create(
+            name='84101', code='84101',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+
+        locations_flat_list = '{}'.format(location1.code)
+
+        Location.objects.create(
+            name='36003', code='36003',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location6,
+            world=self.earth)
+
+        filepath = os.path.join(settings.PROJECT_ROOT,
+                                'locations/test_locations.csv')
+        csv_content = b'iso;country;region1;locality;postcode;iso2\nUS' \
+                      b';United States;Alabama;Autaugaville;36003;US-AL'
+        csv_file = SimpleUploadedFile(name=filepath, content=csv_content,
+                                      content_type='text/csv')
+
+        bc1 = BuyerContract.objects.create(name='BuyerContract1',
+                                           client=self.client1,
+                                           parent=None)
+
+        both_flat_csv_failed_response = self.c.post(
+            '/api/geo-add-location/', {'geo': bc1.geo.pk,
+                                       'csv_file': csv_file,
+                                       'locations': locations_flat_list})
+        self.assertEqual(
+            both_flat_csv_failed_response.json(),
+            {
+                'locations': [
+                    "Must pass only one of following: ['locations', "
+                    "'csv_file']"
+                ],
+                'csv_file': [
+                    "Must pass only one of following: ['locations', "
+                    "'csv_file']"
+                ]
+            }
+        )
+
+    def test_x_no_params_failed_upload(self):
+        bc1 = BuyerContract.objects.create(name='BuyerContract1',
+                                           client=self.client1,
+                                           parent=None)
+
+        no_params_passed_failed_response = self.c.post(
+            '/api/geo-add-location/', {'geo': bc1.geo.pk})

@@ -1,4 +1,5 @@
 import datetime
+import pytz
 
 from dateutil.relativedelta import relativedelta
 from django.db import models
@@ -6,8 +7,18 @@ from django.db.models import Count
 from django.db.models.functions import TruncDay, TruncMonth
 
 from caps.models import Caps
+from contracts import constants
 from contracts.exceptions import ContractRelationIsCappedException
 from leads.models import Lead
+
+
+class StatusMixin(models.Model):
+    status = models.CharField(max_length=40,
+                              choices=constants.CONTRACT_STATUS_CHOICES,
+                              default=constants.STATUS_PAUSED)
+
+    class Meta:
+        abstract = True
 
 
 class ContractRelationCapsMixin(models.Model):
@@ -43,7 +54,7 @@ class ContractRelationCapsMixin(models.Model):
     def month_cap_is_capped(self, date):
         try:
             month_cap = self.caps.monthcap_set.get(date=date)
-            leads = self.month_cap_leads_count(month_cap)
+            leads = self.month_cap_leads_sold_count(month_cap)
             if leads >= month_cap.limit:
                 return True, [ContractRelationIsCappedException(
                     leads, month_cap)]
@@ -56,7 +67,7 @@ class ContractRelationCapsMixin(models.Model):
     def day_cap_is_capped(self, date):
         try:
             day_cap = self.caps.daycap_set.get(date=date)
-            leads = self.day_cap_leads_count(day_cap)
+            leads = self.day_cap_leads_sold_count(day_cap)
             if leads >= day_cap.limit:
                 return True, [ContractRelationIsCappedException(
                     leads, day_cap)]
@@ -66,9 +77,9 @@ class ContractRelationCapsMixin(models.Model):
         except models.ObjectDoesNotExist:
             return False, []
 
-    @staticmethod
-    def date_lower(months, date):
-        return date.replace(day=1) - relativedelta(
+    def date_lower(self, months, date):
+        date_time = self.convert_to_datetime(date)
+        return date_time.replace(day=1) - relativedelta(
             months=months)
 
     # returns queryset of all days in range and the leads associated with them
@@ -160,3 +171,8 @@ class ContractRelationCapsMixin(models.Model):
             sold_at__year=day_cap.date.year,
             sold_at__month=day_cap.date.month,
             sold_at__day=day_cap.date.day).count()
+
+    @staticmethod
+    def convert_to_datetime(date):
+        # Takes date object and converts to datetime with tzinfo
+        return datetime.datetime(date.year, date.month, date.day, tzinfo=pytz.UTC)

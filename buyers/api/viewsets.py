@@ -1,17 +1,17 @@
-import datetime
 import copy
+import datetime
+
 from rest_framework import viewsets, views
 from rest_framework.authentication import SessionAuthentication, \
     TokenAuthentication
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from buyers.api.serializers import OfferSerializer, BuyerContractSerializer, \
-    PartnerSuppressionSerializer
-from buyers.forms import BuyerContractCapsForm
+from buyers.api.serializers import OfferSerializer, BuyerContractSerializer, BuyerContractStatusSerializer
+from buyers.forms import BuyerContractCapsForm, BuyerContractStatusForm
 from buyers.models import Offer, BuyerContract
 from caps.controllers import ContractCapsCalendarController
-from contracts.models import ContractRelation
+from contracts import constants as contract_constants
 
 
 class OfferViewSet(viewsets.ModelViewSet):
@@ -34,17 +34,6 @@ class BuyerContractViewSet(viewsets.ModelViewSet):
 
     queryset = BuyerContract.objects.all()
     serializer_class = BuyerContractSerializer
-
-
-class PartnerSuppressionViewSet(viewsets.ModelViewSet):
-    """
-    API endpoint that allows partner suppressions to be viewed and edited.
-    """
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
-
-    queryset = ContractRelation.objects.all()
-    serializer_class = PartnerSuppressionSerializer
 
 
 class BuyerContractCalendar(ContractCapsCalendarController, views.APIView):
@@ -72,3 +61,31 @@ class BuyerContractCalendar(ContractCapsCalendarController, views.APIView):
         month_leads = self.queryset_to_dict(month, ['sold_date', 'leads'])
 
         return day_leads, month_leads
+
+
+class BulkUpdateBuyerContractStatus(views.APIView):
+    """
+    API Endpoint to update Buyer Contract Status
+    """
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+
+    def post(self, request):
+        form = BuyerContractStatusForm(request.data)
+        if form.is_valid():
+            contracts = form.cleaned_data['contracts']
+            status = form.cleaned_data['status']
+            contracts.update(status=status)
+            serializer = BuyerContractStatusSerializer(contracts, many=True)
+
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+
+class ArchivedBuyerContracts(views.APIView):
+    def get(self, request):
+        archived_contracts = BuyerContract.objects.filter(
+            status=contract_constants.STATUS_ARCHIVED)
+
+        serializer = BuyerContractStatusSerializer(archived_contracts, many=True)
+
+        return Response(serializer.data)
