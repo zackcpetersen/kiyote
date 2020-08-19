@@ -103,7 +103,8 @@ DEFAULT_PARSER_CLASSES = [
 ]
 
 CORS_ORIGIN_WHITELIST = [
-    'http://proton-web.s3-website-us-west-1.amazonaws.com'
+    'http://proton-web.s3-website-us-west-1.amazonaws.com',
+    'http://proton-web.s3.amazonaws.com'
 ]
 
 ROOT_URLCONF = 'neutron.urls'
