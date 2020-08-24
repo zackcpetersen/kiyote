@@ -1,4 +1,5 @@
-from rest_framework import viewsets
+from rest_framework import viewsets, views
+from rest_framework.response import Response
 
 from products.api.serializers import *
 
@@ -28,6 +29,20 @@ class BrandBannerViewSet(viewsets.ModelViewSet):
     """
     queryset = BrandBanner.objects.all().order_by('-created_at')
     serializer_class = BrandBannerSerializer
+
+
+class BrandLogos(views.APIView):
+    def get(self, pk):
+        brand_logos = BrandLogo.objects.filter(brand=pk)
+        serializer = BrandLogoSerializer(brand_logos, many=True)
+        return Response(serializer.data)
+
+
+class BrandBanners(views.APIView):
+    def get(self, pk):
+        brand_banners = BrandBanner.objects.filter(brand=pk)
+        serializer = BrandBannerSerializer(brand_banners, many=True)
+        return Response(serializer.data)
 
 
 class ProductGroupViewSet(viewsets.ModelViewSet):
@@ -68,6 +83,20 @@ class CampusBannerViewSet(viewsets.ModelViewSet):
     """
     queryset = CampusBanner.objects.all().order_by('-created_at')
     serializer_class = CampusBannerSerializer
+
+
+class CampusLogos(views.APIView):
+    def get(self, pk):
+        campus_logos = CampusLogo.objects.filter(campus=pk)
+        serializer = CampusLogoSerializer(campus_logos, many=True)
+        return Response(serializer.data)
+
+
+class CampusBanners(views.APIView):
+    def get(self, pk):
+        campus_banners = CampusBanner.objects.filter(campus=pk)
+        serializer = CampusBannerSerializer(campus_banners, many=True)
+        return Response(serializer.data)
 
 
 class EducationProductViewSet(viewsets.ModelViewSet):

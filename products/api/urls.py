@@ -1,3 +1,4 @@
+from django.urls import path
 from rest_framework import routers
 
 from products.api import viewsets as product_views
@@ -13,3 +14,10 @@ router.register(r'campuses', product_views.CampusViewSet)
 router.register(r'campus-logos', product_views.CampusLogoViewSet)
 router.register(r'campus-banners', product_views.CampusBannerViewSet)
 router.register(r'education-products', product_views.EducationProductViewSet)
+
+url_patterns = [
+    path('brand-logos/brand/<pk>/', product_views.BrandLogos.as_view()),
+    path('brand-banners/brand/<pk>/', product_views.BrandBanners.as_view()),
+    path('campus-logos/campus/<pk>/', product_views.CampusLogos.as_view()),
+    path('campus-banners/campus/<pk>/', product_views.CampusBanners.as_view()),
+]
