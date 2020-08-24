@@ -15,4 +15,4 @@ class ClientViewSet(viewsets.ModelViewSet):
 
     queryset = Client.objects.all().order_by('-created_at')
     serializer_class = ClientSerializer
-    lookup_field = 'slug'
+    # lookup_field = 'slug'
