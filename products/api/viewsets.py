@@ -1,8 +1,10 @@
+import copy
+
 from rest_framework import viewsets, views
 from rest_framework.response import Response
 
 from products.api.serializers import *
-
+from products.forms import BrandImageForm, CampusImageForm
 from products.models.core_models import *
 from products.models.education_models import *
 
@@ -32,17 +34,29 @@ class BrandBannerViewSet(viewsets.ModelViewSet):
 
 
 class BrandLogos(views.APIView):
-    def get(self, pk):
-        brand_logos = BrandLogo.objects.filter(brand=pk)
-        serializer = BrandLogoSerializer(brand_logos, many=True)
-        return Response(serializer.data)
+    @staticmethod
+    def get(request, pk):
+        data = copy.deepcopy(request.GET)
+        data.update({'brand': pk})
+        form = BrandImageForm(data=data)
+        if form.is_valid():
+            brand = form.cleaned_data.get('brand')
+            brand_logos = BrandLogo.objects.filter(brand=brand)
+            serializer = BrandLogoSerializer(brand_logos, many=True)
+            return Response(serializer.data)
 
 
 class BrandBanners(views.APIView):
-    def get(self, pk):
-        brand_banners = BrandBanner.objects.filter(brand=pk)
-        serializer = BrandBannerSerializer(brand_banners, many=True)
-        return Response(serializer.data)
+    @staticmethod
+    def get(request, pk):
+        data = copy.deepcopy(request.GET)
+        data.update({'brand': pk})
+        form = BrandImageForm(data=data)
+        if form.is_valid():
+            brand = form.cleaned_data.get('brand')
+            brand_banners = BrandBanner.objects.filter(brand=brand)
+            serializer = BrandBannerSerializer(brand_banners, many=True)
+            return Response(serializer.data)
 
 
 class ProductGroupViewSet(viewsets.ModelViewSet):
@@ -86,17 +100,29 @@ class CampusBannerViewSet(viewsets.ModelViewSet):
 
 
 class CampusLogos(views.APIView):
-    def get(self, pk):
-        campus_logos = CampusLogo.objects.filter(campus=pk)
-        serializer = CampusLogoSerializer(campus_logos, many=True)
-        return Response(serializer.data)
+    @staticmethod
+    def get(request, pk):
+        data = copy.deepcopy(request.GET)
+        data.update({'campus': pk})
+        form = CampusImageForm(data=data)
+        if form.is_valid():
+            campus = form.cleaned_data.get('campus')
+            campus_logos = CampusLogo.objects.filter(campus=campus)
+            serializer = CampusLogoSerializer(campus_logos, many=True)
+            return Response(serializer.data)
 
 
 class CampusBanners(views.APIView):
-    def get(self, pk):
-        campus_banners = CampusBanner.objects.filter(campus=pk)
-        serializer = CampusBannerSerializer(campus_banners, many=True)
-        return Response(serializer.data)
+    @staticmethod
+    def get(request, pk):
+        data = copy.deepcopy(request.GET)
+        data.update({'campus': pk})
+        form = CampusImageForm(data=data)
+        if form.is_valid():
+            campus = form.cleaned_data.get('campus')
+            campus_banners = CampusBanner.objects.filter(campus=campus)
+            serializer = CampusBannerSerializer(campus_banners, many=True)
+            return Response(serializer.data)
 
 
 class EducationProductViewSet(viewsets.ModelViewSet):
