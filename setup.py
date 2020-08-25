@@ -114,6 +114,7 @@ setup(
         "distlib==0.3.0",
         "django==3.0.7",
         "django-cors-headers==3.4.0",
+        "django-debug-toolbar==2.2",
         "django-js-asset==1.2.2",
         "django-mptt==0.11.0",
         "django-rest-auth==0.9.5",
