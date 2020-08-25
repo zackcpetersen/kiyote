@@ -27,6 +27,8 @@ freezegun = "*"
 PyYAML = "*"
 uritemplate = "*"
 pipenv = "*"
+boto3 = "*"
+django-storages = "*"
 
 [requires]
 python_version = "3.8"
