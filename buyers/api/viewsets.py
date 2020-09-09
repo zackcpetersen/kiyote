@@ -58,10 +58,10 @@ class BuyerContractCalendar(ContractCapsCalendarController, views.APIView):
         month = BuyerContract.objects.get(
             pk=buyer_contract.pk).sold_leads_by_month_queryset(months, date)
 
-        day_leads = self.queryset_to_dict(day, ['sold_date', 'leads'])
-        month_leads = self.queryset_to_dict(month, ['sold_date', 'leads'])
+        day_leads_sold = self.queryset_to_dict(day, ['sold_date', 'sold'])
+        month_leads_sold = self.queryset_to_dict(month, ['sold_date', 'sold'])
 
-        return day_leads, month_leads
+        return day_leads_sold, month_leads_sold
 
 
 class BulkUpdateBuyerContractStatus(views.APIView):
