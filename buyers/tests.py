@@ -271,11 +271,11 @@ class BuyerContractTests(TenantTestCase):
         # sold_leads_count_by_month_queryset
         self.assertEqual(
             self.buyer_contract.sold_leads_by_month_queryset(
-                1, self.month_date)[0]['leads'], 5)
+                1, self.month_date)[0]['sold'], 5)
         # sold_leads_count_by_day_queryset
         self.assertEqual(
             self.buyer_contract.sold_leads_by_day_queryset(
-                1, self.day_date)[0]['leads'], 5)
+                1, self.day_date)[0]['sold'], 5)
 
         # is_capped for buyer contract
         self.assertTrue(self.buyer_contract.is_capped(date=self.day_date)[0])
@@ -311,12 +311,12 @@ class BuyerContractTests(TenantTestCase):
         for month in calendar['month_caps']:
             if month['date'] == month_date.strftime('%Y-%m-%d'):
                 month_limit = month['limit']
-                month_leads = month['leads']
+                month_leads = month['sold']
                 month_is_capped = month['is_capped']
                 for day in month['day_caps']:
                     if day['date'] == day_date.strftime('%Y-%m-%d'):
                         day_limit = day['limit']
-                        day_leads = day['leads']
+                        day_leads = day['sold']
                         day_is_capped = day['is_capped']
 
         # test month_cap_is_capped & day_cap_is_capped vs caps calendar
