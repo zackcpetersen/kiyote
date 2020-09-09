@@ -11,11 +11,11 @@ class ContractCapsCalendarController:
     # Create month caps of "None" if there is not currently a month cap that
     # exists in the database - ghost object
     class MonthCapGeneric:
-        def __init__(self, date, limit, leads=None, is_capped=False):
+        def __init__(self, date, limit, sold=None, is_capped=False):
             self.date = date
             self.limit = limit
             self.day_caps = []
-            self.leads = leads
+            self.sold = sold
             self.is_capped = is_capped
 
         def __str__(self):
@@ -24,10 +24,10 @@ class ContractCapsCalendarController:
     # Create day caps of "None" if there is not currently a day cap that
     # exists in the database - ghost object
     class DayCapGeneric:
-        def __init__(self, date, limit, leads=None, is_capped=False):
+        def __init__(self, date, limit, sold=None, is_capped=False):
             self.date = date
             self.limit = limit
-            self.leads = leads
+            self.sold = sold
             self.is_capped = is_capped
 
         def __str__(self):
@@ -35,32 +35,32 @@ class ContractCapsCalendarController:
 
     def generate_caps(self, contract, months, date):
         month_range = self.month_range(months, date)
-        day_leads, month_leads = self.sold_leads_query(months, contract, date)
+        day_leads_sold, month_leads_sold = self.sold_leads_query(months, contract, date)
         day_caps, month_caps = self.caps_query(months, contract, date)
         new_caps = []
 
         for date in month_range:
-            get_month_leads = month_leads.get(date, 0)
+            get_month_leads_sold = month_leads_sold.get(date, 0)
             get_month_caps = month_caps.get(date, None)
             generic_month_cap = self.MonthCapGeneric(
                 date=date.replace(day=1),
                 limit=get_month_caps,
-                leads=get_month_leads,
+                sold=get_month_leads_sold,
                 is_capped=(
-                    get_month_leads >= get_month_caps if get_month_caps
+                    get_month_leads_sold >= get_month_caps if get_month_caps
                     else False))
 
             for day in range(1, calendar.monthrange(date.year, date.month)[1] + 1):
                 date = datetime.date(date.year, date.month, day)
-                get_day_leads = day_leads.get(date, 0)
+                get_day_leads_sold = day_leads_sold.get(date, 0)
                 get_day_caps = day_caps.get(date, None)
 
                 generic_day_cap = self.DayCapGeneric(
                     date=date,
                     limit=get_day_caps,
-                    leads=get_day_leads,
+                    sold=get_day_leads_sold,
                     is_capped=(
-                        get_day_leads >= get_day_caps if get_day_caps else
+                        get_day_leads_sold >= get_day_caps if get_day_caps else
                         False))
 
                 generic_month_cap.day_caps.append(generic_day_cap)

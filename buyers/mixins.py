@@ -298,8 +298,8 @@ class BuyerContractCapsMixin(models.Model):
             offer__contract__in=self.get_descendants(include_self=True)
         ).annotate(
             sold_date=TruncDay('sold_at')).values(
-            'sold_date').annotate(leads=Count('id')).values(
-            'sold_date', 'leads')
+            'sold_date').annotate(sold=Count('id')).values(
+            'sold_date', 'sold')
 
     # returns queryset of all months in range and the leads associated with them
     def sold_leads_by_month_queryset(self, months, date):
@@ -308,8 +308,8 @@ class BuyerContractCapsMixin(models.Model):
             offer__contract__in=self.get_descendants(include_self=True)
         ).annotate(
             sold_date=TruncMonth('sold_at')).values(
-            'sold_date').annotate(leads=Count('id')).values(
-            'sold_date', 'leads')
+            'sold_date').annotate(sold=Count('id')).values(
+            'sold_date', 'sold')
 
     # count of all leads from a given month cap
     def month_cap_leads_sold_count(self, month_cap):
