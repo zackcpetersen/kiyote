@@ -39,6 +39,7 @@ from organizations.api.urls import router as organizations_router
 from partners.api.urls import router as partners_router
 from partners.api.urls import urlpatterns as partner_url_patterns
 from products.api.urls import router as products_router
+from products.api.urls import urlpatterns as product_url_patterns
 from search.api.urls import urlpatterns as search_url_patterns
 
 router = routers.DefaultRouter()
@@ -61,6 +62,7 @@ api_url_patterns = accounts_url_patterns + \
                    geos_url_patterns + \
                    leads_url_patterns + \
                    partner_url_patterns + \
+                   product_url_patterns + \
                    router.urls + \
                    search_url_patterns
 

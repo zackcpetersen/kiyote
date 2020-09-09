@@ -1,4 +1,3 @@
-import json
 import shutil
 
 from datetime import datetime
@@ -9,8 +8,8 @@ from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 from freezegun import freeze_time
 
-from products import constants
 from accounts.models import User
+from products.exceptions import *
 from products.models.core_models import *
 from products.models.education_models import *
 
@@ -93,6 +92,56 @@ class BrandApiTests(TenantTestCase):
             200
         )
 
+        get_all_logos_brand_response = self.c.get(
+            '/api/brand-logos/brand/{}/'.format(brand.pk))
+        self.assertEqual(
+            get_all_logos_brand_response.json(),
+            [
+                {
+                    "id": 3,
+                    "created_at": "2020-04-22T12:00:01Z",
+                    "updated_at": "2020-04-22T12:00:01Z",
+                    "image": "/media/test/products_brandlogo/test_image_small.jpg",
+                    "height": 75,
+                    "width": 75,
+                    "total_size": 5625,
+                    "alt": "test-image",
+                    "scale_name": "small",
+                    "file_name": "test_image_small.jpg",
+                    "brand": 2
+                },
+                {
+                    "id": 2,
+                    "created_at": "2020-04-22T12:00:01Z",
+                    "updated_at": "2020-04-22T12:00:01Z",
+                    "image": "/media/test/products_brandlogo/test_image_medium.jpg",
+                    "height": 150,
+                    "width": 150,
+                    "total_size": 22500,
+                    "alt": "test-image",
+                    "scale_name": "medium",
+                    "file_name": "test_image_medium.jpg",
+                    "brand": 2
+                },
+                {
+                    "id": 1,
+                    "created_at": "2020-04-22T12:00:01Z",
+                    "updated_at": "2020-04-22T12:00:01Z",
+                    "image": "/media/test/products_brandlogo/test_image.jpg",
+                    "height": 300,
+                    "width": 300,
+                    "total_size": 90000,
+                    "alt": "test-image",
+                    "scale_name": "original",
+                    "file_name": "test_image.jpg",
+                    "brand": 2
+                }
+            ]
+        )
+
+        with self.assertRaises(BrandNotFoundException):
+            self.c.get('/api/brand-logos/brand/9999999/')
+
 
 class CampusApiTests(TenantTestCase):
     def setUp(self):
@@ -160,7 +209,7 @@ class CampusApiTests(TenantTestCase):
                                                "media/test"))
     @override_settings(MEDIA_URL='/media/test/')
     def test_create_campus_images(self):
-        c1 = Campus.objects.create(
+        campus = Campus.objects.create(
             name='Test Campus', short_description='testing',
             created_at=datetime.now(), updated_at=datetime.now(),
             brand=self.brand, vertical='education', address1='123 test ln',
@@ -178,7 +227,7 @@ class CampusApiTests(TenantTestCase):
             'width': 300,
             'total_size': 90000,
             'alt': 'test-image',
-            'campus': c1.pk,
+            'campus': campus.pk,
             'scale_name': 'original',
             'file_name': 'test_image'
         }
@@ -200,6 +249,56 @@ class CampusApiTests(TenantTestCase):
             get_campus_logo_response.status_code,
             200
         )
+
+        get_all_logos_campus_response = self.c.get(
+            '/api/campus-logos/campus/{}/'.format(campus.pk))
+        self.assertEqual(
+            get_all_logos_campus_response.json(),
+            [
+                {
+                    "id": 3,
+                    "created_at": "2020-04-22T12:00:01Z",
+                    "updated_at": "2020-04-22T12:00:01Z",
+                    "image": "/media/test/products_campuslogo/test_image_small.jpg",
+                    "height": 75,
+                    "width": 75,
+                    "total_size": 5625,
+                    "alt": "test-image",
+                    "scale_name": "small",
+                    "file_name": "test_image_small.jpg",
+                    "campus": 2
+                },
+                {
+                    "id": 2,
+                    "created_at": "2020-04-22T12:00:01Z",
+                    "updated_at": "2020-04-22T12:00:01Z",
+                    "image": "/media/test/products_campuslogo/test_image_medium.jpg",
+                    "height": 150,
+                    "width": 150,
+                    "total_size": 22500,
+                    "alt": "test-image",
+                    "scale_name": "medium",
+                    "file_name": "test_image_medium.jpg",
+                    "campus": 2
+                },
+                {
+                    "id": 1,
+                    "created_at": "2020-04-22T12:00:01Z",
+                    "updated_at": "2020-04-22T12:00:01Z",
+                    "image": "/media/test/products_campuslogo/test_image.jpg",
+                    "height": 300,
+                    "width": 300,
+                    "total_size": 90000,
+                    "alt": "test-image",
+                    "scale_name": "original",
+                    "file_name": "test_image.jpg",
+                    "campus": 2
+                }
+            ]
+        )
+
+        with self.assertRaises(CampusNotFoundException):
+            self.c.get('/api/campus-logos/campus/999999999/')
 
 
 class ProductApiTests(TenantTestCase):
