@@ -102,7 +102,7 @@ DEFAULT_PARSER_CLASSES = [
     'rest_framework.parsers.MultiPartParser'
 ]
 
-CORS_ORIGIN_WHITELIST = []
+CORS_ORIGIN_ALLOW_ALL = True
 
 ROOT_URLCONF = 'neutron.urls'
 
