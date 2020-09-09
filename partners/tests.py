@@ -258,12 +258,12 @@ class PartnerContractTests(TenantTestCase):
         for month in calendar['month_caps']:
             if month['date'] == month_date.strftime('%Y-%m-%d'):
                 month_limit = month['limit']
-                month_leads = month['leads']
+                month_leads = month['sold']
                 month_is_capped = month['is_capped']
                 for day in month['day_caps']:
                     if day['date'] == day_date.strftime('%Y-%m-%d'):
                         day_limit = day['limit']
-                        day_leads = day['leads']
+                        day_leads = day['sold']
                         day_is_capped = day['is_capped']
 
         # test month_cap_is_capped & day_cap_is_capped vs caps calendar

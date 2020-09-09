@@ -272,11 +272,11 @@ class ContractRelationTests(TenantTestCase):
         # sold_leads_count_by_month_queryset
         self.assertEqual(
             self.contract_relation.sold_leads_by_month_queryset(
-                1, self.month_date)[0]['leads'], 5)
+                1, self.month_date)[0]['sold'], 5)
         # sold_leads_count_by_day_queryset
         self.assertEqual(
             self.contract_relation.sold_leads_by_day_queryset(
-                1, self.day_date)[0]['leads'], 5)
+                1, self.day_date)[0]['sold'], 5)
 
         # is_capped for contract relation
         self.assertTrue(self.contract_relation.is_capped(self.day_date)[0])
@@ -305,12 +305,12 @@ class ContractRelationTests(TenantTestCase):
         for month in calendar['month_caps']:
             if month['date'] == month_date.strftime('%Y-%m-%d'):
                 month_limit = month['limit']
-                month_leads = month['leads']
+                month_leads_sold = month['sold']
                 month_is_capped = month['is_capped']
                 for day in month['day_caps']:
                     if day['date'] == day_date.strftime('%Y-%m-%d'):
                         day_limit = day['limit']
-                        day_leads = day['leads']
+                        day_leads_sold = day['sold']
                         day_is_capped = day['is_capped']
 
         # test month_cap_is_capped & day_cap_is_capped vs caps calendar
@@ -321,9 +321,9 @@ class ContractRelationTests(TenantTestCase):
 
         # test month_cap_leads_count & day_cap_leads_count vs caps calendar
         self.assertEqual(self.contract_relation.month_cap_leads_sold_count(
-            MonthCap.objects.get(date=month_date)), month_leads)
+            MonthCap.objects.get(date=month_date)), month_leads_sold)
         self.assertEqual(self.contract_relation.day_cap_leads_sold_count(
-            DayCap.objects.get(date=day_date)), day_leads)
+            DayCap.objects.get(date=day_date)), day_leads_sold)
 
         # test month_cap limit & day_cap limit vs caps calendar
         self.assertEqual(self.contract_relation.caps.monthcap_set.get(
