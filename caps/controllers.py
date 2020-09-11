@@ -10,9 +10,10 @@ from caps.models import Caps
 
 class ContractCapsCalendarController:
     class MonthDayCapGeneric:
-        def __init__(self, month_range):
+        def __init__(self, month_range, cap_parent):
             self.month_caps = []
             self.day_caps = []
+            self.parent = cap_parent
             self.month_range = month_range
 
         def __str__(self):
@@ -32,11 +33,11 @@ class ContractCapsCalendarController:
         def __str__(self):
             return '{} - {}'.format(self.date, self.limit)
 
-    def generate_caps(self, contract, months, date):
+    def generate_caps(self, contract, caps_pk, months, date):
         month_range = self.month_range(months, date)
         day_leads_sold, month_leads_sold = self.sold_leads_query(months, contract, date)
         day_caps, month_caps = self.caps_query(months, contract, date)
-        new_caps = self.MonthDayCapGeneric(month_range)
+        new_caps = self.MonthDayCapGeneric(month_range, caps_pk)
 
         for month_date in month_range:
             month_stats = month_caps.get(month_date, [None, None])

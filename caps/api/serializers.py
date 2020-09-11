@@ -33,5 +33,6 @@ class CapGenericSerializer(serializers.Serializer):
 
 
 class MonthDayCapGenericSerializer(serializers.Serializer):
+    parent = serializers.IntegerField()
     month_caps = CapGenericSerializer(many=True)
     day_caps = CapGenericSerializer(many=True)
