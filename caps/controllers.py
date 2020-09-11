@@ -84,13 +84,16 @@ class ContractCapsCalendarController:
 
     @staticmethod
     def queryset_to_dict(queryset, keys):
-        queryset_list = list(map(lambda cap: {
-            cap[keys[0]]: [cap[keys[1]], cap[keys[2]]]
-        }, queryset))
+        if caps_constants.CALENDAR_QUERYSET_KEYS == keys:
+            queryset_list = list(map(lambda cap: {
+                cap[keys[0]]: [cap[keys[1]], cap[keys[2]]]
+            }, queryset))
+        else:
+            queryset_list = list(map(
+                lambda cap: {cap[keys[0]].date(): cap[keys[1]]}, queryset))
 
         queryset_dict = {}
         [queryset_dict.update(i) for i in queryset_list]
-
         return queryset_dict
 
     @staticmethod
