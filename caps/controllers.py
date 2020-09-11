@@ -4,6 +4,7 @@ import datetime
 from dateutil.relativedelta import relativedelta
 
 from caps.api.serializers import MonthDayCapGenericSerializer
+from caps import constants as caps_constants
 from caps.models import Caps
 
 
@@ -21,11 +22,12 @@ class ContractCapsCalendarController:
     # Create caps of "None" if there is not currently a month cap that
     # exists in the database - ghost object
     class CapGeneric:
-        def __init__(self, date, limit, sold=None, is_capped=False):
+        def __init__(self, date, limit, sold=None, is_capped=False, cap_id=None):
             self.date = date
             self.limit = limit
             self.sold = sold
             self.is_capped = is_capped
+            self.id = cap_id
 
         def __str__(self):
             return '{} - {}'.format(self.date, self.limit)
@@ -36,57 +38,59 @@ class ContractCapsCalendarController:
         day_caps, month_caps = self.caps_query(months, contract, date)
         new_caps = self.MonthDayCapGeneric(month_range)
 
-        for date in month_range:
-            get_month_leads_sold = month_leads_sold.get(date, 0)
-            get_month_caps = month_caps.get(date, None)
+        for month_date in month_range:
+            month_stats = month_caps.get(month_date, [None, None])
+            cap_id = month_stats[0]
+            limit = month_stats[1]
+            sold_leads = month_leads_sold.get(month_date, 0)
+
             generic_month_cap = self.CapGeneric(
-                date=date.replace(day=1),
-                limit=get_month_caps,
-                sold=get_month_leads_sold,
-                is_capped=(
-                    get_month_leads_sold >= get_month_caps if get_month_caps
-                    else False))
+                cap_id=cap_id,
+                date=month_date,
+                limit=limit,
+                sold=sold_leads,
+                is_capped=(sold_leads >= limit if limit else False))
             new_caps.month_caps.append(generic_month_cap)
 
-            for day in range(1, calendar.monthrange(date.year, date.month)[1] + 1):
-                date = datetime.date(date.year, date.month, day)
-                get_day_leads_sold = day_leads_sold.get(date, 0)
-                get_day_caps = day_caps.get(date, None)
+            for day in range(1, calendar.monthrange(
+                    month_date.year, month_date.month)[1] + 1):
+                day_date = datetime.date(month_date.year, month_date.month, day)
+                day_stats = day_caps.get(day_date, [None, None])
+                cap_id = day_stats[0]
+                limit = day_stats[1]
+                sold_leads = day_leads_sold.get(day_date, 0)
 
                 generic_day_cap = self.CapGeneric(
-                    date=date,
-                    limit=get_day_caps,
-                    sold=get_day_leads_sold,
-                    is_capped=(
-                        get_day_leads_sold >= get_day_caps if get_day_caps else
-                        False))
+                    cap_id=cap_id,
+                    date=day_date,
+                    limit=limit,
+                    sold=sold_leads,
+                    is_capped=(sold_leads >= limit if limit else False))
                 new_caps.day_caps.append(generic_day_cap)
 
         serializer = MonthDayCapGenericSerializer(new_caps)
         return serializer
 
     def caps_query(self, months, contract, date):
-        days = Caps.objects.get(pk=contract.caps.pk).caps_count_by_day_queryset(
+        days_query = Caps.objects.get(pk=contract.caps.pk).caps_count_by_day_queryset(
             months, date)
-        months = Caps.objects.get(
+        months_query = Caps.objects.get(
             pk=contract.caps.pk).caps_count_by_month_queryset(months, date)
 
-        day_caps = self.queryset_to_dict(days, ['cap_date', 'limit'])
-        month_caps = self.queryset_to_dict(months, ['cap_date', 'limit'])
+        day_caps = self.queryset_to_dict(days_query, caps_constants.CALENDAR_QUERYSET_KEYS)
+        month_caps = self.queryset_to_dict(months_query, caps_constants.CALENDAR_QUERYSET_KEYS)
 
         return day_caps, month_caps
 
     @staticmethod
     def queryset_to_dict(queryset, keys):
-        queryset_dict = dict()
-        try:
-            # attempt to convert datetime object to date
-            queryset_list = list(map(
-                lambda cap: {cap[keys[0]].date(): cap[keys[1]]}, queryset))
-        except AttributeError:
-            queryset_list = list(map(
-                lambda cap: {cap[keys[0]]: cap[keys[1]]}, queryset))
+        queryset_list = list(map(lambda cap: {
+            cap[keys[0]]: [cap[keys[1]], cap[keys[2]]]
+        }, queryset))
+
+        queryset_dict = {}
         [queryset_dict.update(i) for i in queryset_list]
+
         return queryset_dict
 
     @staticmethod

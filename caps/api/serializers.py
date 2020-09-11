@@ -29,6 +29,7 @@ class CapGenericSerializer(serializers.Serializer):
     limit = serializers.IntegerField()
     sold = serializers.IntegerField()
     is_capped = serializers.BooleanField()
+    id = serializers.IntegerField()
 
 
 class MonthDayCapGenericSerializer(serializers.Serializer):
