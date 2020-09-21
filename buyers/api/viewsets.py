@@ -45,13 +45,14 @@ class BuyerContractCalendar(ContractCapsCalendarController, views.APIView):
         form = BuyerContractCapsForm(data=data)
         if form.is_valid():
             buyer_contract = form.cleaned_data.get('buyer_contract')
+            caps_pk = buyer_contract.caps.pk
             date = form.cleaned_data.get('date').replace(day=1) if form.cleaned_data.get(
                 'date') else datetime.date.today().replace(day=1)
             months = form.cleaned_data.get('months') if form.cleaned_data.get(
                 'months') else 1
-            serializer = self.generate_caps(buyer_contract, months, date)
-            # need to add contract is_capped on this level - new serializer?
-            return Response({"month_caps": serializer.data})
+            serializer = self.generate_caps(buyer_contract, caps_pk, months, date)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
 
     def sold_leads_query(self, months, buyer_contract, date):
         day = BuyerContract.objects.get(

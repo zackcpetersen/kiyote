@@ -6,9 +6,7 @@ from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
-from buyers.constants import calendar
-from buyers.exceptions import BuyerChannelNotAllowedException, \
-    BuyerContractDuplicateFieldException
+from buyers.exceptions import BuyerChannelNotAllowedException, BuyerContractDuplicateFieldException
 from buyers.models import BuyerContract, Offer, BuyerGroup
 from caps.models import MonthCap, DayCap, Caps
 from clients.models import Client as ClientModel
@@ -303,22 +301,26 @@ class BuyerContractTests(TenantTestCase):
             'date': self.day_date.date().strftime('%Y-%m-%d')
         })
 
-        # Test that caps calendar returns expected result -- saved in constant
-        self.assertEqual(caps_calendar_response.json(), calendar)
+        calendar = caps_calendar_response.json()
 
         month_date = self.month_date.date()
         day_date = self.day_date.date()
 
         for month in calendar['month_caps']:
             if month['date'] == month_date.strftime('%Y-%m-%d'):
+                month_cap_pk = MonthCap.objects.get(date=month['date']).pk
+                self.assertEqual(month_cap_pk, month['id'])
                 month_limit = month['limit']
                 month_leads = month['sold']
                 month_is_capped = month['is_capped']
-                for day in month['day_caps']:
-                    if day['date'] == day_date.strftime('%Y-%m-%d'):
-                        day_limit = day['limit']
-                        day_leads = day['sold']
-                        day_is_capped = day['is_capped']
+
+        for day in calendar['day_caps']:
+            if day['date'] == day_date.strftime('%Y-%m-%d'):
+                day_cap_pk = DayCap.objects.get(date=day['date']).pk
+                self.assertEqual(day_cap_pk, day['id'])
+                day_limit = day['limit']
+                day_leads = day['sold']
+                day_is_capped = day['is_capped']
 
         # test month_cap_is_capped & day_cap_is_capped vs caps calendar
         self.assertEqual(self.buyer_contract.month_cap_is_capped(month_date)[0],

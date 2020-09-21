@@ -33,13 +33,14 @@ class ContractRelationCalendar(ContractCapsCalendarController, views.APIView):
         form = ContractRelationCapsForm(data=data)
         if form.is_valid():
             contract_relation = form.cleaned_data.get('contract_relation')
+            caps_pk = contract_relation.caps.pk
             date = form.cleaned_data.get('date').replace(day=1) if form.cleaned_data.get(
                 'date') else datetime.date.today().replace(day=1)
             months = form.cleaned_data.get('months') if form.cleaned_data.get(
                 'months') else 1
-            serializer = self.generate_caps(contract_relation, months, date)
-            # need to add contract is_capped on this level - new serializer?
-            return Response({"month_caps": serializer.data})
+            serializer = self.generate_caps(contract_relation, caps_pk, months, date)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
 
     def sold_leads_query(self, months, contract_relation, date):
         day = ContractRelation.objects.get(

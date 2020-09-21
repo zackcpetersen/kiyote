@@ -22,7 +22,7 @@ DATABASES = {
         'USER': 'neutron',
         'PASSWORD': 'neutron',
         'HOST': 'localhost',
-        'PORT': '5432'
+        'PORT': '5436'
     }
 }
 
@@ -34,6 +34,7 @@ CELERY_TASK_ALWAYS_EAGER = True
 CELERY_RESULT_BACKEND = 'django-db'
 CELERY_CACHE_BACKEND = 'django-cache'
 CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
+USE_ELASTIC = False
 
 try:
     from neutron.settings.dev_local import *

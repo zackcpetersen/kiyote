@@ -1,3 +1,5 @@
+from django.conf import settings
+
 from rest_framework.authentication import SessionAuthentication, \
     BasicAuthentication
 from rest_framework.permissions import IsAuthenticated
@@ -32,7 +34,8 @@ class SearchView(views.APIView):
                 vendable_buyer_contracts_pks = set()
                 self.find_vendable_buyer_contracts(
                     request.GET, parent_buyer_contracts, partner_contract,
-                    postal_code, vendable_buyer_contracts_pks)
+                    postal_code, vendable_buyer_contracts_pks,
+                    settings.USE_ELASTIC)
                 vendable_buyer_contracts = BuyerContract.objects.filter(
                     pk__in=vendable_buyer_contracts_pks).distinct()
 
@@ -92,18 +95,18 @@ class SearchView(views.APIView):
 
     def find_vendable_buyer_contracts(self, data, buyer_contracts,
                                       partner_contract, postal_code,
-                                      vendable_buyer_contracts_pks):
+                                      vendable_buyer_contracts_pks,
+                                      use_elastic):
         for buyer_contract in buyer_contracts:
             is_vendable, exceptions = buyer_contract.is_vendable(
-                data, postal_code, partner_contract)
-            print('{} - {}'.format(buyer_contract, str(exceptions)))
+                data, postal_code, partner_contract, use_elastic)
             if is_vendable:
                 if buyer_contract.offer_set.exists():
                     vendable_buyer_contracts_pks.add(buyer_contract.pk)
                 children = buyer_contract.get_children()
                 self.find_vendable_buyer_contracts(
                     data, children, partner_contract, postal_code,
-                    vendable_buyer_contracts_pks)
+                    vendable_buyer_contracts_pks, use_elastic)
 
     @staticmethod
     def find_vendable_offers(data, vertical, vendable_buyer_contract_offers,
