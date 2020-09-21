@@ -2,7 +2,7 @@ import uuid
 
 from leads.constants import INTERNAL_SCRUB_ORDER
 from leads.stages import *
-from neutron.celery import celery_app
+from neutron.celery import app
 
 
 class LeadStageController:

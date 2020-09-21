@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/3.0/ref/settings/
 """
 
 import os
+from celery.schedules import crontab
 
 # Build paths inside the project like this: os.path.join(BASE_DIR, ...)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -48,6 +49,8 @@ SHARED_APPS = [
     'locations',
     'organizations',
 
+    'django_celery_results',
+    'django_celery_beat',
 ]
 
 
@@ -182,10 +185,22 @@ REST_FRAMEWORK = {
     ]
 }
 
-
 # Celery
-
 CELERY_ACCEPT_CONTENT = ['application/json']
 CELERY_RESULT_SERIALIZER = 'json'
 CELERY_TASK_SERIALIZER = 'json'
+CELERY_TIMEZONE = 'America/Denver'
 
+# Schedules are set in DB admin - leaving this here for reference
+# Comment out CELERY_BEAT_SCHEDULER to go back to default scheduler
+# CELERY_IMPORTS = ['neutron.tasks']
+# CELERY_BEAT_SCHEDULE = {
+#     'run_tasks_all_schemas': {
+#         'task': 'neutron.tasks.run_tasks_all_schemas',
+#         'schedule': crontab()
+#     }
+# }
+
+# Elasticsearch
+USE_ELASTIC = True
+ELASTIC_SEARCH_URL = 'http://localhost:9200/'

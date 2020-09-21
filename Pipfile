@@ -27,6 +27,11 @@ freezegun = "*"
 PyYAML = "*"
 uritemplate = "*"
 pipenv = "*"
+django-celery-results = "*"
+django-celery-beat = "*"
+elasticsearch = "*"
+elasticsearch-dsl = "*"
+ElasticMock = "*"
 
 [requires]
 python_version = "3.8"

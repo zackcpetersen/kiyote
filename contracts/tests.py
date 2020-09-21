@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, date, timedelta
 from decimal import Decimal
 
 import pytz
@@ -16,7 +16,7 @@ from partners.models import Campaign, PartnerContract, PricingTierGroup, Pricing
 from products.models.core_models import Brand, Product, ProductGroup
 
 
-class ContractRelationTests(TenantTestCase):
+class ContractTests(TenantTestCase):
     def setUp(self):
         # Create Clients
         self.client = ClientModel.objects.create(
@@ -175,6 +175,10 @@ class ContractRelationTests(TenantTestCase):
         self.group_api_url = '/api/pricing-tier-groups/'
         self.tier_api_url = '/api/pricing-tiers/'
         self.bulk_edit_suppression_api_url = '/api/bulk-update-suppressions/'
+        self.copy_partner_suppression_api = '/api/copy-partner-suppressions/'
+        self.copy_buyer_suppression_api = '/api/copy-buyer-suppressions/'
+        self.schedule_buyer_contract_api = '/api/schedule-start/buyers/'
+        self.schedule_partner_contract_api = '/api/schedule-start/partners/'
 
     def test_update_contract_relation_suppression(self):
         """
@@ -378,6 +382,105 @@ class ContractRelationTests(TenantTestCase):
 
         # Assert suppressions are correct
         self.assertEqual(suppression_response.json(), response_data)
+
+    def test_copy_suppressions(self):
+        # Test buyer contract copy suppressions
+        # Assert that bc has one contract relation
+        self.assertEqual(self.buyer_contract.contract_relations.get().partner_contract, self.partner_contract)
+
+        # Copy buyer contract suppression to other buyer contract
+        new_bc = BuyerContract.objects.create(client=self.client, name='My Contract')
+        new_cr = ContractRelation.objects.create(
+            buyer_contract=new_bc,
+            partner_contract=self.partner_contract,
+            caps=Caps.objects.create())
+
+        post_data = {
+            'source_contract': new_bc.pk,
+            'destination_contracts': [self.buyer_contract_secondary.pk]
+        }
+
+        copy_request = self.c.post(self.copy_buyer_suppression_api, data=post_data)
+        created_relation = self.buyer_contract_secondary.contract_relations.get()
+        response_data = {
+            'new_relations_created': [{
+                "id": created_relation.pk,
+                "suppressed": new_cr.suppressed,
+                "buyer_contract": self.buyer_contract_secondary.pk,
+                "partner_contract": self.partner_contract.pk
+            }],
+            'existing_relations': []
+        }
+
+        self.assertEqual(copy_request.json(), response_data)
+        # Copy partner contract suppression to other buyer contract
+        new_pc = PartnerContract.objects.create(client=self.client, name='PC Main')
+        cr_caps = Caps.objects.create()
+        new_cr = ContractRelation.objects.create(partner_contract=new_pc,
+                                                 buyer_contract=self.buyer_contract,
+                                                 caps=cr_caps,
+                                                 suppressed=True)
+        post_data = {
+            'source_contract': new_pc.pk,
+            'destination_contracts': [self.partner_contract_secondary.pk]
+        }
+
+        copy_request = self.c.post(self.copy_partner_suppression_api, data=post_data)
+        response_data = {
+            'new_relations_created': [{
+                "id": ContractRelation.objects.last().pk,
+                "suppressed": new_cr.suppressed,
+                "buyer_contract": new_cr.buyer_contract.pk,
+                "partner_contract": self.partner_contract_secondary.pk
+            }],
+            'existing_relations': []
+        }
+
+        self.assertEqual(copy_request.json(), response_data)
+
+    def test_update_contract_scheduled_start(self):
+        # Assert that no schedules exists
+        buyer_response = self.c.get('{}{}/'.format(self.buyer_url, self.buyer_contract.pk))
+        partner_response = self.c.get('{}{}/'.format(self.partner_url, self.partner_contract.pk))
+        self.assertFalse(buyer_response.json()['scheduled_start'])
+        self.assertFalse(partner_response.json()['scheduled_start'])
+
+        buyer_response = self.c.get('{}{}/'.format(self.buyer_url, self.buyer_contract_secondary.pk))
+        partner_response = self.c.get('{}{}/'.format(self.partner_url, self.partner_contract_secondary.pk))
+        self.assertFalse(buyer_response.json()['scheduled_start'])
+        self.assertFalse(partner_response.json()['scheduled_start'])
+
+        # Add schedules
+        start_at = str(date.today() + timedelta(days=7))
+        # Buyer contracts
+        post_data = {
+            "contracts": [self.buyer_contract.pk, self.buyer_contract_secondary.pk],
+            "start": start_at
+        }
+
+        response = self.c.post(self.schedule_buyer_contract_api, data=post_data)
+        for contract in response.json():
+            self.assertEqual(contract['scheduled_start'], start_at)
+
+        # Partner Contracts
+        post_data = {
+            "contracts": [self.partner_contract.pk, self.partner_contract_secondary.pk],
+            "start": start_at
+        }
+
+        response = self.c.post(self.schedule_partner_contract_api, data=post_data)
+        for contract in response.json():
+            self.assertEqual(contract['scheduled_start'], start_at)
+
+        # Try to set date in the past
+        start_at = str(date.today() - timedelta(days=7))
+        post_data = {
+            "contracts": [self.buyer_contract.pk, self.buyer_contract_secondary.pk],
+            "start": start_at
+        }
+
+        response = self.c.post(self.schedule_buyer_contract_api, data=post_data)
+        self.assertEqual(response.json()['start'], ['Start date must be in the future!'])
 
     def create_leads(self):
         for i in range(1, 5):

@@ -27,8 +27,14 @@ DATABASES = {
 }
 
 CELERY_BROKER_URL = 'redis://localhost:6379'
-CELERY_RESULT_BACKEND = 'redis://localhost:6379'
 CELERY_TASK_ALWAYS_EAGER = True
+
+# Comment out settings below to switch out of DB admin to handle tasks
+# CELERY_RESULT_BACKEND = 'redis://localhost:6379'
+CELERY_RESULT_BACKEND = 'django-db'
+CELERY_CACHE_BACKEND = 'django-cache'
+CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
+USE_ELASTIC = False
 
 try:
     from neutron.settings.dev_local import *

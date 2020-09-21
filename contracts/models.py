@@ -1,11 +1,11 @@
 from django.db import models
 from mptt.models import MPTTModel, TreeForeignKey
 
-from contracts.mixins import ContractRelationCapsMixin, StatusMixin
+from contracts.mixins import ContractRelationCapsMixin, ScheduledStartMixin, StatusMixin
 from neutron.mixins import TimestampMixin
 
 
-class Contract(TimestampMixin, StatusMixin, MPTTModel):
+class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
     client = models.ForeignKey('clients.Client', on_delete=models.PROTECT)
     name = models.CharField(max_length=100, db_index=True)
 
@@ -18,10 +18,10 @@ class Contract(TimestampMixin, StatusMixin, MPTTModel):
 
 class ContractRelation(ContractRelationCapsMixin):
     buyer_contract = models.ForeignKey('buyers.BuyerContract',
-                                       related_name='partner_contract_relation',
+                                       related_name='contract_relations',
                                        on_delete=models.PROTECT)
     partner_contract = models.ForeignKey('partners.PartnerContract',
-                                         related_name='buyer_contract_relation',
+                                         related_name='contract_relations',
                                          on_delete=models.PROTECT)
     suppressed = models.BooleanField(default=False)
     pricing_tier_group = models.ForeignKey('partners.PricingTierGroup',

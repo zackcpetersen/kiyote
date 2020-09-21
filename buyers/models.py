@@ -30,6 +30,9 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
                                        blank=True, on_delete=models.SET_NULL)
     channels = models.ManyToManyField('partners.Channel', blank=True)
     rpl = models.DecimalField(max_digits=20, decimal_places=2, default=0.00)
+    locations_hash = models.ForeignKey('locations.LocationSetHash',
+                                       null=True, blank=True,
+                                       on_delete=models.PROTECT)
 
     def __str__(self):
         return '{} ({})'.format(self.name, self.pk)
@@ -51,16 +54,22 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
     def fields(self):
         return self.inherited_form
 
-    def is_vendable(self, data, postal_code, partner_contract):
+    def is_vendable(self, data, postal_code, partner_contract,
+                    use_elastic):
         is_suppressed, suppression_exceptions = self.is_suppressed(
-            partner_contract, False)
+            partner_contract, check_ancestors=False)
         bc_is_capped, bc_caps_exceptions = self.is_capped(
             check_ancestors=False)
         cr_is_capped, cr_caps_exceptions = self.get_contract_relation_caps(
             partner_contract)
-        is_form_valid, forms_exceptions = self.search_form_is_valid(data,
-                                                                    False)
-        has_location, geos_exceptions = self.has_location(postal_code, False)
+        is_form_valid, forms_exceptions = self.search_form_is_valid(
+            data, check_ancestors=False)
+        if use_elastic:
+            has_location, geos_exceptions = self.has_location_elastic(
+                postal_code, check_ancestors=False)
+        else:
+            has_location, geos_exceptions = self.has_location(
+                postal_code, check_ancestors=False)
         buyer_group_dupe, buyer_group_exceptions = self.check_leads_in_buyer_group(
             data.get('email'))
         channel_allowed, channel_exceptions = self.check_channels(
@@ -80,7 +89,7 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
 
     def get_contract_relation_caps(self, partner_contract):
         try:
-            return self.partner_contract_relation.get(
+            return self.contract_relations.get(
                 partner_contract=partner_contract).is_capped()
         except models.ObjectDoesNotExist:
             return False, []

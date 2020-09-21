@@ -43,3 +43,9 @@ class PartnerContractStatusSerializer(serializers.ModelSerializer):
     class Meta:
         model = PartnerContract
         fields = ['id', 'name', 'status']
+
+
+class SchedulePartnerContractSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PartnerContract
+        fields = ['id', 'name', 'status', 'scheduled_start']
