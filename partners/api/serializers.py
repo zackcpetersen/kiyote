@@ -18,7 +18,7 @@ class PricingTierSerializer(serializers.ModelSerializer):
 
 
 class PricingTierGroupSerializer(serializers.ModelSerializer):
-    pricingtier_set = PricingTierSerializer(many=True, required=False)
+    pricingtier_set = PricingTierSerializer(many=True, read_only=True)
 
     class Meta:
         model = PricingTierGroup
