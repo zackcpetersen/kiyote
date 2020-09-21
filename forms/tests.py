@@ -66,6 +66,7 @@ class CreateTextFieldApiTest(TenantTestCase):
         self.assertEqual(
             text_field_create_response.json(),
             {"id": 1,
+             "contract": 1,
              "label": "Text Test Field 1",
              "mapping": "text-test-field-1",
              "order": 0,
@@ -198,6 +199,7 @@ class CreateOptionFieldApiTest(TenantTestCase):
             option_field_get_response.json(),
             [{
                 'base_field': 1,
+                'contract': 1,
                 'deliver': True,
                 'form': 1,
                 'id': 1,
@@ -205,12 +207,38 @@ class CreateOptionFieldApiTest(TenantTestCase):
                 'label': 'Option Test Field 1',
                 'mapping': 'option-test-field-1',
                 'options': [
-                    {'base_option': 1, 'field': 1, 'hide': False, 'id': 1,
-                     'label': 'Option 1', 'mapping': 'option1', 'order': 0,
-                     'scrub': False},
-                    {'base_option': 2, 'field': 1, 'hide': False, 'id': 2,
-                     'label': 'Option 2', 'mapping': 'option2', 'order': 1,
-                     'scrub': False},
+                    {
+                        'base_option': {
+                            'field': 1,
+                            'id': 1,
+                            'label': 'Base Option 1',
+                            'order': 0,
+                            'value': 'base-option-1'
+                        },
+                        'field': 1,
+                        'hide': False,
+                        'id': 1,
+                        'label': 'Option 1',
+                        'mapping': 'option1',
+                        'order': 0,
+                        'scrub': False
+                    },
+                    {
+                        'base_option': {
+                            'field': 1,
+                            'id': 2,
+                            'label': 'Base Option 2',
+                            'order': 1,
+                            'value': 'base-option-2'
+                        },
+                        'field': 1,
+                        'hide': False,
+                        'id': 2,
+                        'label': 'Option 2',
+                        'mapping': 'option2',
+                        'order': 1,
+                        'scrub': False
+                    },
                 ],
                 'order': 0,
                 'type': 'select',

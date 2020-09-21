@@ -1,4 +1,4 @@
-from datetime import datetime, date
+from datetime import datetime
 from decimal import Decimal
 
 import pytz
@@ -9,7 +9,6 @@ from accounts.models import User
 from buyers.models import BuyerContract, BuyerGroup, Offer
 from caps.models import MonthCap, DayCap, Caps
 from clients.models import Client as ClientModel
-from contracts.constants import calendar
 from contracts.models import ContractRelation
 from deliveries.models import BuyerDelivery
 from leads.models import Lead
@@ -299,21 +298,26 @@ class ContractRelationTests(TenantTestCase):
             'date': self.day_date.strftime('%Y-%m-%d')
         })
 
-        self.assertEqual(caps_calendar_response.json(), calendar)
+        calendar = caps_calendar_response.json()
 
         month_date = self.month_date.date()
         day_date = self.day_date.date()
 
         for month in calendar['month_caps']:
             if month['date'] == month_date.strftime('%Y-%m-%d'):
+                month_cap_pk = MonthCap.objects.get(date=month['date']).pk
+                self.assertEqual(month_cap_pk, month['id'])
                 month_limit = month['limit']
                 month_leads_sold = month['sold']
                 month_is_capped = month['is_capped']
-                for day in month['day_caps']:
-                    if day['date'] == day_date.strftime('%Y-%m-%d'):
-                        day_limit = day['limit']
-                        day_leads_sold = day['sold']
-                        day_is_capped = day['is_capped']
+
+        for day in calendar['day_caps']:
+            if day['date'] == day_date.strftime('%Y-%m-%d'):
+                day_cap_pk = DayCap.objects.get(date=day['date']).pk
+                self.assertEqual(day_cap_pk, day['id'])
+                day_limit = day['limit']
+                day_leads_sold = day['sold']
+                day_is_capped = day['is_capped']
 
         # test month_cap_is_capped & day_cap_is_capped vs caps calendar
         self.assertEqual(self.contract_relation.month_cap_is_capped(month_date)[0],
