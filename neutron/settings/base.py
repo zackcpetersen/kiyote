@@ -184,8 +184,10 @@ REST_FRAMEWORK = {
 
 
 # Celery
-
 CELERY_ACCEPT_CONTENT = ['application/json']
 CELERY_RESULT_SERIALIZER = 'json'
 CELERY_TASK_SERIALIZER = 'json'
 
+# Elasticsearch
+USE_ELASTIC = True
+ELASTIC_SEARCH_URL = 'http://localhost:9200/'

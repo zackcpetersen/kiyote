@@ -1,0 +1,69 @@
+version: '3.7'
+
+services:
+  postgresql:
+    image: postgres:latest
+    ports:
+      - 5432:5432
+    volumes:
+       - postgres-data:/var/lib/postgresql/data/
+    environment:
+      - POSTGRES_USER=neutron
+      - POSTGRES_PASSWORD=neutron
+      - POSTGRES_DB=neutron
+
+  redis:
+    image: redis:latest
+    environment:
+      - ALLOW_EMPTY_PASSWORD=yes
+    ports:
+      - 6379:6379
+    volumes:
+      - redis-data:/var/lib/redis/
+
+  elasticsearch:
+    image: elasticsearch:7.8.0
+    environment:
+      - xpack.security.enabled=false
+      - discovery.type=single-node
+    networks:
+      - elasticsearch
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    cap_add:
+      - IPC_LOCK
+    volumes:
+      - elasticsearch-data:/var/lib/elasticsearch/data/
+    ports:
+      - 9200:9200
+      - 9300:9300
+
+  kibana:
+    image: kibana:7.8.0
+    volumes:
+      - ./kibana.yml:/usr/share/kibana/config/kibana.yml
+    depends_on:
+      - 'elasticsearch'
+    environment:
+      SERVER_HOST: 0.0.0.0
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+    networks:
+      - elasticsearch
+    ports:
+      - 5601:5601
+    expose:
+      - '5601'
+
+networks:
+  elasticsearch:
+
+volumes:
+  postgres-data:
+  redis-data:
+  elasticsearch-data:
+    driver: local
