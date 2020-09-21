@@ -95,34 +95,8 @@ class BrandApiTests(TenantTestCase):
         get_all_logos_brand_response = self.c.get(
             '/api/brand-logos/brand/{}/'.format(brand.pk))
         self.assertEqual(
-            get_all_logos_brand_response.json(),
+            sorted(get_all_logos_brand_response.json(), key=lambda k: k['id']),
             [
-                {
-                    "id": 3,
-                    "created_at": "2020-04-22T12:00:01Z",
-                    "updated_at": "2020-04-22T12:00:01Z",
-                    "image": "/media/test/products_brandlogo/test_image_small.jpg",
-                    "height": 75,
-                    "width": 75,
-                    "total_size": 5625,
-                    "alt": "test-image",
-                    "scale_name": "small",
-                    "file_name": "test_image_small.jpg",
-                    "brand": 2
-                },
-                {
-                    "id": 2,
-                    "created_at": "2020-04-22T12:00:01Z",
-                    "updated_at": "2020-04-22T12:00:01Z",
-                    "image": "/media/test/products_brandlogo/test_image_medium.jpg",
-                    "height": 150,
-                    "width": 150,
-                    "total_size": 22500,
-                    "alt": "test-image",
-                    "scale_name": "medium",
-                    "file_name": "test_image_medium.jpg",
-                    "brand": 2
-                },
                 {
                     "id": 1,
                     "created_at": "2020-04-22T12:00:01Z",
@@ -134,7 +108,35 @@ class BrandApiTests(TenantTestCase):
                     "alt": "test-image",
                     "scale_name": "original",
                     "file_name": "test_image.jpg",
-                    "brand": 2
+                    "brand": brand.pk
+                },
+                {
+                    "id": 2,
+                    "created_at": "2020-04-22T12:00:01Z",
+                    "updated_at": "2020-04-22T12:00:01Z",
+                    "image":
+                        "/media/test/products_brandlogo/test_image_medium.jpg",
+                    "height": 150,
+                    "width": 150,
+                    "total_size": 22500,
+                    "alt": "test-image",
+                    "scale_name": "medium",
+                    "file_name": "test_image_medium.jpg",
+                    "brand": brand.pk
+                },
+                {
+                    "id": 3,
+                    "created_at": "2020-04-22T12:00:01Z",
+                    "updated_at": "2020-04-22T12:00:01Z",
+                    "image":
+                        "/media/test/products_brandlogo/test_image_small.jpg",
+                    "height": 75,
+                    "width": 75,
+                    "total_size": 5625,
+                    "alt": "test-image",
+                    "scale_name": "small",
+                    "file_name": "test_image_small.jpg",
+                    "brand": brand.pk
                 }
             ]
         )
@@ -253,34 +255,8 @@ class CampusApiTests(TenantTestCase):
         get_all_logos_campus_response = self.c.get(
             '/api/campus-logos/campus/{}/'.format(campus.pk))
         self.assertEqual(
-            get_all_logos_campus_response.json(),
+            sorted(get_all_logos_campus_response.json(), key=lambda k: k['id']),
             [
-                {
-                    "id": 3,
-                    "created_at": "2020-04-22T12:00:01Z",
-                    "updated_at": "2020-04-22T12:00:01Z",
-                    "image": "/media/test/products_campuslogo/test_image_small.jpg",
-                    "height": 75,
-                    "width": 75,
-                    "total_size": 5625,
-                    "alt": "test-image",
-                    "scale_name": "small",
-                    "file_name": "test_image_small.jpg",
-                    "campus": 2
-                },
-                {
-                    "id": 2,
-                    "created_at": "2020-04-22T12:00:01Z",
-                    "updated_at": "2020-04-22T12:00:01Z",
-                    "image": "/media/test/products_campuslogo/test_image_medium.jpg",
-                    "height": 150,
-                    "width": 150,
-                    "total_size": 22500,
-                    "alt": "test-image",
-                    "scale_name": "medium",
-                    "file_name": "test_image_medium.jpg",
-                    "campus": 2
-                },
                 {
                     "id": 1,
                     "created_at": "2020-04-22T12:00:01Z",
@@ -292,7 +268,36 @@ class CampusApiTests(TenantTestCase):
                     "alt": "test-image",
                     "scale_name": "original",
                     "file_name": "test_image.jpg",
-                    "campus": 2
+                    "campus": campus.pk
+                },
+                {
+                    "id": 2,
+                    "created_at": "2020-04-22T12:00:01Z",
+                    "updated_at": "2020-04-22T12:00:01Z",
+                    "image":
+                        "/media/test/products_campuslogo/test_image_medium"
+                        ".jpg",
+                    "height": 150,
+                    "width": 150,
+                    "total_size": 22500,
+                    "alt": "test-image",
+                    "scale_name": "medium",
+                    "file_name": "test_image_medium.jpg",
+                    "campus": campus.pk
+                },
+                {
+                    "id": 3,
+                    "created_at": "2020-04-22T12:00:01Z",
+                    "updated_at": "2020-04-22T12:00:01Z",
+                    "image":
+                        "/media/test/products_campuslogo/test_image_small.jpg",
+                    "height": 75,
+                    "width": 75,
+                    "total_size": 5625,
+                    "alt": "test-image",
+                    "scale_name": "small",
+                    "file_name": "test_image_small.jpg",
+                    "campus": campus.pk
                 }
             ]
         )

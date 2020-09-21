@@ -626,15 +626,19 @@ class GeoElasticTests(TenantTestCase):
         for segment in chunk(buyer_contracts, 125):
             es_docs = self.elastic.reindex_buyer_contracts(segment)
 
+        location = Location.objects.get(pk=self.bc1.locations_hash.location_list[0])
+        region = Location.objects.get(
+            pk=self.bc1.locations_hash.location_list[0]).get_ancestors().get(
+            scope=locations_constants.SCOPE_REGION)
         expected_document = {
             "hash_id": self.bc1.locations_hash.id,
-            "location_id": self.location4.id,
-            "code": self.location4.code,
-            "scope": self.location4.scope,
+            "location_id": location.id,
+            "code": location.code,
+            "scope": location.scope,
             "region": {
-                "code": self.location2.code,
-                "scope": self.location2.scope,
-                "location_id": self.location2.id
+                "code": region.code,
+                "scope": region.scope,
+                "location_id": region.id
             }
         }
 
@@ -643,7 +647,8 @@ class GeoElasticTests(TenantTestCase):
 
         try:
             document = es_docs[0].get('_source')
-            self.assertEqual(expected_document, document)
+            self.assertEqual(expected_document['code'], document['code'])
+            self.assertEqual(expected_document['region']['code'], document['region']['code'])
         except IndexError:
             print('Elasticsearch not given enough time to populate index')
 
