@@ -9,7 +9,7 @@ from buyers.models import BuyerContract
 from clients.models import Client
 from forms import constants
 from forms.models import BaseOption, BaseOptionField, BaseTextField, \
-    OptionField, TextField
+    Option, OptionField, TextField
 
 
 class CreateFormApiTest(TenantTestCase):
