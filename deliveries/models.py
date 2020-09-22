@@ -1,5 +1,4 @@
 from django.db import models
-from django.contrib.postgres.fields import JSONField
 
 from deliveries import BUYER_DELIVERY_METHODS
 from deliveries.response_parsers import RESPONSE_PARSERS
@@ -12,4 +11,4 @@ class BuyerDelivery(models.Model):
     buyer_contract = models.ForeignKey('buyers.BuyerContract',
                                        on_delete=models.PROTECT,
                                        related_name='deliveries')
-    headers = JSONField(null=True, blank=True)
+    headers = models.JSONField(null=True, blank=True)
