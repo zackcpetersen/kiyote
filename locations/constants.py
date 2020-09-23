@@ -12,5 +12,13 @@ SCOPE_CHOICES = (
     (SCOPE_POSTAL_CODE, 'Postal Code'),
 )
 
+SCOPE_HIERARCHY = (
+    SCOPE_PLANET,
+    SCOPE_COUNTRY,
+    SCOPE_REGION,
+    SCOPE_CITY,
+    SCOPE_POSTAL_CODE,
+)
+
 DOWNLOAD_CSV_HEADERS = ['iso', 'country', 'region1', 'locality',
                         'postcode', 'iso2']

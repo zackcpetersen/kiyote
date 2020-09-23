@@ -1,3 +1,12 @@
-36003
-36006
-tx
+iso;country;language;id;region1;region2;region3;region4;locality;postcode;suburb;latitude;longitude;elevation;iso2;fips;nuts;hasc;stat;timezone;utc;dst
+US;United States;EN;1002037994;Alabama;Autauga;;;Autaugaville;36003;;32.456413;-86.635058;52;US-AL;1001;;US.AL.AU;AL001;America/Chicago;-06:00;-05:00
+US;United States;EN;1002037995;Alabama;Autauga;;;Billingsley;36006;;32.659575;-86.717761;114;US-AL;1001;;US.AL.AU;AL001;America/Chicago;-06:00;-05:00
+US;United States;EN;1002037996;Alabama;Autauga;;;Booth;36008;;32.499688;-86.56911;95;US-AL;1001;;US.AL.AU;AL001;America/Chicago;-06:00;-05:00
+US;United States;EN;1038036521;Alabama;Autauga;;;Deatsville;36022;;32.554534;-86.436302;157;US-AL;1001;;US.AL.AU;AL001;America/Chicago;-06:00;-05:00
+US;United States;EN;1002037997;Alabama;Autauga;;;Jones;36749;;32.565625;-86.842113;172;US-AL;1001;;US.AL.AU;AL001;America/Chicago;-06:00;-05:00
+US;United States;EN;1002037998;Alabama;Autauga;;;Marbury;36051;;32.701014;-86.471469;165;US-AL;1001;;US.AL.AU;AL001;America/Chicago;-06:00;-05:00
+US;United States;EN;1002037999;Alabama;Autauga;;;Mountain Creek;36051;;32.686537;-86.496638;170;US-AL;1001;;US.AL.AU;AL001;America/Chicago;-06:00;-05:00
+US;United States;EN;1038036792;Alabama;Autauga;;;Plantersville;36758;;32.641991;-86.872154;179;US-AL;1001;;US.AL.AU;AL001;America/Chicago;-06:00;-05:00
+US;United States;EN;1002038000;Alabama;Autauga;;;Prattville;36066;;32.501565;-86.43679;157;US-AL;1001;;US.AL.AU;AL001;America/Chicago;-06:00;-05:00
+US;United States;EN;1002038001;Alabama;Autauga;;;Prattville;36067;;32.513832;-86.546491;121;US-AL;1001;;US.AL.AU;AL001;America/Chicago;-06:00;-05:00
+US;United States;EN;1038036616;Alabama;Autauga;;;Verbena;36091;;32.691055;-86.605919;176;US-AL;1001;;US.AL.AU;AL001;America/Chicago;-06:00;-05:00

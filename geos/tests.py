@@ -526,7 +526,7 @@ class GeoApiTest(TenantTestCase):
             world=self.earth)
 
         filepath = os.path.join(settings.PROJECT_ROOT,
-                                'locations/test_locations.csv')
+                                'geos/test_add_locs_to_geo.csv')
         csv_content = b'36003\n36006\ntx'
         csv_file = SimpleUploadedFile(name=filepath, content=csv_content,
                                       content_type='text/csv')

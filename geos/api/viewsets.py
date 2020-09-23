@@ -12,7 +12,7 @@ from geos.forms import GeoAddLocationForm, GeoRemoveLocationForm, \
     GeoDownloadLocationsForm
 from locations import constants
 from locations.models import Location
-from locations.views import LocationHandler
+from geos.views import GeoCsvHandler
 
 
 class GeoAddLocationView(views.APIView):
@@ -39,8 +39,8 @@ class GeoAddLocationView(views.APIView):
                     scope=constants.SCOPE_CITY).get_descendants(
                     include_self=True).distinct()
             elif form.data.get('csv_file'):
-                location_handler = LocationHandler(form.data.get('csv_file'))
-                locations_list = location_handler.locations_list
+                geo_csv_handler = GeoCsvHandler(form.data.get('csv_file'))
+                locations_list = geo_csv_handler.locations_list
                 geo_locations = Location.objects.filter(
                     code__in=locations_list).get_descendants(
                     include_self=True).distinct()
