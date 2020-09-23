@@ -9,7 +9,7 @@ class LocationHandler(object):
 
     def csv_importer(self, filepath):
         file_data = csv.reader(
-            io.StringIO(filepath.read().decode('utf-8')), delimiter='\n')
+            io.StringIO(filepath.read().decode('utf-8')))
         locations_list = self.locations_list
         for row in file_data:
             locations_list.append(row[0])

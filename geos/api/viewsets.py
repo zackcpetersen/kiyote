@@ -106,7 +106,7 @@ class GeoDownloadLocationsView(views.APIView):
         if form.is_valid():
             geo = form.cleaned_data.get('geo')
             locations = geo.locations.all()
-            headers = ['iso', 'country', 'region1', 'locality', 'postcode', 'iso2']
+            headers = constants.DOWNLOAD_CSV_HEADERS
             csv_file = self.export_to_csv(geo, locations, headers)
             return csv_file
         else:
