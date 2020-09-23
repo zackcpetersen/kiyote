@@ -693,7 +693,7 @@ class GeoElasticTests(TenantTestCase):
         }
 
         # elasticsearch needs time to populate the index so that searches work
-        time.sleep(2)
+        time.sleep(10)
 
         try:
             document = es_docs[0].get('_source')
