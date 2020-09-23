@@ -39,12 +39,14 @@ class GeoAddLocationView(views.APIView):
                     scope=constants.SCOPE_CITY).get_descendants(
                     include_self=True).distinct()
             elif form.data.get('csv_file'):
-                location_handler = LocationHandler(form.data.get(
-                    'csv_file'), add_locs_to_geo=True)
+                location_handler = LocationHandler(form.data.get('csv_file'))
                 locations_list = location_handler.locations_list
                 geo_locations = Location.objects.filter(
                     code__in=locations_list).get_descendants(
                     include_self=True).distinct()
+                # exclude city scope locs to resolve duplicate city issue
+                geo_locations = geo_locations.exclude(
+                    scope=constants.SCOPE_CITY)
 
             if geo_locations:
                 if form.cleaned_data.get('nuke_replace'):
