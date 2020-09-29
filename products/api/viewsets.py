@@ -112,12 +112,6 @@ class CampusLogos(views.APIView):
         if form.is_valid():
             campus = form.cleaned_data.get('campus')
             campus_logos = CampusLogo.objects.filter(campus=campus)
-            # current_site = get_current_site(request)
-            # for campus_logo in campus_logos:
-            #     campus_logo_url = copy.copy(campus_logo.image.url)
-            #     campus_logo.image.url = '{}{}'.format(current_site,
-            #                                           campus_logo_url)
-            #     campus_logo.image.save()
             serializer = CampusLogoSerializer(campus_logos, many=True)
             return Response(serializer.data)
         raise CampusNotFoundException(pk)
