@@ -13,7 +13,6 @@ from contracts import constants as contract_constants
 from contracts.models import ContractRelation
 from deliveries.models import BuyerDelivery
 from leads.models import Lead
-from partners.constants import calendar
 from partners.exceptions import PricingTierLowerBoundException, UniquePricingTierException
 from partners.models import Campaign, Channel, PartnerContract, PricingTier, \
     PricingTierGroup
@@ -250,21 +249,26 @@ class PartnerContractTests(TenantTestCase):
                 'date': self.day_date.date().strftime('%Y-%m-%d')
             })
 
-        self.assertEqual(caps_calendar_response.json(), calendar)
+        calendar = caps_calendar_response.json()
 
         month_date = self.month_date.date()
         day_date = self.day_date.date()
 
         for month in calendar['month_caps']:
             if month['date'] == month_date.strftime('%Y-%m-%d'):
+                month_cap_pk = MonthCap.objects.get(date=month['date']).pk
+                self.assertEqual(month_cap_pk, month['id'])
                 month_limit = month['limit']
                 month_leads = month['sold']
                 month_is_capped = month['is_capped']
-                for day in month['day_caps']:
-                    if day['date'] == day_date.strftime('%Y-%m-%d'):
-                        day_limit = day['limit']
-                        day_leads = day['sold']
-                        day_is_capped = day['is_capped']
+
+        for day in calendar['day_caps']:
+            if day['date'] == day_date.strftime('%Y-%m-%d'):
+                day_cap_pk = DayCap.objects.get(date=day['date']).pk
+                self.assertEqual(day_cap_pk, day['id'])
+                day_limit = day['limit']
+                day_leads = day['sold']
+                day_is_capped = day['is_capped']
 
         # test month_cap_is_capped & day_cap_is_capped vs caps calendar
         self.assertEqual(self.partner_contract.month_cap_is_capped(month_date)[0],
