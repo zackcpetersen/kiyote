@@ -54,8 +54,7 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
     def fields(self):
         return self.inherited_form
 
-    def is_vendable(self, data, postal_code, partner_contract,
-                    use_elastic):
+    def is_vendable(self, data, postal_code, partner_contract):
         is_suppressed, suppression_exceptions = self.is_suppressed(
             partner_contract, check_ancestors=False)
         bc_is_capped, bc_caps_exceptions = self.is_capped(
@@ -64,12 +63,8 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
             partner_contract)
         is_form_valid, forms_exceptions = self.search_form_is_valid(
             data, check_ancestors=False)
-        if use_elastic:
-            has_location, geos_exceptions = self.has_location_elastic(
-                postal_code, check_ancestors=False)
-        else:
-            has_location, geos_exceptions = self.has_location(
-                postal_code, check_ancestors=False)
+        has_location, geos_exceptions = self.has_location(
+            postal_code, check_ancestors=False)
         buyer_group_dupe, buyer_group_exceptions = self.check_leads_in_buyer_group(
             data.get('email'))
         channel_allowed, channel_exceptions = self.check_channels(
