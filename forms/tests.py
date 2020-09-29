@@ -66,6 +66,7 @@ class CreateTextFieldApiTest(TenantTestCase):
         self.assertEqual(
             text_field_create_response.json(),
             {"id": 1,
+             "contract": 1,
              "label": "Text Test Field 1",
              "mapping": "text-test-field-1",
              "order": 0,
@@ -171,25 +172,20 @@ class CreateOptionFieldApiTest(TenantTestCase):
                 'base_field': self.base_option_field.pk
             }, content_type='application/json')
         option_field = OptionField.objects.get(label='Option Test Field 1')
-        option1 = self.c.put('/api/options/1/', {
+        self.c.put('/api/options/{}/'.format(option_field.options.get(label='Base Option 1').pk), {
             'field': option_field.pk,
-            'base_option': self.base_option1.pk,
-            'order': 0,
             'label': 'Option 1',
-            'mapping': 'option1',
-            'scrub': False,
-            'hide': False
+            'mapping': 'option1'
         }, content_type='application/json')
 
-        option2 = self.c.put('/api/options/2/', {
+        self.c.put('/api/options/{}/'.format(option_field.options.get(label='Base Option 2').pk), {
             'field': option_field.pk,
-            'base_option': self.base_option2.pk,
-            'order': 1,
             'label': 'Option 2',
-            'mapping': 'option2',
-            'scrub': False,
-            'hide': False
+            'mapping': 'option2'
         }, content_type='application/json')
+
+        option1 = Option.objects.get(label='Option 1')
+        option2 = Option.objects.get(label='Option 2')
 
         option_field_get_response = self.c.get('/api/option-fields/', {},
                                                content_type='application/json')
@@ -197,22 +193,49 @@ class CreateOptionFieldApiTest(TenantTestCase):
         self.assertEqual(
             option_field_get_response.json(),
             [{
-                'base_field': 1,
-                'deliver': True,
-                'form': 1,
-                'id': 1,
-                'inactive_options': [],
-                'label': 'Option Test Field 1',
-                'mapping': 'option-test-field-1',
+                'base_field': option_field.base_field.pk,
+                'contract': option_field.contract,
+                'deliver': option_field.deliver,
+                'form': option_field.form.pk,
+                'id': option_field.id,
+                'inactive_options': option_field.inactive_options,
+                'label': option_field.label,
+                'mapping': option_field.mapping,
                 'options': [
-                    {'base_option': 1, 'field': 1, 'hide': False, 'id': 1,
-                     'label': 'Option 1', 'mapping': 'option1', 'order': 0,
-                     'scrub': False},
-                    {'base_option': 2, 'field': 1, 'hide': False, 'id': 2,
-                     'label': 'Option 2', 'mapping': 'option2', 'order': 1,
-                     'scrub': False},
+                    {
+                        'base_option': {
+                            'field': option1.base_option.field.id,
+                            'id': option1.base_option.id,
+                            'label': option1.base_option.label,
+                            'order': option1.base_option.order,
+                            'value': option1.base_option.value
+                        },
+                        'field': option1.field.pk,
+                        'hide': option1.hide,
+                        'id': option1.pk,
+                        'label': option1.label,
+                        'mapping': option1.mapping,
+                        'order': option1.order,
+                        'scrub': option1.scrub
+                    },
+                    {
+                        'base_option': {
+                            'field': option2.base_option.field.id,
+                            'id': option2.base_option.id,
+                            'label': option2.base_option.label,
+                            'order': option2.base_option.order,
+                            'value': option2.base_option.value
+                        },
+                        'field': option2.field.pk,
+                        'hide': option2.hide,
+                        'id': option2.pk,
+                        'label': option2.label,
+                        'mapping': option2.mapping,
+                        'order': option2.order,
+                        'scrub': option2.scrub
+                    },
                 ],
-                'order': 0,
-                'type': 'select',
+                'order': option_field.order,
+                'type': option_field.type,
             }]
         )

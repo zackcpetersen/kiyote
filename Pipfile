@@ -29,6 +29,9 @@ uritemplate = "*"
 pipenv = "*"
 boto3 = "*"
 django-storages = "*"
+elasticsearch = "*"
+elasticsearch-dsl = "*"
+ElasticMock = "*"
 
 [requires]
 python_version = "3.8"
