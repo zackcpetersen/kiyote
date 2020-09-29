@@ -53,7 +53,7 @@ class BaseOptionField(BaseField):
         return 'BaseOptionField: {}'.format(self.name)
 
 
-class BaseOption(TimestampMixin, models.Model):
+class BaseOption(models.Model):
     field = models.ForeignKey(BaseOptionField, on_delete=models.CASCADE,
                               related_name='base_options')
     label = models.CharField(max_length=255, default='')

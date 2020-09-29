@@ -1,17 +1,23 @@
 import os
+import time
+
 from datetime import datetime
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
+from elasticmock import elasticmock
 
 from accounts.models import User
 from buyers.exceptions import BuyerContractGeoNotAllowedException
 from buyers.models import BuyerContract, Offer
 from clients.models import Client
+from geos import constants as geos_constants
+from geos.elastic.elasticsearch_wrapper import ElasticSearchWrapper
 from geos.models import Geo
+from geos.utils import chunk
 from locations import constants as locations_constants
-from locations.models import Location
+from locations.models import Location, LocationSetHash
 from partners.models import Campaign, Channel, PartnerContract, \
     PricingTierGroup, PricingTier
 from products.models.core_models import Brand
@@ -48,7 +54,6 @@ class GeoModelMethodTests(TenantTestCase):
         geo.save_locations([self.location1])
 
         self.assertEqual(geo.locations.first(), self.location1)
-
 
 
 class GeoSaveTests(TenantTestCase):
@@ -357,6 +362,10 @@ class GeoApiTest(TenantTestCase):
             name='Autaugaville', code='autaugaville',
             scope=locations_constants.SCOPE_CITY, parent=self.location5,
             world=self.earth)
+        self.location7 = Location.objects.create(
+            name='Billingsley', code='billingsley',
+            scope=locations_constants.SCOPE_CITY, parent=self.location5,
+            world=self.earth)
 
     def test_flat_list_add_locations(self):
         location1 = Location.objects.create(
@@ -503,10 +512,22 @@ class GeoApiTest(TenantTestCase):
             name='36003', code='36003',
             scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location6,
             world=self.earth)
+        Location.objects.create(
+            name='36006', code='36006',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location7,
+            world=self.earth)
+        loc_tex = Location.objects.create(
+            name='Texas', code='tx',
+            scope=locations_constants.SCOPE_REGION, parent=self.location1,
+            world=self.earth)
+        Location.objects.create(
+            name='77019', code='77019',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=loc_tex,
+            world=self.earth)
 
         filepath = os.path.join(settings.PROJECT_ROOT,
-                                'locations/test_locations.csv')
-        csv_content = b'iso;country;region1;locality;postcode;iso2\nUS;United States;Alabama;Autaugaville;36003;US-AL'
+                                'geos/test_add_locs_to_geo.csv')
+        csv_content = b'36003\n36006\ntx'
         csv_file = SimpleUploadedFile(name=filepath, content=csv_content,
                                       content_type='text/csv')
 
@@ -519,8 +540,8 @@ class GeoApiTest(TenantTestCase):
                                        'csv_file': csv_file})
         self.assertEqual(
             add_csv_upload_locations_response.json(),
-            "Locations <TreeQuerySet [<Location: 36003>]> added to "
-            "Geo object (4)"
+            "Locations <TreeQuerySet [<Location: 36003>, <Location: 36006>, "
+            "<Location: Texas>, <Location: 77019>]> added to Geo object (4)"
         )
 
     def test_csv_download_locations(self):
@@ -619,3 +640,88 @@ class GeoApiTest(TenantTestCase):
 
         no_params_passed_failed_response = self.c.post(
             '/api/geo-add-location/', {'geo': bc1.geo.pk})
+
+
+class GeoElasticTests(TenantTestCase):
+    def setUp(self):
+        self.maxDiff = None
+
+        self.elastic = ElasticSearchWrapper()
+
+        self.earth = Location.objects.create(
+            name='Earth', code='earth',
+            scope=locations_constants.SCOPE_PLANET, parent=None)
+        self.earth.world = self.earth
+        self.earth.save()
+
+        self.client1 = Client.objects.create(name='Client1', slug='client1')
+
+        self.location1 = Location.objects.create(
+            name='United States', code='us',
+            scope=locations_constants.SCOPE_COUNTRY, parent=self.earth,
+            world=self.earth)
+        self.location2 = Location.objects.create(
+            name='Utah', code='ut',
+            scope=locations_constants.SCOPE_REGION, parent=self.location1,
+            world=self.earth)
+        self.location3 = Location.objects.create(
+            name='Salt Lake City', code='salt lake city',
+            scope=locations_constants.SCOPE_CITY, parent=self.location2,
+            world=self.earth)
+        self.location4 = Location.objects.create(
+            name='84101', code='84101',
+            scope=locations_constants.SCOPE_POSTAL_CODE,
+            parent=self.location3, world=self.earth)
+
+        self.bc1 = BuyerContract.objects.create(
+            name='BuyerContract1', client=self.client1, parent=None)
+        self.bc1.geo.locations.add(self.location4)
+        self.bc1.save()
+
+    @elasticmock
+    def test_reindex_geos(self):
+        buyer_contracts = [self.bc1]
+        es_docs = []
+        for segment in chunk(buyer_contracts, 125):
+            es_docs = self.elastic.reindex_buyer_contracts(segment)
+
+        document_location_codes = {
+            "code": self.location4.code,
+            "region": {
+                "code": self.location2.code,
+            }
+        }
+
+        # elasticsearch needs time to populate the index so that searches work
+        time.sleep(10)
+
+        try:
+            document = es_docs[0].get('_source')
+            self.assertEqual(document_location_codes.get('code'),
+                             document.get('code'))
+            self.assertEqual(document_location_codes.get('region').get('code'),
+                             document.get('region').get('code'))
+        except IndexError:
+            print('Elasticsearch not given enough time to populate index')
+
+        has_location, location_exception = self.bc1.has_location_elastic(
+            self.location4)
+        self.assertTrue(has_location)
+
+    @elasticmock
+    def test_x_expand_locations(self):
+        self.elastic.expand_locations([self.location2])
+
+        locations_dict = {'locations': []}
+        for loc_id, location in self.elastic.locations.items():
+            locations_dict['locations'].append(
+                {'code': location.code, 'scope': location.scope})
+        expected_locations = {
+            'locations': [
+                {'code': 'ut', 'scope': 'region'},
+                {'code': '84101', 'scope': 'postal_code'},
+                {'code': 'salt lake city', 'scope': 'city'}
+            ]
+        }
+
+        self.assertEqual(expected_locations, locations_dict)

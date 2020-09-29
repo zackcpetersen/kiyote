@@ -2,6 +2,7 @@ import datetime
 import pytz
 
 from dateutil.relativedelta import relativedelta
+from django.conf import settings
 from django.db import models
 from django.db.models import Count
 from django.db.models.functions import TruncDay, TruncMonth
@@ -15,6 +16,8 @@ from buyers.exceptions import BuyerChannelRestrictedException, \
 from caps.models import Caps
 from deliveries.types import HttpPostDelivery, MockHttpPostDelivery
 from forms.models import Form, OptionField, TextField
+from geos import constants as geos_constants
+from geos.elastic.elasticsearch_wrapper import ElasticSearchWrapper
 from geos.exceptions import GeoLocationNotFoundException
 from geos.models import Geo
 from leads.models import Lead
@@ -346,6 +349,12 @@ class BuyerContractGeosMixin(models.Model):
         super(BuyerContractGeosMixin, self).save(*args, **kwargs)
 
     def has_location(self, location, check_ancestors=True):
+        if settings.USE_ELASTIC:
+            return self.has_location_elastic(location, check_ancestors=check_ancestors)
+        else:
+            return self.has_location_database(location, check_ancestors=check_ancestors)
+
+    def has_location_database(self, location, check_ancestors=True):
         if check_ancestors:
             vendability = []
             exceptions = []
@@ -363,6 +372,39 @@ class BuyerContractGeosMixin(models.Model):
         if not self.geo or self.geo.check_location(location).exists():
             return True, []
         return False, [GeoLocationNotFoundException(self, location)]
+
+    def has_location_elastic(self, location, check_ancestors=True):
+        elastic = ElasticSearchWrapper()
+
+        if check_ancestors:
+            vendability = []
+            exceptions = []
+            ancestors = self.get_ancestors(ascending=True, include_self=True)
+            for ancestor in ancestors:
+                loc_list = self.location_elastic_search(elastic, ancestor)
+                if not ancestor.geo or location.code in loc_list:
+                    vendability.append(True)
+                else:
+                    vendability.append(False)
+                    exceptions.append(GeoLocationNotFoundException(ancestor, location))
+            if any(vendability):
+                return True, []
+            return False, exceptions
+
+        loc_list = self.location_elastic_search(elastic, self)
+        if not self.geo or location.code in loc_list:
+            return True, []
+        return False, [GeoLocationNotFoundException(self, location)]
+
+    @staticmethod
+    def location_elastic_search(elastic, contract):
+        res = elastic.conn.search(
+            filter_path=['hits.hits._source'],
+            size=elastic.DEFAULT_ROW_LIMIT,
+            index=geos_constants.ES_GEOS_INDEX,
+            q=['hash_id:{}'.format(contract.locations_hash_id)])
+        loc_list = [doc['_source']['code'] for doc in res['hits']['hits']]
+        return loc_list
 
 
 class BuyerContractDeliveriesMixin:
