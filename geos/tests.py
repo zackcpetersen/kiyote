@@ -56,7 +56,6 @@ class GeoModelMethodTests(TenantTestCase):
         self.assertEqual(geo.locations.first(), self.location1)
 
 
-
 class GeoSaveTests(TenantTestCase):
     def setUp(self):
         self.maxDiff = None
@@ -363,6 +362,10 @@ class GeoApiTest(TenantTestCase):
             name='Autaugaville', code='autaugaville',
             scope=locations_constants.SCOPE_CITY, parent=self.location5,
             world=self.earth)
+        self.location7 = Location.objects.create(
+            name='Billingsley', code='billingsley',
+            scope=locations_constants.SCOPE_CITY, parent=self.location5,
+            world=self.earth)
 
     def test_flat_list_add_locations(self):
         location1 = Location.objects.create(
@@ -509,10 +512,22 @@ class GeoApiTest(TenantTestCase):
             name='36003', code='36003',
             scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location6,
             world=self.earth)
+        Location.objects.create(
+            name='36006', code='36006',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location7,
+            world=self.earth)
+        loc_tex = Location.objects.create(
+            name='Texas', code='tx',
+            scope=locations_constants.SCOPE_REGION, parent=self.location1,
+            world=self.earth)
+        Location.objects.create(
+            name='77019', code='77019',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=loc_tex,
+            world=self.earth)
 
         filepath = os.path.join(settings.PROJECT_ROOT,
-                                'locations/test_locations.csv')
-        csv_content = b'iso;country;region1;locality;postcode;iso2\nUS;United States;Alabama;Autaugaville;36003;US-AL'
+                                'geos/test_add_locs_to_geo.csv')
+        csv_content = b'36003\n36006\ntx'
         csv_file = SimpleUploadedFile(name=filepath, content=csv_content,
                                       content_type='text/csv')
 
@@ -525,8 +540,8 @@ class GeoApiTest(TenantTestCase):
                                        'csv_file': csv_file})
         self.assertEqual(
             add_csv_upload_locations_response.json(),
-            "Locations <TreeQuerySet [<Location: 36003>]> added to "
-            "Geo object (4)"
+            "Locations <TreeQuerySet [<Location: 36003>, <Location: 36006>, "
+            "<Location: Texas>, <Location: 77019>]> added to Geo object (4)"
         )
 
     def test_csv_download_locations(self):
@@ -670,29 +685,22 @@ class GeoElasticTests(TenantTestCase):
         for segment in chunk(buyer_contracts, 125):
             es_docs = self.elastic.reindex_buyer_contracts(segment)
 
-        location = Location.objects.get(pk=self.bc1.locations_hash.location_list[0])
-        region = Location.objects.get(
-            pk=self.bc1.locations_hash.location_list[0]).get_ancestors().get(
-            scope=locations_constants.SCOPE_REGION)
-        expected_document = {
-            "hash_id": self.bc1.locations_hash.id,
-            "location_id": location.id,
-            "code": location.code,
-            "scope": location.scope,
+        document_location_codes = {
+            "code": self.location4.code,
             "region": {
-                "code": region.code,
-                "scope": region.scope,
-                "location_id": region.id
+                "code": self.location2.code,
             }
         }
 
         # elasticsearch needs time to populate the index so that searches work
-        time.sleep(2)
+        time.sleep(10)
 
         try:
             document = es_docs[0].get('_source')
-            self.assertEqual(expected_document['code'], document['code'])
-            self.assertEqual(expected_document['region']['code'], document['region']['code'])
+            self.assertEqual(document_location_codes.get('code'),
+                             document.get('code'))
+            self.assertEqual(document_location_codes.get('region').get('code'),
+                             document.get('region').get('code'))
         except IndexError:
             print('Elasticsearch not given enough time to populate index')
 
