@@ -146,9 +146,12 @@ class GeoSearchLocationsView(views.APIView):
                     include_self=True).distinct()
 
             if search_locations:
+                found = []
+                for location in search_locations:
+                    found.append(location.code)
+                not_found = [code for code in locations_list if code not in found]
                 return Response(status=200,
-                            data='Locations {} found in {}'.format(
-                                search_locations, geo))
+                                data={'found': found, 'not_found': not_found})
             else:
                 raise GeoLocationNotFoundException(locations_list, geo)
         else:
