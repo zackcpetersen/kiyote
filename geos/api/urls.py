@@ -7,4 +7,5 @@ urlpatterns = [
     path('geo-remove-location/', geo_views.GeoRemoveLocationView.as_view()),
     path('geo-download-locations/',
          geo_views.GeoDownloadLocationsView.as_view()),
+    path('geo-search-locations/', geo_views.GeoSearchLocationsView.as_view()),
 ]
