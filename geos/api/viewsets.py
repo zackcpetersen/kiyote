@@ -7,7 +7,7 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
 from geos.exceptions import GeoLocationNotExistsException,\
-    GeoAddLocationByCityNotAllowedException
+    GeoAddLocationByCityNotAllowedException, GeoLocationNotFoundException
 from geos.forms import GeoAddLocationForm, GeoRemoveLocationForm, \
     GeoDownloadLocationsForm, GeoSearchLocationsForm
 from locations import constants
@@ -145,6 +145,11 @@ class GeoSearchLocationsView(views.APIView):
                     code__in=locations_list).get_descendants(
                     include_self=True).distinct()
 
-            return Response(status=200,
+            if search_locations:
+                return Response(status=200,
                             data='Locations {} found in {}'.format(
                                 search_locations, geo))
+            else:
+                raise GeoLocationNotFoundException(locations_list, geo)
+        else:
+            return Response(status=400, data=form.errors)
