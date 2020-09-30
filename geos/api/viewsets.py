@@ -7,9 +7,9 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
 from geos.exceptions import GeoLocationNotExistsException,\
-    GeoAddLocationByCityNotAllowedException
+    GeoAddLocationByCityNotAllowedException, GeoLocationNotFoundException
 from geos.forms import GeoAddLocationForm, GeoRemoveLocationForm, \
-    GeoDownloadLocationsForm
+    GeoDownloadLocationsForm, GeoSearchLocationsForm
 from locations import constants
 from locations.models import Location
 from geos.views import GeoCsvHandler
@@ -130,3 +130,29 @@ class GeoDownloadLocationsView(views.APIView):
                 location.parent.name,
                 location.name,
                 'US-{}'.format(location.parent.parent.code.upper())]
+
+
+class GeoSearchLocationsView(views.APIView):
+    authentication_classes = [BasicAuthentication, SessionAuthentication]
+
+    def get(self, request):
+        form = GeoSearchLocationsForm(request.GET)
+        if form.is_valid():
+            geo = form.cleaned_data.get('geo')
+            locations_list = [loc for loc in
+                              form.cleaned_data.get('locations').split(',')]
+            search_locations = geo.locations.filter(
+                    code__in=locations_list).get_descendants(
+                    include_self=True).distinct()
+
+            if search_locations:
+                found = []
+                for location in search_locations:
+                    found.append(location.code)
+                not_found = [code for code in locations_list if code not in found]
+                return Response(status=200,
+                                data={'found': found, 'not_found': not_found})
+            else:
+                raise GeoLocationNotFoundException(locations_list, geo)
+        else:
+            return Response(status=400, data=form.errors)
