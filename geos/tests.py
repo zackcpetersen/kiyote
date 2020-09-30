@@ -474,7 +474,7 @@ class GeoApiTest(TenantTestCase):
         bc1_has_location = BuyerContract.has_location(bc1, location2)
         self.assertEqual(
             bc1_has_location[1][0].detail,
-            "Location for 84105 not found in BuyerContract1 (8)"
+            "Location for 84105 not found in BuyerContract1 ({})".format(bc1.pk)
         )
 
     def test_flat_list_remove_locations(self):
