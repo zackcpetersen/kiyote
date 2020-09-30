@@ -1,6 +1,5 @@
 import copy
 
-from django.contrib.sites.shortcuts import get_current_site
 from rest_framework import viewsets, views
 from rest_framework.response import Response
 
