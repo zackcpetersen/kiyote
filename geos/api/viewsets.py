@@ -9,7 +9,7 @@ from rest_framework.response import Response
 from geos.exceptions import GeoLocationNotExistsException,\
     GeoAddLocationByCityNotAllowedException
 from geos.forms import GeoAddLocationForm, GeoRemoveLocationForm, \
-    GeoDownloadLocationsForm
+    GeoDownloadLocationsForm, GeoSearchLocationsForm
 from locations import constants
 from locations.models import Location
 from geos.views import GeoCsvHandler
@@ -130,3 +130,21 @@ class GeoDownloadLocationsView(views.APIView):
                 location.parent.name,
                 location.name,
                 'US-{}'.format(location.parent.parent.code.upper())]
+
+
+class GeoSearchLocationsView(views.APIView):
+    authentication_classes = [BasicAuthentication, SessionAuthentication]
+
+    def get(self, request):
+        form = GeoSearchLocationsForm(request.GET)
+        if form.is_valid():
+            geo = form.cleaned_data.get('geo')
+            locations_list = [loc for loc in
+                              form.cleaned_data.get('locations').split(',')]
+            search_locations = geo.locations.filter(
+                    code__in=locations_list).get_descendants(
+                    include_self=True).distinct()
+
+            return Response(status=200,
+                            data='Locations {} found in {}'.format(
+                                search_locations, geo))

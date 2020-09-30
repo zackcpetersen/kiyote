@@ -45,3 +45,10 @@ class GeoRemoveLocationForm(forms.Form):
 class GeoDownloadLocationsForm(forms.Form):
     geo = forms.ModelChoiceField(queryset=Geo.objects.all(), required=True,
                                  widget=forms.HiddenInput())
+
+
+class GeoSearchLocationsForm(forms.Form):
+    geo = forms.ModelChoiceField(queryset=Geo.objects.all(), required=True,
+                                 widget=forms.HiddenInput())
+    locations = forms.CharField(max_length=None, widget=forms.Textarea(),
+                                required=False)
