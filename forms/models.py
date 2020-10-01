@@ -58,6 +58,7 @@ class BaseOption(models.Model):
                               related_name='base_options')
     label = models.CharField(max_length=255, default='')
     value = models.CharField(max_length=255, default='')
+    # TODO do we need a unique constraint here?
     order = models.PositiveIntegerField(default=999)
 
     def __str__(self):
@@ -112,6 +113,7 @@ class Field(models.Model):
     mapping = models.CharField(max_length=2048, null=True, blank=True)
     order = models.PositiveSmallIntegerField(default=0)
     deliver = models.BooleanField(default=True)
+    # TODO should type come from Base Option/Text Field?
     type = models.CharField(max_length=1020, null=True, blank=True)
 
     def __str__(self):

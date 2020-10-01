@@ -7,7 +7,8 @@ from rest_framework.authentication import SessionAuthentication, \
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from buyers.api.serializers import OfferSerializer, BuyerContractSerializer, BuyerContractStatusSerializer
+from buyers.api.serializers import BuyerContractSerializer, \
+    BuyerContractStatusSerializer, OfferSerializer
 from buyers.forms import BuyerContractCapsForm, BuyerContractStatusForm
 from buyers.models import Offer, BuyerContract
 from caps.controllers import ContractCapsCalendarController
@@ -89,4 +90,4 @@ class ArchivedBuyerContracts(views.APIView):
 
         serializer = BuyerContractStatusSerializer(archived_contracts, many=True)
 
-        return Response(serializer.data)
+        return Response(status=200, data=serializer.data)

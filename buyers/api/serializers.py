@@ -3,7 +3,7 @@ from rest_framework import serializers
 from buyers.models import Offer, BuyerContract
 from caps.api.serializers import CapsSerializer
 from deliveries.api.serializers import BuyerDeliverySerializer
-from forms.api.serializers import FieldRelatedField, FormSerializer
+from forms.api.serializers import FormSerializer
 
 
 class OfferSerializer(serializers.ModelSerializer):
