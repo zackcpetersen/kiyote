@@ -2,6 +2,7 @@ import datetime
 import pytz
 
 from dateutil.relativedelta import relativedelta
+from django.conf import settings
 from django.db import models
 from django.db.models import Count
 from django.db.models.functions import TruncDay, TruncMonth
@@ -348,6 +349,12 @@ class BuyerContractGeosMixin(models.Model):
         super(BuyerContractGeosMixin, self).save(*args, **kwargs)
 
     def has_location(self, location, check_ancestors=True):
+        if settings.USE_ELASTIC:
+            return self.has_location_elastic(location, check_ancestors=check_ancestors)
+        else:
+            return self.has_location_database(location, check_ancestors=check_ancestors)
+
+    def has_location_database(self, location, check_ancestors=True):
         if check_ancestors:
             vendability = []
             exceptions = []

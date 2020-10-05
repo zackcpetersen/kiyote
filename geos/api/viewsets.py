@@ -6,10 +6,13 @@ from rest_framework.authentication import BasicAuthentication, \
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
-from geos.api.serializers import GeoSerializer
+from geos.exceptions import GeoLocationNotExistsException,\
+    GeoAddLocationByCityNotAllowedException, GeoLocationNotFoundException
 from geos.forms import GeoAddLocationForm, GeoRemoveLocationForm, \
-    GeoDownloadLocationsForm
+    GeoDownloadLocationsForm, GeoSearchLocationsForm
 from locations import constants
+from locations.models import Location
+from geos.views import GeoCsvHandler
 
 
 class GeoAddLocationView(views.APIView):
@@ -19,18 +22,50 @@ class GeoAddLocationView(views.APIView):
     def post(self, request):
         form = GeoAddLocationForm(request.data)
         if form.is_valid():
-            geos = form.cleaned_data.get('geos')
-            locations = form.cleaned_data.get('locations') if form.cleaned_data.get(
-                'locations') else form.cleaned_data.get('csv_file')
+            geo = form.cleaned_data.get('geo')
+            geo_locations = None
+            locations_list = list()
+            if form.cleaned_data.get('locations'):
+                locations_list = [loc for loc in
+                                  form.cleaned_data.get('locations').split(
+                                      ',')]
+                cities = Location.objects.filter(code__in=locations_list,
+                                                 scope=constants.SCOPE_CITY)
+                if cities:
+                    raise GeoAddLocationByCityNotAllowedException(
+                        locations_list)
+                geo_locations = Location.objects.filter(
+                    code__in=locations_list).exclude(
+                    scope=constants.SCOPE_CITY).get_descendants(
+                    include_self=True).distinct()
+            elif form.data.get('csv_file'):
+                geo_csv_handler = GeoCsvHandler(form.data.get('csv_file'))
+                locations_list = geo_csv_handler.locations_list
+                geo_locations = Location.objects.filter(
+                    code__in=locations_list).get_descendants(
+                    include_self=True).distinct()
+                # exclude city scope locs to resolve duplicate city issue
+                geo_locations = geo_locations.exclude(
+                    scope=constants.SCOPE_CITY)
 
-            for geo in geos:
+            if geo_locations:
                 if form.cleaned_data.get('nuke_replace'):
                     geo.locations.clear()
-                geo.locations.add(*locations)
-
-            serializer = GeoSerializer(geos, many=True)
-            return Response(status=200, data=serializer.data)
-        return Response(status=400, data=form.errors)
+                geo.locations.add(*geo_locations)
+                geo.save()
+                if form.cleaned_data.get('nuke_replace'):
+                    return Response(status=200,
+                                    data='All locations removed for {}. '
+                                         'Locations {} added to {}'.format(
+                                          geo, geo_locations, geo))
+                else:
+                    return Response(status=200,
+                                    data='Locations {} added to {}'.format(
+                                        geo_locations, geo))
+            else:
+                raise GeoLocationNotExistsException(locations_list)
+        else:
+            return Response(status=400, data=form.errors)
 
 
 class GeoRemoveLocationView(views.APIView):
@@ -40,13 +75,27 @@ class GeoRemoveLocationView(views.APIView):
     def post(self, request):
         form = GeoRemoveLocationForm(request.data)
         if form.is_valid():
-            geos = form.cleaned_data.get('geos')
-            for geo in geos:
-                geo.locations.remove(*form.cleaned_data['locations'])
+            geo = form.cleaned_data.get('geo')
+            geo_locations = None
+            locations_list = list()
+            if form.cleaned_data.get('locations'):
+                locations_list = [loc for loc in
+                                  form.cleaned_data.get('locations').split(
+                                      ',')]
+                geo_locations = Location.objects.filter(
+                    code__in=locations_list).get_descendants(
+                    include_self=True).distinct()
 
-            serializer = GeoSerializer(geos, many=True)
-            return Response(status=200, data=serializer.data)
-        return Response(status=400, data=form.errors)
+            if geo_locations:
+                geo.locations.remove(*geo_locations)
+                geo.save()
+                return Response(status=200,
+                                data='Locations {} removed from {}'.format(
+                                    geo_locations, geo))
+            else:
+                raise GeoLocationNotExistsException(locations_list)
+        else:
+            return Response(status=400, data=form.errors)
 
 
 class GeoDownloadLocationsView(views.APIView):
@@ -57,7 +106,7 @@ class GeoDownloadLocationsView(views.APIView):
         if form.is_valid():
             geo = form.cleaned_data.get('geo')
             locations = geo.locations.all()
-            headers = ['iso', 'country', 'region1', 'locality', 'postcode', 'iso2']
+            headers = constants.DOWNLOAD_CSV_HEADERS
             csv_file = self.export_to_csv(geo, locations, headers)
             return csv_file
         else:
@@ -81,3 +130,29 @@ class GeoDownloadLocationsView(views.APIView):
                 location.parent.name,
                 location.name,
                 'US-{}'.format(location.parent.parent.code.upper())]
+
+
+class GeoSearchLocationsView(views.APIView):
+    authentication_classes = [BasicAuthentication, SessionAuthentication]
+
+    def get(self, request):
+        form = GeoSearchLocationsForm(request.GET)
+        if form.is_valid():
+            geo = form.cleaned_data.get('geo')
+            locations_list = [loc for loc in
+                              form.cleaned_data.get('locations').split(',')]
+            search_locations = geo.locations.filter(
+                    code__in=locations_list).get_descendants(
+                    include_self=True).distinct()
+
+            if search_locations:
+                found = []
+                for location in search_locations:
+                    found.append(location.code)
+                not_found = [code for code in locations_list if code not in found]
+                return Response(status=200,
+                                data={'found': found, 'not_found': not_found})
+            else:
+                raise GeoLocationNotFoundException(locations_list, geo)
+        else:
+            return Response(status=400, data=form.errors)

@@ -17,9 +17,9 @@ services:
     environment:
       - ALLOW_EMPTY_PASSWORD=yes
     ports:
-      - 6375:6379
+      - 6379:6379
     volumes:
-      - redis-data:/data
+      - redis-data:/var/lib/redis/
 
   elasticsearch:
     image: elasticsearch:7.8.0
@@ -46,7 +46,7 @@ services:
   kibana:
     image: kibana:7.8.0
     volumes:
-      - ./kibana.yml:/usr/share/kibana/config/kibana.yml
+      - ./docker/kibana.yml:/usr/share/kibana/config/kibana.yml
     depends_on:
       - 'elasticsearch'
     environment:
