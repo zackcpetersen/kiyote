@@ -54,7 +54,7 @@ class Lead(models.Model):
         return self.revenue - self.payout
 
     def get_custom_pricing_tier(self):
-        relation_manager = self.campaign.contract.buyer_contract_relation
+        relation_manager = self.campaign.contract.contract_relations
         if relation_manager.filter(buyer_contract=self.offer.contract):
             contract_relation = relation_manager.get(buyer_contract=self.offer.contract)
             if contract_relation.pricing_tier_group:

@@ -84,7 +84,7 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
 
     def get_contract_relation_caps(self, partner_contract):
         try:
-            return self.partner_contract_relation.get(
+            return self.contract_relations.get(
                 partner_contract=partner_contract).is_capped()
         except models.ObjectDoesNotExist:
             return False, []
