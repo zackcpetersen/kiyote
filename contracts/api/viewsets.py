@@ -74,7 +74,7 @@ class BulkUpdateSuppressions(views.APIView):
 
 class CopyContractRelations(views.APIView):
     def copy_relations(self, source, destinations, type_buyer):
-        copy_relations = self.CopyContractRelations()
+        copy_relations = self.NewVsExistingContractRelations()
         for contract in destinations:
             for relation in source.contract_relations.all().distinct():
                 buyer_contract = contract if type_buyer else relation.buyer_contract
@@ -93,7 +93,7 @@ class CopyContractRelations(views.APIView):
 
         return copy_relations
 
-    class CopyContractRelations:
+    class NewVsExistingContractRelations:
         # A way to separate new vs existing
         # contract relations from get_or_create
         def __init__(self):
