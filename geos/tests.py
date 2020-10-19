@@ -2,7 +2,6 @@ import os
 import time
 
 from datetime import datetime
-
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django_tenants.test.cases import TenantTestCase
@@ -363,89 +362,68 @@ class GeoApiTest(TenantTestCase):
             name='Autaugaville', code='autaugaville',
             scope=locations_constants.SCOPE_CITY, parent=self.location5,
             world=self.earth)
-        self.zip_location1 = Location.objects.create(
+        self.location7 = Location.objects.create(
+            name='Billingsley', code='billingsley',
+            scope=locations_constants.SCOPE_CITY, parent=self.location5,
+            world=self.earth)
+
+    def test_flat_list_add_locations(self):
+        location1 = Location.objects.create(
             name='84101', code='84101',
             scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
             world=self.earth)
-        self.zip_location2 = Location.objects.create(
+        location2 = Location.objects.create(
             name='84105', code='84105',
             scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
             world=self.earth)
-        self.zip_location3 = Location.objects.create(
+        location3 = Location.objects.create(
             name='84111', code='84111',
             scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
             world=self.earth)
-        self.zip_location4 = Location.objects.create(
+        location4 = Location.objects.create(
             name='84070', code='84070',
             scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location4,
             world=self.earth)
-        self.zip_location5 = Location.objects.create(
-            name='36003', code='36003',
-            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location6,
-            world=self.earth)
-        self.bc1 = BuyerContract.objects.create(name='BuyerContract1',
-                                                client=self.client1,
-                                                parent=None)
-        self.bc2 = BuyerContract.objects.create(name='BuyerContract2',
-                                                client=self.client1,
-                                                parent=None)
-
-        self.add_locations_api = '/api/geo-add-locations/'
-        self.remove_locations_api = '/api/geo-remove-locations/'
-
-    def test_flat_list_add_locations(self):
-        locations_flat_list = '{},{},{},{}'.format(self.zip_location1.code,
-                                                   self.zip_location2.code,
-                                                   self.zip_location3.code,
-                                                   self.zip_location4.code)
-        add_locations_response = self.c.post(self.add_locations_api, {
-            'geos': self.bc1.geo.pk,
+        bc1 = BuyerContract.objects.create(name='BuyerContract1',
+                                           client=self.client1,
+                                           parent=None)
+        locations_flat_list = '{},{},{},{}'.format(location1.code,
+                                                   location2.code,
+                                                   location3.code,
+                                                   location4.code)
+        add_locations_response = self.c.post('/api/geo-add-location/', {
+            'geo': bc1.geo.pk,
             'locations': locations_flat_list
         })
 
         self.assertEqual(
-            len(add_locations_response.json()[0]['locations']), 4)
+            add_locations_response.json(),
+            "Locations <TreeQuerySet [<Location: 84101>, <Location: 84105>, "
+            "<Location: 84111>, <Location: 84070>]> added to Geo object (5)"
+        )
 
         nuke_replace_locations_response = self.c.post(
-            self.add_locations_api,
+            '/api/geo-add-location/',
             {
-                'geos': self.bc1.geo.pk,
-                'locations': self.zip_location4.code,
+                'geo': bc1.geo.pk,
+                'locations': location4.code,
                 'nuke_replace': True
             })
 
         self.assertEqual(
-            len(nuke_replace_locations_response.json()[0]['locations']), 1)
-
-    def test_add_locations_bulk(self):
-        locations_flat_list = '{},{},{},{}'.format(self.zip_location1.code,
-                                                   self.zip_location2.code,
-                                                   self.zip_location3.code,
-                                                   self.zip_location4.code)
-        add_locations_response = self.c.post(self.add_locations_api, {
-            'geos': [self.bc1.geo.pk, self.bc2.geo.pk],
-            'locations': locations_flat_list
-        })
-
-        for bc in add_locations_response.json():
-            self.assertEqual(len(bc['locations']), 4)
-
-        nuke_replace_locations_response = self.c.post(
-            self.add_locations_api,
-            {
-                'geos': [self.bc1.geo.pk, self.bc2.geo.pk],
-                'locations': self.zip_location4.code,
-                'nuke_replace': True
-            })
-
-        for bc in nuke_replace_locations_response.json():
-            self.assertEqual(len(bc['locations']), 1)
+            nuke_replace_locations_response.json(),
+            "All locations removed for Geo object (5). Locations "
+            "<TreeQuerySet [<Location: 84070>]> added to Geo object (5)"
+        )
 
     def test_city_not_allowed_add_locations(self):
+        bc1 = BuyerContract.objects.create(name='BuyerContract1',
+                                           client=self.client1,
+                                           parent=None)
         locations_flat_list = '{},{}'.format(self.location3.code,
                                              self.location4.code)
-        city_not_allowed_response = self.c.post(self.add_locations_api, {
-            'geos': self.bc1.geo.pk,
+        city_not_allowed_response = self.c.post('/api/geo-add-location/', {
+            'geo': bc1.geo.pk,
             'locations': locations_flat_list
         })
 
@@ -458,95 +436,174 @@ class GeoApiTest(TenantTestCase):
         )
 
     def test_locations_not_in_database(self):
-        locations_flat_list = '1000, 999'
-        locations_not_in_db_response = self.c.post(self.add_locations_api, {
-            'geos': self.bc1.geo.pk,
+        bc1 = BuyerContract.objects.create(name='BuyerContract1',
+                                           client=self.client1,
+                                           parent=None)
+        locations_flat_list = '999,1000'
+        locations_not_in_db_response = self.c.post('/api/geo-add-location/', {
+            'geo': bc1.geo.pk,
             'locations': locations_flat_list
         })
-
-        locations = locations_flat_list.split(', ')
-        sorted_locations = locations.sort()
-        detail_str = "Locations matching codes {} do not exist in database".format(
-            sorted_locations)
 
         self.assertEqual(
             locations_not_in_db_response.json(),
             {
-                "detail": detail_str
+                "detail": "Locations matching codes ['999', '1000'] do not "
+                          "exist in database"
             }
         )
 
     def test_location_not_found_in_geo(self):
-        locations_flat_list = '{}'.format(self.zip_location1.code)
-        self.c.post(self.add_locations_api, {
-            'geos': self.bc1.geo.pk,
+        location1 = Location.objects.create(
+            name='84101', code='84101',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+        location2 = Location.objects.create(
+            name='84105', code='84105',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+        bc1 = BuyerContract.objects.create(name='BuyerContract1',
+                                           client=self.client1,
+                                           parent=None)
+        locations_flat_list = '{}'.format(location1.code)
+        self.c.post('/api/geo-add-location/', {
+            'geo': bc1.geo.pk,
             'locations': locations_flat_list
         })
 
-        bc1_has_location = BuyerContract.has_location(self.bc1, self.zip_location2)
+        bc1_has_location = BuyerContract.has_location(bc1, location2)
         self.assertEqual(
             bc1_has_location[1][0].detail,
-            "Location for {} not found in {}".format(self.zip_location2, self.bc1)
+            "Location for 84105 not found in BuyerContract1 (7)"
         )
 
-    def test_flat_list_remove_locations(self):
-        self.bc1.geo.locations.add(self.zip_location1, self.zip_location2)
 
-        locations_flat_list = '{},{}'.format(self.zip_location1.code, self.zip_location2.code)
-        remove_locations_response = self.c.post(self.remove_locations_api, {
-            'geos': self.bc1.geo.pk,
+
+    def test_flat_list_remove_locations(self):
+        location1 = Location.objects.create(
+            name='84101', code='84101',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+        location2 = Location.objects.create(
+            name='84105', code='84105',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+
+        bc1 = BuyerContract.objects.create(name='BuyerContract1',
+                                           client=self.client1,
+                                           parent=None)
+        bc1.geo.locations.add(location1, location2)
+        bc1.save()
+
+        locations_flat_list = '{},{}'.format(location1.code, location2.code)
+        remove_locations_response = self.c.post('/api/geo-remove-location/', {
+            'geo': bc1.geo.pk,
             'locations': locations_flat_list
         })
 
-        self.assertFalse(remove_locations_response.json()[0]['locations'])
+        self.assertEqual(
+            remove_locations_response.json(),
+            "Locations <TreeQuerySet [<Location: 84101>, <Location: 84105>]> "
+            "removed from Geo object (6)"
+        )
 
     def test_csv_upload_add_locations(self):
+        Location.objects.create(
+            name='36003', code='36003',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location6,
+            world=self.earth)
+        Location.objects.create(
+            name='36006', code='36006',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location7,
+            world=self.earth)
+        loc_tex = Location.objects.create(
+            name='Texas', code='tx',
+            scope=locations_constants.SCOPE_REGION, parent=self.location1,
+            world=self.earth)
+        Location.objects.create(
+            name='77019', code='77019',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=loc_tex,
+            world=self.earth)
+
         filepath = os.path.join(settings.PROJECT_ROOT,
-                                'locations/test_locations.csv')
-        csv_content = b'iso;country;region1;locality;postcode;iso2\nUS;United States;Alabama;Autaugaville;36003;US-AL'
+                                'geos/test_add_locs_to_geo.csv')
+        csv_content = b'36003\n36006\ntx'
         csv_file = SimpleUploadedFile(name=filepath, content=csv_content,
                                       content_type='text/csv')
 
-        add_csv_upload_locations_response = self.c.post(
-            self.add_locations_api,
-            {
-                'geos': [
-                    self.bc1.geo.pk, self.bc2.geo.pk
-                ],
-                'csv_file': csv_file
-            })
+        bc1 = BuyerContract.objects.create(name='BuyerContract1',
+                                           client=self.client1,
+                                           parent=None)
 
-        for bc in add_csv_upload_locations_response.json():
-            self.assertEqual(len(bc['locations']), 1)
+        add_csv_upload_locations_response = self.c.post(
+            '/api/geo-add-location/', {'geo': bc1.geo.pk,
+                                       'csv_file': csv_file})
+        self.assertEqual(
+            add_csv_upload_locations_response.json(),
+            "Locations <TreeQuerySet [<Location: 36003>, <Location: 36006>, "
+            "<Location: Texas>, <Location: 77019>]> added to Geo object (4)"
+        )
 
     def test_csv_download_locations(self):
-        self.bc1.geo.locations.add(self.zip_location1, self.zip_location2)
+        location1 = Location.objects.create(
+            name='84101', code='84101',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+        location2 = Location.objects.create(
+            name='84105', code='84105',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+
+        bc1 = BuyerContract.objects.create(name='BuyerContract1',
+                                           client=self.client1,
+                                           parent=None)
+        bc1.geo.locations.add(location1, location2)
+        bc1.save()
 
         csv_download_locations_response = self.c.get(
-            '/api/geo-download-locations/?geo={}'.format(self.bc1.geo.pk))
+            '/api/geo-download-locations/?geo={}'.format(bc1.geo.pk))
         self.assertEqual(csv_download_locations_response.content,
-                         b'iso;country;region1;locality;postcode;iso2\r\nUS;United States;Utah;Salt Lake City;84101;'
-                         b'US-UT\r\nUS;United States;Utah;Salt Lake City;84105;US-UT\r\n')
+                         b'iso;country;region1;locality;postcode;iso2\r\nUS;United States;Utah;Salt Lake City;84101;US-UT\r\nUS;United States;Utah;Salt Lake City;84105;US-UT\r\n')
 
     def test_csv_download_failed_locations(self):
-        self.bc1.geo.locations.add(self.zip_location1, self.zip_location2)
-        self.bc1.save()
+        location1 = Location.objects.create(
+            name='84101', code='84101',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+        location2 = Location.objects.create(
+            name='84105', code='84105',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+
+        bc1 = BuyerContract.objects.create(name='BuyerContract1',
+                                           client=self.client1,
+                                           parent=None)
+        bc1.geo.locations.add(location1, location2)
+        bc1.save()
 
         csv_download_locations_response = self.c.get(
             '/api/geo-download-locations/?geo={}'.format('50'))
         self.assertEqual(
             csv_download_locations_response.json(),
-            {
-                'geo':
-                    [
-                        'Select a valid choice. That choice is not one of the '
-                        'available choices.'
-                    ]
+            {'geo': [
+                'Select a valid choice. That choice is not one of the '
+                'available choices.']
             }
         )
 
     def test_x_flat_csv_failed_upload(self):
-        locations_flat_list = '{}'.format(self.zip_location1.code)
+        location1 = Location.objects.create(
+            name='84101', code='84101',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+
+        locations_flat_list = '{}'.format(location1.code)
+
+        Location.objects.create(
+            name='36003', code='36003',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location6,
+            world=self.earth)
+
         filepath = os.path.join(settings.PROJECT_ROOT,
                                 'locations/test_locations.csv')
         csv_content = b'iso;country;region1;locality;postcode;iso2\nUS' \
@@ -554,33 +611,35 @@ class GeoApiTest(TenantTestCase):
         csv_file = SimpleUploadedFile(name=filepath, content=csv_content,
                                       content_type='text/csv')
 
+        bc1 = BuyerContract.objects.create(name='BuyerContract1',
+                                           client=self.client1,
+                                           parent=None)
+
         both_flat_csv_failed_response = self.c.post(
-            self.add_locations_api, {'geos': [self.bc1.geo.pk, self.bc2.geo.pk],
-                                     'csv_file': csv_file,
-                                     'locations': locations_flat_list})
-        self.assertEqual(both_flat_csv_failed_response.json(),
-                         {
-                             'locations': [
-                                 "Must pass only one of following: ['locations', "
-                                 "'csv_file']"
-                             ],
-                             'csv_file': [
-                                 "Must pass only one of following: ['locations', "
-                                 "'csv_file']"
-                             ]
-                         })
+            '/api/geo-add-location/', {'geo': bc1.geo.pk,
+                                       'csv_file': csv_file,
+                                       'locations': locations_flat_list})
+        self.assertEqual(
+            both_flat_csv_failed_response.json(),
+            {
+                'locations': [
+                    "Must pass only one of following: ['locations', "
+                    "'csv_file']"
+                ],
+                'csv_file': [
+                    "Must pass only one of following: ['locations', "
+                    "'csv_file']"
+                ]
+            }
+        )
 
     def test_x_no_params_failed_upload(self):
-        no_params_passed_failed_response = self.c.post(self.add_locations_api, {'geos': self.bc1.geo.pk})
-        self.assertEqual(no_params_passed_failed_response.json(),
-                         {
-                             'locations': [
-                                 "Must pass one of following: ['locations', 'csv_file']"
-                             ],
-                             'csv_file': [
-                                 "Must pass one of following: ['locations', 'csv_file']"
-                             ]
-                         })
+        bc1 = BuyerContract.objects.create(name='BuyerContract1',
+                                           client=self.client1,
+                                           parent=None)
+
+        no_params_passed_failed_response = self.c.post(
+            '/api/geo-add-location/', {'geo': bc1.geo.pk})
 
 
 class GeoElasticTests(TenantTestCase):
@@ -626,29 +685,22 @@ class GeoElasticTests(TenantTestCase):
         for segment in chunk(buyer_contracts, 125):
             es_docs = self.elastic.reindex_buyer_contracts(segment)
 
-        location = Location.objects.get(pk=self.bc1.locations_hash.location_list[0])
-        region = Location.objects.get(
-            pk=self.bc1.locations_hash.location_list[0]).get_ancestors().get(
-            scope=locations_constants.SCOPE_REGION)
-        expected_document = {
-            "hash_id": self.bc1.locations_hash.id,
-            "location_id": location.id,
-            "code": location.code,
-            "scope": location.scope,
+        document_location_codes = {
+            "code": self.location4.code,
             "region": {
-                "code": region.code,
-                "scope": region.scope,
-                "location_id": region.id
+                "code": self.location2.code,
             }
         }
 
         # elasticsearch needs time to populate the index so that searches work
-        time.sleep(2)
+        time.sleep(10)
 
         try:
             document = es_docs[0].get('_source')
-            self.assertEqual(expected_document['code'], document['code'])
-            self.assertEqual(expected_document['region']['code'], document['region']['code'])
+            self.assertEqual(document_location_codes.get('code'),
+                             document.get('code'))
+            self.assertEqual(document_location_codes.get('region').get('code'),
+                             document.get('region').get('code'))
         except IndexError:
             print('Elasticsearch not given enough time to populate index')
 

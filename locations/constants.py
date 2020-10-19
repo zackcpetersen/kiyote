@@ -12,7 +12,7 @@ SCOPE_CHOICES = (
     (SCOPE_POSTAL_CODE, 'Postal Code'),
 )
 
-SCOPE_HIERARCHY_CITIES = (
+SCOPE_HIERARCHY = (
     SCOPE_PLANET,
     SCOPE_COUNTRY,
     SCOPE_REGION,
@@ -20,5 +20,5 @@ SCOPE_HIERARCHY_CITIES = (
     SCOPE_POSTAL_CODE,
 )
 
-CSV_FILE_PATH = '/home/mickey/Downloads/GeoPC_US_Places/GeoPC_US_Places.csv'
-CREATE_LOCATION_MESSAGE = 'Creating {} under {}'
+DOWNLOAD_CSV_HEADERS = ['iso', 'country', 'region1', 'locality',
+                        'postcode', 'iso2']
