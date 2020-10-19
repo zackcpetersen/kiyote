@@ -1,4 +1,6 @@
 from rest_framework import serializers
+
+from buyers.models import BuyerContract
 from forms.models import TextField, OptionField, Form, Option, BaseTextField,\
     BaseOptionField, BaseOption
 

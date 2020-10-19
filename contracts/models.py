@@ -18,10 +18,10 @@ class Contract(TimestampMixin, StatusMixin, MPTTModel):
 
 class ContractRelation(ContractRelationCapsMixin):
     buyer_contract = models.ForeignKey('buyers.BuyerContract',
-                                       related_name='partner_contract_relation',
+                                       related_name='contract_relations',
                                        on_delete=models.PROTECT)
     partner_contract = models.ForeignKey('partners.PartnerContract',
-                                         related_name='buyer_contract_relation',
+                                         related_name='contract_relations',
                                          on_delete=models.PROTECT)
     suppressed = models.BooleanField(default=False)
     pricing_tier_group = models.ForeignKey('partners.PricingTierGroup',

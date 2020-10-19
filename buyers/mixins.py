@@ -184,7 +184,7 @@ class BuyerContractSuppressionMixin:
                 exceptions.extend(exceptions)
             return any(vendability), exceptions
 
-        if self.partner_contract_relation.filter(
+        if self.contract_relations.filter(
             partner_contract=partner_contract,
             suppressed=True).exists():
             return True, [BuyerContractIsSuppressedException(self, partner_contract)]
