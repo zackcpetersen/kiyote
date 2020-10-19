@@ -3,7 +3,7 @@ import datetime
 import pytz
 
 from rest_framework.response import Response
-from neutron.celery import celery_app
+from neutron.celery import app
 
 from leads.constants import TRANSACTION_STATUS_SUCCESS, \
     TRANSACTION_STATUS_FAILED, TRANSACTION_STATUS_INITIALIZED, TRANSACTION_STATUS_SKIPPED
