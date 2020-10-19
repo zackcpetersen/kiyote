@@ -1,10 +1,17 @@
-from django.conf import settings
+from __future__ import absolute_import, unicode_literals
 
 import os
+
+from django.conf import settings
 from tenant_schemas_celery.app import CeleryApp
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'neutron.settings')
 
-celery_app = CeleryApp('neutron')
-celery_app.config_from_object('django.conf:settings', namespace='CELERY')
-celery_app.autodiscover_tasks(lambda: settings.INSTALLED_APPS)
+app = CeleryApp('neutron')
+app.config_from_object('django.conf:settings', namespace='CELERY')
+app.autodiscover_tasks(lambda: settings.INSTALLED_APPS)
+
+
+@app.task(bind=True)
+def debug_task(self):
+    print('Request: {0!r}'.format(self.request))
