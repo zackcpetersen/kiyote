@@ -361,7 +361,7 @@ class PartnerContractTests(TenantTestCase):
         # Create Pricing Tier Group and Tiers
         group_data = {'name': 'test pricing tier'}
         group_creation_response = self.c.post(self.group_api_url, data=group_data)
-        group_data.update({'id': 1})
+        group_data.update({'id': 1, 'pricingtier_set': []})
         self.assertEqual(group_creation_response.json(), group_data)
 
         tier_data = {'lower_bound': '0.00',
@@ -373,6 +373,7 @@ class PartnerContractTests(TenantTestCase):
         self.assertEqual(tier_creation_response.json(), tier_data)
 
         # Get request to check if they exist now
+        group_data.get('pricingtier_set').append(tier_data)
         group_response_post_creation = self.c.get(self.group_api_url)
         self.assertEqual([group_data], group_response_post_creation.json())
 
