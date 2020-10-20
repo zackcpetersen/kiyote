@@ -17,7 +17,6 @@ from geos.views import GeoCsvHandler
 
 class GeoAddLocationView(views.APIView):
     authentication_classes = [BasicAuthentication, SessionAuthentication]
-    parser_classes = [FormParser, MultiPartParser]
 
     def post(self, request):
         form = GeoAddLocationForm(request.data)
@@ -70,7 +69,6 @@ class GeoAddLocationView(views.APIView):
 
 class GeoRemoveLocationView(views.APIView):
     authentication_classes = [BasicAuthentication, SessionAuthentication]
-    parser_classes = [FormParser, MultiPartParser]
 
     def post(self, request):
         form = GeoRemoveLocationForm(request.data)
