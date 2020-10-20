@@ -1,7 +1,7 @@
-from django.forms import ModelChoiceField, ModelMultipleChoiceField
+from django.forms import Form, ModelChoiceField, ModelMultipleChoiceField
 from partners.models import PartnerContract
 from caps.forms import CapsForm
-from contracts.forms import ContractUpdateStatusForm
+from contracts.forms import ContractUpdateStatusForm, ScheduleStartForm
 
 
 class PartnerContractCapsForm(CapsForm):
@@ -9,4 +9,8 @@ class PartnerContractCapsForm(CapsForm):
 
 
 class PartnerContractStatusForm(ContractUpdateStatusForm):
+    contracts = ModelMultipleChoiceField(queryset=PartnerContract.objects.all())
+
+
+class SchedulePartnerContractForm(ScheduleStartForm):
     contracts = ModelMultipleChoiceField(queryset=PartnerContract.objects.all())

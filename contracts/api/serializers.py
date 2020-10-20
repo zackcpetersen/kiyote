@@ -23,3 +23,14 @@ class SuppressionUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = ContractRelation
         fields = ['id', 'suppressed', 'buyer_contract', 'partner_contract']
+
+
+class CopySuppressionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ContractRelation
+        exclude = ['pricing_tier_group', 'caps']
+
+
+class CopyContractRelationSerializer(serializers.Serializer):
+    new_relations_created = CopySuppressionSerializer(many=True, read_only=True)
+    existing_relations = CopySuppressionSerializer(many=True, read_only=True)

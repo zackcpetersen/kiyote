@@ -11,5 +11,9 @@ urlpatterns = [
     path('caps-calendar/relations/<pk>/',
          contract_views.ContractRelationCalendar.as_view()),
     path('bulk-update-suppressions/',
-         contract_views.BulkUpdateSuppressions.as_view())
+         contract_views.BulkUpdateSuppressions.as_view()),
+    path('copy-buyer-suppressions/',
+         contract_views.CopyBuyerContractSuppressions.as_view()),
+    path('copy-partner-suppressions/',
+         contract_views.CopyPartnerContractSuppressions.as_view())
 ]
