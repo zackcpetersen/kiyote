@@ -1,7 +1,6 @@
 from decimal import Decimal
 import re
 
-from django.contrib.postgres.fields import JSONField
 from django.db import models
 
 from leads import constants as leads_constants
@@ -16,7 +15,7 @@ class Lead(models.Model):
     payout = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
     revenue = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
 
-    data = JSONField(null=True)
+    data = models.JSONField(null=True)
 
     campaign = models.ForeignKey(
         'partners.Campaign', default=None, blank=True, null=True,
