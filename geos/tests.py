@@ -474,10 +474,8 @@ class GeoApiTest(TenantTestCase):
         bc1_has_location = BuyerContract.has_location(bc1, location2)
         self.assertEqual(
             bc1_has_location[1][0].detail,
-            "Location for 84105 not found in BuyerContract1 (7)"
+            "Location for 84105 not found in BuyerContract1 ({})".format(bc1.pk)
         )
-
-
 
     def test_flat_list_remove_locations(self):
         location1 = Location.objects.create(
@@ -585,10 +583,33 @@ class GeoApiTest(TenantTestCase):
             '/api/geo-download-locations/?geo={}'.format('50'))
         self.assertEqual(
             csv_download_locations_response.json(),
-            {'geo': [
-                'Select a valid choice. That choice is not one of the '
-                'available choices.']
-            }
+            {'geo': ['Select a valid choice. That choice is not one of the '
+                     'available choices.']}
+        )
+
+    def test_geo_search_locations(self):
+        location1 = Location.objects.create(
+            name='84101', code='84101',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+        location2 = Location.objects.create(
+            name='84105', code='84105',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+
+        bc1 = BuyerContract.objects.create(name='BuyerContract1',
+                                           client=self.client1,
+                                           parent=None)
+        bc1.geo.locations.add(location1)
+        bc1.save()
+
+        geo_search_locations_response = self.c.get(
+            '/api/geo-search-locations/?geo={}&locations={},{}'.format(
+                bc1.geo.pk, location1.code, location2.code))
+
+        self.assertEqual(
+            geo_search_locations_response.json(),
+            {"found": ["84101"], "not_found": ["84105"]}
         )
 
     def test_x_flat_csv_failed_upload(self):
