@@ -366,6 +366,8 @@ class GeoApiTest(TenantTestCase):
             name='Billingsley', code='billingsley',
             scope=locations_constants.SCOPE_CITY, parent=self.location5,
             world=self.earth)
+        self.add_locations_api = '/api/geo-add-locations/'
+        self.remove_locations_api = '/api/geo-remove-locations/'
 
     def test_flat_list_add_locations(self):
         location1 = Location.objects.create(
@@ -391,29 +393,44 @@ class GeoApiTest(TenantTestCase):
                                                    location2.code,
                                                    location3.code,
                                                    location4.code)
-        add_locations_response = self.c.post('/api/geo-add-location/', {
-            'geo': bc1.geo.pk,
+        add_locations_response = self.c.post(self.add_locations_api, {
+            'geos': [bc1.geo.pk, ],
             'locations': locations_flat_list
         })
 
         self.assertEqual(
             add_locations_response.json(),
-            "Locations <TreeQuerySet [<Location: 84101>, <Location: 84105>, "
-            "<Location: 84111>, <Location: 84070>]> added to Geo object (5)"
+            [
+                {
+                    'id': bc1.geo.pk,
+                    'locations': [
+                        {'code': '84101', 'name': '84101', 'scope': 'postal_code'},
+                        {'code': '84105', 'name': '84105', 'scope': 'postal_code'},
+                        {'code': '84111', 'name': '84111', 'scope': 'postal_code'},
+                        {'code': '84070', 'name': '84070', 'scope': 'postal_code'}
+                    ]
+                }
+            ]
         )
 
         nuke_replace_locations_response = self.c.post(
-            '/api/geo-add-location/',
+            self.add_locations_api,
             {
-                'geo': bc1.geo.pk,
+                'geos': [bc1.geo.pk, ],
                 'locations': location4.code,
                 'nuke_replace': True
             })
 
         self.assertEqual(
             nuke_replace_locations_response.json(),
-            "All locations removed for Geo object (5). Locations "
-            "<TreeQuerySet [<Location: 84070>]> added to Geo object (5)"
+            [
+                {
+                    'id': bc1.geo.pk,
+                    'locations': [
+                        {'code': '84070', 'name': '84070', 'scope': 'postal_code'}
+                    ]
+                }
+            ]
         )
 
     def test_city_not_allowed_add_locations(self):
@@ -422,8 +439,8 @@ class GeoApiTest(TenantTestCase):
                                            parent=None)
         locations_flat_list = '{},{}'.format(self.location3.code,
                                              self.location4.code)
-        city_not_allowed_response = self.c.post('/api/geo-add-location/', {
-            'geo': bc1.geo.pk,
+        city_not_allowed_response = self.c.post(self.add_locations_api, {
+            'geos': [bc1.geo.pk, ],
             'locations': locations_flat_list
         })
 
@@ -440,17 +457,14 @@ class GeoApiTest(TenantTestCase):
                                            client=self.client1,
                                            parent=None)
         locations_flat_list = '999,1000'
-        locations_not_in_db_response = self.c.post('/api/geo-add-location/', {
-            'geo': bc1.geo.pk,
+        locations_not_in_db_response = self.c.post(self.add_locations_api, {
+            'geos': [bc1.geo.pk, ],
             'locations': locations_flat_list
         })
 
         self.assertEqual(
             locations_not_in_db_response.json(),
-            {
-                "detail": "Locations matching codes ['999', '1000'] do not "
-                          "exist in database"
-            }
+            {'detail': 'Locations matching codes None do not exist in database'}
         )
 
     def test_location_not_found_in_geo(self):
@@ -466,8 +480,8 @@ class GeoApiTest(TenantTestCase):
                                            client=self.client1,
                                            parent=None)
         locations_flat_list = '{}'.format(location1.code)
-        self.c.post('/api/geo-add-location/', {
-            'geo': bc1.geo.pk,
+        self.c.post(self.add_locations_api, {
+            'geos': [bc1.geo.pk, ],
             'locations': locations_flat_list
         })
 
@@ -494,15 +508,14 @@ class GeoApiTest(TenantTestCase):
         bc1.save()
 
         locations_flat_list = '{},{}'.format(location1.code, location2.code)
-        remove_locations_response = self.c.post('/api/geo-remove-location/', {
-            'geo': bc1.geo.pk,
+        remove_locations_response = self.c.post(self.remove_locations_api, {
+            'geos': [bc1.geo.pk, ],
             'locations': locations_flat_list
         })
 
         self.assertEqual(
             remove_locations_response.json(),
-            "Locations <TreeQuerySet [<Location: 84101>, <Location: 84105>]> "
-            "removed from Geo object (6)"
+            [{'id': bc1.geo.pk, 'locations': []}]
         )
 
     def test_csv_upload_add_locations(self):
@@ -534,12 +547,20 @@ class GeoApiTest(TenantTestCase):
                                            parent=None)
 
         add_csv_upload_locations_response = self.c.post(
-            '/api/geo-add-location/', {'geo': bc1.geo.pk,
-                                       'csv_file': csv_file})
+            self.add_locations_api, {'geos': [bc1.geo.pk, ],
+                                     'csv_file': csv_file})
         self.assertEqual(
             add_csv_upload_locations_response.json(),
-            "Locations <TreeQuerySet [<Location: 36003>, <Location: 36006>, "
-            "<Location: Texas>, <Location: 77019>]> added to Geo object (4)"
+            [
+                {
+                    'id': bc1.geo.pk,
+                    'locations': [
+                        {'code': '36003', 'name': '36003', 'scope': 'postal_code'},
+                        {'code': '36006', 'name': '36006', 'scope': 'postal_code'},
+                        {'code': 'tx', 'name': 'Texas', 'scope': 'region'}
+                    ]
+                }
+            ]
         )
 
     def test_csv_download_locations(self):
@@ -626,9 +647,8 @@ class GeoApiTest(TenantTestCase):
             world=self.earth)
 
         filepath = os.path.join(settings.PROJECT_ROOT,
-                                'locations/test_locations.csv')
-        csv_content = b'iso;country;region1;locality;postcode;iso2\nUS' \
-                      b';United States;Alabama;Autaugaville;36003;US-AL'
+                                'geos/test_add_locs_to_geo.csv')
+        csv_content = b'36003\n36006\ntx'
         csv_file = SimpleUploadedFile(name=filepath, content=csv_content,
                                       content_type='text/csv')
 
@@ -637,9 +657,9 @@ class GeoApiTest(TenantTestCase):
                                            parent=None)
 
         both_flat_csv_failed_response = self.c.post(
-            '/api/geo-add-location/', {'geo': bc1.geo.pk,
-                                       'csv_file': csv_file,
-                                       'locations': locations_flat_list})
+            self.add_locations_api, {'geos': [bc1.geo.pk, ],
+                                     'csv_file': csv_file,
+                                     'locations': locations_flat_list})
         self.assertEqual(
             both_flat_csv_failed_response.json(),
             {
@@ -660,7 +680,18 @@ class GeoApiTest(TenantTestCase):
                                            parent=None)
 
         no_params_passed_failed_response = self.c.post(
-            '/api/geo-add-location/', {'geo': bc1.geo.pk})
+            self.add_locations_api, {'geos': [bc1.geo.pk, ]})
+        self.assertEqual(
+            no_params_passed_failed_response.json(),
+            {
+                'locations': [
+                    "Must pass one of following: ['locations', 'csv_file']"
+                ],
+                'csv_file': [
+                    "Must pass one of following: ['locations', 'csv_file']"
+                ]
+            }
+        )
 
 
 class GeoElasticTests(TenantTestCase):
