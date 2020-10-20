@@ -44,7 +44,7 @@ class PartnerContractFormMixin(models.Model):
 
 class PartnerContractSuppressionMixin:
     def is_suppressed(self, buyer_contract):
-        if self.buyer_contract_relation.filter(
+        if self.contract_relations.filter(
                 buyer_contract=buyer_contract, suppressed=True).exists():
             return True, [PartnerContractIsSuppressedException(
                 self, buyer_contract)]

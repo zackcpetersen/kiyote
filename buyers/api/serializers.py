@@ -21,10 +21,16 @@ class BuyerContractSerializer(serializers.ModelSerializer):
     class Meta:
         model = BuyerContract
         fields = ['name', 'rpl', 'client', 'form', 'parent', 'caps', 'geo', 'deliveries',
-                  'channels', 'buyer_group', 'revenue_method', 'status', 'id']
+                  'channels', 'buyer_group', 'revenue_method', 'status', 'scheduled_start', 'id']
 
 
 class BuyerContractStatusSerializer(serializers.ModelSerializer):
     class Meta:
         model = BuyerContract
         fields = ['id', 'name', 'status']
+
+
+class ScheduleBuyerContractSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BuyerContract
+        fields = ['id', 'name', 'status', 'scheduled_start']

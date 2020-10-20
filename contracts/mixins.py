@@ -21,6 +21,13 @@ class StatusMixin(models.Model):
         abstract = True
 
 
+class ScheduledStartMixin(models.Model):
+    scheduled_start = models.DateField(blank=True, null=True)
+
+    class Meta:
+        abstract = True
+
+
 class ContractRelationCapsMixin(models.Model):
     caps = models.OneToOneField(Caps,
                                 on_delete=models.SET_NULL,
