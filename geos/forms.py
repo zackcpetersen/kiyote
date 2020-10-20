@@ -51,22 +51,22 @@ class GeoAddLocationForm(GeoForm):
     nuke_replace = forms.BooleanField(required=False)
 
     def clean(self):
-        msg = ''
         locations = self.cleaned_data.get('locations')
         csv_file = self.data.get('csv_file')
         if locations and csv_file:
             msg = forms.ValidationError(
                 'Must pass only one of following: {}'.format(
                     ['locations', 'csv_file']))
+            self.add_error('locations', msg)
+            self.add_error('csv_file', msg)
         elif not locations and not csv_file:
             msg = forms.ValidationError(
                 'Must pass one of following: {}'.format(
                     ['locations', 'csv_file']))
-        if msg:
             self.add_error('locations', msg)
             self.add_error('csv_file', msg)
-
-        return self.cleaned_data
+        else:
+            return self.cleaned_data
 
 
 class GeoRemoveLocationForm(GeoForm):
