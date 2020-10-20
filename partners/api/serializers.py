@@ -18,9 +18,11 @@ class PricingTierSerializer(serializers.ModelSerializer):
 
 
 class PricingTierGroupSerializer(serializers.ModelSerializer):
+    pricingtier_set = PricingTierSerializer(many=True, read_only=True)
+
     class Meta:
         model = PricingTierGroup
-        fields = '__all__'
+        fields = ['id', 'name', 'pricingtier_set']
 
 
 class ChannelSerializer(serializers.ModelSerializer):

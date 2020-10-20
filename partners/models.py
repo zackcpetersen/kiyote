@@ -24,7 +24,7 @@ def check_unique_pricing_tier(sender, instance, **kwargs):
     upper = instance.upper_bound
     if instance.pricing_tier_group.pricingtier_set.filter(
             Q(lower_bound__lte=lower, upper_bound__gte=lower)
-            | Q(lower_bound__lte=upper, upper_bound__gte=upper)):
+            | Q(lower_bound__lte=upper, upper_bound__gte=upper)).exclude(pk=instance.pk):
         raise UniquePricingTierException(instance)
 
     if lower > upper:
