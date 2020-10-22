@@ -9,8 +9,7 @@ from forms.api.serializers import FormSerializer
 class OfferSerializer(serializers.ModelSerializer):
     class Meta:
         model = Offer
-        fields = ['name', 'pk', 'contract', 'product', 'client', 'id',
-                  'locations_hash']
+        fields = ['name', 'pk', 'contract', 'product', 'client', 'id']
 
 
 class BuyerContractSerializer(serializers.ModelSerializer):
