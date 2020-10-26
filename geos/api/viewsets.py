@@ -99,14 +99,12 @@ class GeoSearchLocationsView(views.APIView):
                     code__in=locations_list).get_descendants(
                     include_self=True).distinct()
 
+            found = []
             if search_locations:
-                found = []
                 for location in search_locations:
                     found.append(location.code)
-                not_found = [code for code in locations_list if code not in found]
-                return Response(status=200,
-                                data={'found': found, 'not_found': not_found})
-            else:
-                raise GeoLocationNotFoundException(locations_list, geo)
+            not_found = [code for code in locations_list if code not in found]
+            return Response(status=200,
+                            data={'found': found, 'not_found': not_found})
         else:
             return Response(status=400, data=form.errors)
