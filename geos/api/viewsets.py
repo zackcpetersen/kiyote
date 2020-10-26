@@ -12,6 +12,7 @@ from geos.exceptions import GeoLocationNotExistsException,\
 from geos.forms import GeoAddLocationForm, GeoRemoveLocationForm, \
     GeoDownloadLocationsForm, GeoSearchLocationsForm
 from locations import constants
+from locations.api.serializers import LocationSerializer
 from locations.models import Location
 from geos.views import GeoCsvHandler
 
@@ -30,7 +31,7 @@ class GeoAddLocationView(views.APIView):
                 if form.cleaned_data.get('nuke_replace'):
                     geo.locations.clear()
                 geo.locations.add(*geo_locations)
-            serializer = GeoSerializer(geos, many=True)
+            serializer = LocationSerializer(geo_locations, many=True)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 
@@ -47,7 +48,7 @@ class GeoRemoveLocationView(views.APIView):
             for geo in geos:
                 if geo_locations:
                     geo.locations.remove(*geo_locations)
-            serializer = GeoSerializer(geos, many=True)
+            serializer = LocationSerializer(geo_locations, many=True)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 
