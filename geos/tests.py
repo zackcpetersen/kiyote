@@ -401,15 +401,10 @@ class GeoApiTest(TenantTestCase):
         self.assertEqual(
             add_locations_response.json(),
             [
-                {
-                    'id': bc1.geo.pk,
-                    'locations': [
-                        {'code': '84101', 'name': '84101', 'scope': 'postal_code'},
-                        {'code': '84105', 'name': '84105', 'scope': 'postal_code'},
-                        {'code': '84111', 'name': '84111', 'scope': 'postal_code'},
-                        {'code': '84070', 'name': '84070', 'scope': 'postal_code'}
-                    ]
-                }
+                {'code': '84101', 'name': '84101', 'scope': 'postal_code'},
+                {'code': '84105', 'name': '84105', 'scope': 'postal_code'},
+                {'code': '84111', 'name': '84111', 'scope': 'postal_code'},
+                {'code': '84070', 'name': '84070', 'scope': 'postal_code'}
             ]
         )
 
@@ -424,12 +419,7 @@ class GeoApiTest(TenantTestCase):
         self.assertEqual(
             nuke_replace_locations_response.json(),
             [
-                {
-                    'id': bc1.geo.pk,
-                    'locations': [
-                        {'code': '84070', 'name': '84070', 'scope': 'postal_code'}
-                    ]
-                }
+                {'code': '84070', 'name': '84070', 'scope': 'postal_code'}
             ]
         )
 
@@ -515,7 +505,10 @@ class GeoApiTest(TenantTestCase):
 
         self.assertEqual(
             remove_locations_response.json(),
-            [{'id': bc1.geo.pk, 'locations': []}]
+            [
+                {'code': '84101', 'name': '84101', 'scope': 'postal_code'},
+                {'code': '84105', 'name': '84105', 'scope': 'postal_code'}
+            ]
         )
 
     def test_csv_upload_add_locations(self):
@@ -552,14 +545,9 @@ class GeoApiTest(TenantTestCase):
         self.assertEqual(
             add_csv_upload_locations_response.json(),
             [
-                {
-                    'id': bc1.geo.pk,
-                    'locations': [
-                        {'code': '36003', 'name': '36003', 'scope': 'postal_code'},
-                        {'code': '36006', 'name': '36006', 'scope': 'postal_code'},
-                        {'code': 'tx', 'name': 'Texas', 'scope': 'region'}
-                    ]
-                }
+                {'code': '36003', 'name': '36003', 'scope': 'postal_code'},
+                {'code': '36006', 'name': '36006', 'scope': 'postal_code'},
+                {'code': 'tx', 'name': 'Texas', 'scope': 'region'}
             ]
         )
 
