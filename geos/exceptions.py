@@ -17,9 +17,9 @@ class GeoLocationNotExistsException(APIException):
                       'in database'.format(locations_list)
 
 
-class GeoAddLocationByCityNotAllowedException(APIException):
+class GeoAddLocationByInvalidScopeException(APIException):
     status_code = 409
 
     def __init__(self, locations_list):
-        self.detail = 'Adding locations by city code not allowed: {}'.format(
+        self.detail = 'Please only add locations by State or Postal Code: {}'.format(
             locations_list)

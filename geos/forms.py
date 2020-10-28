@@ -13,11 +13,14 @@ class GeoForm(forms.Form):
         form_locations = csv_locations if csv_locations else self.cleaned_data.get('locations')
         if form_locations:
             locations = [loc.strip() for loc in form_locations.split(',')]
-            cities = [loc.code for loc in Location.objects.filter(
-                code__in=locations, scope=location_constants.SCOPE_CITY)]
-            if cities:
-                raise geo_exceptions.GeoAddLocationByCityNotAllowedException(
-                    cities)
+            invalid_scopes = [loc.code for loc in Location.objects.filter(
+                code__in=locations, scope__in=[location_constants.SCOPE_PLANET,
+                                               location_constants.SCOPE_COUNTRY,
+                                               location_constants.SCOPE_CITY])]
+            if invalid_scopes:
+                invalid_scopes.sort()
+                raise geo_exceptions.GeoAddLocationByInvalidScopeException(
+                    invalid_scopes)
 
             # Subtracting two sets to get difference and find invalid locations
             valid_locations = Location.objects.filter(
@@ -25,7 +28,8 @@ class GeoForm(forms.Form):
             invalid_locations = set(locations) - set(
                 valid_locations.values_list('code', flat=True))
             if invalid_locations:
-                error_locations = list(invalid_locations).sort()
+                error_locations = list(invalid_locations)
+                error_locations.sort()
                 raise geo_exceptions.GeoLocationNotExistsException(
                     error_locations)
 
@@ -41,13 +45,10 @@ class GeoForm(forms.Form):
 
 class GeoAddLocationForm(GeoForm):
     geos = forms.ModelMultipleChoiceField(queryset=Geo.objects.all(),
-                                          widget=forms.SelectMultiple(),
                                           required=True)
     locations = forms.CharField(label='Locations', max_length=None,
-                                widget=forms.Textarea(), required=False,
-                                help_text=geo_constants.LOC_HELP_TEXT)
-    csv_file = forms.FileField(label='Upload CSV File', max_length=None,
-                               widget=forms.FileInput(), required=False)
+                                required=False)
+    csv_file = forms.FileField(max_length=None, required=False)
     nuke_replace = forms.BooleanField(required=False)
 
     def clean(self):
@@ -71,20 +72,15 @@ class GeoAddLocationForm(GeoForm):
 
 class GeoRemoveLocationForm(GeoForm):
     geos = forms.ModelMultipleChoiceField(queryset=Geo.objects.all(),
-                                          widget=forms.SelectMultiple(),
                                           required=True)
     locations = forms.CharField(label='Locations', max_length=None,
-                                widget=forms.Textarea(), required=False,
-                                help_text=geo_constants.LOC_HELP_TEXT)
+                                required=False)
 
 
 class GeoDownloadLocationsForm(forms.Form):
-    geo = forms.ModelChoiceField(queryset=Geo.objects.all(), required=True,
-                                 widget=forms.HiddenInput())
+    geo = forms.ModelChoiceField(queryset=Geo.objects.all(), required=True)
 
 
 class GeoSearchLocationsForm(forms.Form):
-    geo = forms.ModelChoiceField(queryset=Geo.objects.all(), required=True,
-                                 widget=forms.HiddenInput())
-    locations = forms.CharField(max_length=None, widget=forms.Textarea(),
-                                required=False)
+    geo = forms.ModelChoiceField(queryset=Geo.objects.all(), required=True)
+    locations = forms.CharField(max_length=None, required=False)
