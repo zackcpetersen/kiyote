@@ -64,10 +64,7 @@ class GeoDownloadLocationsView(views.APIView):
         response = HttpResponse(content_type='text/csv')
         response['Content-Disposition'] = 'attachment; filename={}_locations.csv'.format(geo.buyer_contract)
         writer = csv.writer(response, delimiter=',')
-        # writer.writerow(headers)
         for loc in locations:
-            # if loc.scope == constants.SCOPE_POSTAL_CODE or loc.scope == constants.SCOPE_REGION:
-            #     writer.writerow(self.csv_row_format(loc))
             writer.writerow([loc.code.upper()])
         return response
 
