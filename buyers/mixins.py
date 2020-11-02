@@ -85,13 +85,13 @@ def check_buyer_contract_family_channels(sender, instance, **kwargs):
 pre_save.connect(check_buyer_contract_family_channels, sender='buyers.BuyerContract')
 
 
-class BuyerContractFormMixin(models.Model):
+class ContractFormMixin(models.Model):
     form = models.OneToOneField(Form,
                                 on_delete=models.SET_NULL,
                                 null=True,
                                 default=None,
                                 blank=True,
-                                related_name='buyer_contract')
+                                related_name='%(class)s')
 
     class Meta:
         abstract = True
@@ -99,9 +99,9 @@ class BuyerContractFormMixin(models.Model):
     def save(self, *args, **kwargs):
         if not self.form:
             self.form = Form.objects.create()
-            super(BuyerContractFormMixin, self).save(*args, **kwargs)
+            super(ContractFormMixin, self).save(*args, **kwargs)
         else:
-            super(BuyerContractFormMixin, self).save(*args, **kwargs)
+            super(ContractFormMixin, self).save(*args, **kwargs)
             self.check_inherited_form_rules()
 
     def check_inherited_form_rules(self):
@@ -192,13 +192,13 @@ class BuyerContractSuppressionMixin:
         return False, []
 
 
-class BuyerContractCapsMixin(models.Model):
+class ContractCapsMixin(models.Model):
     caps = models.OneToOneField(Caps,
                                 on_delete=models.SET_NULL,
                                 null=True,
                                 default=None,
                                 blank=True,
-                                related_name='buyer_contract')
+                                related_name='%(class)s')
 
     class Meta:
         abstract = True
@@ -206,7 +206,7 @@ class BuyerContractCapsMixin(models.Model):
     def save(self, *args, **kwargs):
         if not self.caps:
             self.caps = Caps.objects.create()
-        super(BuyerContractCapsMixin, self).save(*args, **kwargs)
+        super(ContractCapsMixin, self).save(*args, **kwargs)
 
     def is_capped(self, check_ancestors=True, date=None):
         date = datetime.datetime.now() if date is None else date
@@ -335,10 +335,10 @@ class BuyerContractCapsMixin(models.Model):
         return datetime.datetime(date.year, date.month, date.day, tzinfo=pytz.UTC)
 
 
-class BuyerContractGeosMixin(models.Model):
+class ContractGeosMixin(models.Model):
     geo = models.OneToOneField(Geo, on_delete=models.SET_NULL, null=True,
                                default=None, blank=True,
-                               related_name='buyer_contract')
+                               related_name='%(class)s')
 
     class Meta:
         abstract = True
@@ -346,7 +346,7 @@ class BuyerContractGeosMixin(models.Model):
     def save(self, *args, **kwargs):
         if not self.geo:
             self.geo = Geo.objects.create()
-        super(BuyerContractGeosMixin, self).save(*args, **kwargs)
+        super(ContractGeosMixin, self).save(*args, **kwargs)
 
     def has_location(self, location, check_ancestors=True):
         if settings.USE_ELASTIC:
