@@ -372,4 +372,5 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
     def create_form_fields(self, url, label, data):
         response = self.c.post(url, data=data)
         for form in response.json():
-            self.assertEqual(form['fields'][-1]['label'], label)
+            ordered_fields = sorted(form['fields'], key=lambda x: x['id'])
+            self.assertEqual(ordered_fields[-1]['label'], label)
