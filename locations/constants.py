@@ -19,6 +19,3 @@ SCOPE_HIERARCHY = (
     SCOPE_CITY,
     SCOPE_POSTAL_CODE,
 )
-
-DOWNLOAD_CSV_HEADERS = ['iso', 'country', 'region1', 'locality',
-                        'postcode', 'iso2']

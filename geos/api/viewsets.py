@@ -3,18 +3,12 @@ from django.http import HttpResponse
 from rest_framework import views
 from rest_framework.authentication import BasicAuthentication, \
     SessionAuthentication
-from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
-from geos.api.serializers import GeoSerializer
-from geos.exceptions import GeoLocationNotExistsException,\
-    GeoAddLocationByCityNotAllowedException, GeoLocationNotFoundException
 from geos.forms import GeoAddLocationForm, GeoRemoveLocationForm, \
     GeoDownloadLocationsForm, GeoSearchLocationsForm
 from locations import constants
 from locations.api.serializers import LocationSerializer
-from locations.models import Location
-from geos.views import GeoCsvHandler
 
 
 class GeoAddLocationView(views.APIView):
@@ -61,20 +55,17 @@ class GeoDownloadLocationsView(views.APIView):
         if form.is_valid():
             geo = form.cleaned_data.get('geo')
             locations = geo.locations.all()
-            headers = constants.DOWNLOAD_CSV_HEADERS
-            csv_file = self.export_to_csv(geo, locations, headers)
+            csv_file = self.export_to_csv(geo, locations)
             return csv_file
         else:
             return Response(status=400, data=form.errors)
 
-    def export_to_csv(self, geo, locations, headers):
+    def export_to_csv(self, geo, locations):
         response = HttpResponse(content_type='text/csv')
         response['Content-Disposition'] = 'attachment; filename={}_locations.csv'.format(geo.buyer_contract)
-        writer = csv.writer(response, delimiter=';')
-        writer.writerow(headers)
+        writer = csv.writer(response, delimiter=',')
         for loc in locations:
-            if loc.scope == constants.SCOPE_POSTAL_CODE:
-                writer.writerow(self.csv_row_format(loc))
+            writer.writerow([loc.code.upper()])
         return response
 
     @staticmethod
