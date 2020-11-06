@@ -2,7 +2,7 @@ from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
-from buyers.models import BuyerContract, Offer
+from buyers.models import BuyerContract, Offer, OfferContract
 from clients.models import Client as ClientModel
 from contracts.models import ContractRelation
 from forms.models import BaseOptionField, BaseOption, \
@@ -75,8 +75,12 @@ class SearchAPITest(TenantTestCase):
         self.product = Product.objects.create(name='Test Product',
                                               short_description='testing',
                                               product_group=self.product_group)
-        self.offer = Offer.objects.create(name='test offer',
-                                          contract=self.buyer_contract,
+        self.offer_contract = OfferContract.objects.create(
+            client=self.client,
+            name='test offer',
+            parent=self.buyer_contract)
+        self.offer = Offer.objects.create(name=self.offer_contract.name,
+                                          contract=self.offer_contract,
                                           product=self.product)
 
         # Create User
@@ -165,8 +169,12 @@ class SearchFilteringTests(TenantTestCase):
             name='Test Product', short_description='testing',
             product_group=self.product_group, degree_level=self.degree_level,
             area_of_interest=self.area_of_interest, description='testing')
-        self.offer = Offer.objects.create(name='test offer',
-                                          contract=self.buyer_contract,
+        self.offer_contract = OfferContract.objects.create(
+            client=self.client,
+            name='test offer',
+            parent=self.buyer_contract)
+        self.offer = Offer.objects.create(name=self.offer_contract.name,
+                                          contract=self.offer_contract,
                                           product=self.product)
 
         # Create User

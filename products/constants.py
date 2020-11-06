@@ -1,10 +1,10 @@
-EDUCATION = 'education'
+VERTICAL_EDUCATION = 'education'
 VERTICAL_CHOICES = (
-    (EDUCATION, 'Education'),
+    (VERTICAL_EDUCATION, 'Education'),
 )
 
 VERTICAL_SEARCH_FORMS = {
-    EDUCATION: 'SearchEducationForm'
+    VERTICAL_EDUCATION: 'SearchEducationForm'
 }
 
 PHONE_HOME = 'home'

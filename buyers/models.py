@@ -100,7 +100,7 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
                 data__email=email,
                 sold_at__gte=datetime.now(tz=pytz.UTC) - timedelta(
                     days=buyer_constants.BUYER_GROUP_DAYS),
-                offer__contract__in=self.buyer_group.buyercontract_set.exclude(
+                offer__contract__parent__in=self.buyer_group.buyercontract_set.exclude(
                     pk=self.pk).get_descendants(include_self=True))
             if matching_leads:
                 return True, [BuyerGroupDuplicateLeadException(
@@ -109,24 +109,9 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
         return False, []
 
 
-class Offer(TimestampMixin, models.Model):
-    name = models.CharField(max_length=255, verbose_name='Offer Name')
-
-    def __str__(self):
-        return 'Offer: {}'.format(self.name)
-
-
-class OfferContract(ContractFormMixin, ContractCapsMixin, ContractGeosMixin,
-                    Contract):
-    offer = models.OneToOneField('buyers.Offer', on_delete=models.CASCADE)
-    product = models.ForeignKey('products.Product', on_delete=models.PROTECT)
+class OfferContract(ContractFormMixin, ContractGeosMixin, Contract):
     parent = TreeForeignKey(BuyerContract, on_delete=models.CASCADE, null=True,
                             blank=True, related_name='offer_contract_children')
-
-    def save(self, *args, **kwargs):
-        if not self.offer:
-            self.offer = Offer.objects.create(name=self.name)
-        super(OfferContract, self).save(*args, **kwargs)
 
     @property
     def inherited_form(self):
@@ -138,14 +123,21 @@ class OfferContract(ContractFormMixin, ContractCapsMixin, ContractGeosMixin,
         return form_fields
 
     def is_vendable(self, data, postal_code):
-        oc_is_capped, oc_caps_exceptions = self.is_capped(
-            check_ancestors=False)
         is_form_valid, forms_exceptions = self.search_form_is_valid(
             data, check_ancestors=False)
         has_location, geos_exceptions = self.has_location(
             postal_code, check_ancestors=False)
         vendability = all([is_form_valid,
-                           not oc_is_capped,
                            has_location])
-        exceptions = forms_exceptions + oc_caps_exceptions + geos_exceptions
+        exceptions = forms_exceptions + geos_exceptions
         return vendability, exceptions
+
+
+class Offer(TimestampMixin, models.Model):
+    name = models.CharField(max_length=255, verbose_name='Offer Name')
+    contract = models.OneToOneField('buyers.OfferContract',
+                                    on_delete=models.CASCADE)
+    product = models.ForeignKey('products.Product', on_delete=models.PROTECT)
+
+    def __str__(self):
+        return 'Offer: {}'.format(self.name)

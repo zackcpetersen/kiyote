@@ -12,11 +12,12 @@ admin.site.register(BuyerContract, DraggableMPTTAdmin,
                     list_display_links=('indented_title', 'client', 'form'))
 
 admin.site.register(OfferContract, MPTTModelAdmin,
-                    list_display=('name', 'parent', 'client', 'form', 'caps',
-                                  'offer', 'product'),
+                    list_display=('name', 'parent', 'client', 'form',
+                                  'created_at', 'updated_at'),
                     list_display_links=('name', 'client', 'form'))
 
-admin.site.register(Offer, admin.ModelAdmin, list_display=['name'])
+admin.site.register(Offer, admin.ModelAdmin,
+                    list_display=('name', 'contract', 'product'))
 
 
 admin.site.register(Form, admin.ModelAdmin,

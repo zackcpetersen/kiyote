@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from buyers.models import Offer, BuyerContract
+from buyers.models import Offer, BuyerContract, OfferContract
 from caps.api.serializers import CapsSerializer
 from deliveries.api.serializers import BuyerDeliverySerializer
 from forms.api.serializers import FormSerializer
@@ -10,6 +10,16 @@ class OfferSerializer(serializers.ModelSerializer):
     class Meta:
         model = Offer
         fields = ['name', 'pk', 'contract', 'product', 'client', 'id']
+
+
+class OfferContractSerializer(serializers.ModelSerializer):
+    form = FormSerializer(many=False, read_only=True)
+    caps = CapsSerializer(many=False, read_only=True)
+
+    class Meta:
+        model = OfferContract
+        fields = ['name', 'client', 'form', 'parent', 'caps', 'geo',
+                  'status', 'scheduled_start', 'id']
 
 
 class BuyerContractSerializer(serializers.ModelSerializer):
@@ -33,4 +43,16 @@ class BuyerContractStatusSerializer(serializers.ModelSerializer):
 class ScheduleBuyerContractSerializer(serializers.ModelSerializer):
     class Meta:
         model = BuyerContract
+        fields = ['id', 'name', 'status', 'scheduled_start']
+
+
+class OfferContractStatusSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = OfferContract
+        fields = ['id', 'name', 'status']
+
+
+class ScheduleOfferContractSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = OfferContract
         fields = ['id', 'name', 'status', 'scheduled_start']

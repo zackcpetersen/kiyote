@@ -11,8 +11,8 @@ from django.dispatch import receiver
 
 from buyers.exceptions import BuyerChannelRestrictedException, \
     BuyerChannelNotAllowedException, BuyerContractIsCappedException, \
-    BuyerContractIsSuppressedException, BuyerContractFormException, \
-    BuyerContractDuplicateFieldException, BuyerContractGeoNotAllowedException
+    BuyerContractIsSuppressedException, ContractFormException, \
+    ContractDuplicateFieldException, ContractGeoNotAllowedException
 from caps.models import Caps
 from deliveries.types import HttpPostDelivery, MockHttpPostDelivery
 from forms.models import Form, OptionField, TextField
@@ -27,15 +27,26 @@ from partners.models import Channel
 @receiver(pre_save, sender=OptionField)
 def check_duplicate_option_field(sender, instance, **kwargs):
     if hasattr(instance, 'form'):
-        ancestors = instance.form.buyer_contract.get_family()
-        duplicate_field = OptionField.objects.filter(
-            base_field=instance.base_field,
-            form__buyer_contract__in=ancestors).first()
-        if duplicate_field and duplicate_field != instance:
-            raise BuyerContractDuplicateFieldException(
-                instance.form.buyer_contract,
-                duplicate_field.form.buyer_contract,
-                duplicate_field.base_field.name)
+        if hasattr(instance.form, 'buyercontract'):
+            ancestors = instance.form.buyercontract.get_family()
+            duplicate_field = OptionField.objects.filter(
+                base_field=instance.base_field,
+                form__buyercontract__in=ancestors).first()
+            if duplicate_field and duplicate_field != instance:
+                raise ContractDuplicateFieldException(
+                    instance.form.buyercontract,
+                    duplicate_field.form.buyercontract,
+                    duplicate_field.base_field.name)
+        elif hasattr(instance.form, 'offercontract'):
+            ancestors = instance.form.offercontract.get_family()
+            duplicate_field = OptionField.objects.filter(
+                base_field=instance.base_field,
+                form__offercontract__in=ancestors).first()
+            if duplicate_field and duplicate_field != instance:
+                raise ContractDuplicateFieldException(
+                    instance.form.offercontract,
+                    duplicate_field.form.offercontract,
+                    duplicate_field.base_field.name)
 
 
 pre_save.connect(check_duplicate_option_field, sender=OptionField)
@@ -44,15 +55,26 @@ pre_save.connect(check_duplicate_option_field, sender=OptionField)
 @receiver(pre_save, sender=TextField)
 def check_duplicate_text_field(sender, instance, **kwargs):
     if hasattr(instance, 'form'):
-        ancestors = instance.form.buyer_contract.get_family()
-        duplicate_field = TextField.objects.filter(
-            base_field=instance.base_field,
-            form__buyer_contract__in=ancestors).first()
-        if duplicate_field and duplicate_field != instance:
-            raise BuyerContractDuplicateFieldException(
-                instance.form.buyer_contract,
-                duplicate_field.form.buyer_contract,
-                duplicate_field.base_field.name)
+        if hasattr(instance.form, 'buyercontract'):
+            ancestors = instance.form.buyercontract.get_family()
+            duplicate_field = TextField.objects.filter(
+                base_field=instance.base_field,
+                form__buyercontract__in=ancestors).first()
+            if duplicate_field and duplicate_field != instance:
+                raise ContractDuplicateFieldException(
+                    instance.form.buyercontract,
+                    duplicate_field.form.buyercontract,
+                    duplicate_field.base_field.name)
+        elif hasattr(instance.form, 'offercontract'):
+            ancestors = instance.form.offercontract.parent.get_family()
+            duplicate_field = TextField.objects.filter(
+                base_field=instance.base_field,
+                form__offercontract__parent__in=ancestors).first()
+            if duplicate_field and duplicate_field != instance:
+                raise ContractDuplicateFieldException(
+                    instance.form.offercontract,
+                    duplicate_field.form.offercontract,
+                    duplicate_field.base_field.name)
 
 
 pre_save.connect(check_duplicate_text_field, sender=TextField)
@@ -61,12 +83,12 @@ pre_save.connect(check_duplicate_text_field, sender=TextField)
 @receiver(pre_save, sender=Geo)
 def check_contract_family_locations(sender, instance, **kwargs):
     # need to check for instance buyer_contract due to issue with running db fixtures
-    if instance.pk and hasattr(instance, 'buyer_contract'):
-        contract_with_locations = instance.buyer_contract.get_family().filter(
+    if instance.pk and hasattr(instance, 'buyercontract'):
+        contract_with_locations = instance.buyercontract.get_family().filter(
             geo__locations__isnull=False).exclude(
-            pk=instance.buyer_contract.pk).distinct()
+            pk=instance.buyercontract.pk).distinct()
         if contract_with_locations:
-            raise BuyerContractGeoNotAllowedException(
+            raise ContractGeoNotAllowedException(
                 contract_with_locations, instance)
 
 
@@ -111,8 +133,9 @@ class ContractFormMixin(models.Model):
         for ancestor in ancestors:
             for ancestor_field in ancestor.form.fields.all():
                 if ancestor_field.get_type_field.base_field in base_form_fields:
-                    raise BuyerContractDuplicateFieldException(self, ancestor,
-                                                               ancestor_field.get_type_field.base_field.name)
+                    raise ContractDuplicateFieldException(
+                        self, ancestor,
+                        ancestor_field.get_type_field.base_field.name)
 
     def search_form_is_valid(self, data, check_ancestors=True):
         if check_ancestors:
@@ -132,7 +155,7 @@ class ContractFormMixin(models.Model):
             if form.is_valid():
                 return True, []
             else:
-                return False, [BuyerContractFormException(self, form.errors)]
+                return False, [ContractFormException(self, form.errors)]
         else:
             return True, []
 
@@ -154,7 +177,7 @@ class ContractFormMixin(models.Model):
             if form.is_valid():
                 return True, []
             else:
-                return False, [BuyerContractFormException(self, form.errors)]
+                return False, [ContractFormException(self, form.errors)]
         else:
             return True, []
 
@@ -263,7 +286,7 @@ class ContractCapsMixin(models.Model):
     def lead_count_by_day_queryset(self, months, date):
         return Lead.objects.filter(
             created_at__gte=self.date_lower(months, date),
-            offer__contract__in=self.get_descendants(include_self=True)
+            offer__contract__parent__in=self.get_descendants(include_self=True)
         ).annotate(
             lead_date=TruncDay('created_at')).values(
             'lead_date').annotate(leads=Count('id')).values(
@@ -273,7 +296,7 @@ class ContractCapsMixin(models.Model):
     def lead_count_by_month_queryset(self, months, date):
         return Lead.objects.filter(
             created_at__gte=self.date_lower(months, date),
-            offer__contract__in=self.get_descendants(include_self=True)
+            offer__contract__parent__in=self.get_descendants(include_self=True)
         ).annotate(
             lead_date=TruncMonth('created_at')).values(
             'lead_date').annotate(leads=Count('id')).values(
@@ -282,14 +305,16 @@ class ContractCapsMixin(models.Model):
     # count of all leads from a given month cap
     def month_cap_leads_count(self, month_cap):
         return Lead.objects.filter(
-            offer__contract__in=self.get_descendants(include_self=True),
+            offer__contract__parent__in=self.get_descendants(
+                include_self=True),
             created_at__month=month_cap.date.month,
             created_at__year=month_cap.date.year).count()
 
     # count of all leads from a given day cap
     def day_cap_leads_count(self, day_cap):
         return Lead.objects.filter(
-            offer__contract__in=self.get_descendants(include_self=True),
+            offer__contract__parent__in=self.get_descendants(
+                include_self=True),
             created_at__year=day_cap.date.year,
             created_at__month=day_cap.date.month,
             created_at__day=day_cap.date.day).count()
@@ -298,7 +323,7 @@ class ContractCapsMixin(models.Model):
     def sold_leads_by_day_queryset(self, months, date):
         return Lead.objects.filter(
             sold_at__gte=self.date_lower(months, date),
-            offer__contract__in=self.get_descendants(include_self=True)
+            offer__contract__parent__in=self.get_descendants(include_self=True)
         ).annotate(
             sold_date=TruncDay('sold_at')).values(
             'sold_date').annotate(sold=Count('id')).values(
@@ -308,7 +333,7 @@ class ContractCapsMixin(models.Model):
     def sold_leads_by_month_queryset(self, months, date):
         return Lead.objects.filter(
             sold_at__gte=self.date_lower(months, date),
-            offer__contract__in=self.get_descendants(include_self=True)
+            offer__contract__parent__in=self.get_descendants(include_self=True)
         ).annotate(
             sold_date=TruncMonth('sold_at')).values(
             'sold_date').annotate(sold=Count('id')).values(
@@ -317,14 +342,16 @@ class ContractCapsMixin(models.Model):
     # count of all leads from a given month cap
     def month_cap_leads_sold_count(self, month_cap):
         return Lead.objects.filter(
-            offer__contract__in=self.get_descendants(include_self=True),
+            offer__contract__parent__in=self.get_descendants(
+                include_self=True),
             sold_at__month=month_cap.date.month,
             sold_at__year=month_cap.date.year).count()
 
     # count of all leads from a given day cap
     def day_cap_leads_sold_count(self, day_cap):
         return Lead.objects.filter(
-            offer__contract__in=self.get_descendants(include_self=True),
+            offer__contract__parent__in=self.get_descendants(
+                include_self=True),
             sold_at__year=day_cap.date.year,
             sold_at__month=day_cap.date.month,
             sold_at__day=day_cap.date.day).count()
@@ -332,7 +359,8 @@ class ContractCapsMixin(models.Model):
     @staticmethod
     def convert_to_datetime(date):
         # Takes date object and converts to datetime with tzinfo
-        return datetime.datetime(date.year, date.month, date.day, tzinfo=pytz.UTC)
+        return datetime.datetime(date.year, date.month, date.day,
+                                 tzinfo=pytz.UTC)
 
 
 class ContractGeosMixin(models.Model):
@@ -350,9 +378,11 @@ class ContractGeosMixin(models.Model):
 
     def has_location(self, location, check_ancestors=True):
         if settings.USE_ELASTIC:
-            return self.has_location_elastic(location, check_ancestors=check_ancestors)
+            return self.has_location_elastic(location,
+                                             check_ancestors=check_ancestors)
         else:
-            return self.has_location_database(location, check_ancestors=check_ancestors)
+            return self.has_location_database(location,
+                                              check_ancestors=check_ancestors)
 
     def has_location_database(self, location, check_ancestors=True):
         if check_ancestors:
@@ -364,7 +394,8 @@ class ContractGeosMixin(models.Model):
                     vendability.append(True)
                 else:
                     vendability.append(False)
-                    exceptions.append(GeoLocationNotFoundException(ancestor, location))
+                    exceptions.append(GeoLocationNotFoundException(ancestor,
+                                                                   location))
             if any(vendability):
                 return True, []
             return False, exceptions
@@ -386,7 +417,8 @@ class ContractGeosMixin(models.Model):
                     vendability.append(True)
                 else:
                     vendability.append(False)
-                    exceptions.append(GeoLocationNotFoundException(ancestor, location))
+                    exceptions.append(GeoLocationNotFoundException(ancestor,
+                                                                   location))
             if any(vendability):
                 return True, []
             return False, exceptions

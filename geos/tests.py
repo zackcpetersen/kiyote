@@ -9,8 +9,8 @@ from django_tenants.test.client import TenantClient
 from elasticmock import elasticmock
 
 from accounts.models import User
-from buyers.exceptions import BuyerContractGeoNotAllowedException
-from buyers.models import BuyerContract, Offer
+from buyers.exceptions import ContractGeoNotAllowedException
+from buyers.models import BuyerContract, Offer, OfferContract
 from clients.models import Client
 from geos import constants as geos_constants
 from geos.elastic.elasticsearch_wrapper import ElasticSearchWrapper
@@ -91,7 +91,7 @@ class GeoSaveTests(TenantTestCase):
 
         self.buyer_contract2.geo.locations.add(self.location2)
 
-        with self.assertRaises(BuyerContractGeoNotAllowedException):
+        with self.assertRaises(ContractGeoNotAllowedException):
             self.buyer_contract2.geo.save()
 
 
@@ -174,7 +174,10 @@ class GeoVendabilityTests(TenantTestCase):
             created_at=datetime.now(), updated_at=datetime.now(),
             product_group=campus, degree_level=degree_level,
             area_of_interest=area_of_interest, description='testing')
-        Offer.objects.create(name='Offer1', contract=bc1, product=product1)
+        offer_contract = OfferContract.objects.create(
+            client=self.client1, name='Offer1', parent=bc1)
+        Offer.objects.create(name=offer_contract.name, contract=offer_contract,
+                             product=product1)
 
         base_geo_vendability_response = self.c.get(
             '/api/search/?campaign={}&postal_code={}&vertical=education&area_of_interest={}'.format(
@@ -265,7 +268,9 @@ class GeoVendabilityTests(TenantTestCase):
             created_at=datetime.now(), updated_at=datetime.now(),
             product_group=campus, degree_level=degree_level,
             area_of_interest=area_of_interest, description='testing')
-        Offer.objects.create(name='Offer2', contract=bc3,
+        offer_contract = OfferContract.objects.create(
+            client=self.client1, name='Offer2', parent=bc3)
+        Offer.objects.create(name=offer_contract.name, contract=offer_contract,
                              product=product2)
 
         nested_contract_geo_vendability_response = self.c.get(

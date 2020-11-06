@@ -41,7 +41,7 @@ class SearchView(views.APIView):
                 # get vendable_offers from queryset of vendable_buyer_contracts
                 vendable_offers_pks = set()
                 vendable_buyer_contract_offers = Offer.objects.filter(
-                    contract__in=vendable_buyer_contracts).distinct()
+                    contract__parent__in=vendable_buyer_contracts).distinct()
                 self.find_vendable_offers(request.GET,
                                           vertical,
                                           vendable_buyer_contract_offers,
