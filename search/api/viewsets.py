@@ -6,7 +6,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework import views
 from rest_framework.response import Response
 
-from buyers.models import BuyerContract, Offer
+from buyers.models import BuyerContract, Offer, OfferContract
 from products import constants as products_constants
 from products.models.core_models import Brand
 from search.api.serializers import SearchBrandSerializer, \
@@ -37,14 +37,20 @@ class SearchView(views.APIView):
                     postal_code, vendable_buyer_contracts_pks)
                 vendable_buyer_contracts = BuyerContract.objects.filter(
                     pk__in=vendable_buyer_contracts_pks).distinct()
+                vendable_offer_contracts_pks = set()
+                self.find_vendable_offer_contracts(
+                    request.GET, vendable_buyer_contracts, postal_code,
+                    vendable_offer_contracts_pks)
+                vendable_offer_contracts = OfferContract.objects.filter(
+                    pk__in=vendable_offer_contracts_pks)
 
                 # get vendable_offers from queryset of vendable_buyer_contracts
                 vendable_offers_pks = set()
-                vendable_buyer_contract_offers = Offer.objects.filter(
-                    contract__parent__in=vendable_buyer_contracts).distinct()
+                vendable_offer_contract_offers = Offer.objects.filter(
+                    contract__parent__in=vendable_offer_contracts).distinct()
                 self.find_vendable_offers(request.GET,
                                           vertical,
-                                          vendable_buyer_contract_offers,
+                                          vendable_offer_contract_offers,
                                           vendable_offers_pks)
                 vendable_offers = Offer.objects.filter(
                     pk__in=vendable_offers_pks).distinct()
@@ -99,17 +105,31 @@ class SearchView(views.APIView):
             is_vendable, exceptions = buyer_contract.is_vendable(
                 data, postal_code, partner_contract)
             if is_vendable:
-                if buyer_contract.offer_set.exists():
+                if buyer_contract.get_children().count() == 1 and hasattr(
+                        buyer_contract.get_children().last(), 'offercontract'):
                     vendable_buyer_contracts_pks.add(buyer_contract.pk)
-                children = buyer_contract.get_children()
-                self.find_vendable_buyer_contracts(
-                    data, children, partner_contract, postal_code,
-                    vendable_buyer_contracts_pks)
+                else:
+                    children = buyer_contract.get_children()
+                    self.find_vendable_buyer_contracts(
+                        data, children, partner_contract, postal_code,
+                        vendable_buyer_contracts_pks)
 
     @staticmethod
-    def find_vendable_offers(data, vertical, vendable_buyer_contract_offers,
+    def find_vendable_offer_contracts(data, buyer_contracts, postal_code,
+                                      vendable_offer_contract_pks):
+        for buyer_contract in buyer_contracts:
+            offer_contract = buyer_contract.get_children().last()
+            if hasattr(offer_contract, 'offercontract'):
+                is_vendable, exceptions = offer_contract.is_vendable(
+                    data, postal_code)
+                if is_vendable:
+                    if offer_contract.offer.exists():
+                        vendable_offer_contract_pks.add(offer_contract.pk)
+
+    @staticmethod
+    def find_vendable_offers(data, vertical, vendable_offer_contract_offers,
                              vendable_offers_pks):
-        for offer in vendable_buyer_contract_offers:
+        for offer in vendable_offer_contract_offers:
             if offer.product.product_group.vertical == vertical:
                 is_vendable, exceptions = offer.product.is_vendable(data)
                 if is_vendable:

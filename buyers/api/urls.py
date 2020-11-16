@@ -6,6 +6,7 @@ from buyers.api import viewsets as buyer_views
 router = routers.DefaultRouter()
 
 router.register(r'offers', buyer_views.OfferViewSet)
+router.register(r'offer-contracts', buyer_views.OfferContractViewSet)
 router.register(r'buyers', buyer_views.BuyerContractViewSet)
 
 urlpatterns = [
