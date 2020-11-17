@@ -188,7 +188,7 @@ class GeoVendabilityTests(TenantTestCase):
             {'brands': [{
                 'brand_id': 1,
                 'brand_name': 'Test Brand',
-                'contracts': [{
+                'buyer_contracts': [{
                     'contract_id': 1,
                     'contract_name': 'BuyerContract1',
                     'client': 1,
@@ -197,35 +197,40 @@ class GeoVendabilityTests(TenantTestCase):
                     'revenue_method': None,
                     'fields': [],
                     'is_capped': [False, []],
-                    'offers': [{
-                        'offer_id': 1,
-                        'offer_name': 'Offer1',
-                        'product_group': {
-                            'id': 1,
-                            'name': 'Test Campus',
-                            'short_description': 'testing',
-                            'vertical': 'education',
-                            'is_online': False,
-                            'address1': '123 test ln',
-                            'address2': 'Ste 300',
-                            'city': 'Salt Lake City',
-                            'state': 'UT',
-                            'postal_code': '84101',
-                            'phone_type': 'work',
-                            'phone_number': '8015551234',
-                            'phone_extension': '1234',
-                            'description': 'testing',
-                            'brand': 1
-                        },
-                        'product': {
-                            'id': 1,
-                            'name': 'Product1',
-                            'short_description': 'testing',
-                            'description': 'testing',
-                            'product_group': 1,
-                            'area_of_interest': 1,
-                            'degree_level': 1
-                        }
+                    'offer_contracts': [{
+                        'contract_id': 1,
+                        'contract_name': 'Offer1',
+                        'parent': 1,
+                        'offers': [{
+                            'offer_id': 1,
+                            'offer_name': 'Offer1',
+                            'product_group': {
+                                'id': 1,
+                                'name': 'Test Campus',
+                                'short_description': 'testing',
+                                'vertical': 'education',
+                                'is_online': False,
+                                'address1': '123 test ln',
+                                'address2': 'Ste 300',
+                                'city': 'Salt Lake City',
+                                'state': 'UT',
+                                'postal_code': '84101',
+                                'phone_type': 'work',
+                                'phone_number': '8015551234',
+                                'phone_extension': '1234',
+                                'description': 'testing',
+                                'brand': 1
+                            },
+                            'product': {
+                                'id': 1,
+                                'name': 'Product1',
+                                'short_description': 'testing',
+                                'description': 'testing',
+                                'product_group': 1,
+                                'area_of_interest': 1,
+                                'degree_level': 1
+                            }
+                        }]
                     }]
                 }]
             }], 'num_brands': 1, 'num_offers': 1}
@@ -282,7 +287,7 @@ class GeoVendabilityTests(TenantTestCase):
             {'brands': [{
                 'brand_id': 2,
                 'brand_name': 'Test Brand',
-                'contracts': [{
+                'buyer_contracts': [{
                     'contract_id': 3,
                     'contract_name': 'BuyerContract3',
                     'client': 3,
@@ -291,35 +296,40 @@ class GeoVendabilityTests(TenantTestCase):
                     'revenue_method': None,
                     'fields': [],
                     'is_capped': [False, []],
-                    'offers': [{
-                        'offer_id': 2,
-                        'offer_name': 'Offer2',
-                        'product_group': {
-                            'id': 2,
-                            'name': 'Test Campus',
-                            'short_description': 'testing',
-                            'vertical': 'education',
-                            'is_online': False,
-                            'address1': '123 test ln',
-                            'address2': 'Ste 300',
-                            'city': 'Salt Lake City',
-                            'state': 'UT',
-                            'postal_code': '84101',
-                            'phone_type': 'work',
-                            'phone_number': '8015551234',
-                            'phone_extension': '1234',
-                            'description': 'testing',
-                            'brand': 2
-                        },
-                        'product': {
-                            'id': 2,
-                            'name': 'Product2',
-                            'short_description': 'testing',
-                            'description': 'testing',
-                            'product_group': 2,
-                            'area_of_interest': 2,
-                            'degree_level': 2
-                        }
+                    'offer_contracts': [{
+                        'contract_id': 2,
+                        'contract_name': 'Offer2',
+                        'parent': 3,
+                        'offers': [{
+                            'offer_id': 2,
+                            'offer_name': 'Offer2',
+                            'product_group': {
+                                'id': 2,
+                                'name': 'Test Campus',
+                                'short_description': 'testing',
+                                'vertical': 'education',
+                                'is_online': False,
+                                'address1': '123 test ln',
+                                'address2': 'Ste 300',
+                                'city': 'Salt Lake City',
+                                'state': 'UT',
+                                'postal_code': '84101',
+                                'phone_type': 'work',
+                                'phone_number': '8015551234',
+                                'phone_extension': '1234',
+                                'description': 'testing',
+                                'brand': 2
+                            },
+                            'product': {
+                                'id': 2,
+                                'name': 'Product2',
+                                'short_description': 'testing',
+                                'description': 'testing',
+                                'product_group': 2,
+                                'area_of_interest': 2,
+                                'degree_level': 2
+                            }
+                        }]
                     }]
                 }]
             }], 'num_brands': 1, 'num_offers': 1}

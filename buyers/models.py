@@ -111,7 +111,7 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
 
 class OfferContract(ContractFormMixin, ContractGeosMixin, Contract):
     parent = TreeForeignKey(BuyerContract, on_delete=models.CASCADE, null=True,
-                            blank=True, related_name='offer_contract_children')
+                            blank=True, related_name='offer_contracts')
 
     @property
     def inherited_form(self):

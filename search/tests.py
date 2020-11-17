@@ -200,7 +200,7 @@ class SearchFilteringTests(TenantTestCase):
             {'brands': [{
                 'brand_id': 1,
                 'brand_name': 'Test Brand',
-                'contracts': [{
+                'buyer_contracts': [{
                     'contract_id': 1,
                     'contract_name': 'Utah Gyms',
                     'client': 1,
@@ -209,33 +209,40 @@ class SearchFilteringTests(TenantTestCase):
                     'revenue_method': None,
                     'fields': [],
                     'is_capped': [False, []],
-                    'offers': [{
-                        'offer_id': 1,
-                        'offer_name': 'test offer',
-                        'product_group': {
-                            'id': 1,
-                            'name': 'Test Product Group',
-                            'short_description': 'testing',
-                            'vertical': 'education',
-                            'is_online': False,
-                            'address1': '123 test ln',
-                            'address2': 'Ste 300',
-                            'city': 'Salt Lake City',
-                            'state': 'UT',
-                            'postal_code': '84101',
-                            'phone_type': 'work',
-                            'phone_number': '8015551234',
-                            'phone_extension': '1234',
-                            'description': 'testing',
-                            'brand': 1},
-                        'product': {
-                            'id': 1,
-                            'name': 'Test Product',
-                            'short_description': 'testing',
-                            'description': 'testing',
-                            'product_group': 1,
-                            'area_of_interest': 1,
-                            'degree_level': 1}
+                    'offer_contracts': [{
+                        'contract_id': 1,
+                        'contract_name': 'test offer',
+                        'parent': 1,
+                        'offers': [{
+                            'offer_id': 1,
+                            'offer_name': 'test offer',
+                            'product_group': {
+                                'id': 1,
+                                'name': 'Test Product Group',
+                                'short_description': 'testing',
+                                'vertical': 'education',
+                                'is_online': False,
+                                'address1': '123 test ln',
+                                'address2': 'Ste 300',
+                                'city': 'Salt Lake City',
+                                'state': 'UT',
+                                'postal_code': '84101',
+                                'phone_type': 'work',
+                                'phone_number': '8015551234',
+                                'phone_extension': '1234',
+                                'description': 'testing',
+                                'brand': 1
+                            },
+                            'product': {
+                                'id': 1,
+                                'name': 'Test Product',
+                                'short_description': 'testing',
+                                'description': 'testing',
+                                'product_group': 1,
+                                'area_of_interest': 1,
+                                'degree_level': 1
+                            }
+                        }]
                     }]
                 }]
             }], 'num_brands': 1, 'num_offers': 1}
@@ -271,7 +278,7 @@ class SearchFilteringTests(TenantTestCase):
             {'brands': [{
                 'brand_id': 2,
                 'brand_name': 'Test Brand',
-                'contracts': [{
+                'buyer_contracts': [{
                     'contract_id': 2,
                     'contract_name': 'Utah Gyms',
                     'client': 2,
@@ -280,33 +287,40 @@ class SearchFilteringTests(TenantTestCase):
                     'revenue_method': None,
                     'fields': [],
                     'is_capped': [False, []],
-                    'offers': [{
-                        'offer_id': 2,
-                        'offer_name': 'test offer',
-                        'product_group': {
-                            'id': 2,
-                            'name': 'Test Product Group',
-                            'short_description': 'testing',
-                            'vertical': 'education',
-                            'is_online': False,
-                            'address1': '123 test ln',
-                            'address2': 'Ste 300',
-                            'city': 'Salt Lake City',
-                            'state': 'UT',
-                            'postal_code': '84101',
-                            'phone_type': 'work',
-                            'phone_number': '8015551234',
-                            'phone_extension': '1234',
-                            'description': 'testing',
-                            'brand': 2},
-                        'product': {
-                            'id': 2,
-                            'name': 'Test Product',
-                            'short_description': 'testing',
-                            'description': 'testing',
-                            'product_group': 2,
-                            'area_of_interest': 3,
-                            'degree_level': 3}
+                    'offer_contracts': [{
+                        'contract_id': 2,
+                        'contract_name': 'test offer',
+                        'parent': 2,
+                        'offers': [{
+                            'offer_id': 2,
+                            'offer_name': 'test offer',
+                            'product_group': {
+                                'id': 2,
+                                'name': 'Test Product Group',
+                                'short_description': 'testing',
+                                'vertical': 'education',
+                                'is_online': False,
+                                'address1': '123 test ln',
+                                'address2': 'Ste 300',
+                                'city': 'Salt Lake City',
+                                'state': 'UT',
+                                'postal_code': '84101',
+                                'phone_type': 'work',
+                                'phone_number': '8015551234',
+                                'phone_extension': '1234',
+                                'description': 'testing',
+                                'brand': 2
+                            },
+                            'product': {
+                                'id': 2,
+                                'name': 'Test Product',
+                                'short_description': 'testing',
+                                'description': 'testing',
+                                'product_group': 2,
+                                'area_of_interest': 3,
+                                'degree_level': 3
+                            }
+                        }]
                     }]
                 }]
             }], 'num_brands': 1, 'num_offers': 1}
