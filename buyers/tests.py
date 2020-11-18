@@ -6,7 +6,7 @@ from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
-from buyers.exceptions import BuyerChannelNotAllowedException, BuyerContractDuplicateFieldException
+from buyers import exceptions as buyer_exceptions
 from buyers.models import BuyerContract, Offer, BuyerGroup
 from caps.models import MonthCap, DayCap, Caps
 from clients.models import Client as ClientModel
@@ -406,7 +406,7 @@ class BuyerContractTests(TenantTestCase):
             rpl=Decimal(10.0),
             parent=self.buyer_contract
         )
-        with self.assertRaises(BuyerChannelNotAllowedException):
+        with self.assertRaises(buyer_exceptions.BuyerChannelNotAllowedException):
             self.buyer_contract_child.channel = channel
             self.buyer_contract_child.save()
 
@@ -420,7 +420,7 @@ class BuyerContractTests(TenantTestCase):
         self.buyer_contract.save()
 
         # assert duplicate field exception gets raised
-        with self.assertRaises(BuyerContractDuplicateFieldException):
+        with self.assertRaises(buyer_exceptions.BuyerContractDuplicateFieldException):
             TextField.objects.create(
                 form=self.buyer_contract.form, label='Phone', mapping='phone1', order=0, base_field=base_field)
 
@@ -455,6 +455,18 @@ class BuyerContractTests(TenantTestCase):
 
         archived_contracts = self.c.get(self.archived_contracts_url)
         self.assertEqual(bc_status_response.json(), archived_contracts.json())
+
+    def test_no_child_buyer_groups(self):
+        # Create child buyer contract
+        child_contract = BuyerContract.objects.create(client=self.client,
+                                                      name='Child Contract',
+                                                      parent=self.buyer_contract)
+        self.assertFalse(child_contract.buyer_group)
+
+        child_bg = BuyerGroup.objects.create(name='Child Buyer Group')
+        with self.assertRaises(buyer_exceptions.NoChildBuyerGroupException):
+            child_contract.buyer_group = child_bg
+            child_contract.save()
 
     def create_leads(self, date):
         for i in range(1, 5):
