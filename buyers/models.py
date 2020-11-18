@@ -38,10 +38,6 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
         return '{} ({})'.format(self.name, self.pk)
 
     @property
-    def offers(self):
-        return len(self.offer_set.all())
-
-    @property
     def inherited_form(self):
         ancestors = self.get_ancestors(include_self=True)
         form_fields = []
