@@ -37,7 +37,7 @@ class PartnerContractViewSet(viewsets.ModelViewSet):
     authentication_classes = [SessionAuthentication, TokenAuthentication]
     permission_classes = [IsAuthenticated]
 
-    queryset = PartnerContract.objects.all().order_by('-created_at')
+    queryset = PartnerContract.objects.root_nodes()
     serializer_class = PartnerContractSerializer
 
 

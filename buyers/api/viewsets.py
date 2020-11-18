@@ -34,7 +34,7 @@ class BuyerContractViewSet(viewsets.ModelViewSet):
     authentication_classes = [SessionAuthentication, TokenAuthentication]
     permission_classes = [IsAuthenticated]
 
-    queryset = BuyerContract.objects.all()
+    queryset = BuyerContract.objects.root_nodes()
     serializer_class = BuyerContractSerializer
 
 

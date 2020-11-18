@@ -31,8 +31,15 @@ class ChannelSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
+class PartnerContractRecursiveSerializer(serializers.ModelSerializer):
+    def to_representation(self, instance):
+        serializer = PartnerContractSerializer(instance, context=self.context)
+        return serializer.data
+
+
 class PartnerContractSerializer(serializers.ModelSerializer):
     caps = CapsSerializer(many=False, read_only=True)
+    children = PartnerContractRecursiveSerializer(many=True, read_only=True)
 
     class Meta:
         model = PartnerContract
