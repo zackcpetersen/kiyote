@@ -56,7 +56,8 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
 
     @property
     def get_bg_ancestor_contract(self):
-        # Start at the top of MPTT tree and return first buyer group found
+        # Start at the top of MPTT tree and return 
+        # first contract with a buyer group found
         return self.get_ancestors(include_self=True).filter(
             buyer_group__isnull=False).first()
 
