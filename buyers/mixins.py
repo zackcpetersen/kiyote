@@ -87,7 +87,7 @@ def check_ancestor_buyer_groups(sender, instance, **kwargs):
         parent_bgs = instance.get_ancestors().filter(
             buyer_group__isnull=False).exclude(pk=instance.pk).distinct()
         if parent_bgs:
-            raise buyer_exceptions.NoChildBuyerGroupException(parent_bgs)
+            raise buyer_exceptions.NoChildBuyerGroupAllowedException(parent_bgs)
 
 
 pre_save.connect(check_ancestor_buyer_groups, sender='buyers.BuyerContract')

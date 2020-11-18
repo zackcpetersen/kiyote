@@ -86,7 +86,7 @@ class BuyerChannelNotAllowedException(BuyerContractException):
                                                                     self.buyer_contract)
 
 
-class NoChildBuyerGroupException(BuyerContractException):
+class NoChildBuyerGroupAllowedException(BuyerContractException):
     def __init__(self, contract):
         self.contract = contract
 

@@ -464,7 +464,7 @@ class BuyerContractTests(TenantTestCase):
         self.assertFalse(child_contract.buyer_group)
 
         child_bg = BuyerGroup.objects.create(name='Child Buyer Group')
-        with self.assertRaises(buyer_exceptions.NoChildBuyerGroupException):
+        with self.assertRaises(buyer_exceptions.NoChildBuyerGroupAllowedException):
             child_contract.buyer_group = child_bg
             child_contract.save()
 
