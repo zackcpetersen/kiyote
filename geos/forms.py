@@ -1,19 +1,54 @@
 from django import forms
 
+from geos import constants as geo_constants
+from geos import exceptions as geo_exceptions
 from geos.models import Geo
+from geos.views import GeoCsvHandler
+from locations import constants as location_constants
+from locations.models import Location
 
 
-class GeoAddLocationForm(forms.Form):
-    geo = forms.ModelChoiceField(queryset=Geo.objects.all(), required=True,
-                                 widget=forms.HiddenInput())
+class GeoForm(forms.Form):
+    def clean_locations(self, csv_locations=None):
+        form_locations = csv_locations if csv_locations else self.cleaned_data.get('locations')
+        if form_locations:
+            locations = [loc.strip() for loc in form_locations.split(',')]
+            invalid_scopes = [loc.code for loc in Location.objects.filter(
+                code__in=locations, scope__in=[location_constants.SCOPE_PLANET,
+                                               location_constants.SCOPE_COUNTRY,
+                                               location_constants.SCOPE_CITY])]
+            if invalid_scopes:
+                invalid_scopes.sort()
+                raise geo_exceptions.GeoAddLocationByInvalidScopeException(
+                    invalid_scopes)
+
+            # Subtracting two sets to get difference and find invalid locations
+            valid_locations = Location.objects.filter(
+                code__in=locations).distinct()
+            invalid_locations = set(locations) - set(
+                valid_locations.values_list('code', flat=True))
+            if invalid_locations:
+                error_locations = list(invalid_locations)
+                error_locations.sort()
+                raise geo_exceptions.GeoLocationNotExistsException(
+                    error_locations)
+
+            return valid_locations
+
+    def clean_csv_file(self):
+        if self.data.get('csv_file'):
+            geo_csv_handler = GeoCsvHandler(self.data.get('csv_file'))
+            # Converting to comma-separated string to pass into clean_locations
+            locations = ",".join(geo_csv_handler.locations_list)
+            return self.clean_locations(csv_locations=locations)
+
+
+class GeoAddLocationForm(GeoForm):
+    geos = forms.ModelMultipleChoiceField(queryset=Geo.objects.all(),
+                                          required=True)
     locations = forms.CharField(label='Locations', max_length=None,
-                                widget=forms.Textarea(), required=False,
-                                help_text='Enter multiple postal, state, or '
-                                          'country separated by return or '
-                                          'comma. States must be entered in '
-                                          'abbreviated format.')
-    csv_file = forms.FileField(label='Upload CSV File', max_length=None,
-                               widget=forms.FileInput(), required=False)
+                                required=False)
+    csv_file = forms.FileField(max_length=None, required=False)
     nuke_replace = forms.BooleanField(required=False)
 
     def clean(self):
@@ -35,20 +70,17 @@ class GeoAddLocationForm(forms.Form):
             return self.cleaned_data
 
 
-class GeoRemoveLocationForm(forms.Form):
-    geo = forms.ModelChoiceField(queryset=Geo.objects.all(), required=True,
-                                 widget=forms.HiddenInput())
-    locations = forms.CharField(max_length=None, widget=forms.Textarea(),
+class GeoRemoveLocationForm(GeoForm):
+    geos = forms.ModelMultipleChoiceField(queryset=Geo.objects.all(),
+                                          required=True)
+    locations = forms.CharField(label='Locations', max_length=None,
                                 required=False)
 
 
 class GeoDownloadLocationsForm(forms.Form):
-    geo = forms.ModelChoiceField(queryset=Geo.objects.all(), required=True,
-                                 widget=forms.HiddenInput())
+    geo = forms.ModelChoiceField(queryset=Geo.objects.all(), required=True)
 
 
 class GeoSearchLocationsForm(forms.Form):
-    geo = forms.ModelChoiceField(queryset=Geo.objects.all(), required=True,
-                                 widget=forms.HiddenInput())
-    locations = forms.CharField(max_length=None, widget=forms.Textarea(),
-                                required=False)
+    geo = forms.ModelChoiceField(queryset=Geo.objects.all(), required=True)
+    locations = forms.CharField(max_length=None, required=False)
