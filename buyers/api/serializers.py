@@ -12,17 +12,11 @@ class OfferSerializer(serializers.ModelSerializer):
         fields = ['name', 'pk', 'contract', 'product', 'client', 'id']
 
 
-class BuyerContractRecursiveSerializer(serializers.ModelSerializer):
-    def to_representation(self, instance):
-        serializer = BuyerContractSerializer(instance, context=self.context)
-        return serializer.data
-
-
 class BuyerContractSerializer(serializers.ModelSerializer):
     form = FormSerializer(many=False, read_only=True)
     caps = CapsSerializer(many=False, read_only=True)
     deliveries = BuyerDeliverySerializer(many=True, read_only=True)
-    children = BuyerContractRecursiveSerializer(many=True, read_only=True)
+    children = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
 
     class Meta:
         model = BuyerContract
