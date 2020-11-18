@@ -6,11 +6,10 @@ from partners.api.serializers import PartnerContractSerializer
 
 
 class ClientSerializer(serializers.ModelSerializer):
-    buyercontract_set = BuyerContractSerializer(many=True, required=False, read_only=True)
-    partnercontract_set = PartnerContractSerializer(many=True, required=False, read_only=True)
+    buyercontract_set = BuyerContractSerializer(many=True, read_only=True)
+    partnercontract_set = PartnerContractSerializer(many=True, read_only=True)
 
     class Meta:
         model = Client
-        fields = ['name', 'id', 'slug', 'buyercontract_set',
-                  'partnercontract_set']
+        fields = ['name', 'id', 'slug', 'buyercontract_set', 'partnercontract_set']
         lookup_field = 'slug'
