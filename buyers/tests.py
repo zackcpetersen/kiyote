@@ -183,6 +183,7 @@ class BuyerContractTests(TenantTestCase):
 
         # Misc
         self.buyer_url = '/api/buyers/'
+        self.buyer_group_url = '/api/buyer-groups/'
         self.partner_url = '/api/partners/'
         self.contract_relation_url = '/api/contract-relations/'
         self.channel_url = '/api/channels/'
@@ -191,6 +192,18 @@ class BuyerContractTests(TenantTestCase):
         self.tier_api_url = '/api/pricing-tiers/'
         self.update_buyer_contract_status_url = '/api/update-status/buyers/'
         self.archived_contracts_url = '/api/archived-contracts/buyers/'
+
+    def test_buyer_group_api(self):
+        group_name = 'My First Buyer Group'
+        data = {'name': group_name}
+        bg_response = self.c.post(self.buyer_group_url, data=data)
+
+        my_bg = BuyerGroup.objects.get(name=group_name)
+        assert_data = {
+            'id': my_bg.id,
+            'name': my_bg.name
+        }
+        self.assertEqual(bg_response.json(), assert_data)
 
     def test_check_leads_in_buyer_group(self):
         """
