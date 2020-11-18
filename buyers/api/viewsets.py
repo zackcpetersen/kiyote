@@ -8,10 +8,11 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from buyers.api.serializers import BuyerContractSerializer, \
-    BuyerContractStatusSerializer, OfferSerializer, ScheduleBuyerContractSerializer
+    BuyerContractStatusSerializer, BuyerGroupSerializer, OfferSerializer, \
+    ScheduleBuyerContractSerializer
 from buyers.forms import BuyerContractCapsForm, ScheduleBuyerContractForm, \
     BuyerContractStatusForm
-from buyers.models import Offer, BuyerContract
+from buyers.models import Offer, BuyerContract, BuyerGroup
 from caps.controllers import ContractCapsCalendarController
 from contracts import constants as contract_constants
 
@@ -36,6 +37,14 @@ class BuyerContractViewSet(viewsets.ModelViewSet):
 
     queryset = BuyerContract.objects.root_nodes()
     serializer_class = BuyerContractSerializer
+
+
+class BuyerGroupViewSet(viewsets.ModelViewSet):
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    queryset = BuyerGroup.objects.all()
+    serializer_class = BuyerGroupSerializer
 
 
 class BuyerContractCalendar(ContractCapsCalendarController, views.APIView):
