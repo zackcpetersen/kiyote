@@ -9,10 +9,7 @@ from django.db.models.functions import TruncDay, TruncMonth
 from django.db.models.signals import pre_save
 from django.dispatch import receiver
 
-from buyers.exceptions import BuyerChannelRestrictedException, \
-    BuyerChannelNotAllowedException, BuyerContractIsCappedException, \
-    BuyerContractIsSuppressedException, BuyerContractFormException, \
-    BuyerContractDuplicateFieldException, BuyerContractGeoNotAllowedException
+from buyers import exceptions as buyer_exceptions
 from caps.models import Caps
 from deliveries.types import HttpPostDelivery, MockHttpPostDelivery
 from forms.models import Form, OptionField, TextField
@@ -21,7 +18,6 @@ from geos.elastic.elasticsearch_wrapper import ElasticSearchWrapper
 from geos.exceptions import GeoLocationNotFoundException
 from geos.models import Geo
 from leads.models import Lead
-from partners.models import Channel
 
 
 @receiver(pre_save, sender=OptionField)
@@ -32,7 +28,7 @@ def check_duplicate_option_field(sender, instance, **kwargs):
             base_field=instance.base_field,
             form__buyer_contract__in=ancestors).first()
         if duplicate_field and duplicate_field != instance:
-            raise BuyerContractDuplicateFieldException(
+            raise buyer_exceptions.BuyerContractDuplicateFieldException(
                 instance.form.buyer_contract,
                 duplicate_field.form.buyer_contract,
                 duplicate_field.base_field.name)
@@ -49,7 +45,7 @@ def check_duplicate_text_field(sender, instance, **kwargs):
             base_field=instance.base_field,
             form__buyer_contract__in=ancestors).first()
         if duplicate_field and duplicate_field != instance:
-            raise BuyerContractDuplicateFieldException(
+            raise buyer_exceptions.BuyerContractDuplicateFieldException(
                 instance.form.buyer_contract,
                 duplicate_field.form.buyer_contract,
                 duplicate_field.base_field.name)
@@ -66,7 +62,7 @@ def check_contract_family_locations(sender, instance, **kwargs):
             geo__locations__isnull=False).exclude(
             pk=instance.buyer_contract.pk).distinct()
         if contract_with_locations:
-            raise BuyerContractGeoNotAllowedException(
+            raise buyer_exceptions.BuyerContractGeoNotAllowedException(
                 contract_with_locations, instance)
 
 
@@ -79,10 +75,22 @@ def check_buyer_contract_family_channels(sender, instance, **kwargs):
         contract_with_channels = instance.get_family().filter(
             channels__isnull=False).exclude(pk=instance.pk).distinct()
         if contract_with_channels:
-            raise BuyerChannelNotAllowedException(contract_with_channels, instance)
+            raise buyer_exceptions.BuyerChannelNotAllowedException(contract_with_channels, instance)
 
 
 pre_save.connect(check_buyer_contract_family_channels, sender='buyers.BuyerContract')
+
+
+@receiver(pre_save, sender='buyers.BuyerContract')
+def check_ancestor_buyer_groups(sender, instance, **kwargs):
+    if instance.pk and hasattr(instance, 'buyer_group'):
+        parent_bgs = instance.get_ancestors().filter(
+            buyer_group__isnull=False).exclude(pk=instance.pk).distinct()
+        if parent_bgs:
+            raise buyer_exceptions.NoChildBuyerGroupException(parent_bgs)
+
+
+pre_save.connect(check_ancestor_buyer_groups, sender='buyers.BuyerContract')
 
 
 class BuyerContractFormMixin(models.Model):
@@ -111,8 +119,8 @@ class BuyerContractFormMixin(models.Model):
         for ancestor in ancestors:
             for ancestor_field in ancestor.form.fields.all():
                 if ancestor_field.get_type_field.base_field in base_form_fields:
-                    raise BuyerContractDuplicateFieldException(self, ancestor,
-                                                               ancestor_field.get_type_field.base_field.name)
+                    raise buyer_exceptions.BuyerContractDuplicateFieldException(self, ancestor,
+                                                                                ancestor_field.get_type_field.base_field.name)
 
     def search_form_is_valid(self, data, check_ancestors=True):
         if check_ancestors:
@@ -132,7 +140,7 @@ class BuyerContractFormMixin(models.Model):
             if form.is_valid():
                 return True, []
             else:
-                return False, [BuyerContractFormException(self, form.errors)]
+                return False, [buyer_exceptions.BuyerContractFormException(self, form.errors)]
         else:
             return True, []
 
@@ -154,7 +162,7 @@ class BuyerContractFormMixin(models.Model):
             if form.is_valid():
                 return True, []
             else:
-                return False, [BuyerContractFormException(self, form.errors)]
+                return False, [buyer_exceptions.BuyerContractFormException(self, form.errors)]
         else:
             return True, []
 
@@ -185,9 +193,9 @@ class BuyerContractSuppressionMixin:
             return any(vendability), exceptions
 
         if self.contract_relations.filter(
-            partner_contract=partner_contract,
-            suppressed=True).exists():
-            return True, [BuyerContractIsSuppressedException(self, partner_contract)]
+                partner_contract=partner_contract,
+                suppressed=True).exists():
+            return True, [buyer_exceptions.BuyerContractIsSuppressedException(self, partner_contract)]
 
         return False, []
 
@@ -235,7 +243,7 @@ class BuyerContractCapsMixin(models.Model):
             month_cap = self.caps.monthcap_set.get(date=date)
             leads_sold = self.month_cap_leads_sold_count(month_cap)
             if leads_sold >= month_cap.limit:
-                return True, [BuyerContractIsCappedException(self, leads_sold, month_cap)]
+                return True, [buyer_exceptions.BuyerContractIsCappedException(self, leads_sold, month_cap)]
             else:
                 return False, []
 
@@ -247,7 +255,7 @@ class BuyerContractCapsMixin(models.Model):
             day_cap = self.caps.daycap_set.get(date=date)
             leads_sold = self.day_cap_leads_sold_count(day_cap)
             if leads_sold >= day_cap.limit:
-                return True, [BuyerContractIsCappedException(self, leads_sold, day_cap)]
+                return True, [buyer_exceptions.BuyerContractIsCappedException(self, leads_sold, day_cap)]
             else:
                 return False, []
 
@@ -433,4 +441,4 @@ class BuyerContractChannelMixin:
 
         if self.channels.filter(partnercontract=partner_contract).exists():
             return True, []
-        return False, [BuyerChannelRestrictedException(partner_contract, self)]
+        return False, [buyer_exceptions.BuyerChannelRestrictedException(partner_contract, self)]

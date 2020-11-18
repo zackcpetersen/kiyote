@@ -84,3 +84,11 @@ class BuyerChannelNotAllowedException(BuyerContractException):
     def __str__(self):
         return 'No channels allowed for {}. {} has channels'.format(self.channel,
                                                                     self.buyer_contract)
+
+
+class NoChildBuyerGroupException(BuyerContractException):
+    def __init__(self, contract):
+        self.contract = contract
+
+    def __str__(self):
+        return 'Parent contract {} already has a buyer group'.format(self.contract)
