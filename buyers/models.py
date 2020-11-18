@@ -54,6 +54,12 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
     def fields(self):
         return self.inherited_form
 
+    @property
+    def get_bg_ancestor_contract(self):
+        # Start at the top of MPTT tree and return first buyer group found
+        return self.get_ancestors(include_self=True).filter(
+            buyer_group__isnull=False).first()
+
     def is_vendable(self, data, postal_code, partner_contract):
         is_suppressed, suppression_exceptions = self.is_suppressed(
             partner_contract, check_ancestors=False)
@@ -95,16 +101,17 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
     def check_leads_in_buyer_group(self, email):
         #  returns queryset of leads matching a given email in the last x days
         #  in the BuyerGroup that BuyerContract belongs to
-        if self.buyer_group is not None:
+        parent_bg_contract = self.get_bg_ancestor_contract
+        if parent_bg_contract and parent_bg_contract.buyer_group:
             matching_leads = Lead.objects.filter(
                 data__email=email,
                 sold_at__gte=datetime.now(tz=pytz.UTC) - timedelta(
                     days=buyer_constants.BUYER_GROUP_DAYS),
-                offer__contract__in=self.buyer_group.buyercontract_set.exclude(
+                offer__contract__in=parent_bg_contract.buyer_group.buyercontract_set.exclude(
                     pk=self.pk).get_descendants(include_self=True))
             if matching_leads:
                 return True, [BuyerGroupDuplicateLeadException(
-                    self.buyer_group, self, email, matching_leads)]
+                    parent_bg_contract.buyer_group, self, email, matching_leads)]
             return False, []
         return False, []
 

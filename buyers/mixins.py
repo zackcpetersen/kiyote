@@ -84,10 +84,9 @@ pre_save.connect(check_buyer_contract_family_channels, sender='buyers.BuyerContr
 @receiver(pre_save, sender='buyers.BuyerContract')
 def check_ancestor_buyer_groups(sender, instance, **kwargs):
     if instance.pk and hasattr(instance, 'buyer_group'):
-        parent_bgs = instance.get_ancestors().filter(
-            buyer_group__isnull=False).exclude(pk=instance.pk).distinct()
-        if parent_bgs:
-            raise buyer_exceptions.NoChildBuyerGroupAllowedException(parent_bgs)
+        parent_bg = instance.get_bg_ancestor_contract
+        if parent_bg:
+            raise buyer_exceptions.NoChildBuyerGroupAllowedException(parent_bg)
 
 
 pre_save.connect(check_ancestor_buyer_groups, sender='buyers.BuyerContract')
