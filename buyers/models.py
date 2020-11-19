@@ -58,8 +58,9 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
     def get_bg_ancestor_contract(self):
         # Start at the top of MPTT tree and return 
         # first contract with a buyer group found
-        return self.get_ancestors(include_self=True).filter(
-            buyer_group__isnull=False).first()
+        if self.parent:
+            return self.parent.get_ancestors(include_self=True).filter(buyer_group__isnull=False).first()
+        return self if self.buyer_group else None
 
     def is_vendable(self, data, postal_code, partner_contract):
         is_suppressed, suppression_exceptions = self.is_suppressed(

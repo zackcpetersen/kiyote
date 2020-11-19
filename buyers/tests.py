@@ -402,7 +402,6 @@ class BuyerContractTests(TenantTestCase):
         self.buyer_contract_child = BuyerContract.objects.create(
             client=self.client,
             name='Online Fitness',
-            buyer_group=self.buyer_group,
             rpl=Decimal(10.0),
             parent=self.buyer_contract
         )
