@@ -6,7 +6,7 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Count
 from django.db.models.functions import TruncDay, TruncMonth
-from django.db.models.signals import pre_save
+from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
 
 from buyers import exceptions as buyer_exceptions
@@ -81,15 +81,17 @@ def check_buyer_contract_family_channels(sender, instance, **kwargs):
 pre_save.connect(check_buyer_contract_family_channels, sender='buyers.BuyerContract')
 
 
-@receiver(pre_save, sender='buyers.BuyerContract')
+@receiver(post_save, sender='buyers.BuyerContract')
 def check_ancestor_buyer_groups(sender, instance, **kwargs):
-    if instance.pk and hasattr(instance, 'buyer_group'):
-        parent_bg = instance.get_bg_ancestor_contract
-        if parent_bg:
-            raise buyer_exceptions.NoChildBuyerGroupAllowedException(parent_bg)
+    if instance.pk and instance.buyer_group:
+        ancestor = instance.get_bg_ancestor_contract
+        if ancestor.pk != instance.pk:
+            instance.buyer_group = None
+            instance.save()
+            raise buyer_exceptions.NoChildBuyerGroupAllowedException(ancestor)
 
 
-pre_save.connect(check_ancestor_buyer_groups, sender='buyers.BuyerContract')
+post_save.connect(check_ancestor_buyer_groups, sender='buyers.BuyerContract')
 
 
 class BuyerContractFormMixin(models.Model):
