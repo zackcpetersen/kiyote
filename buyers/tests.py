@@ -467,6 +467,28 @@ class BuyerContractTests(TenantTestCase):
             child_contract.buyer_group = child_bg
             child_contract.save()
 
+    def test_remove_bg_descendants(self):
+        child_bg = BuyerGroup.objects.create(name='Child Bg')
+        parent_contract = BuyerContract.objects.create(client=self.client,
+                                                       name='parent contract')
+        for i in range(3):
+            BuyerContract.objects.create(
+                client=self.client,
+                name='contract-{}'.format(i),
+                buyer_group=child_bg,
+                parent=parent_contract
+            )
+
+        for contract in parent_contract.children.all():
+            self.assertEqual(child_bg, contract.buyer_group)
+
+        parent_bg = BuyerGroup.objects.create(name='Parent Bg')
+        parent_contract.buyer_group = parent_bg
+        parent_contract.save()
+
+        for contract in parent_contract.children.all():
+            self.assertFalse(contract.buyer_group)
+
     def create_leads(self, date):
         for i in range(1, 5):
             Lead.objects.create(
