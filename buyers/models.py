@@ -105,7 +105,8 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
         return False, []
 
 
-class OfferContract(ContractFormMixin, ContractGeosMixin, Contract):
+class OfferContract(ContractFormMixin, ContractCapsMixin, ContractGeosMixin,
+                    Contract):
     parent = TreeForeignKey(BuyerContract, on_delete=models.CASCADE, null=True,
                             blank=True, related_name='offer_contracts')
 

@@ -2,7 +2,7 @@ class ContractException(Exception):
     pass
 
 
-class BuyerContractIsCappedException(ContractException):
+class ContractIsCappedException(ContractException):
     def __init__(self, contract, leads_count, cap):
         self.contract = contract
         self.leads_count = leads_count
