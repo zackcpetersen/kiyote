@@ -6,7 +6,7 @@ from mptt.models import TreeForeignKey
 from buyers import constants as buyer_constants
 from buyers.exceptions import BuyerGroupDuplicateLeadException
 from buyers.mixins import BuyerContractChannelMixin, ContractFormMixin, \
-    ContractCapsMixin, BuyerContractSuppressionMixin, ContractGeosMixin, \
+    ContractCapsMixin, ContractSuppressionMixin, ContractGeosMixin, \
     BuyerContractDeliveriesMixin
 from contracts.models import Contract
 from leads.models import Lead
@@ -22,7 +22,7 @@ class BuyerGroup(TimestampMixin, models.Model):
 
 class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
                     ContractFormMixin, ContractCapsMixin,
-                    BuyerContractSuppressionMixin, ContractGeosMixin,
+                    ContractSuppressionMixin, ContractGeosMixin,
                     Contract):
     buyer_group = models.ForeignKey(BuyerGroup, null=True,
                                     blank=True, on_delete=models.PROTECT)
@@ -105,8 +105,8 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
         return False, []
 
 
-class OfferContract(ContractFormMixin, ContractCapsMixin, ContractGeosMixin,
-                    Contract):
+class OfferContract(ContractFormMixin, ContractCapsMixin,
+                    ContractSuppressionMixin, ContractGeosMixin, Contract):
     parent = TreeForeignKey(BuyerContract, on_delete=models.CASCADE, null=True,
                             blank=True, related_name='offer_contracts')
 

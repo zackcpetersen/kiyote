@@ -220,7 +220,7 @@ class BuyerContractTests(TenantTestCase):
 
     def test_is_suppressed(self):
         """
-        Test BuyerContractSuppressionMixin.is_suppressed
+        Test ContractSuppressionMixin.is_suppressed
         """
         self.assertFalse(self.buyer_contract.is_suppressed(self.partner_contract)[0])
         cr_url = '{}{}/'.format(self.contract_relation_url, self.contract_relation.pk)

@@ -37,7 +37,7 @@ class Migration(migrations.Migration):
             options={
                 'abstract': False,
             },
-            bases=(buyers.mixins.BuyerContractChannelMixin, buyers.mixins.BuyerContractDeliveriesMixin, buyers.mixins.BuyerContractSuppressionMixin, models.Model),
+            bases=(buyers.mixins.BuyerContractChannelMixin, buyers.mixins.BuyerContractDeliveriesMixin, buyers.mixins.ContractSuppressionMixin, models.Model),
         ),
         migrations.CreateModel(
             name='BuyerGroup',

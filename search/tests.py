@@ -93,7 +93,7 @@ class SearchAPITest(TenantTestCase):
         self.c.force_login(self.user)
 
     def test_search_api_suppressions(self):
-        """Test SearchAPI For BuyerContractSuppressionMixin.is_suppressed"""
+        """Test SearchAPI For ContractSuppressionMixin.is_suppressed"""
         data = {'campaign': self.campaign.code,
                 'postal_code': self.location.code,
                 'vertical': self.vertical}

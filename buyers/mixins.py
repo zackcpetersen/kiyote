@@ -194,7 +194,7 @@ class ContractFormMixin(models.Model):
         return mappings
 
 
-class BuyerContractSuppressionMixin:
+class ContractSuppressionMixin:
     def is_suppressed(self, partner_contract, check_ancestors=True):
         if check_ancestors:
             vendability = []
