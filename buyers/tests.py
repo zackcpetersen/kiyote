@@ -441,14 +441,14 @@ class BuyerContractTests(TenantTestCase):
         self.assertTrue(valid)
 
         # test scrub form is valid
-        valid, exceptions = self.buyer_contract.scrub_form_is_valid(lead.data)
+        valid, exceptions = self.offer_contract.scrub_form_is_valid(lead.data)
         self.assertTrue(valid)
 
         # raise Buyer Contract form exception
         base_field.name = 'yo_mamma'
         base_field.save()
 
-        valid, exceptions = self.buyer_contract.scrub_form_is_valid(lead.data)
+        valid, exceptions = self.offer_contract.scrub_form_is_valid(lead.data)
         self.assertFalse(valid)
 
     def test_update_buyer_contract_status(self):

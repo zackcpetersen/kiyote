@@ -41,8 +41,8 @@ class SearchView(views.APIView):
                 # get vendable_offer_contracts
                 vendable_offer_contracts_pks = set()
                 self.find_vendable_offer_contracts(
-                    request.GET, vendable_buyer_contracts, postal_code,
-                    vendable_offer_contracts_pks)
+                    request.GET, vendable_buyer_contracts, partner_contract,
+                    postal_code, vendable_offer_contracts_pks)
                 vendable_offer_contracts = OfferContract.objects.filter(
                     pk__in=vendable_offer_contracts_pks)
 
@@ -134,13 +134,14 @@ class SearchView(views.APIView):
                     vendable_buyer_contracts_pks)
 
     @staticmethod
-    def find_vendable_offer_contracts(data, buyer_contracts, postal_code,
+    def find_vendable_offer_contracts(data, buyer_contracts,
+                                      partner_contract, postal_code,
                                       vendable_offer_contract_pks):
         for buyer_contract in buyer_contracts:
             offer_contracts = buyer_contract.offer_contracts.all()
             for offer_contract in offer_contracts:
                 is_vendable, exceptions = offer_contract.is_vendable(
-                    data, postal_code)
+                    data, postal_code, partner_contract)
                 if is_vendable:
                     if offer_contract.offer:
                         vendable_offer_contract_pks.add(offer_contract.pk)

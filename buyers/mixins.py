@@ -162,8 +162,14 @@ class ContractFormMixin(models.Model):
         if check_ancestors:
             vendability = []
             exceptions = []
+
+            oc_is_vendable, oc_exceptions = self.scrub_form_is_valid(data, False)
+            vendability.append(oc_is_vendable)
+            exceptions.append(oc_exceptions)
+
+            bc_parent = self.parent
             the_ansc = [ancestor.scrub_form_is_valid(data, False)
-                        for ancestor in self.get_ancestors(
+                        for ancestor in bc_parent.get_ancestors(
                     ascending=True, include_self=True)]
             for is_vendable, exceptions in the_ansc:
                 vendability.append(is_vendable)
@@ -195,25 +201,45 @@ class ContractFormMixin(models.Model):
 
 
 class ContractSuppressionMixin:
-    def is_suppressed(self, partner_contract, check_ancestors=True):
+    def is_suppressed(self, partner_contract, check_ancestors=True,
+                      lead_stage=False):
         if check_ancestors:
             vendability = []
             exceptions = []
-            the_ansc = [ancestor.is_suppressed(
-                partner_contract, False) for ancestor in self.get_ancestors(
-                ascending=True, include_self=True)]
-            for is_vendable, exceptions in the_ansc:
-                vendability.append(is_vendable)
-                exceptions.extend(exceptions)
-            return any(vendability), exceptions
 
-        if self.contract_relations.filter(
-            partner_contract=partner_contract,
-            suppressed=True).exists():
-            return True, [buyer_exceptions.BuyerContractIsSuppressedException(
-                self, partner_contract)]
+            if lead_stage:
+                oc_is_vendable, oc_exceptions = self.is_suppressed(
+                    partner_contract, False)
+                vendability.append(oc_is_vendable)
+                exceptions.append(oc_exceptions)
+
+                bc_parent = self.parent
+                self.check_suppressions_ancestors(partner_contract, bc_parent,
+                                                  vendability, exceptions)
+                return any(vendability), exceptions
+            else:
+                self.check_suppressions_ancestors(partner_contract, self,
+                                                  vendability, exceptions)
+                return any(vendability), exceptions
+
+        if hasattr(self, 'contract_relations'):
+            if self.contract_relations.filter(partner_contract=partner_contract,
+                                              suppressed=True).exists():
+                return True, [buyer_exceptions.ContractIsSuppressedException(
+                    self, partner_contract)]
 
         return False, []
+
+    @staticmethod
+    def check_suppressions_ancestors(partner_contract, contract, vendability,
+                                     exceptions):
+        the_ansc = [ancestor.is_suppressed(
+            partner_contract, check_ancestors=False) for ancestor in
+            contract.get_ancestors(
+                ascending=True, include_self=True)]
+        for is_vendable, contract_exceptions in the_ansc:
+            vendability.append(is_vendable)
+            exceptions.extend(contract_exceptions)
 
 
 class ContractCapsMixin(models.Model):
@@ -232,18 +258,25 @@ class ContractCapsMixin(models.Model):
             self.caps = Caps.objects.create()
         super(ContractCapsMixin, self).save(*args, **kwargs)
 
-    def is_capped(self, check_ancestors=True, date=None):
+    def is_capped(self, check_ancestors=True, lead_stage=False, date=None):
         date = datetime.datetime.now() if date is None else date
 
         if check_ancestors:
             vendability = []
             exceptions = []
-            the_ansc = [ancestor.is_capped(check_ancestors=False, date=date) for ancestor in
-                        self.get_ancestors(ascending=True, include_self=True)]
-            for is_vendable, exceptions in the_ansc:
-                vendability.append(is_vendable)
-                exceptions.extend(exceptions)
-            return any(vendability), exceptions
+
+            if lead_stage:
+                oc_is_vendable, oc_exceptions = self.is_capped(
+                    check_ancestors=False, date=date)
+                vendability.append(oc_is_vendable)
+                exceptions.append(oc_exceptions)
+
+                bc_parent = self.parent
+                self.check_ancestors(bc_parent, vendability, exceptions, date)
+                return any(vendability), exceptions
+            else:
+                self.check_ancestors(self, vendability, exceptions, date)
+                return any(vendability), exceptions
 
         if self.caps:
             month_cap_result, month_exceptions = self.month_cap_is_capped(
@@ -254,6 +287,15 @@ class ContractCapsMixin(models.Model):
             ), month_exceptions + day_exceptions
 
         return False, []
+
+    @staticmethod
+    def check_ancestors(contract, vendability, exceptions, date):
+        the_ansc = [ancestor.is_capped(check_ancestors=False,
+                                       date=date) for ancestor in
+                    contract.get_ancestors(ascending=True, include_self=True)]
+        for is_vendable, contract_exceptions in the_ansc:
+            vendability.append(is_vendable)
+            exceptions.extend(contract_exceptions)
 
     def month_cap_is_capped(self, date):
         try:
@@ -380,57 +422,96 @@ class ContractGeosMixin(models.Model):
             self.geo = Geo.objects.create()
         super(ContractGeosMixin, self).save(*args, **kwargs)
 
-    def has_location(self, location, check_ancestors=True):
+    def has_location(self, location, check_ancestors=True, lead_stage=False):
         if settings.USE_ELASTIC:
             return self.has_location_elastic(location,
-                                             check_ancestors=check_ancestors)
+                                             check_ancestors=check_ancestors,
+                                             lead_stage=lead_stage)
         else:
             return self.has_location_database(location,
-                                              check_ancestors=check_ancestors)
+                                              check_ancestors=check_ancestors,
+                                              lead_stage=lead_stage)
 
-    def has_location_database(self, location, check_ancestors=True):
+    def has_location_database(self, location, check_ancestors=True,
+                              lead_stage=False):
+        vendability = []
+        exceptions = []
         if check_ancestors:
-            vendability = []
-            exceptions = []
-            ancestors = self.get_ancestors(ascending=True, include_self=True)
-            for ancestor in ancestors:
-                if not ancestor.geo or ancestor.geo.check_location(location).exists():
+            if lead_stage:
+                if not self.geo or self.geo.check_location(location).exists():
                     vendability.append(True)
                 else:
                     vendability.append(False)
-                    exceptions.append(GeoLocationNotFoundException(ancestor,
-                                                                   location))
-            if any(vendability):
-                return True, []
-            return False, exceptions
+                    exceptions.append(GeoLocationNotFoundException(self, location))
+
+                bc_parent = self.parent
+                self.check_database_ancestors(location, bc_parent, vendability,
+                                              exceptions)
+                return any(vendability), exceptions
+            else:
+                self.check_database_ancestors(location, self, vendability,
+                                              exceptions)
+                return any(vendability), exceptions
 
         if not self.geo or self.geo.check_location(location).exists():
             return True, []
+
         return False, [GeoLocationNotFoundException(self, location)]
 
-    def has_location_elastic(self, location, check_ancestors=True):
+    def has_location_elastic(self, location, check_ancestors=True,
+                             lead_stage=False):
         elastic = ElasticSearchWrapper()
 
         if check_ancestors:
             vendability = []
             exceptions = []
-            ancestors = self.get_ancestors(ascending=True, include_self=True)
-            for ancestor in ancestors:
-                loc_list = self.location_elastic_search(elastic, ancestor)
-                if not ancestor.geo or location.code in loc_list:
+
+            if lead_stage:
+                loc_list = self.location_elastic_search(elastic, self)
+                if not self.geo or location.code in loc_list:
                     vendability.append(True)
                 else:
                     vendability.append(False)
-                    exceptions.append(GeoLocationNotFoundException(ancestor,
-                                                                   location))
-            if any(vendability):
-                return True, []
-            return False, exceptions
+                    exceptions.append(GeoLocationNotFoundException(self, location))
 
-        loc_list = self.location_elastic_search(elastic, self)
-        if not self.geo or location.code in loc_list:
-            return True, []
+                bc_parent = self.parent
+                self.check_elastic_ancestors(location, elastic, bc_parent,
+                                             vendability, exceptions)
+                return any(vendability), exceptions
+            else:
+                self.check_elastic_ancestors(location, elastic, self,
+                                             vendability, exceptions)
+                loc_list = self.location_elastic_search(elastic, self)
+                if not self.geo or location.code in loc_list:
+                    return any(vendability), exceptions
+
         return False, [GeoLocationNotFoundException(self, location)]
+
+    @staticmethod
+    def check_database_ancestors(location, contract, vendability, exceptions):
+        ancestors = contract.get_ancestors(ascending=True, include_self=True)
+        for ancestor in ancestors:
+            if not ancestor.geo or ancestor.geo.check_location(
+                    location).exists():
+                vendability.append(True)
+            else:
+                vendability.append(False)
+                exceptions.append(GeoLocationNotFoundException(ancestor,
+                                                               location))
+
+    @staticmethod
+    def check_elastic_ancestors(location, elastic, contract, vendability,
+                                exceptions):
+        ancestors = contract.get_ancestors(ascending=True,
+                                           include_self=True)
+        for ancestor in ancestors:
+            loc_list = contract.location_elastic_search(elastic, ancestor)
+            if not ancestor.geo or location.code in loc_list:
+                vendability.append(True)
+            else:
+                vendability.append(False)
+                exceptions.append(GeoLocationNotFoundException(
+                    ancestor, location))
 
     @staticmethod
     def location_elastic_search(elastic, contract):

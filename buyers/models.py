@@ -119,14 +119,21 @@ class OfferContract(ContractFormMixin, ContractCapsMixin,
                 form_fields.extend(ancestor.form.fields.all())
         return form_fields
 
-    def is_vendable(self, data, postal_code):
+    def is_vendable(self, data, postal_code, partner_contract):
+        is_suppressed, suppression_exceptions = self.is_suppressed(
+            partner_contract, check_ancestors=False)
+        oc_is_capped, oc_caps_exceptions = self.is_capped(
+            check_ancestors=False)
         is_form_valid, forms_exceptions = self.search_form_is_valid(
             data, check_ancestors=False)
         has_location, geos_exceptions = self.has_location(
             postal_code, check_ancestors=False)
         vendability = all([is_form_valid,
+                           not is_suppressed,
+                           not oc_is_capped,
                            has_location])
-        exceptions = forms_exceptions + geos_exceptions
+        exceptions = forms_exceptions + suppression_exceptions + \
+            oc_caps_exceptions + geos_exceptions
         return vendability, exceptions
 
 

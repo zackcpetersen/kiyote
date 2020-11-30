@@ -340,3 +340,131 @@ class SearchFilteringTests(TenantTestCase):
              'num_brands': 0,
              'num_offers': 0}
         )
+
+
+class SearchFullTest(TenantTestCase):
+    def setUp(self):
+        self.maxDiff = None
+        self.world = Location.objects.create(name='Earth', code='earth',
+                                             scope=loc_constants.SCOPE_PLANET)
+        self.location = Location.objects.create(
+            name='84105', code='84105', scope=loc_constants.SCOPE_POSTAL_CODE,
+            world=self.world)
+
+        self.client = ClientModel.objects.create(
+            name='Gragg Advertising', slug='gragg-advertising')
+
+        self.channel = Channel.objects.create(name='my channel')
+
+        self.buyer_contract = BuyerContract.objects.create(
+            client=self.client, name='Keiser University')
+        self.buyer_contract.geo.locations.add(self.location)
+        self.buyer_contract.geo.save()
+        self.buyer_contract.channels.add(self.channel)
+
+        self.partner_contract = PartnerContract.objects.create(
+            client=self.client, name='Meatheads of Utah', channel=self.channel)
+        self.campaign = Campaign.objects.create(
+            contract=self.partner_contract, name='powerlift',
+            code='123_powerlift')
+        self.brand = Brand.objects.create(name='Keiser University', alias='ku',
+                                          short_description='testing',
+                                          website='www.testbrand.com')
+        self.vertical = 'education'
+        self.product_group = Campus.objects.create(
+            name='Fort Myers', short_description='testing',
+            brand=self.brand, vertical=self.vertical, address1='123 test ln',
+            address2='Ste 300', city='Salt Lake City', state='UT',
+            postal_code='84101', phone_type='work', phone_number='8015551234',
+            phone_extension='1234', description='testing',
+            is_online=False)
+        self.area_of_interest = AreaOfInterest.objects.create(
+            title='Business & Management')
+        self.area_of_interest2 = AreaOfInterest.objects.create(
+            title='Computers')
+        self.degree_level = EducationDegreeLevel.objects.create(
+            name='Associates')
+        self.degree_level2 = EducationDegreeLevel.objects.create(
+            name='Bachelors')
+
+        self.product = EducationProduct.objects.create(
+            name='Associate of Arts in Accounting', short_description='testing',
+            product_group=self.product_group, degree_level=self.degree_level,
+            area_of_interest=self.area_of_interest, description='testing')
+        self.offer_contract = OfferContract.objects.create(
+            client=self.client,
+            name='Associate of Arts in Accounting',
+            parent=self.buyer_contract)
+        self.offer = Offer.objects.create(name=self.offer_contract.name,
+                                          contract=self.offer_contract,
+                                          product=self.product)
+
+        # Create User
+        self.user = User.objects.create_user(email='test_admin@gmail.com',
+                                             first_name='admin',
+                                             last_name='test',
+                                             password='test')
+        self.c = TenantClient(self.tenant)
+        self.c.force_login(self.user)
+
+    def test_full_implementation(self):
+        data = {'campaign': self.campaign.code,
+                'postal_code': self.location.code,
+                'vertical': self.vertical,
+                'degree_level': self.degree_level.pk,
+                'area_of_interest': self.area_of_interest.pk}
+
+        full_implementation_response = self.c.get('/api/search/', data)
+
+        self.assertEqual(
+            full_implementation_response.json(),
+            {'brands': [{
+                'brand_id': 1,
+                'brand_name': 'Keiser University',
+                'buyer_contracts': [{
+                    'contract_id': 1,
+                    'contract_name': 'Keiser University',
+                    'client': 1,
+                    'parent': None,
+                    'buyer_group': None,
+                    'revenue_method': None,
+                    'fields': [],
+                    'is_capped': [False, []],
+                    'offer_contracts': [{
+                        'contract_id': 1,
+                        'contract_name': 'Associate of Arts in Accounting',
+                        'parent': 1,
+                        'offers': [{
+                            'offer_id': 1,
+                            'offer_name': 'Associate of Arts in Accounting',
+                            'product_group': {
+                                'id': 1,
+                                'name': 'Fort Myers',
+                                'short_description': 'testing',
+                                'vertical': 'education',
+                                'is_online': False,
+                                'address1': '123 test ln',
+                                'address2': 'Ste 300',
+                                'city': 'Salt Lake City',
+                                'state': 'UT',
+                                'postal_code': '84101',
+                                'phone_type': 'work',
+                                'phone_number': '8015551234',
+                                'phone_extension': '1234',
+                                'description': 'testing',
+                                'brand': 1
+                            },
+                            'product': {
+                                'id': 1,
+                                'name': 'Associate of Arts in Accounting',
+                                'short_description': 'testing',
+                                'description': 'testing',
+                                'product_group': 1,
+                                'area_of_interest': 1,
+                                'degree_level': 1
+                            }
+                        }]
+                    }]
+                }]
+            }], 'num_brands': 1, 'num_offers': 1}
+        )

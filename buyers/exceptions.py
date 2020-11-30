@@ -14,13 +14,13 @@ class ContractIsCappedException(ContractException):
                                                   self.cap)
 
 
-class BuyerContractIsSuppressedException(ContractException):
-    def __init__(self, buyer_contract, partner_contract):
-        self.buyer_contract = buyer_contract
+class ContractIsSuppressedException(ContractException):
+    def __init__(self, contract, partner_contract):
+        self.contract = contract
         self.partner_contract = partner_contract
 
     def __str__(self):
-        return '{} - {}'.format(self.buyer_contract, self.partner_contract)
+        return '{} - {}'.format(self.contract, self.partner_contract)
 
 
 class ContractFormException(ContractException):
