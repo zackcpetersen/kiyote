@@ -489,6 +489,27 @@ class BuyerContractTests(TenantTestCase):
         for contract in parent_contract.children.all():
             self.assertFalse(contract.buyer_group)
 
+    def test_inherited_buyer_group(self):
+        child_contract = BuyerContract.objects.create(client=self.client,
+                                                      name='Child Contract',
+                                                      parent=self.buyer_contract)
+        self.assertEqual(child_contract.inherited_buyer_group.buyer_group, self.buyer_group)
+
+    def test_inherited_buyer_group_serializer(self):
+        child_contract = BuyerContract.objects.create(client=self.client,
+                                                      name='Child Contract',
+                                                      parent=self.buyer_contract)
+        buyer_api_url = '{}{}/'.format(self.buyer_url, child_contract.pk)
+        response = self.c.get(buyer_api_url)
+
+        data = {
+            'contract': child_contract.parent.pk,
+            'buyer_group': child_contract.parent.buyer_group.pk,
+            'buyer_group_name': child_contract.parent.buyer_group.name
+        }
+
+        self.assertEqual(response.json().get('inherited_buyer_group'), data)
+
     def create_leads(self, date):
         for i in range(1, 5):
             Lead.objects.create(
