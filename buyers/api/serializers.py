@@ -14,7 +14,7 @@ class OfferSerializer(serializers.ModelSerializer):
 
 class BuyerContractGroupSerializer(serializers.ModelSerializer):
     contract = serializers.SerializerMethodField('contract_id')
-    buyer_group_name = serializers.SerializerMethodField('buyer_group_name')
+    buyer_group_name = serializers.SerializerMethodField('group_name')
 
     class Meta:
         model = BuyerContract
@@ -23,7 +23,7 @@ class BuyerContractGroupSerializer(serializers.ModelSerializer):
     def contract_id(self, contract):
         return contract.id
 
-    def buyer_group_name(self, contract):
+    def group_name(self, contract):
         return contract.buyer_group.name
 
 
