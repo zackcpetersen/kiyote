@@ -39,8 +39,13 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
 
     @property
     def inherited_buyer_group(self):
-        # This returns the inherited CONTRACT that contains a buyer group
+        # Returns inherited CONTRACT that contains a buyer group
         return self.get_ancestors().filter(buyer_group__isnull=False).first()
+
+    @property
+    def descendant_buyer_groups(self):
+        # Returns descendant CONTRACTS that contain a buyer group
+        return self.get_descendants().filter(buyer_group__isnull=False)
 
     @property
     def offers(self):

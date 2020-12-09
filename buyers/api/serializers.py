@@ -33,12 +33,14 @@ class BuyerContractSerializer(serializers.ModelSerializer):
     deliveries = BuyerDeliverySerializer(many=True, read_only=True)
     children = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
     inherited_buyer_group = BuyerContractGroupSerializer(many=False, read_only=True)
+    descendant_buyer_groups = BuyerContractGroupSerializer(many=True, read_only=True)
 
     class Meta:
         model = BuyerContract
         fields = ['name', 'rpl', 'client', 'form', 'parent', 'caps', 'geo',
                   'deliveries', 'channels', 'buyer_group', 'inherited_buyer_group',
-                  'revenue_method', 'status', 'scheduled_start', 'id', 'children']
+                  'descendant_buyer_groups', 'revenue_method', 'status',
+                  'scheduled_start', 'id', 'children']
 
 
 class BuyerGroupSerializer(serializers.ModelSerializer):
