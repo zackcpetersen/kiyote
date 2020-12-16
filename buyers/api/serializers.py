@@ -40,7 +40,7 @@ class BuyerContractSerializer(serializers.ModelSerializer):
         fields = ['name', 'rpl', 'client', 'form', 'parent', 'caps', 'geo',
                   'deliveries', 'channels', 'buyer_group', 'inherited_buyer_group',
                   'descendant_buyer_groups', 'revenue_method', 'status',
-                  'scheduled_start', 'id', 'children']
+                  'scheduled_start', 'id', 'children', 'descendants']
 
 
 class BuyerGroupSerializer(serializers.ModelSerializer):

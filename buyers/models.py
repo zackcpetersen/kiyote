@@ -48,6 +48,10 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
         return self.get_descendants().filter(buyer_group__isnull=False)
 
     @property
+    def descendants(self):
+        return self.get_descendants().values_list('id', flat=True)
+
+    @property
     def offers(self):
         return len(self.offer_set.all())
 

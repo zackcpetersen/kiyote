@@ -544,6 +544,19 @@ class BuyerContractTests(TenantTestCase):
 
         self.assertEqual(assert_data, data)
 
+    def test_descendants_property(self):
+        grandparent_contract = self.buyer_contract
+        parent_contract = BuyerContract.objects.create(client=self.client,
+                                                       name='Parent Contract',
+                                                       parent=grandparent_contract)
+        child_contract = BuyerContract.objects.create(client=self.client,
+                                                      name='Child Contract',
+                                                      parent=parent_contract)
+
+        pk_list = [parent_contract.pk, child_contract.pk]
+
+        self.assertEqual(list(grandparent_contract.descendants), pk_list)
+
     def create_leads(self, date):
         for i in range(1, 5):
             Lead.objects.create(
