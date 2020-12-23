@@ -1,3 +1,6 @@
+import datetime
+import csv
+
 from django.db.models import Count, Sum, Q
 
 from clients.models import Client
@@ -12,6 +15,7 @@ class GenerateQuerySetController:
         self.buyers = buyers
         self.partners = partners
         self.leads = leads
+
         self.total_count = None
         self.sold_count = None
         self.partner_clients = None
@@ -78,3 +82,23 @@ class GenerateQuerySetController:
         total_payout = Sum('payout', filter=Q(payout__gt=0))  # is filtering out zero values more performant?
         self.total_payout = self.leads.aggregate(total_payout=total_payout).get('total_payout')
         return self.total_payout
+
+
+class GenerateCSVController:
+    def __init__(self, headers, rows, filename=None):
+        self.headers = headers
+        self.rows = rows
+        self.filename = filename if filename else 'analytics_export_{}'.format(datetime.date.today())
+        self.csvfile = None
+
+        self.create_csv()
+
+    def create_csv(self):
+        with open(self.filename, 'w', encoding='utf-8') as csvfile:
+            writer = csv.DictWriter(csvfile, fieldnames=self.headers)
+            writer.writeheader()
+
+            for row in self.rows:
+                writer.writerow(row)
+
+        self.csvfile = csvfile
