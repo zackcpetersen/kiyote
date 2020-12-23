@@ -1,7 +1,8 @@
 import datetime
 import csv
+from typing import Dict, List
 
-from django.db.models import Count, Sum, Q
+from django.db.models import Sum, Q
 
 from clients.models import Client
 from leads.models import Lead
@@ -85,7 +86,7 @@ class GenerateQuerySetController:
 
 
 class GenerateCSVController:
-    def __init__(self, headers, rows, filename=None):
+    def __init__(self, headers: List[str], rows: List[Dict[str, str]], filename: str = None):
         self.headers = headers
         self.rows = rows
         self.filename = filename if filename else 'analytics_export_{}'.format(datetime.date.today())
