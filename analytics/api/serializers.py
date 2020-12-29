@@ -1,8 +1,5 @@
-from abc import ABC
-
 from rest_framework import serializers
 
-from clients.api.serializers import ClientSerializer
 from clients.models import Client
 from leads.models import Lead
 
