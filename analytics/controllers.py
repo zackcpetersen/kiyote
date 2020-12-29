@@ -39,7 +39,7 @@ class GenerateQuerySetController:
         self.aggregate_payout()
         self.aggregate_margin()
 
-    # The following methods are chaining filters - these can be combined to filter a queryset
+    # ---------- The following methods are chaining filters - these can be combined to filter a queryset ----------
     def set_date_range(self):
         self.leads = self.leads.filter(created_at__range=(self.start_date, self.end_date))
 
@@ -49,6 +49,7 @@ class GenerateQuerySetController:
     def set_partner_contracts(self):
         self.leads = self.leads.filter(campaign__contract__in=self.partners)
 
+    # ---------- The following should only be called after queryset filtering is complete ----------
     def set_partner_clients(self):
         # RETURNS CLIENT QUERYSET - Pass in filtered queryset to get back all clients that exist
         self.partner_clients = Client.objects.filter(partnercontract__campaign__lead__in=self.leads).distinct()
@@ -59,7 +60,7 @@ class GenerateQuerySetController:
         self.buyer_clients = Client.objects.filter(buyercontract__offer__lead__in=self.leads).distinct()
         return self.buyer_clients
 
-    # The following methods cannot be chained with the others - these should be called last
+    # ---------- The following methods cannot be chained with the others - these should be called last ----------
     def set_sold_count(self):
         self.sold_count = self.leads.filter(sold_at__isnull=False).count()
         return self.sold_count
