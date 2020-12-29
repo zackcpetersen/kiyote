@@ -4,6 +4,7 @@ from typing import Dict, List
 
 from django.db.models import Sum, Q
 
+from analytics.api.serializers import AnalyticsLeadSerializer
 from clients.models import Client
 from leads.models import Lead
 
@@ -89,6 +90,15 @@ class AnalyticsQueryset(GenerateQuerysetController):
         self.aggregate_revenue()
         self.aggregate_payout()
         self.aggregate_margin()
+        # self.generate_csv()
+
+    def generate_csv(self):
+        if self.leads:
+            leads = AnalyticsLeadSerializer(self).data.get('leads')
+            headers = leads[0].keys()
+            csv_controller = GenerateCSVController(headers=headers, rows=leads)
+            return csv_controller.csvfile
+        return None
 
 
 class GenerateCSVController:
