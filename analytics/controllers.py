@@ -8,7 +8,7 @@ from clients.models import Client
 from leads.models import Lead
 
 
-class GenerateQuerySetController:
+class GenerateQuerysetController:
     def __init__(self, start_date, end_date, buyers=None,
                  partners=None, leads=Lead.objects.all()):
         self.start_date = start_date
@@ -25,19 +25,6 @@ class GenerateQuerySetController:
         self.total_revenue = None
         self.total_margin = None
         self.total_payout = None
-
-        if self.buyers:
-            self.set_buyer_contracts()
-            self.set_buyer_clients()
-        if self.partners:
-            self.set_partner_contracts()
-            self.set_partner_clients()
-        self.set_total_count()
-        self.set_sold_count()
-        self.set_scrub_rate()
-        self.aggregate_revenue()
-        self.aggregate_payout()
-        self.aggregate_margin()
 
     # ---------- The following methods are chaining filters - these can be combined to filter a queryset ----------
     def set_date_range(self):
@@ -86,6 +73,22 @@ class GenerateQuerySetController:
         total_payout = Sum('payout', filter=Q(payout__gt=0))  # is filtering out zero values more performant?
         self.total_payout = self.leads.aggregate(total_payout=total_payout).get('total_payout')
         return self.total_payout
+
+
+class AnalyticsQueryset(GenerateQuerysetController):
+    def run_analytics(self):
+        if self.buyers:
+            self.set_buyer_contracts()
+            self.set_buyer_clients()
+        if self.partners:
+            self.set_partner_contracts()
+            self.set_partner_clients()
+        self.set_total_count()
+        self.set_sold_count()
+        self.set_scrub_rate()
+        self.aggregate_revenue()
+        self.aggregate_payout()
+        self.aggregate_margin()
 
 
 class GenerateCSVController:
