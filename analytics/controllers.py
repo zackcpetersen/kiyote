@@ -19,6 +19,7 @@ class GenerateQuerySetController:
 
         self.total_count = None
         self.sold_count = None
+        self.scrub_rate = None
         self.partner_clients = None
         self.buyer_clients = None
         self.total_revenue = None
@@ -33,7 +34,7 @@ class GenerateQuerySetController:
             self.set_partner_clients()
         self.set_total_count()
         self.set_sold_count()
-        # self.set_scrub_rate()
+        self.set_scrub_rate()
         self.aggregate_revenue()
         self.aggregate_payout()
         self.aggregate_margin()
@@ -50,15 +51,13 @@ class GenerateQuerySetController:
 
     def set_partner_clients(self):
         # RETURNS CLIENT QUERYSET - Pass in filtered queryset to get back all clients that exist
-        self.partner_clients = Client.objects.filter(partnercontract__campaign__lead__in=self.leads)
+        self.partner_clients = Client.objects.filter(partnercontract__campaign__lead__in=self.leads).distinct()
         return self.partner_clients
 
     def set_buyer_clients(self):
         # RETURNS CLIENT QUERYSET - Pass in filtered queryset to get back all clients that exist
-        self.buyer_clients = Client.objects.filter(buyercontract__offer__lead__in=self.leads)
+        self.buyer_clients = Client.objects.filter(buyercontract__offer__lead__in=self.leads).distinct()
         return self.buyer_clients
-
-    # TODO add scrub_rate
 
     # The following methods cannot be chained with the others - these should be called last
     def set_sold_count(self):
@@ -68,6 +67,9 @@ class GenerateQuerySetController:
     def set_total_count(self):
         self.total_count = self.leads.count()
         return self.total_count
+
+    def set_scrub_rate(self):
+        self.scrub_rate = (self.total_count - self.sold_count) / self.total_count * 100
 
     def aggregate_revenue(self):
         total_revenue = Sum('revenue', filter=Q(revenue__gt=0))  # is filtering out zero values more performant?

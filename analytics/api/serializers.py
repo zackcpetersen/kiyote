@@ -19,6 +19,7 @@ class ClientModelSerializer(serializers.ModelSerializer):
 class AnalyticsLeadSerializer(serializers.Serializer):
     total_count = serializers.IntegerField()
     sold_count = serializers.IntegerField()
+    scrub_rate = serializers.DecimalField(max_digits=5, decimal_places=2, max_value=100)
     total_revenue = serializers.DecimalField(max_digits=20, decimal_places=2)
     total_payout = serializers.DecimalField(max_digits=20, decimal_places=2)
     total_margin = serializers.DecimalField(max_digits=20, decimal_places=2)
