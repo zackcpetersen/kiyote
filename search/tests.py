@@ -2,14 +2,17 @@ from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
-from buyers.models import BuyerContract, Offer, OfferContract
+from buyers.models import BuyerContract, Offer, OfferContract, BuyerGroup
 from clients.models import Client as ClientModel
 from contracts.models import ContractRelation
+from deliveries.models import BuyerDelivery
+from forms import constants as form_constants
 from forms.models import BaseOptionField, BaseOption, \
-    OptionField, Option
+    OptionField, Option, BaseTextField, TextField, Form
 from locations import constants as loc_constants
 from locations.models import Location
-from partners.models import Campaign, Channel, PartnerContract
+from partners.models import Campaign, Channel, PartnerContract, \
+    PricingTierGroup, PricingTier
 from products.models.core_models import *
 from products.models.education_models import *
 
@@ -351,25 +354,43 @@ class SearchFullTest(TenantTestCase):
             name='84105', code='84105', scope=loc_constants.SCOPE_POSTAL_CODE,
             world=self.world)
 
+        # create client
         self.client = ClientModel.objects.create(
             name='Gragg Advertising', slug='gragg-advertising')
 
+        # create channel
         self.channel = Channel.objects.create(name='my channel')
 
+        # create buyer_group
+        self.buyer_group = BuyerGroup.objects.create(name='Salt Lake City')
+
+        # create buyer_contract w/ geo/channel/caps/
         self.buyer_contract = BuyerContract.objects.create(
-            client=self.client, name='Keiser University')
+            client=self.client, name='Keiser University',
+            buyer_group=self.buyer_group)
         self.buyer_contract.geo.locations.add(self.location)
         self.buyer_contract.geo.save()
         self.buyer_contract.channels.add(self.channel)
+        #self.buyer_contract.caps = []
 
+        # create buyer delivery (revenue_method)
+        self.buyer_delivery = BuyerDelivery.objects.create(
+            type='HttpPostDelivery', response_parser='Proton',
+            target='http://staging-web1.aws.nihosts.net:3000/api/v1/lead/submit/',
+            buyer_contract=self.buyer_contract)
+        self.buyer_contract.revenue_method = self.buyer_delivery
+        self.buyer_contract.save()
+
+        # create partner_contract w/ campaign. create brand, product_group and
+        # aoi/degree_level
         self.partner_contract = PartnerContract.objects.create(
             client=self.client, name='Meatheads of Utah', channel=self.channel)
         self.campaign = Campaign.objects.create(
             contract=self.partner_contract, name='powerlift',
             code='123_powerlift')
-        self.brand = Brand.objects.create(name='Keiser University', alias='ku',
-                                          short_description='testing',
-                                          website='www.testbrand.com')
+        self.brand = Brand.objects.create(
+            name='Keiser University', alias='ku', short_description='testing',
+            website='www.testbrand.com')
         self.vertical = 'education'
         self.product_group = Campus.objects.create(
             name='Fort Myers', short_description='testing',
@@ -387,23 +408,69 @@ class SearchFullTest(TenantTestCase):
         self.degree_level2 = EducationDegreeLevel.objects.create(
             name='Bachelors')
 
+        # create pricing_tier_group and pricing_tier
+        self.pricing_tier_group = PricingTierGroup.objects.create(
+            name='Pricing Tier A')
+        self.pricing_tier = PricingTier.objects.create(
+            pricing_tier_group=self.pricing_tier_group, lower_bound=5.50,
+            upper_bound=15.25, payout=8.00)
+
+        # create buyer/partner contract relation (suppressions)
+        self.contract_relation = ContractRelation.objects.create(
+            suppressed=False, buyer_contract=self.buyer_contract,
+            partner_contract=self.partner_contract,
+            pricing_tier_group=self.pricing_tier_group)
+
+        # create product and offer
         self.product = EducationProduct.objects.create(
-            name='Associate of Arts in Accounting', short_description='testing',
+            name='Associate of Arts in Accounting',
+            short_description='testing', description='testing',
             product_group=self.product_group, degree_level=self.degree_level,
-            area_of_interest=self.area_of_interest, description='testing')
+            area_of_interest=self.area_of_interest)
         self.offer_contract = OfferContract.objects.create(
             client=self.client,
             name='Associate of Arts in Accounting',
             parent=self.buyer_contract)
-        self.offer = Offer.objects.create(name=self.offer_contract.name,
-                                          contract=self.offer_contract,
-                                          product=self.product)
+        self.offer = Offer.objects.create(
+            name=self.offer_contract.name, contract=self.offer_contract,
+            product=self.product)
 
-        # Create User
-        self.user = User.objects.create_user(email='test_admin@gmail.com',
-                                             first_name='admin',
-                                             last_name='test',
-                                             password='test')
+        # create form
+        self.form = Form.objects.create()
+        self.base_text_field = BaseTextField.objects.create(
+            name='text-field-1', label='Base Text Field 1',
+            description='Base Text Field 1',
+            type=form_constants.FIELD_TYPE_TEXT)
+        self.text_field = TextField.objects.create(
+            base_field=self.base_text_field, form=self.form, order=0,
+            label='Text Field 1', mapping='text_field_1')
+        self.base_option_field = BaseOptionField.objects.create(
+            name='option-field-1', label='Option Field 1',
+            description='Option Field 1',
+            type=form_constants.FIELD_TYPE_SELECT)
+        self.base_option1 = BaseOption.objects.create(
+            field=self.base_option_field, label="Base Option 1",
+            value="base-option-1", order=0)
+        self.base_option2 = BaseOption.objects.create(
+            field=self.base_option_field, label="Base Option 2",
+            value="base-option-2", order=1)
+        self.option_field = OptionField.objects.create(
+            base_field=self.base_option_field, form=self.form, order=1,
+            label='Option Field 1', mapping='option_field_1',
+            type=form_constants.FIELD_TYPE_SELECT)
+        self.option1 = Option.objects.create(
+            field=self.option_field, base_option=self.base_option1,
+            label='Option 1', mapping='option1')
+        self.option2 = Option.objects.create(
+            field=self.option_field, base_option=self.base_option2,
+            label='Option 2', mapping='option2', scrub=True)
+        self.buyer_contract.form = self.form
+        self.buyer_contract.save()
+
+        # create User
+        self.user = User.objects.create_user(
+            email='test_admin@gmail.com', first_name='admin', last_name='test',
+            password='test')
         self.c = TenantClient(self.tenant)
         self.c.force_login(self.user)
 
@@ -426,9 +493,59 @@ class SearchFullTest(TenantTestCase):
                     'contract_name': 'Keiser University',
                     'client': 1,
                     'parent': None,
-                    'buyer_group': None,
-                    'revenue_method': None,
-                    'fields': [],
+                    'buyer_group': 1,
+                    'revenue_method': 1,
+                    'fields': [{
+                        'id': 2,
+                        'options': [{
+                            'id': 2,
+                            'base_option': {
+                                'id': 2,
+                                'label': 'Base Option 2',
+                                'value': 'base-option-2',
+                                'order': 1,
+                                'field': 2
+                            },
+                            'order': 0,
+                            'label': 'Option 2',
+                            'mapping': 'option2',
+                            'scrub': True,
+                            'hide': False,
+                            'field': 2
+                        }, {
+                            'id': 1,
+                            'base_option': {
+                                'id': 1,
+                                'label': 'Base Option 1',
+                                'value': 'base-option-1',
+                                'order': 0,
+                                'field': 2},
+                            'order': 0,
+                            'label': 'Option 1',
+                            'mapping': 'option1',
+                            'scrub': False,
+                            'hide': False, 'field': 2
+                        }],
+                        'inactive_options': [],
+                        'contract': 1,
+                        'label': 'Option Field 1',
+                        'mapping': 'option_field_1',
+                        'order': 1,
+                        'deliver': True,
+                        'type': 'select',
+                        'form': 4,
+                        'base_field': 2
+                    }, {
+                        'id': 1,
+                        'contract': 1,
+                        'label': 'Text Field 1',
+                        'mapping': 'text_field_1',
+                        'order': 0,
+                        'deliver': True,
+                        'type': None,
+                        'form': 4,
+                        'base_field': 1
+                    }],
                     'is_capped': [False, []],
                     'offer_contracts': [{
                         'contract_id': 1,
