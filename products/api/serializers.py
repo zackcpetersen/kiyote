@@ -111,7 +111,7 @@ class CampusBannerSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class EducationProductSerializer(serializers.ModelSerializer):
+class EducationProductSerializer(ProductSerializer):
     class Meta:
         model = EducationProduct
         fields = '__all__'
