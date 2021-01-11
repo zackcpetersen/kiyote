@@ -25,20 +25,20 @@ from partners.models import Channel
 def check_duplicate_option_field(sender, instance, **kwargs):
     if hasattr(instance, 'form'):
         if hasattr(instance.form, 'buyercontract'):
-            ancestors = instance.form.buyercontract.get_family()
+            family = instance.form.buyercontract.get_family()
             duplicate_field = OptionField.objects.filter(
                 base_field=instance.base_field,
-                form__buyercontract__in=ancestors).first()
+                form__buyercontract__in=family).first()
             if duplicate_field and duplicate_field != instance:
                 raise buyer_exceptions.ContractDuplicateFieldException(
                     instance.form.buyercontract,
                     duplicate_field.form.buyercontract,
                     duplicate_field.base_field.name)
         elif hasattr(instance.form, 'offercontract'):
-            ancestors = instance.form.offercontract.get_family()
+            family = instance.form.offercontract.get_family()
             duplicate_field = OptionField.objects.filter(
                 base_field=instance.base_field,
-                form__offercontract__in=ancestors).first()
+                form__offercontract__in=family).first()
             if duplicate_field and duplicate_field != instance:
                 raise buyer_exceptions.ContractDuplicateFieldException(
                     instance.form.offercontract,
@@ -53,20 +53,20 @@ pre_save.connect(check_duplicate_option_field, sender=OptionField)
 def check_duplicate_text_field(sender, instance, **kwargs):
     if hasattr(instance, 'form'):
         if hasattr(instance.form, 'buyercontract'):
-            ancestors = instance.form.buyercontract.get_family()
+            family = instance.form.buyercontract.get_family()
             duplicate_field = TextField.objects.filter(
                 base_field=instance.base_field,
-                form__buyercontract__in=ancestors).first()
+                form__buyercontract__in=family).first()
             if duplicate_field and duplicate_field != instance:
                 raise buyer_exceptions.ContractDuplicateFieldException(
                     instance.form.buyercontract,
                     duplicate_field.form.buyercontract,
                     duplicate_field.base_field.name)
         elif hasattr(instance.form, 'offercontract'):
-            ancestors = instance.form.offercontract.parent.get_family()
+            family = instance.form.offercontract.parent.get_family()
             duplicate_field = TextField.objects.filter(
                 base_field=instance.base_field,
-                form__offercontract__parent__in=ancestors).first()
+                form__offercontract__parent__in=family).first()
             if duplicate_field and duplicate_field != instance:
                 raise buyer_exceptions.ContractDuplicateFieldException(
                     instance.form.offercontract,
@@ -475,12 +475,12 @@ class ContractGeosMixin(models.Model):
                     exceptions.append(GeoLocationNotFoundException(self, location))
 
                 bc_parent = self.parent
-                self.check_elastic_ancestors(location, elastic, bc_parent,
-                                             vendability, exceptions)
+                self.check_geo_elastic_ancestors(location, elastic, bc_parent,
+                                                 vendability, exceptions)
                 return any(vendability), exceptions
             else:
-                self.check_elastic_ancestors(location, elastic, self,
-                                             vendability, exceptions)
+                self.check_geo_elastic_ancestors(location, elastic, self,
+                                                 vendability, exceptions)
                 loc_list = self.location_elastic_search(elastic, self)
                 if not self.geo or location.code in loc_list:
                     return any(vendability), exceptions
@@ -488,7 +488,7 @@ class ContractGeosMixin(models.Model):
         return False, [GeoLocationNotFoundException(self, location)]
 
     @staticmethod
-    def check_database_ancestors(location, contract, vendability, exceptions):
+    def check_geo_database_ancestors(location, contract, vendability, exceptions):
         ancestors = contract.get_ancestors(ascending=True, include_self=True)
         for ancestor in ancestors:
             if not ancestor.geo or ancestor.geo.check_location(
@@ -500,7 +500,7 @@ class ContractGeosMixin(models.Model):
                                                                location))
 
     @staticmethod
-    def check_elastic_ancestors(location, elastic, contract, vendability,
+    def check_geo_elastic_ancestors(location, elastic, contract, vendability,
                                 exceptions):
         ancestors = contract.get_ancestors(ascending=True,
                                            include_self=True)

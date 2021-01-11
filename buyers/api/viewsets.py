@@ -32,7 +32,7 @@ class OfferViewSet(viewsets.ModelViewSet):
 
 class OfferContractViewSet(viewsets.ModelViewSet):
     """
-    API endpoint that allows buyer contracts to be viewed.
+    API endpoint that allows offer contracts to be viewed.
     """
     authentication_classes = [SessionAuthentication, TokenAuthentication]
     permission_classes = [IsAuthenticated]
