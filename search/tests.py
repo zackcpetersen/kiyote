@@ -443,7 +443,8 @@ class SearchFullTest(TenantTestCase):
             type=form_constants.FIELD_TYPE_TEXT)
         self.text_field = TextField.objects.create(
             base_field=self.base_text_field, form=self.form, order=0,
-            label='Text Field 1', mapping='text_field_1')
+            label='Text Field 1', mapping='text_field_1',
+            type=form_constants.FIELD_TYPE_TEXT)
         self.base_option_field = BaseOptionField.objects.create(
             name='option-field-1', label='Option Field 1',
             description='Option Field 1',
@@ -486,99 +487,101 @@ class SearchFullTest(TenantTestCase):
         self.assertEqual(
             full_implementation_response.json(),
             {'brands': [{
-                'brand_id': 1,
-                'brand_name': 'Keiser University',
+                'brand_id': self.brand.pk,
+                'brand_name': self.brand.name,
                 'buyer_contracts': [{
-                    'contract_id': 1,
-                    'contract_name': 'Keiser University',
-                    'client': 1,
-                    'parent': None,
-                    'buyer_group': 1,
-                    'revenue_method': 1,
+                    'contract_id': self.buyer_contract.pk,
+                    'contract_name': self.buyer_contract.name,
+                    'client': self.buyer_contract.client.pk,
+                    'parent': self.buyer_contract.parent,
+                    'buyer_group': self.buyer_contract.buyer_group.pk,
+                    'revenue_method': self.buyer_contract.revenue_method.pk,
                     'fields': [{
-                        'id': 2,
+                        'id': self.option_field.pk,
                         'options': [{
-                            'id': 2,
+                            'id': self.option2.pk,
                             'base_option': {
-                                'id': 2,
-                                'label': 'Base Option 2',
-                                'value': 'base-option-2',
-                                'order': 1,
-                                'field': 2
+                                'id': self.option2.base_option.pk,
+                                'label': self.option2.base_option.label,
+                                'value': self.option2.base_option.value,
+                                'order': self.option2.base_option.order,
+                                'field': self.option2.base_option.field.pk
                             },
-                            'order': 0,
-                            'label': 'Option 2',
-                            'mapping': 'option2',
-                            'scrub': True,
-                            'hide': False,
-                            'field': 2
+                            'order': self.option2.order,
+                            'label': self.option2.label,
+                            'mapping': self.option2.mapping,
+                            'scrub': self.option2.scrub,
+                            'hide': self.option2.hide,
+                            'field': self.option2.field.pk
                         }, {
-                            'id': 1,
+                            'id': self.option1.pk,
                             'base_option': {
-                                'id': 1,
-                                'label': 'Base Option 1',
-                                'value': 'base-option-1',
-                                'order': 0,
-                                'field': 2},
-                            'order': 0,
-                            'label': 'Option 1',
-                            'mapping': 'option1',
-                            'scrub': False,
-                            'hide': False, 'field': 2
+                                'id': self.option1.base_option.pk,
+                                'label': self.option1.base_option.label,
+                                'value': self.option1.base_option.value,
+                                'order': self.option1.base_option.order,
+                                'field': self.option1.base_option.field.pk
+                            },
+                            'order': self.option1.order,
+                            'label': self.option1.label,
+                            'mapping': self.option1.mapping,
+                            'scrub': self.option1.scrub,
+                            'hide': self.option1.hide,
+                            'field': self.option1.field.pk
                         }],
                         'inactive_options': [],
-                        'contract': 1,
-                        'label': 'Option Field 1',
-                        'mapping': 'option_field_1',
-                        'order': 1,
-                        'deliver': True,
-                        'type': 'select',
-                        'form': 4,
-                        'base_field': 2
+                        'contract': self.option_field.contract,
+                        'label': self.option_field.label,
+                        'mapping': self.option_field.mapping,
+                        'order': self.option_field.order,
+                        'deliver': self.option_field.deliver,
+                        'type': self.option_field.type,
+                        'form': self.option_field.form.pk,
+                        'base_field': self.option_field.base_field.pk
                     }, {
-                        'id': 1,
-                        'contract': 1,
-                        'label': 'Text Field 1',
-                        'mapping': 'text_field_1',
-                        'order': 0,
-                        'deliver': True,
-                        'type': None,
-                        'form': 4,
-                        'base_field': 1
+                        'id': self.text_field.pk,
+                        'contract': self.text_field.contract,
+                        'label': self.text_field.label,
+                        'mapping': self.text_field.mapping,
+                        'order': self.text_field.order,
+                        'deliver': self.text_field.deliver,
+                        'type': self.text_field.type,
+                        'form': self.text_field.form.pk,
+                        'base_field': self.text_field.base_field.pk
                     }],
                     'is_capped': [False, []],
                     'offer_contracts': [{
-                        'contract_id': 1,
-                        'contract_name': 'Associate of Arts in Accounting',
-                        'parent': 1,
+                        'contract_id': self.offer_contract.pk,
+                        'contract_name': self.offer_contract.name,
+                        'parent': self.offer_contract.parent.pk,
                         'offers': [{
-                            'offer_id': 1,
-                            'offer_name': 'Associate of Arts in Accounting',
+                            'offer_id': self.offer.pk,
+                            'offer_name': self.offer.name,
                             'product_group': {
-                                'id': 1,
-                                'name': 'Fort Myers',
-                                'short_description': 'testing',
-                                'vertical': 'education',
-                                'is_online': False,
-                                'address1': '123 test ln',
-                                'address2': 'Ste 300',
-                                'city': 'Salt Lake City',
-                                'state': 'UT',
-                                'postal_code': '84101',
-                                'phone_type': 'work',
-                                'phone_number': '8015551234',
-                                'phone_extension': '1234',
-                                'description': 'testing',
-                                'brand': 1
+                                'id': self.offer.product.product_group.pk,
+                                'name': self.offer.product.product_group.name,
+                                'short_description': self.offer.product.product_group.short_description,
+                                'vertical': self.offer.product.product_group.vertical,
+                                'is_online': self.offer.product.product_group.is_online,
+                                'address1': self.offer.product.product_group.address1,
+                                'address2': self.offer.product.product_group.address2,
+                                'city': self.offer.product.product_group.city,
+                                'state': self.offer.product.product_group.state,
+                                'postal_code': self.offer.product.product_group.postal_code,
+                                'phone_type': self.offer.product.product_group.phone_type,
+                                'phone_number': self.offer.product.product_group.phone_number,
+                                'phone_extension': self.offer.product.product_group.phone_extension,
+                                'description': self.offer.product.product_group.description,
+                                'brand': self.offer.product.product_group.brand.pk
                             },
                             'product': {
-                                'id': 1,
-                                'name': 'Associate of Arts in Accounting',
-                                'short_description': 'testing',
-                                'description': 'testing',
-                                'product_group': 1,
-                                'area_of_interest': 1,
-                                'degree_level': 1
+                                'id': self.offer.product.pk,
+                                'name': self.offer.product.name,
+                                'short_description': self.offer.product.short_description,
+                                'description': self.offer.product.description,
+                                'product_group': self.offer.product.product_group.pk,
+                                'area_of_interest': self.offer.product.area_of_interest.pk,
+                                'degree_level': self.offer.product.degree_level.pk
                             }
                         }]
                     }]
