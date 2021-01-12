@@ -44,22 +44,10 @@ class BuyerGroupSerializer(serializers.ModelSerializer):
 class BuyerContractStatusSerializer(serializers.ModelSerializer):
     class Meta:
         model = BuyerContract
-        fields = ['id', 'name', 'status']
-
-
-class ScheduleBuyerContractSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = BuyerContract
         fields = ['id', 'name', 'status', 'scheduled_start']
 
 
 class OfferContractStatusSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = OfferContract
-        fields = ['id', 'name', 'status']
-
-
-class ScheduleOfferContractSerializer(serializers.ModelSerializer):
     class Meta:
         model = OfferContract
         fields = ['id', 'name', 'status', 'scheduled_start']

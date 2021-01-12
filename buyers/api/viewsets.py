@@ -9,8 +9,7 @@ from rest_framework.response import Response
 
 from buyers.api.serializers import BuyerContractSerializer, \
     BuyerContractStatusSerializer, BuyerGroupSerializer, OfferSerializer, \
-    ScheduleBuyerContractSerializer, OfferContractSerializer, \
-    OfferContractStatusSerializer, ScheduleOfferContractSerializer
+    OfferContractSerializer, OfferContractStatusSerializer
 from buyers.forms import BuyerContractCapsForm, ScheduleBuyerContractForm, \
     BuyerContractStatusForm, OfferContractStatusForm, \
     ScheduleOfferContractForm
@@ -124,7 +123,7 @@ class ScheduleBuyerContract(views.APIView):
             contracts = form.cleaned_data['contracts']
             contracts.update(scheduled_start=form.cleaned_data['start'],
                              status=contract_constants.STATUS_PAUSED)
-            serializer = ScheduleBuyerContractSerializer(contracts, many=True)
+            serializer = BuyerContractStatusSerializer(contracts, many=True)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 
@@ -165,6 +164,6 @@ class ScheduleOfferContract(views.APIView):
             contracts = form.cleaned_data['contracts']
             contracts.update(scheduled_start=form.cleaned_data['start'],
                              status=contract_constants.STATUS_PAUSED)
-            serializer = ScheduleOfferContractSerializer(contracts, many=True)
+            serializer = OfferContractStatusSerializer(contracts, many=True)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
