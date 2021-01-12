@@ -445,12 +445,12 @@ class ContractGeosMixin(models.Model):
                     exceptions.append(GeoLocationNotFoundException(self, location))
 
                 bc_parent = self.parent
-                self.check_database_ancestors(location, bc_parent, vendability,
-                                              exceptions)
+                self.check_geo_database_ancestors(
+                    location, bc_parent, vendability, exceptions)
                 return any(vendability), exceptions
             else:
-                self.check_database_ancestors(location, self, vendability,
-                                              exceptions)
+                self.check_geo_database_ancestors(
+                    location, self, vendability, exceptions)
                 return any(vendability), exceptions
 
         if not self.geo or self.geo.check_location(location).exists():
