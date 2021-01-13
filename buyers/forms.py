@@ -1,5 +1,5 @@
 from django.forms import ModelChoiceField, ModelMultipleChoiceField
-from buyers.models import BuyerContract
+from buyers.models import BuyerContract, OfferContract
 from caps.forms import CapsForm
 from contracts.forms import ContractUpdateStatusForm, ScheduleStartForm
 
@@ -14,3 +14,11 @@ class BuyerContractStatusForm(ContractUpdateStatusForm):
 
 class ScheduleBuyerContractForm(ScheduleStartForm):
     contracts = ModelMultipleChoiceField(queryset=BuyerContract.objects.all())
+
+
+class OfferContractStatusForm(ContractUpdateStatusForm):
+    contracts = ModelMultipleChoiceField(queryset=OfferContract.objects.all())
+
+
+class ScheduleOfferContractForm(ScheduleStartForm):
+    contracts = ModelMultipleChoiceField(queryset=OfferContract.objects.all())

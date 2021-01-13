@@ -1,13 +1,13 @@
-from datetime import datetime, timedelta
 import pytz
-
+from datetime import datetime, timedelta
 from django.db import models
+from mptt.models import TreeForeignKey
 
 from buyers import constants as buyer_constants
 from buyers.exceptions import BuyerGroupDuplicateLeadException
-from buyers.mixins import BuyerContractChannelMixin, BuyerContractFormMixin, \
-    BuyerContractCapsMixin, BuyerContractSuppressionMixin, \
-    BuyerContractGeosMixin, BuyerContractDeliveriesMixin
+from buyers.mixins import BuyerContractChannelMixin, ContractFormMixin, \
+    ContractCapsMixin, ContractSuppressionMixin, ContractGeosMixin, \
+    BuyerContractDeliveriesMixin
 from contracts.models import Contract
 from leads.models import Lead
 from neutron.mixins import TimestampMixin
@@ -21,8 +21,8 @@ class BuyerGroup(TimestampMixin):
 
 
 class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
-                    BuyerContractFormMixin, BuyerContractCapsMixin,
-                    BuyerContractSuppressionMixin, BuyerContractGeosMixin,
+                    ContractFormMixin, ContractCapsMixin,
+                    ContractSuppressionMixin, ContractGeosMixin,
                     Contract):
     buyer_group = models.ForeignKey(BuyerGroup, null=True,
                                     blank=True, on_delete=models.PROTECT)
@@ -123,7 +123,7 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
                 data__email=email,
                 sold_at__gte=datetime.now(tz=pytz.UTC) - timedelta(
                     days=buyer_constants.BUYER_GROUP_DAYS),
-                offer__contract__in=parent_bg_contract.buyer_group.buyercontract_set.exclude(
+                offer__contract__parent__in=self.buyer_group.buyercontract_set.exclude(
                     pk=self.pk).get_descendants(include_self=True))
             if matching_leads:
                 return True, [BuyerGroupDuplicateLeadException(
@@ -132,19 +132,43 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
         return False, []
 
 
+class OfferContract(ContractFormMixin, ContractCapsMixin,
+                    ContractSuppressionMixin, ContractGeosMixin, Contract):
+    parent = TreeForeignKey(BuyerContract, on_delete=models.CASCADE, null=True,
+                            blank=True, related_name='offer_contracts')
+
+    @property
+    def inherited_form(self):
+        ancestors = self.get_ancestors(include_self=True)
+        form_fields = []
+        for ancestor in ancestors:
+            if ancestor.form:
+                form_fields.extend(ancestor.form.fields.all())
+        return form_fields
+
+    def is_vendable(self, data, postal_code, partner_contract):
+        is_suppressed, suppression_exceptions = self.is_suppressed(
+            partner_contract, check_ancestors=False)
+        oc_is_capped, oc_caps_exceptions = self.is_capped(
+            check_ancestors=False)
+        is_form_valid, forms_exceptions = self.search_form_is_valid(
+            data, check_ancestors=False)
+        has_location, geos_exceptions = self.has_location(
+            postal_code, check_ancestors=False)
+        vendability = all([is_form_valid,
+                           not is_suppressed,
+                           not oc_is_capped,
+                           has_location])
+        exceptions = forms_exceptions + suppression_exceptions + \
+            oc_caps_exceptions + geos_exceptions
+        return vendability, exceptions
+
+
 class Offer(TimestampMixin, models.Model):
     name = models.CharField(max_length=255, verbose_name='Offer Name')
-
-    contract = models.ForeignKey(BuyerContract, on_delete=models.PROTECT)
+    contract = models.OneToOneField('buyers.OfferContract',
+                                    on_delete=models.CASCADE)
     product = models.ForeignKey('products.Product', on_delete=models.PROTECT)
 
     def __str__(self):
         return 'Offer: {}'.format(self.name)
-
-    @property
-    def client(self):
-        return self.contract.client.pk
-
-    @property
-    def active(self):
-        pass

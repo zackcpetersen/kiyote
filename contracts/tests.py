@@ -6,13 +6,15 @@ from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
-from buyers.models import BuyerContract, BuyerGroup, Offer
+from buyers.models import BuyerContract, BuyerGroup, Offer, OfferContract
 from caps.models import MonthCap, DayCap, Caps
 from clients.models import Client as ClientModel
 from contracts.models import ContractRelation
 from deliveries.models import BuyerDelivery
 from leads.models import Lead
-from partners.models import Campaign, PartnerContract, PricingTierGroup, PricingTier
+from partners.models import Campaign, PartnerContract, PricingTierGroup, \
+    PricingTier
+from products import constants as product_constants
 from products.models.core_models import Brand, Product, ProductGroup
 
 
@@ -127,21 +129,30 @@ class ContractTests(TenantTestCase):
             created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
         self.product_group = ProductGroup.objects.create(
             name='Test Product Group', short_description='testing',
-            brand=self.brand, vertical='solar', created_at=datetime.now(),
-            updated_at=datetime.now())
+            brand=self.brand, vertical=product_constants.VERTICAL_EDUCATION,
+            created_at=datetime.now(), updated_at=datetime.now())
         self.product = Product.objects.create(name='Quarantine Muscle Egg',
                                               short_description='testing',
                                               product_group=self.product_group)
+        self.product_secondary = Product.objects.create(
+            name='Secondary Product', short_description='testing',
+            product_group=self.product_group)
 
         # Create Offers
-        self.offer = Offer.objects.create(
+        self.offer_contract = OfferContract.objects.create(
+            client=self.client,
             name='Swole Delivery To Your Utah Door',
-            contract=self.buyer_contract,
+            parent=self.buyer_contract)
+        self.offer_contract_secondary = OfferContract.objects.create(
+            client=self.client, name='Secondary Offer',
+            parent=self.buyer_contract_secondary)
+        self.offer = Offer.objects.create(
+            name=self.offer_contract.name, contract=self.offer_contract,
             product=self.product)
         self.offer_secondary = Offer.objects.create(
-            name='Secondary Offer',
-            contract=self.buyer_contract_secondary,
-            product=self.product
+            name=self.offer_contract_secondary.name,
+            contract=self.offer_contract_secondary,
+            product=self.product_secondary
         )
 
         # Create Leads

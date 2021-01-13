@@ -7,7 +7,7 @@ from django_tenants.test.client import TenantClient
 
 from accounts.models import User
 from buyers import exceptions as buyer_exceptions
-from buyers.models import BuyerContract, Offer, BuyerGroup
+from buyers.models import BuyerContract, Offer, BuyerGroup, OfferContract
 from caps.models import MonthCap, DayCap, Caps
 from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
@@ -17,6 +17,7 @@ from forms.models import BaseTextField, TextField
 from leads.models import Lead
 from partners.models import Campaign, Channel, PartnerContract, PricingTier, \
     PricingTierGroup
+from products import constants as product_constants
 from products.models.core_models import Brand, Product, ProductGroup
 
 
@@ -131,21 +132,30 @@ class BuyerContractTests(TenantTestCase):
             created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
         self.product_group = ProductGroup.objects.create(
             name='Test Product Group', short_description='testing',
-            brand=self.brand, vertical='solar', created_at=datetime.now(),
-            updated_at=datetime.now())
+            brand=self.brand, vertical=product_constants.VERTICAL_EDUCATION,
+            created_at=datetime.now(), updated_at=datetime.now())
         self.product = Product.objects.create(name='Quarantine Muscle Egg',
                                               short_description='testing',
                                               product_group=self.product_group)
+        self.product_secondary = Product.objects.create(
+            name='Secondary Product', short_description='testing',
+            product_group=self.product_group)
 
         # Create Offers
-        self.offer = Offer.objects.create(
+        self.offer_contract = OfferContract.objects.create(
+            client=self.client,
             name='Swole Delivery To Your Utah Door',
-            contract=self.buyer_contract,
+            parent=self.buyer_contract)
+        self.offer_contract_secondary = OfferContract.objects.create(
+            client=self.client, name='Secondary Offer',
+            parent=self.buyer_contract_secondary)
+        self.offer = Offer.objects.create(
+            name=self.offer_contract.name, contract=self.offer_contract,
             product=self.product)
         self.offer_secondary = Offer.objects.create(
-            name='Secondary Offer',
-            contract=self.buyer_contract_secondary,
-            product=self.product
+            name=self.offer_contract_secondary.name,
+            contract=self.offer_contract_secondary,
+            product=self.product_secondary
         )
 
         # Create Leads
@@ -209,7 +219,7 @@ class BuyerContractTests(TenantTestCase):
 
     def test_is_suppressed(self):
         """
-        Test BuyerContractSuppressionMixin.is_suppressed
+        Test ContractSuppressionMixin.is_suppressed
         """
         self.assertFalse(self.buyer_contract.is_suppressed(self.partner_contract)[0])
         cr_url = '{}{}/'.format(self.contract_relation_url, self.contract_relation.pk)
@@ -419,7 +429,7 @@ class BuyerContractTests(TenantTestCase):
         self.buyer_contract.save()
 
         # assert duplicate field exception gets raised
-        with self.assertRaises(buyer_exceptions.BuyerContractDuplicateFieldException):
+        with self.assertRaises(buyer_exceptions.ContractDuplicateFieldException):
             TextField.objects.create(
                 form=self.buyer_contract.form, label='Phone', mapping='phone1', order=0, base_field=base_field)
 
@@ -429,14 +439,14 @@ class BuyerContractTests(TenantTestCase):
         self.assertTrue(valid)
 
         # test scrub form is valid
-        valid, exceptions = self.buyer_contract.scrub_form_is_valid(lead.data)
+        valid, exceptions = self.offer_contract.scrub_form_is_valid(lead.data)
         self.assertTrue(valid)
 
         # raise Buyer Contract form exception
         base_field.name = 'yo_mamma'
         base_field.save()
 
-        valid, exceptions = self.buyer_contract.scrub_form_is_valid(lead.data)
+        valid, exceptions = self.offer_contract.scrub_form_is_valid(lead.data)
         self.assertFalse(valid)
 
     def test_update_buyer_contract_status(self):

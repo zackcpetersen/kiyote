@@ -131,7 +131,7 @@ class Field(models.Model):
 
     @property
     def contract(self):
-        return self.form.buyer_contract.pk
+        return self.form.buyercontract.pk if self.form.buyercontract else self.form.offercontract.pk
 
     def generate(self):
         return self.get_type_field.generate()
