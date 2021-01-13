@@ -5,7 +5,7 @@ from datetime import datetime
 import pytz
 from django_tenants.test.cases import TenantTestCase
 
-from buyers.models import BuyerContract, Offer
+from buyers.models import BuyerContract, Offer, OfferContract
 from clients.models import Client
 from deliveries import constants as delivery_constants
 from deliveries.models import BuyerDelivery
@@ -17,6 +17,7 @@ from leads.models import Lead
 from leads.stages import DeliveryStage
 from partners.models import Campaign
 from partners.models import PartnerContract
+from products import constants as product_constants
 from products.models.core_models import Brand, Product, ProductGroup
 
 
@@ -66,16 +67,19 @@ class DeliveryTests(TenantTestCase):
             created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
         self.product_group = ProductGroup.objects.create(
             name='Test Product Group', short_description='testing',
-            brand=self.brand, vertical='solar', created_at=datetime.now(),
-            updated_at=datetime.now())
+            brand=self.brand, vertical=product_constants.VERTICAL_EDUCATION,
+            created_at=datetime.now(), updated_at=datetime.now())
         self.product = Product.objects.create(name='Quarantine Muscle Egg',
                                               short_description='testing',
                                               product_group=self.product_group)
 
         # Create Offers
-        self.offer = Offer.objects.create(
+        self.offer_contract = OfferContract.objects.create(
+            client=self.client,
             name='Swole Delivery To Your Utah Door',
-            contract=self.buyer_contract,
+            parent=self.buyer_contract)
+        self.offer = Offer.objects.create(
+            name=self.offer_contract.name, contract=self.offer_contract,
             product=self.product)
 
         # Create Lead
