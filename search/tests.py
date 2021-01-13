@@ -484,6 +484,52 @@ class SearchFullTest(TenantTestCase):
 
         full_implementation_response = self.c.get('/api/search/', data)
 
+        form_fields = []
+        for i, field in enumerate(self.buyer_contract.fields):
+            if field.type == form_constants.FIELD_TYPE_SELECT or field.type == form_constants.FIELD_TYPE_RADIO:
+                form_fields.append({
+                    'id': field.optionfield.pk,
+                    'options': [],
+                    'inactive_options': [],
+                    'contract': field.optionfield.contract,
+                    'label': field.optionfield.label,
+                    'mapping': field.optionfield.mapping,
+                    'order': field.optionfield.order,
+                    'deliver': field.optionfield.deliver,
+                    'type': field.optionfield.type,
+                    'form': field.optionfield.form.pk,
+                    'base_field': field.optionfield.base_field.pk
+                })
+                for option in field.optionfield.options.all():
+                    form_fields[i]['options'].append({
+                        'id': option.pk,
+                        'base_option': {
+                            'id': option.base_option.pk,
+                            'label': option.base_option.label,
+                            'value': option.base_option.value,
+                            'order': option.base_option.order,
+                            'field': option.base_option.field.pk
+                        },
+                        'order': option.order,
+                        'label': option.label,
+                        'mapping': option.mapping,
+                        'scrub': option.scrub,
+                        'hide': option.hide,
+                        'field': option.field.pk
+                    })
+            else:
+                form_fields.append({
+                    'id': field.textfield.pk,
+                    'contract': field.textfield.contract,
+                    'label': field.textfield.label,
+                    'mapping': field.textfield.mapping,
+                    'order': field.textfield.order,
+                    'deliver': field.textfield.deliver,
+                    'type': field.textfield.type,
+                    'form': field.textfield.form.pk,
+                    'base_field': field.textfield.base_field.pk
+                })
+
         self.assertEqual(
             full_implementation_response.json(),
             {'brands': [{
@@ -496,59 +542,7 @@ class SearchFullTest(TenantTestCase):
                     'parent': self.buyer_contract.parent,
                     'buyer_group': self.buyer_contract.buyer_group.pk,
                     'revenue_method': self.buyer_contract.revenue_method.pk,
-                    'fields': [{
-                        'id': self.option_field.pk,
-                        'options': [{
-                            'id': self.option2.pk,
-                            'base_option': {
-                                'id': self.option2.base_option.pk,
-                                'label': self.option2.base_option.label,
-                                'value': self.option2.base_option.value,
-                                'order': self.option2.base_option.order,
-                                'field': self.option2.base_option.field.pk
-                            },
-                            'order': self.option2.order,
-                            'label': self.option2.label,
-                            'mapping': self.option2.mapping,
-                            'scrub': self.option2.scrub,
-                            'hide': self.option2.hide,
-                            'field': self.option2.field.pk
-                        }, {
-                            'id': self.option1.pk,
-                            'base_option': {
-                                'id': self.option1.base_option.pk,
-                                'label': self.option1.base_option.label,
-                                'value': self.option1.base_option.value,
-                                'order': self.option1.base_option.order,
-                                'field': self.option1.base_option.field.pk
-                            },
-                            'order': self.option1.order,
-                            'label': self.option1.label,
-                            'mapping': self.option1.mapping,
-                            'scrub': self.option1.scrub,
-                            'hide': self.option1.hide,
-                            'field': self.option1.field.pk
-                        }],
-                        'inactive_options': [],
-                        'contract': self.option_field.contract,
-                        'label': self.option_field.label,
-                        'mapping': self.option_field.mapping,
-                        'order': self.option_field.order,
-                        'deliver': self.option_field.deliver,
-                        'type': self.option_field.type,
-                        'form': self.option_field.form.pk,
-                        'base_field': self.option_field.base_field.pk
-                    }, {
-                        'id': self.text_field.pk,
-                        'contract': self.text_field.contract,
-                        'label': self.text_field.label,
-                        'mapping': self.text_field.mapping,
-                        'order': self.text_field.order,
-                        'deliver': self.text_field.deliver,
-                        'type': self.text_field.type,
-                        'form': self.text_field.form.pk,
-                        'base_field': self.text_field.base_field.pk
-                    }],
+                    'fields': form_fields,
                     'is_capped': [False, []],
                     'offer_contracts': [{
                         'contract_id': self.offer_contract.pk,
