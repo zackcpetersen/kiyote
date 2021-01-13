@@ -9,8 +9,8 @@ from django_tenants.test.client import TenantClient
 from elasticmock import elasticmock
 
 from accounts.models import User
-from buyers.exceptions import BuyerContractGeoNotAllowedException
-from buyers.models import BuyerContract, Offer
+from buyers.exceptions import ContractGeoNotAllowedException
+from buyers.models import BuyerContract, Offer, OfferContract
 from clients.models import Client
 from geos import constants as geos_constants
 from geos.elastic.elasticsearch_wrapper import ElasticSearchWrapper
@@ -91,7 +91,7 @@ class GeoSaveTests(TenantTestCase):
 
         self.buyer_contract2.geo.locations.add(self.location2)
 
-        with self.assertRaises(BuyerContractGeoNotAllowedException):
+        with self.assertRaises(ContractGeoNotAllowedException):
             self.buyer_contract2.geo.save()
 
 
@@ -174,7 +174,11 @@ class GeoVendabilityTests(TenantTestCase):
             created_at=datetime.now(), updated_at=datetime.now(),
             product_group=campus, degree_level=degree_level,
             area_of_interest=area_of_interest, description='testing')
-        Offer.objects.create(name='Offer1', contract=bc1, product=product1)
+        offer_contract = OfferContract.objects.create(
+            client=self.client1, name='Offer1', parent=bc1)
+        offer = Offer.objects.create(name=offer_contract.name,
+                                     contract=offer_contract,
+                                     product=product1)
 
         base_geo_vendability_response = self.c.get(
             '/api/search/?campaign={}&postal_code={}&vertical=education&area_of_interest={}'.format(
@@ -183,46 +187,51 @@ class GeoVendabilityTests(TenantTestCase):
         self.assertEqual(
             base_geo_vendability_response.json(),
             {'brands': [{
-                'brand_id': 1,
-                'brand_name': 'Test Brand',
-                'contracts': [{
-                    'contract_id': 1,
-                    'contract_name': 'BuyerContract1',
-                    'client': 1,
-                    'parent': None,
-                    'buyer_group': None,
-                    'revenue_method': None,
+                'brand_id': brand.pk,
+                'brand_name': brand.name,
+                'buyer_contracts': [{
+                    'contract_id': bc1.pk,
+                    'contract_name': bc1.name,
+                    'client': bc1.client.pk,
+                    'parent': bc1.parent,
+                    'buyer_group': bc1.buyer_group,
+                    'revenue_method': bc1.revenue_method,
                     'fields': [],
                     'is_capped': [False, []],
-                    'offers': [{
-                        'offer_id': 1,
-                        'offer_name': 'Offer1',
-                        'product_group': {
-                            'id': 1,
-                            'name': 'Test Campus',
-                            'short_description': 'testing',
-                            'vertical': 'education',
-                            'is_online': False,
-                            'address1': '123 test ln',
-                            'address2': 'Ste 300',
-                            'city': 'Salt Lake City',
-                            'state': 'UT',
-                            'postal_code': '84101',
-                            'phone_type': 'work',
-                            'phone_number': '8015551234',
-                            'phone_extension': '1234',
-                            'description': 'testing',
-                            'brand': 1
-                        },
-                        'product': {
-                            'id': 1,
-                            'name': 'Product1',
-                            'short_description': 'testing',
-                            'description': 'testing',
-                            'product_group': 1,
-                            'area_of_interest': 1,
-                            'degree_level': 1
-                        }
+                    'offer_contracts': [{
+                        'contract_id': offer_contract.pk,
+                        'contract_name': offer_contract.name,
+                        'parent': offer_contract.parent.pk,
+                        'offers': [{
+                            'offer_id': offer.pk,
+                            'offer_name': offer.name,
+                            'product_group': {
+                                'id': offer.product.product_group.pk,
+                                'name': offer.product.product_group.name,
+                                'short_description': offer.product.product_group.short_description,
+                                'vertical': offer.product.product_group.vertical,
+                                'is_online': offer.product.product_group.is_online,
+                                'address1': offer.product.product_group.address1,
+                                'address2': offer.product.product_group.address2,
+                                'city': offer.product.product_group.city,
+                                'state': offer.product.product_group.state,
+                                'postal_code': offer.product.product_group.postal_code,
+                                'phone_type': offer.product.product_group.phone_type,
+                                'phone_number': offer.product.product_group.phone_number,
+                                'phone_extension': offer.product.product_group.phone_extension,
+                                'description': offer.product.product_group.description,
+                                'brand': offer.product.product_group.brand.pk
+                            },
+                            'product': {
+                                'id': offer.product.pk,
+                                'name': offer.product.name,
+                                'short_description': offer.product.short_description,
+                                'description': offer.product.description,
+                                'product_group': offer.product.product_group.pk,
+                                'area_of_interest': offer.product.area_of_interest.pk,
+                                'degree_level': offer.product.degree_level.pk
+                            }
+                        }]
                     }]
                 }]
             }], 'num_brands': 1, 'num_offers': 1}
@@ -265,8 +274,11 @@ class GeoVendabilityTests(TenantTestCase):
             created_at=datetime.now(), updated_at=datetime.now(),
             product_group=campus, degree_level=degree_level,
             area_of_interest=area_of_interest, description='testing')
-        Offer.objects.create(name='Offer2', contract=bc3,
-                             product=product2)
+        offer_contract = OfferContract.objects.create(
+            client=self.client1, name='Offer2', parent=bc3)
+        offer = Offer.objects.create(name=offer_contract.name,
+                                     contract=offer_contract,
+                                     product=product2)
 
         nested_contract_geo_vendability_response = self.c.get(
             '/api/search/?campaign={}&postal_code={}&vertical=education&area_of_interest={}'.format(
@@ -275,46 +287,51 @@ class GeoVendabilityTests(TenantTestCase):
         self.assertEqual(
             nested_contract_geo_vendability_response.json(),
             {'brands': [{
-                'brand_id': 2,
-                'brand_name': 'Test Brand',
-                'contracts': [{
-                    'contract_id': 3,
-                    'contract_name': 'BuyerContract3',
-                    'client': 3,
-                    'parent': 2,
-                    'buyer_group': None,
-                    'revenue_method': None,
+                'brand_id': brand.pk,
+                'brand_name': brand.name,
+                'buyer_contracts': [{
+                    'contract_id': bc3.pk,
+                    'contract_name': bc3.name,
+                    'client': bc3.client.pk,
+                    'parent': bc3.parent.pk,
+                    'buyer_group': bc3.buyer_group,
+                    'revenue_method': bc3.revenue_method,
                     'fields': [],
                     'is_capped': [False, []],
-                    'offers': [{
-                        'offer_id': 2,
-                        'offer_name': 'Offer2',
-                        'product_group': {
-                            'id': 2,
-                            'name': 'Test Campus',
-                            'short_description': 'testing',
-                            'vertical': 'education',
-                            'is_online': False,
-                            'address1': '123 test ln',
-                            'address2': 'Ste 300',
-                            'city': 'Salt Lake City',
-                            'state': 'UT',
-                            'postal_code': '84101',
-                            'phone_type': 'work',
-                            'phone_number': '8015551234',
-                            'phone_extension': '1234',
-                            'description': 'testing',
-                            'brand': 2
-                        },
-                        'product': {
-                            'id': 2,
-                            'name': 'Product2',
-                            'short_description': 'testing',
-                            'description': 'testing',
-                            'product_group': 2,
-                            'area_of_interest': 2,
-                            'degree_level': 2
-                        }
+                    'offer_contracts': [{
+                        'contract_id': offer_contract.pk,
+                        'contract_name': offer_contract.name,
+                        'parent': offer_contract.parent.pk,
+                        'offers': [{
+                            'offer_id': offer.pk,
+                            'offer_name': offer.name,
+                            'product_group': {
+                                'id': offer.product.product_group.pk,
+                                'name': offer.product.product_group.name,
+                                'short_description': offer.product.product_group.short_description,
+                                'vertical': offer.product.product_group.vertical,
+                                'is_online': offer.product.product_group.is_online,
+                                'address1': offer.product.product_group.address1,
+                                'address2': offer.product.product_group.address2,
+                                'city': offer.product.product_group.city,
+                                'state': offer.product.product_group.state,
+                                'postal_code': offer.product.product_group.postal_code,
+                                'phone_type': offer.product.product_group.phone_type,
+                                'phone_number': offer.product.product_group.phone_number,
+                                'phone_extension': offer.product.product_group.phone_extension,
+                                'description': offer.product.product_group.description,
+                                'brand': offer.product.product_group.brand.pk
+                            },
+                            'product': {
+                                'id': offer.product.pk,
+                                'name': offer.product.name,
+                                'short_description': offer.product.short_description,
+                                'description': offer.product.description,
+                                'product_group': offer.product.product_group.pk,
+                                'area_of_interest': offer.product.area_of_interest.pk,
+                                'degree_level': offer.product.degree_level.pk
+                            }
+                        }]
                     }]
                 }]
             }], 'num_brands': 1, 'num_offers': 1}

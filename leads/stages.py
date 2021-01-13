@@ -26,7 +26,7 @@ class ChannelStage(StageInterface):
             group_uuid=transaction_group_uuid)
 
     def process(self):
-        buyer_contract = self.lead.offer.contract
+        buyer_contract = self.lead.offer.contract.parent
         partner_contract = self.lead.campaign.contract
         allowed, exceptions = buyer_contract.check_channels(partner_contract)
 
@@ -55,10 +55,11 @@ class DuplicateStage(StageInterface):
             group_uuid=transaction_group_uuid)
 
     def process(self):
-        buyer_contract = self.lead.offer.contract
+        offer_contract = self.lead.offer.contract
+        buyer_contract = offer_contract.parent
         # 60 days dupe check
         leads = Lead.objects.filter(
-            offer__contract__in=buyer_contract.get_descendants(
+            offer__contract__parent__in=buyer_contract.get_descendants(
                 include_self=True),
             data=self.lead.data
         ).exclude(pk=self.lead.pk)
@@ -88,9 +89,10 @@ class GeoStage(StageInterface):
             group_uuid=transaction_group_uuid)
 
     def process(self):
-        buyer_contract = self.lead.offer.contract
-        has_location, exceptions = buyer_contract.has_location(
-            self.lead.data.get('postal_code'))
+        offer_contract = self.lead.offer.contract
+        has_location, exceptions = offer_contract.has_location(
+            self.lead.data.get('postal_code'), check_ancestors=True,
+            lead_stage=True)
         if has_location:
             self.transaction.response = "Lead Offer Geo Check Passed."
             print(self.transaction.response)
@@ -115,8 +117,8 @@ class FormStage(StageInterface):
             group_uuid=transaction_group_uuid)
 
     def process(self):
-        buyer_contract = self.lead.offer.contract
-        is_valid, exceptions = buyer_contract.scrub_form_is_valid(
+        offer_contract = self.lead.offer.contract
+        is_valid, exceptions = offer_contract.scrub_form_is_valid(
             self.lead.data, check_ancestors=True)
         if is_valid:
             self.transaction.response = "Form Valid."
@@ -142,11 +144,12 @@ class CapStage(StageInterface):
             group_uuid=transaction_group_uuid)
 
     def process(self):
-        buyer_contract = self.lead.offer.contract
-        is_capped, exceptions = buyer_contract.is_capped(check_ancestors=True)
+        offer_contract = self.lead.offer.contract
+        is_capped, exceptions = offer_contract.is_capped(check_ancestors=True,
+                                                         lead_stage=True)
         if not is_capped:
-            self.transaction.response = "Buyer Contract {} and ancestors are not Capped".format(
-                buyer_contract.pk)
+            self.transaction.response = "Offer Contract {} and ancestors are not Capped".format(
+                offer_contract.pk)
             print(self.transaction.response)
             self.transaction.status = TRANSACTION_STATUS_SUCCESS
             self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
@@ -169,12 +172,15 @@ class SuppressionStage(StageInterface):
             group_uuid=transaction_group_uuid)
 
     def process(self):
-        buyer_contract = self.lead.offer.contract
+        offer_contract = self.lead.offer.contract
         partner_contract = self.lead.campaign.contract
-        is_suppressed, exceptions = buyer_contract.is_suppressed(partner_contract, check_ancestors=True)
+        is_suppressed, exceptions = offer_contract.is_suppressed(
+            partner_contract, check_ancestors=True, lead_stage=True)
         if not is_suppressed:
-            self.transaction.response = "Buyer Contract {} or ancestor is not suppressed for {}".format(
-                buyer_contract.pk, partner_contract.pk)
+            self.transaction.response = "Offer Contract {} or ancestor is " \
+                                        "not suppressed for {}".format(
+                                            offer_contract.pk,
+                                            partner_contract.pk)
             print(self.transaction.response)
             self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             self.transaction.status = TRANSACTION_STATUS_SUCCESS
@@ -198,7 +204,7 @@ class BuyerGroupStage(StageInterface):
             group_uuid=transaction_group_uuid)
 
     def process(self):
-        buyer_contract = self.lead.offer.contract
+        buyer_contract = self.lead.offer.contract.parent
         buyer_group_dupe, buyer_group_exceptions = buyer_contract.check_leads_in_buyer_group(
             self.lead.data.get('email'))
         if buyer_group_dupe:
@@ -223,7 +229,7 @@ class DeliveryStage(StageInterface):
         self.group_uuid = transaction_group_uuid
 
     def process(self):
-        buyer_contract = self.lead.offer.contract
+        buyer_contract = self.lead.offer.contract.parent
         mappings = buyer_contract.generate_delivery_form(self.lead.data)
         lead_data = mappings if mappings else self.lead.data
         deliveries = buyer_contract.attempt_delivery(lead_data)

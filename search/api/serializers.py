@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from buyers.models import BuyerContract, Offer
+from buyers.models import BuyerContract, Offer, OfferContract
 from forms.api.serializers import FieldRelatedField
 from products.models.core_models import Brand, Product, ProductGroup
 from products.models.education_models import Campus, EducationProduct
@@ -70,6 +70,23 @@ class SearchOfferSerializer(serializers.ModelSerializer):
                                            read_only=True).data
 
 
+class SearchOfferContractSerializer(serializers.ModelSerializer):
+    contract_id = serializers.SerializerMethodField()
+    contract_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = OfferContract
+        fields = ['contract_id', 'contract_name', 'parent']
+
+    @staticmethod
+    def get_contract_id(obj):
+        return obj.id
+
+    @staticmethod
+    def get_contract_name(obj):
+        return obj.name
+
+
 class SearchBuyerContractSerializer(serializers.ModelSerializer):
     contract_id = serializers.SerializerMethodField()
     contract_name = serializers.SerializerMethodField()
@@ -77,13 +94,15 @@ class SearchBuyerContractSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = BuyerContract
-        fields = ['contract_id', 'contract_name', 'client', 'parent', 'buyer_group',
-                  'revenue_method', 'fields', 'is_capped']
+        fields = ['contract_id', 'contract_name', 'client', 'parent',
+                  'buyer_group', 'revenue_method', 'fields', 'is_capped']
 
-    def get_contract_id(self, obj):
+    @staticmethod
+    def get_contract_id(obj):
         return obj.id
 
-    def get_contract_name(self, obj):
+    @staticmethod
+    def get_contract_name(obj):
         return obj.name
 
 

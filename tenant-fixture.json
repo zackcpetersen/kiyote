@@ -4090,6 +4090,70 @@
   }
 },
 {
+  "model": "buyers.offercontract",
+  "pk": 1,
+  "fields": {
+    "created_at": "2020-03-27T17:34:57.790Z",
+    "updated_at": "2020-04-22T19:12:09.018Z",
+    "client": 1,
+    "name": "SUPPRESSED Swole Delivery To Your Door",
+    "parent": 1,
+    "form": 1,
+    "lft": 1,
+    "rght": 4,
+    "tree_id": 1,
+    "level": 0
+  }
+},
+{
+  "model": "buyers.offercontract",
+  "pk": 2,
+  "fields": {
+    "created_at": "2020-03-27T17:34:57.790Z",
+    "updated_at": "2020-04-22T19:12:09.018Z",
+    "client": 1,
+    "name": "Swole Delivery To Your Door",
+    "parent": 2,
+    "form": 2,
+    "lft": 1,
+    "rght": 4,
+    "tree_id": 2,
+    "level": 0
+  }
+},
+{
+  "model": "buyers.offercontract",
+  "pk": 3,
+  "fields": {
+    "created_at": "2020-03-27T17:34:57.790Z",
+    "updated_at": "2020-04-22T19:12:09.018Z",
+    "client": 1,
+    "name": "CAPPED Swole Delivery To Your Door",
+    "parent": 3,
+    "form": 5,
+    "lft": 1,
+    "rght": 4,
+    "tree_id": 3,
+    "level": 0
+  }
+},
+{
+  "model": "buyers.offercontract",
+  "pk": 4,
+  "fields": {
+    "created_at": "2020-03-27T17:34:57.790Z",
+    "updated_at": "2020-04-22T19:12:09.018Z",
+    "client": 1,
+    "name": "How to Cook While Quarantined 101",
+    "parent": 3,
+    "form": 3,
+    "lft": 1,
+    "rght": 4,
+    "tree_id": 3,
+    "level": 0
+  }
+},
+{
   "model": "buyers.offer",
   "pk": 1,
   "fields": {
@@ -4129,7 +4193,7 @@
     "created_at": "2020-05-04T22:43:49.748Z",
     "updated_at": "2020-05-04T22:51:33.277Z",
     "name": "How to Cook While Quarantined 101",
-    "contract": 2,
+    "contract": 4,
     "product": 2
   }
 },
