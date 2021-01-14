@@ -7,10 +7,10 @@ from products.models.education_models import *
 
 
 class BrandSerializer(serializers.ModelSerializer):
-    clients = serializers.SerializerMethodField('get_clients')
+    clients = serializers.SerializerMethodField()
     offer_contracts = serializers.SerializerMethodField()
-    products = serializers.SerializerMethodField('get_products')
-    campuses = serializers.SerializerMethodField('get_campuses')
+    products = serializers.SerializerMethodField()
+    campuses = serializers.SerializerMethodField()
 
     class Meta:
         model = Brand
@@ -56,7 +56,7 @@ class ProductGroupSerializer(serializers.ModelSerializer):
 
 
 class ProductSerializer(serializers.ModelSerializer):
-    clients = serializers.SerializerMethodField('get_clients')
+    clients = serializers.SerializerMethodField()
     offer_contracts = serializers.SerializerMethodField()
 
     class Meta:
@@ -75,9 +75,9 @@ class ProductSerializer(serializers.ModelSerializer):
 
 
 class CampusSerializer(serializers.ModelSerializer):
-    clients = serializers.SerializerMethodField('get_clients')
+    clients = serializers.SerializerMethodField()
     offer_contracts = serializers.SerializerMethodField()
-    products = serializers.SerializerMethodField('get_products')
+    products = serializers.SerializerMethodField()
 
     class Meta:
         model = Campus
