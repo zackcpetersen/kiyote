@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from buyers.models import Offer
+from buyers.models import OfferContract
 from clients.models import Client
 from products.models.core_models import *
 from products.models.education_models import *
@@ -8,7 +8,7 @@ from products.models.education_models import *
 
 class BrandSerializer(serializers.ModelSerializer):
     clients = serializers.SerializerMethodField('get_clients')
-    offers = serializers.SerializerMethodField('get_offers')
+    offer_contracts = serializers.SerializerMethodField()
     products = serializers.SerializerMethodField('get_products')
     campuses = serializers.SerializerMethodField('get_campuses')
 
@@ -18,12 +18,12 @@ class BrandSerializer(serializers.ModelSerializer):
 
     def get_clients(self, brand):
         return Client.objects.filter(
-            buyercontract__offer__product__product_group__brand=brand
+            buyercontract__offer_contracts__offer__product__product_group__brand=brand
         ).distinct().values_list('pk', flat=True)
 
-    def get_offers(self, brand):
-        return Offer.objects.filter(
-            product__product_group__brand=brand
+    def get_offer_contracts(self, brand):
+        return OfferContract.objects.filter(
+            offer__product__product_group__brand=brand
         ).distinct().values_list('pk', flat=True)
 
     def get_products(self, brand):
@@ -57,7 +57,7 @@ class ProductGroupSerializer(serializers.ModelSerializer):
 
 class ProductSerializer(serializers.ModelSerializer):
     clients = serializers.SerializerMethodField('get_clients')
-    offers = serializers.SerializerMethodField('get_offers')
+    offer_contracts = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
@@ -65,18 +65,18 @@ class ProductSerializer(serializers.ModelSerializer):
 
     def get_clients(self, product):
         return Client.objects.filter(
-            buyercontract__offer__product=product
+            buyercontract__offer_contracts__offer__product=product
         ).distinct().values_list('pk', flat=True)
 
-    def get_offers(self, product):
-        return Offer.objects.filter(
-            product=product
+    def get_offer_contracts(self, product):
+        return OfferContract.objects.filter(
+            offer__product=product
         ).distinct().values_list('pk', flat=True)
 
 
 class CampusSerializer(serializers.ModelSerializer):
     clients = serializers.SerializerMethodField('get_clients')
-    offers = serializers.SerializerMethodField('get_offers')
+    offer_contracts = serializers.SerializerMethodField()
     products = serializers.SerializerMethodField('get_products')
 
     class Meta:
@@ -85,12 +85,12 @@ class CampusSerializer(serializers.ModelSerializer):
 
     def get_clients(self, campus):
         return Client.objects.filter(
-            buyercontract__offer__product__product_group__campus=campus
+            buyercontract__offer_contracts__offer__product__product_group__campus=campus
         ).distinct().values_list('pk', flat=True)
 
-    def get_offers(self, campus):
-        return Offer.objects.filter(
-            product__product_group__campus=campus
+    def get_offer_contracts(self, campus):
+        return OfferContract.objects.filter(
+            offer__product__product_group__campus=campus
         ).distinct().values_list('pk', flat=True)
 
     def get_products(self, campus):
