@@ -6,12 +6,23 @@ from buyers.api import viewsets as buyer_views
 router = routers.DefaultRouter()
 
 router.register(r'offers', buyer_views.OfferViewSet)
+router.register(r'offer-contracts', buyer_views.OfferContractViewSet)
 router.register(r'buyers', buyer_views.BuyerContractViewSet)
 router.register(r'buyer-groups', buyer_views.BuyerGroupViewSet)
 
 urlpatterns = [
-    path('caps-calendar/buyers/<pk>/', buyer_views.BuyerContractCalendar.as_view()),
-    path('update-status/buyers/', buyer_views.BulkUpdateBuyerContractStatus.as_view()),
-    path('archived-contracts/buyers/', buyer_views.ArchivedBuyerContracts.as_view()),
-    path('schedule-start/buyers/', buyer_views.ScheduleBuyerContract.as_view())
+    path('caps-calendar/buyers/<pk>/',
+         buyer_views.BuyerContractCalendar.as_view()),
+    path('update-status/buyers/',
+         buyer_views.BulkUpdateBuyerContractStatus.as_view()),
+    path('archived-contracts/buyers/',
+         buyer_views.ArchivedBuyerContracts.as_view()),
+    path('schedule-start/buyers/',
+         buyer_views.ScheduleBuyerContract.as_view()),
+    path('update-status/offers/',
+         buyer_views.BulkUpdateOfferContractStatus.as_view()),
+    path('archived-contracts/offers/',
+         buyer_views.ArchivedOfferContracts.as_view()),
+    path('schedule-start/offers/',
+         buyer_views.ScheduleOfferContract.as_view()),
 ]
