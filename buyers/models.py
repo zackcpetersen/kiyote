@@ -13,7 +13,7 @@ from leads.models import Lead
 from neutron.mixins import TimestampMixin
 
 
-class BuyerGroup(TimestampMixin):
+class BuyerGroup(TimestampMixin, models.Model):
     name = models.CharField(max_length=255, unique=True)
 
     def __str__(self):
