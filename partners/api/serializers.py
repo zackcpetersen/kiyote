@@ -34,10 +34,16 @@ class ChannelSerializer(serializers.ModelSerializer):
 class PartnerContractSerializer(serializers.ModelSerializer):
     caps = CapsSerializer(many=False, read_only=True)
     children = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
+    campaigns = serializers.SerializerMethodField()
 
     class Meta:
         model = PartnerContract
         fields = '__all__'
+
+    def get_campaigns(self, partner_contract):
+        return Campaign.objects.filter(
+            contract=partner_contract
+        ).distinct().values_list('pk', flat=True)
 
 
 class PartnerContractStatusSerializer(serializers.ModelSerializer):

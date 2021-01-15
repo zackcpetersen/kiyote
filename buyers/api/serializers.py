@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from buyers.models import Offer, BuyerContract, BuyerGroup, OfferContract
+from buyers.models import BuyerContract, BuyerGroup, OfferContract,  Offer
 from caps.api.serializers import CapsSerializer
 from deliveries.api.serializers import BuyerDeliverySerializer
 from forms.api.serializers import FormSerializer
@@ -42,6 +42,7 @@ class BuyerContractSerializer(serializers.ModelSerializer):
     caps = CapsSerializer(many=False, read_only=True)
     deliveries = BuyerDeliverySerializer(many=True, read_only=True)
     children = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
+    offer_contracts = serializers.SerializerMethodField()
     inherited_buyer_group = BuyerContractGroupSerializer(many=False, read_only=True)
     descendant_buyer_groups = BuyerContractGroupSerializer(many=True, read_only=True)
 
@@ -50,7 +51,12 @@ class BuyerContractSerializer(serializers.ModelSerializer):
         fields = ['name', 'rpl', 'client', 'form', 'parent', 'caps', 'geo',
                   'deliveries', 'channels', 'buyer_group', 'inherited_buyer_group',
                   'descendant_buyer_groups', 'revenue_method', 'status',
-                  'scheduled_start', 'id', 'children', 'descendants']
+                  'scheduled_start', 'id', 'children', 'descendants', 'offer_contracts']
+
+    def get_offer_contracts(self, buyer_contract):
+        return OfferContract.objects.filter(
+            parent=buyer_contract
+        ).values_list('pk', flat=True)
 
 
 class BuyerGroupSerializer(serializers.ModelSerializer):
