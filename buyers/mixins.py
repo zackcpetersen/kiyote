@@ -6,7 +6,7 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Count
 from django.db.models.functions import TruncDay, TruncMonth
-from django.db.models.signals import pre_save
+from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
 
 from buyers import exceptions as buyer_exceptions
@@ -18,7 +18,6 @@ from geos.elastic.elasticsearch_wrapper import ElasticSearchWrapper
 from geos.exceptions import GeoLocationNotFoundException
 from geos.models import Geo
 from leads.models import Lead
-from partners.models import Channel
 
 
 @receiver(pre_save, sender=OptionField)
@@ -103,6 +102,27 @@ def check_buyer_contract_family_channels(sender, instance, **kwargs):
 
 
 pre_save.connect(check_buyer_contract_family_channels, sender='buyers.BuyerContract')
+
+
+@receiver(pre_save, sender='buyers.BuyerContract')
+def check_ancestor_buyer_groups(sender, instance, **kwargs):
+    if instance.buyer_group:
+        ancestor = instance.get_bg_ancestor_contract
+        if ancestor and ancestor != instance:
+            raise buyer_exceptions.NoChildBuyerGroupAllowedException(ancestor)
+
+
+pre_save.connect(check_ancestor_buyer_groups, sender='buyers.BuyerContract')
+
+
+@receiver(post_save, sender='buyers.BuyerContract')
+def remove_descendant_buyer_groups(sender, instance, **kwargs):
+    if instance.buyer_group:
+        descendants = instance.get_descendants().filter(buyer_group__isnull=False)
+        descendants.update(buyer_group=None)
+
+
+post_save.connect(remove_descendant_buyer_groups, sender='buyers.BuyerContract')
 
 
 class ContractFormMixin(models.Model):
@@ -206,7 +226,6 @@ class ContractSuppressionMixin:
         if check_ancestors:
             vendability = []
             exceptions = []
-
             if lead_stage:
                 oc_is_vendable, oc_exceptions = self.is_suppressed(
                     partner_contract, False)
@@ -227,7 +246,6 @@ class ContractSuppressionMixin:
                                               suppressed=True).exists():
                 return True, [buyer_exceptions.ContractIsSuppressedException(
                     self, partner_contract)]
-
         return False, []
 
     @staticmethod

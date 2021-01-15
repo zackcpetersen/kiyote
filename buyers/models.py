@@ -38,6 +38,24 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
         return '{} ({})'.format(self.name, self.pk)
 
     @property
+    def inherited_buyer_group(self):
+        # Returns inherited CONTRACT that contains a buyer group
+        return self.get_ancestors().filter(buyer_group__isnull=False).first()
+
+    @property
+    def descendant_buyer_groups(self):
+        # Returns descendant CONTRACTS that contain a buyer group
+        return self.get_descendants().filter(buyer_group__isnull=False)
+
+    @property
+    def descendants(self):
+        return self.get_descendants().values_list('id', flat=True)
+
+    @property
+    def offers(self):
+        return len(self.offer_set.all())
+
+    @property
     def inherited_form(self):
         ancestors = self.get_ancestors(include_self=True)
         form_fields = []
@@ -49,6 +67,14 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
     @property
     def fields(self):
         return self.inherited_form
+
+    @property
+    def get_bg_ancestor_contract(self):
+        # Start at the top of MPTT tree and return 
+        # first contract with a buyer group found
+        if self.parent:
+            return self.parent.get_ancestors(include_self=True).filter(buyer_group__isnull=False).first()
+        return self if self.buyer_group else None
 
     def is_vendable(self, data, postal_code, partner_contract):
         is_suppressed, suppression_exceptions = self.is_suppressed(
@@ -91,7 +117,8 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
     def check_leads_in_buyer_group(self, email):
         #  returns queryset of leads matching a given email in the last x days
         #  in the BuyerGroup that BuyerContract belongs to
-        if self.buyer_group is not None:
+        parent_bg_contract = self.get_bg_ancestor_contract
+        if parent_bg_contract and parent_bg_contract.buyer_group:
             matching_leads = Lead.objects.filter(
                 data__email=email,
                 sold_at__gte=datetime.now(tz=pytz.UTC) - timedelta(
@@ -100,7 +127,7 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
                     pk=self.pk).get_descendants(include_self=True))
             if matching_leads:
                 return True, [BuyerGroupDuplicateLeadException(
-                    self.buyer_group, self, email, matching_leads)]
+                    parent_bg_contract.buyer_group, self, email, matching_leads)]
             return False, []
         return False, []
 
