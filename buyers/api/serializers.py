@@ -27,12 +27,18 @@ class BuyerContractSerializer(serializers.ModelSerializer):
     caps = CapsSerializer(many=False, read_only=True)
     deliveries = BuyerDeliverySerializer(many=True, read_only=True)
     children = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
+    offer_contracts = serializers.SerializerMethodField()
 
     class Meta:
         model = BuyerContract
         fields = ['name', 'rpl', 'client', 'form', 'parent', 'caps', 'geo',
                   'deliveries', 'channels', 'buyer_group', 'revenue_method',
                   'status', 'scheduled_start', 'id', 'children', 'offer_contracts']
+
+    def get_offer_contracts(self, buyer_contract):
+        return OfferContract.objects.filter(
+            parent=buyer_contract
+        ).values_list('pk', flat=True)
 
 
 class BuyerGroupSerializer(serializers.ModelSerializer):
