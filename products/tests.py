@@ -45,7 +45,11 @@ class BrandApiTests(TenantTestCase):
                 "created_at": "2020-04-22T12:00:01Z",
                 "updated_at": "2020-04-22T12:00:01Z",
                 "alias": "TB",
-                "website": "www.testbrand.com"
+                "website": "www.testbrand.com",
+                'clients': [],
+                'offer_contracts': [],
+                'products': [],
+                'campuses': []
             }
         )
 
@@ -203,6 +207,9 @@ class CampusApiTests(TenantTestCase):
                 "description": "Longer description of campus",
                 "created_at": "2020-04-22T12:00:01Z",
                 "updated_at": "2020-04-22T12:00:01Z",
+                'clients': [],
+                'offer_contracts': [],
+                'products': []
             }
         )
 
@@ -344,7 +351,9 @@ class ProductApiTests(TenantTestCase):
                 "short_description": "This is a test of the product creation",
                 "created_at": "2020-04-22T12:00:01Z",
                 "updated_at": "2020-04-22T12:00:01Z",
-                "product_group": 1
+                "product_group": 1,
+                'clients': [],
+                'offer_contracts': []
             }
         )
 
@@ -401,7 +410,9 @@ class EducationProductApiTests(TenantTestCase):
                 "short_description": "Testing education product creation",
                 "created_at": "2020-04-22T12:00:01Z",
                 "updated_at": "2020-04-22T12:00:01Z",
-                "description": "longer description for the education product"
+                "description": "longer description for the education product",
+                'clients': [],
+                'offer_contracts': []
             }
         )
 
