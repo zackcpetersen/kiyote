@@ -4,6 +4,7 @@ from clients.models import Client
 from leads.models import Lead
 
 
+# TODO move these out of analytics and into their respective apps
 class LeadModelSerializer(serializers.ModelSerializer):
     class Meta:
         model = Lead
