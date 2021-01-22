@@ -17,8 +17,9 @@ class AnalyticsView(views.APIView):
         if form.is_valid():
             queryset = AnalyticsQueryset(start_date=form.cleaned_data.get('start_date'),
                                          end_date=form.cleaned_data.get('end_date'),
-                                         partners=form.cleaned_data.get('partners'),
-                                         buyers=form.cleaned_data.get('buyers'))
+                                         # partners=form.cleaned_data.get('partners'),
+                                         # buyers=form.cleaned_data.get('buyers')
+                                         )
             queryset.run_analytics()
             serializer = AnalyticsLeadSerializer(queryset)
             return Response(status=200, data=serializer.data)
