@@ -112,6 +112,11 @@ class CampusBannerSerializer(serializers.ModelSerializer):
 
 
 class EducationProductSerializer(ProductSerializer):
+    campus = serializers.SerializerMethodField()
+
     class Meta:
         model = EducationProduct
         fields = '__all__'
+
+    def get_campus(self, education_product):
+        return education_product.product_group.campus.pk
