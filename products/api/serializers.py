@@ -58,6 +58,7 @@ class ProductGroupSerializer(serializers.ModelSerializer):
 class ProductSerializer(serializers.ModelSerializer):
     clients = serializers.SerializerMethodField()
     offer_contracts = serializers.SerializerMethodField()
+    campus = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
@@ -72,6 +73,9 @@ class ProductSerializer(serializers.ModelSerializer):
         return OfferContract.objects.filter(
             offer__product=product
         ).distinct().values_list('pk', flat=True)
+
+    def get_campus(self, product):
+        return product.product_group.campus.pk
 
 
 class CampusSerializer(serializers.ModelSerializer):
@@ -112,11 +116,6 @@ class CampusBannerSerializer(serializers.ModelSerializer):
 
 
 class EducationProductSerializer(ProductSerializer):
-    campus = serializers.SerializerMethodField()
-
     class Meta:
         model = EducationProduct
         fields = '__all__'
-
-    def get_campus(self, education_product):
-        return education_product.product_group.campus.pk
