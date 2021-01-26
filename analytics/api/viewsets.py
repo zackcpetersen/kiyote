@@ -3,25 +3,52 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework import views
 from rest_framework.response import Response
 
-from analytics.api.serializers import AnalyticsLeadSerializer
-from analytics.controllers import AnalyticsQueryset
-from analytics.forms import AnalyticsForm
+from analytics.api import serializers
+from analytics import controllers
+from analytics import forms as analytics_forms
 
 
-class AnalyticsView(views.APIView):
+class AuthenticatedAPIView(views.APIView):
     authentication_classes = [SessionAuthentication, TokenAuthentication]
     permission_classes = [IsAuthenticated]
 
-    def get(self, request):
-        form = AnalyticsForm(request.GET)
-        if form.is_valid():
-            queryset = AnalyticsQueryset(start_date=form.cleaned_data.get('start_date'),
-                                         end_date=form.cleaned_data.get('end_date'),
-                                         # partners=form.cleaned_data.get('partners'),
-                                         # buyers=form.cleaned_data.get('buyers')
-                                         )
-            queryset.run_analytics()
-            serializer = AnalyticsLeadSerializer(queryset)
-            return Response(status=200, data=serializer.data)
 
+class BuyerClientAnalyticsView(AuthenticatedAPIView):
+    def get(self, request):
+        form = analytics_forms.AnalyticsDateForm(request.GET)
+        if form.is_valid():
+            queryset = controllers.BuyerClientQuerysetController(
+                start_date=form.cleaned_data['start_date'],
+                end_date=form.cleaned_data['end_date'])
+            queryset.generate_queryset()
+            serializer = serializers.BuyerClientAnalyticsSerializer(queryset)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+
+class BuyerContractAnalyticsView(AuthenticatedAPIView):
+    def get(self, request):
+        form = analytics_forms.AnalyticsBuyerContractForm(request.GET)
+        if form.is_valid():
+            queryset = controllers.BuyerContractQuerysetController(
+                start_date=form.cleaned_data['start_date'],
+                end_date=form.cleaned_data['end_date'],
+                client=form.cleaned_data['client'])
+            queryset.generate_queryset()
+            serializer = serializers.BuyerContractAnalyticsSerializer(queryset)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+
+class OfferAnalyticsView(AuthenticatedAPIView):
+    def get(self, request):
+        form = analytics_forms.AnalyticsOfferForm(request.GET)
+        if form.is_valid():
+            queryset = controllers.OfferQuerysetController(
+                start_date=form.cleaned_data['start_date'],
+                end_date=form.cleaned_data['end_date'],
+                buyer_contract=form.cleaned_data['buyer_contract'])
+            queryset.generate_queryset()
+            serializer = serializers.OfferAnalyticsSerializer(queryset)
+            return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)

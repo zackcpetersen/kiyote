@@ -3,8 +3,8 @@ import csv
 from typing import Dict, List
 
 from django.db.models import Count, Sum, Q
+from django.db.models.functions.comparison import NullIf
 
-from analytics.api.serializers import AnalyticsLeadSerializer
 from buyers.models import BuyerContract, OfferContract, Offer
 from clients.models import Client
 from leads.models import Lead
@@ -23,6 +23,7 @@ class QuerysetBaseController:
                             datetime.timedelta(days=1)
         self.leads = Lead.objects.filter(
             created_at__range=(self.start_date, self.end_date))
+        self.totals = {}
 
     def generate_queryset(self):
         raise NotImplementedError()
@@ -42,15 +43,15 @@ class QuerysetBaseController:
 class BuyerClientQuerysetController(QuerysetBaseController):
     def __init__(self, *args, **kwargs):
         super(BuyerClientQuerysetController, self).__init__(*args, **kwargs)
-        self.leads = Lead.objects.filter(
-            created_at__range=(self.start_date, self.end_date))
         self.buyer_clients = Client.objects.filter(
             buyercontract__offer_contracts__offer__lead__in=self.leads)
+        self.leads = self.leads.filter(
+            offer__contract__parent__client__in=self.buyer_clients)
 
     def generate_queryset(self):
-        lead_count = Count('buyercontract__offer_contracts__offer__lead')
-        sold_count = Count('buyercontract__offer_contracts__offer__lead', filter=Q(
-            buyercontract__offer_contracts__offer__lead__sold_at__isnull=False))
+        lead_count = NullIf(Count('buyercontract__offer_contracts__offer__lead'), 0)
+        sold_count = NullIf(Count('buyercontract__offer_contracts__offer__lead', filter=Q(
+            buyercontract__offer_contracts__offer__lead__sold_at__isnull=False)), 0)
         revenue = Sum('buyercontract__offer_contracts__offer__lead__revenue', filter=Q(
             buyercontract__offer_contracts__offer__lead__revenue__gt=0))
         margin = Sum('buyercontract__offer_contracts__offer__lead__margin', filter=Q(
@@ -69,20 +70,28 @@ class BuyerClientQuerysetController(QuerysetBaseController):
             scrub_rate=scrub_rate,
             margin_percent=margin_percent)
 
+        self.totals = self.buyer_clients.aggregate(
+            lead_count=lead_count,
+            sold_count=sold_count,
+            revenue=revenue,
+            margin=margin,
+            payout=payout,
+            scrub_rate=scrub_rate,
+            margin_percent=margin_percent)
+
 
 class BuyerContractQuerysetController(QuerysetBaseController):
     def __init__(self, client, *args, **kwargs):
         super(BuyerContractQuerysetController, self).__init__(*args, **kwargs)
         self.client = client
         self.buyer_contracts = BuyerContract.objects.filter(client=client)
+        self.leads = self.leads.filter(
+            offer__contract__parent__in=self.buyer_contracts)
 
     def generate_queryset(self):
-        self.leads = Lead.objects.filter(
-            offer__offer_contracts__parent__in=self.buyer_contracts)
-
-        lead_count = Count('offer_contracts__offer__lead')
-        sold_count = Count('offer_contracts__offer__lead', filter=Q(
-            offer_contracts__offer__lead__sold_at__isnull=False))
+        lead_count = NullIf(Count('offer_contracts__offer__lead'), 0)
+        sold_count = NullIf(Count('offer_contracts__offer__lead', filter=Q(
+            offer_contracts__offer__lead__sold_at__isnull=False)), 0)
         revenue = Sum('offer_contracts__offer__lead__revenue', filter=Q(
             offer_contracts__offer__lead__revenue__gt=0))
         margin = Sum('offer_contracts__offer__lead__margin', filter=Q(
@@ -92,7 +101,16 @@ class BuyerContractQuerysetController(QuerysetBaseController):
         scrub_rate = ((lead_count - sold_count) / lead_count * 100)
         margin_percent = (margin / revenue)
 
-        self.buyer_contracts.annotate(
+        self.buyer_contracts = self.buyer_contracts.annotate(
+            lead_count=lead_count,
+            sold_count=sold_count,
+            revenue=revenue,
+            margin=margin,
+            payout=payout,
+            scrub_rate=scrub_rate,
+            margin_percent=margin_percent)
+
+        self.totals = self.buyer_contracts.aggregate(
             lead_count=lead_count,
             sold_count=sold_count,
             revenue=revenue,
@@ -108,12 +126,12 @@ class OfferQuerysetController(QuerysetBaseController):
         self.buyer_contract = buyer_contract
         self.offers = Offer.objects.filter(
             contract__parent=self.buyer_contract)
-        self.leads = Lead.objects.filter(
+        self.leads = self.leads.filter(
             offer__contract__parent=self.buyer_contract)
 
     def generate_queryset(self):
-        lead_count = Count('lead')
-        sold_count = Count('lead', filter=Q(lead__sold_at__isnull=False))
+        lead_count = NullIf(Count('lead'), 0)
+        sold_count = NullIf(Count('lead', filter=Q(lead__sold_at__isnull=False)), 0)
         revenue = Sum('lead__revenue', filter=Q(lead__revenue__gt=0))
         margin = Sum('lead__margin', filter=Q(lead__margin__gt=0))
         payout = Sum('lead__payout', filter=Q(lead__payout__gt=0))
@@ -121,6 +139,15 @@ class OfferQuerysetController(QuerysetBaseController):
         margin_percent = (margin / revenue)
 
         self.offers = self.offers.annotate(
+            lead_count=lead_count,
+            sold_count=sold_count,
+            revenue=revenue,
+            margin=margin,
+            payout=payout,
+            scrub_rate=scrub_rate,
+            margin_percent=margin_percent)
+
+        self.totals = self.offers.aggregate(
             lead_count=lead_count,
             sold_count=sold_count,
             revenue=revenue,

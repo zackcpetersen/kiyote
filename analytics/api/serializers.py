@@ -1,29 +1,32 @@
 from rest_framework import serializers
 
-from clients.models import Client
-from leads.models import Lead
+from leads.api.serializers import LeadModelSerializer
+
+class AnalyticsBaseSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=255, required=False)
+    id = serializers.IntegerField(required=False)
+    lead_count = serializers.IntegerField()
+    sold_count = serializers.IntegerField()
+    revenue = serializers.IntegerField()
+    margin = serializers.IntegerField()
+    payout = serializers.IntegerField()
+    scrub_rate = serializers.DecimalField(max_digits=3, decimal_places=2)
+    margin_percent = serializers.DecimalField(max_digits=3, decimal_places=2)
 
 
-# TODO move these out of analytics and into their respective apps
-class LeadModelSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Lead
-        exclude = ['data']
+class BuyerClientAnalyticsSerializer(serializers.Serializer):
+    totals = AnalyticsBaseSerializer()
+    buyer_clients = AnalyticsBaseSerializer(many=True)
+    leads = LeadModelSerializer(many=True)
 
 
-class ClientModelSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Client
-        exclude = ['slug']
+class BuyerContractAnalyticsSerializer(serializers.Serializer):
+    totals = AnalyticsBaseSerializer()
+    buyer_contracts = AnalyticsBaseSerializer(many=True)
+    leads = LeadModelSerializer(many=True)
 
 
-class AnalyticsLeadSerializer(serializers.Serializer):
-    total_lead_count = serializers.IntegerField(read_only=True)
-    sold_count = serializers.IntegerField(read_only=True)
-    scrub_rate = serializers.DecimalField(max_digits=5, decimal_places=2, max_value=100, read_only=True)
-    total_revenue = serializers.DecimalField(max_digits=20, decimal_places=2, read_only=True)
-    total_payout = serializers.DecimalField(max_digits=20, decimal_places=2, read_only=True)
-    total_margin = serializers.DecimalField(max_digits=20, decimal_places=2, read_only=True)
-    partner_clients = ClientModelSerializer(many=True, required=False, read_only=True)
-    buyer_clients = ClientModelSerializer(many=True, required=False, read_only=True)
-    leads = LeadModelSerializer(many=True, read_only=True)
+class OfferAnalyticsSerializer(serializers.Serializer):
+    totals = AnalyticsBaseSerializer()
+    offers = AnalyticsBaseSerializer(many=True)
+    leads = LeadModelSerializer(many=True)
