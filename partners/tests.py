@@ -6,7 +6,7 @@ from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
-from buyers.models import BuyerContract, BuyerGroup, Offer
+from buyers.models import BuyerContract, BuyerGroup, Offer, OfferContract
 from caps.models import DayCap, Caps, MonthCap
 from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
@@ -106,13 +106,20 @@ class PartnerContractTests(TenantTestCase):
                                               product_group=self.product_group)
 
         # Create Offers
-        self.offer = Offer.objects.create(
+        self.offer_contract = OfferContract.objects.create(
+            client=self.client,
             name='Swole Delivery To Your Utah Door',
-            contract=self.buyer_contract,
+            parent=self.buyer_contract)
+        self.offer_contract_secondary = OfferContract.objects.create(
+            client=self.client, name='Secondary Offer',
+            parent=self.buyer_contract_secondary)
+        self.offer = Offer.objects.create(
+            name=self.offer_contract.name,
+            contract=self.offer_contract,
             product=self.product)
         self.offer_secondary = Offer.objects.create(
-            name='Secondary Offer',
-            contract=self.buyer_contract_secondary,
+            name=self.offer_contract_secondary.name,
+            contract=self.offer_contract_secondary,
             product=self.product
         )
 

@@ -1,13 +1,40 @@
 from rest_framework import serializers
 
+from buyers.models import OfferContract
+from clients.models import Client
 from products.models.core_models import *
 from products.models.education_models import *
 
 
 class BrandSerializer(serializers.ModelSerializer):
+    clients = serializers.SerializerMethodField()
+    offer_contracts = serializers.SerializerMethodField()
+    products = serializers.SerializerMethodField()
+    campuses = serializers.SerializerMethodField()
+
     class Meta:
         model = Brand
         fields = '__all__'
+
+    def get_clients(self, brand):
+        return Client.objects.filter(
+            buyercontract__offer_contracts__offer__product__product_group__brand=brand
+        ).distinct().values_list('pk', flat=True)
+
+    def get_offer_contracts(self, brand):
+        return OfferContract.objects.filter(
+            offer__product__product_group__brand=brand
+        ).distinct().values_list('pk', flat=True)
+
+    def get_products(self, brand):
+        return Product.objects.filter(
+            product_group__brand=brand
+        ).distinct().values_list('pk', flat=True)
+
+    def get_campuses(self, brand):
+        return Campus.objects.filter(
+            brand=brand
+        ).distinct().values_list('pk', flat=True)
 
 
 class BrandLogoSerializer(serializers.ModelSerializer):
@@ -29,15 +56,51 @@ class ProductGroupSerializer(serializers.ModelSerializer):
 
 
 class ProductSerializer(serializers.ModelSerializer):
+    clients = serializers.SerializerMethodField()
+    offer_contracts = serializers.SerializerMethodField()
+    campus = serializers.SerializerMethodField()
+
     class Meta:
         model = Product
         fields = '__all__'
 
+    def get_clients(self, product):
+        return Client.objects.filter(
+            buyercontract__offer_contracts__offer__product=product
+        ).distinct().values_list('pk', flat=True)
+
+    def get_offer_contracts(self, product):
+        return OfferContract.objects.filter(
+            offer__product=product
+        ).distinct().values_list('pk', flat=True)
+
+    def get_campus(self, product):
+        return product.product_group.campus.pk
+
 
 class CampusSerializer(serializers.ModelSerializer):
+    clients = serializers.SerializerMethodField()
+    offer_contracts = serializers.SerializerMethodField()
+    products = serializers.SerializerMethodField()
+
     class Meta:
         model = Campus
         fields = '__all__'
+
+    def get_clients(self, campus):
+        return Client.objects.filter(
+            buyercontract__offer_contracts__offer__product__product_group__campus=campus
+        ).distinct().values_list('pk', flat=True)
+
+    def get_offer_contracts(self, campus):
+        return OfferContract.objects.filter(
+            offer__product__product_group__campus=campus
+        ).distinct().values_list('pk', flat=True)
+
+    def get_products(self, campus):
+        return Product.objects.filter(
+            product_group__campus=campus
+        ).distinct().values_list('pk', flat=True)
 
 
 class CampusLogoSerializer(serializers.ModelSerializer):
@@ -52,7 +115,7 @@ class CampusBannerSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class EducationProductSerializer(serializers.ModelSerializer):
+class EducationProductSerializer(ProductSerializer):
     class Meta:
         model = EducationProduct
         fields = '__all__'

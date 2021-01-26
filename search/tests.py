@@ -2,14 +2,17 @@ from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
-from buyers.models import BuyerContract, Offer
+from buyers.models import BuyerContract, Offer, OfferContract, BuyerGroup
 from clients.models import Client as ClientModel
 from contracts.models import ContractRelation
+from deliveries.models import BuyerDelivery
+from forms import constants as form_constants
 from forms.models import BaseOptionField, BaseOption, \
-    OptionField, Option
+    OptionField, Option, BaseTextField, TextField, Form
 from locations import constants as loc_constants
 from locations.models import Location
-from partners.models import Campaign, Channel, PartnerContract
+from partners.models import Campaign, Channel, PartnerContract, \
+    PricingTierGroup, PricingTier
 from products.models.core_models import *
 from products.models.education_models import *
 
@@ -75,8 +78,12 @@ class SearchAPITest(TenantTestCase):
         self.product = Product.objects.create(name='Test Product',
                                               short_description='testing',
                                               product_group=self.product_group)
-        self.offer = Offer.objects.create(name='test offer',
-                                          contract=self.buyer_contract,
+        self.offer_contract = OfferContract.objects.create(
+            client=self.client,
+            name='test offer',
+            parent=self.buyer_contract)
+        self.offer = Offer.objects.create(name=self.offer_contract.name,
+                                          contract=self.offer_contract,
                                           product=self.product)
 
         # Create User
@@ -89,7 +96,7 @@ class SearchAPITest(TenantTestCase):
         self.c.force_login(self.user)
 
     def test_search_api_suppressions(self):
-        """Test SearchAPI For BuyerContractSuppressionMixin.is_suppressed"""
+        """Test SearchAPI For ContractSuppressionMixin.is_suppressed"""
         data = {'campaign': self.campaign.code,
                 'postal_code': self.location.code,
                 'vertical': self.vertical}
@@ -165,8 +172,12 @@ class SearchFilteringTests(TenantTestCase):
             name='Test Product', short_description='testing',
             product_group=self.product_group, degree_level=self.degree_level,
             area_of_interest=self.area_of_interest, description='testing')
-        self.offer = Offer.objects.create(name='test offer',
-                                          contract=self.buyer_contract,
+        self.offer_contract = OfferContract.objects.create(
+            client=self.client,
+            name='test offer',
+            parent=self.buyer_contract)
+        self.offer = Offer.objects.create(name=self.offer_contract.name,
+                                          contract=self.offer_contract,
                                           product=self.product)
 
         # Create User
@@ -190,44 +201,51 @@ class SearchFilteringTests(TenantTestCase):
         self.assertEqual(
             aoi_filtered_response.json(),
             {'brands': [{
-                'brand_id': 1,
-                'brand_name': 'Test Brand',
-                'contracts': [{
-                    'contract_id': 1,
-                    'contract_name': 'Utah Gyms',
-                    'client': 1,
-                    'parent': None,
-                    'buyer_group': None,
-                    'revenue_method': None,
+                'brand_id': self.brand.pk,
+                'brand_name': self.brand.name,
+                'buyer_contracts': [{
+                    'contract_id': self.buyer_contract.pk,
+                    'contract_name': self.buyer_contract.name,
+                    'client': self.buyer_contract.client.pk,
+                    'parent': self.buyer_contract.parent,
+                    'buyer_group': self.buyer_contract.buyer_group,
+                    'revenue_method': self.buyer_contract.revenue_method,
                     'fields': [],
                     'is_capped': [False, []],
-                    'offers': [{
-                        'offer_id': 1,
-                        'offer_name': 'test offer',
-                        'product_group': {
-                            'id': 1,
-                            'name': 'Test Product Group',
-                            'short_description': 'testing',
-                            'vertical': 'education',
-                            'is_online': False,
-                            'address1': '123 test ln',
-                            'address2': 'Ste 300',
-                            'city': 'Salt Lake City',
-                            'state': 'UT',
-                            'postal_code': '84101',
-                            'phone_type': 'work',
-                            'phone_number': '8015551234',
-                            'phone_extension': '1234',
-                            'description': 'testing',
-                            'brand': 1},
-                        'product': {
-                            'id': 1,
-                            'name': 'Test Product',
-                            'short_description': 'testing',
-                            'description': 'testing',
-                            'product_group': 1,
-                            'area_of_interest': 1,
-                            'degree_level': 1}
+                    'offer_contracts': [{
+                        'contract_id': self.offer_contract.pk,
+                        'contract_name': self.offer_contract.name,
+                        'parent': self.offer_contract.parent.pk,
+                        'offers': [{
+                            'offer_id': self.offer.pk,
+                            'offer_name': self.offer.name,
+                            'product_group': {
+                                'id': self.offer.product.product_group.pk,
+                                'name': self.offer.product.product_group.name,
+                                'short_description': self.offer.product.product_group.short_description,
+                                'vertical': self.offer.product.product_group.vertical,
+                                'is_online': self.offer.product.product_group.is_online,
+                                'address1': self.offer.product.product_group.address1,
+                                'address2': self.offer.product.product_group.address2,
+                                'city': self.offer.product.product_group.city,
+                                'state': self.offer.product.product_group.state,
+                                'postal_code': self.offer.product.product_group.postal_code,
+                                'phone_type': self.offer.product.product_group.phone_type,
+                                'phone_number': self.offer.product.product_group.phone_number,
+                                'phone_extension': self.offer.product.product_group.phone_extension,
+                                'description': self.offer.product.product_group.description,
+                                'brand': self.offer.product.product_group.brand.pk
+                            },
+                            'product': {
+                                'id': self.offer.product.pk,
+                                'name': self.offer.product.name,
+                                'short_description': self.offer.product.short_description,
+                                'description': self.offer.product.description,
+                                'product_group': self.offer.product.product_group.pk,
+                                'area_of_interest': self.offer.product.area_of_interest.pk,
+                                'degree_level': self.offer.product.degree_level.pk
+                            }
+                        }]
                     }]
                 }]
             }], 'num_brands': 1, 'num_offers': 1}
@@ -261,44 +279,51 @@ class SearchFilteringTests(TenantTestCase):
         self.assertEqual(
             degree_level_filtered_response.json(),
             {'brands': [{
-                'brand_id': 2,
-                'brand_name': 'Test Brand',
-                'contracts': [{
-                    'contract_id': 2,
-                    'contract_name': 'Utah Gyms',
-                    'client': 2,
-                    'parent': None,
-                    'buyer_group': None,
-                    'revenue_method': None,
+                'brand_id': self.brand.pk,
+                'brand_name': self.brand.name,
+                'buyer_contracts': [{
+                    'contract_id': self.buyer_contract.pk,
+                    'contract_name': self.buyer_contract.name,
+                    'client': self.buyer_contract.client.pk,
+                    'parent': self.buyer_contract.parent,
+                    'buyer_group': self.buyer_contract.buyer_group,
+                    'revenue_method': self.buyer_contract.revenue_method,
                     'fields': [],
                     'is_capped': [False, []],
-                    'offers': [{
-                        'offer_id': 2,
-                        'offer_name': 'test offer',
-                        'product_group': {
-                            'id': 2,
-                            'name': 'Test Product Group',
-                            'short_description': 'testing',
-                            'vertical': 'education',
-                            'is_online': False,
-                            'address1': '123 test ln',
-                            'address2': 'Ste 300',
-                            'city': 'Salt Lake City',
-                            'state': 'UT',
-                            'postal_code': '84101',
-                            'phone_type': 'work',
-                            'phone_number': '8015551234',
-                            'phone_extension': '1234',
-                            'description': 'testing',
-                            'brand': 2},
-                        'product': {
-                            'id': 2,
-                            'name': 'Test Product',
-                            'short_description': 'testing',
-                            'description': 'testing',
-                            'product_group': 2,
-                            'area_of_interest': 3,
-                            'degree_level': 3}
+                    'offer_contracts': [{
+                        'contract_id': self.offer_contract.pk,
+                        'contract_name': self.offer_contract.name,
+                        'parent': self.offer_contract.parent.pk,
+                        'offers': [{
+                            'offer_id': self.offer.pk,
+                            'offer_name': self.offer.name,
+                            'product_group': {
+                                'id': self.offer.product.product_group.pk,
+                                'name': self.offer.product.product_group.name,
+                                'short_description': self.offer.product.product_group.short_description,
+                                'vertical': self.offer.product.product_group.vertical,
+                                'is_online': self.offer.product.product_group.is_online,
+                                'address1': self.offer.product.product_group.address1,
+                                'address2': self.offer.product.product_group.address2,
+                                'city': self.offer.product.product_group.city,
+                                'state': self.offer.product.product_group.state,
+                                'postal_code': self.offer.product.product_group.postal_code,
+                                'phone_type': self.offer.product.product_group.phone_type,
+                                'phone_number': self.offer.product.product_group.phone_number,
+                                'phone_extension': self.offer.product.product_group.phone_extension,
+                                'description': self.offer.product.product_group.description,
+                                'brand': self.offer.product.product_group.brand.pk
+                            },
+                            'product': {
+                                'id': self.offer.product.pk,
+                                'name': self.offer.product.name,
+                                'short_description': self.offer.product.short_description,
+                                'description': self.offer.product.description,
+                                'product_group': self.offer.product.product_group.pk,
+                                'area_of_interest': self.offer.product.area_of_interest.pk,
+                                'degree_level': self.offer.product.degree_level.pk
+                            }
+                        }]
                     }]
                 }]
             }], 'num_brands': 1, 'num_offers': 1}
@@ -317,4 +342,243 @@ class SearchFilteringTests(TenantTestCase):
             {'brands': [],
              'num_brands': 0,
              'num_offers': 0}
+        )
+
+
+class SearchFullTest(TenantTestCase):
+    def setUp(self):
+        self.maxDiff = None
+        self.world = Location.objects.create(name='Earth', code='earth',
+                                             scope=loc_constants.SCOPE_PLANET)
+        self.location = Location.objects.create(
+            name='84105', code='84105', scope=loc_constants.SCOPE_POSTAL_CODE,
+            world=self.world)
+
+        # create client
+        self.client = ClientModel.objects.create(
+            name='Gragg Advertising', slug='gragg-advertising')
+
+        # create channel
+        self.channel = Channel.objects.create(name='my channel')
+
+        # create buyer_group
+        self.buyer_group = BuyerGroup.objects.create(name='Salt Lake City')
+
+        # create buyer_contract w/ geo/channel/caps/
+        self.buyer_contract = BuyerContract.objects.create(
+            client=self.client, name='Keiser University',
+            buyer_group=self.buyer_group)
+        self.buyer_contract.geo.locations.add(self.location)
+        self.buyer_contract.geo.save()
+        self.buyer_contract.channels.add(self.channel)
+        #self.buyer_contract.caps = []
+
+        # create buyer delivery (revenue_method)
+        self.buyer_delivery = BuyerDelivery.objects.create(
+            type='HttpPostDelivery', response_parser='Proton',
+            target='http://staging-web1.aws.nihosts.net:3000/api/v1/lead/submit/',
+            buyer_contract=self.buyer_contract)
+        self.buyer_contract.revenue_method = self.buyer_delivery
+        self.buyer_contract.save()
+
+        # create partner_contract w/ campaign. create brand, product_group and
+        # aoi/degree_level
+        self.partner_contract = PartnerContract.objects.create(
+            client=self.client, name='Meatheads of Utah', channel=self.channel)
+        self.campaign = Campaign.objects.create(
+            contract=self.partner_contract, name='powerlift',
+            code='123_powerlift')
+        self.brand = Brand.objects.create(
+            name='Keiser University', alias='ku', short_description='testing',
+            website='www.testbrand.com')
+        self.vertical = 'education'
+        self.product_group = Campus.objects.create(
+            name='Fort Myers', short_description='testing',
+            brand=self.brand, vertical=self.vertical, address1='123 test ln',
+            address2='Ste 300', city='Salt Lake City', state='UT',
+            postal_code='84101', phone_type='work', phone_number='8015551234',
+            phone_extension='1234', description='testing',
+            is_online=False)
+        self.area_of_interest = AreaOfInterest.objects.create(
+            title='Business & Management')
+        self.area_of_interest2 = AreaOfInterest.objects.create(
+            title='Computers')
+        self.degree_level = EducationDegreeLevel.objects.create(
+            name='Associates')
+        self.degree_level2 = EducationDegreeLevel.objects.create(
+            name='Bachelors')
+
+        # create pricing_tier_group and pricing_tier
+        self.pricing_tier_group = PricingTierGroup.objects.create(
+            name='Pricing Tier A')
+        self.pricing_tier = PricingTier.objects.create(
+            pricing_tier_group=self.pricing_tier_group, lower_bound=5.50,
+            upper_bound=15.25, payout=8.00)
+
+        # create buyer/partner contract relation (suppressions)
+        self.contract_relation = ContractRelation.objects.create(
+            suppressed=False, buyer_contract=self.buyer_contract,
+            partner_contract=self.partner_contract,
+            pricing_tier_group=self.pricing_tier_group)
+
+        # create product and offer
+        self.product = EducationProduct.objects.create(
+            name='Associate of Arts in Accounting',
+            short_description='testing', description='testing',
+            product_group=self.product_group, degree_level=self.degree_level,
+            area_of_interest=self.area_of_interest)
+        self.offer_contract = OfferContract.objects.create(
+            client=self.client,
+            name='Associate of Arts in Accounting',
+            parent=self.buyer_contract)
+        self.offer = Offer.objects.create(
+            name=self.offer_contract.name, contract=self.offer_contract,
+            product=self.product)
+
+        # create form
+        self.form = Form.objects.create()
+        self.base_text_field = BaseTextField.objects.create(
+            name='text-field-1', label='Base Text Field 1',
+            description='Base Text Field 1',
+            type=form_constants.FIELD_TYPE_TEXT)
+        self.text_field = TextField.objects.create(
+            base_field=self.base_text_field, form=self.form, order=0,
+            label='Text Field 1', mapping='text_field_1',
+            type=form_constants.FIELD_TYPE_TEXT)
+        self.base_option_field = BaseOptionField.objects.create(
+            name='option-field-1', label='Option Field 1',
+            description='Option Field 1',
+            type=form_constants.FIELD_TYPE_SELECT)
+        self.base_option1 = BaseOption.objects.create(
+            field=self.base_option_field, label="Base Option 1",
+            value="base-option-1", order=0)
+        self.base_option2 = BaseOption.objects.create(
+            field=self.base_option_field, label="Base Option 2",
+            value="base-option-2", order=1)
+        self.option_field = OptionField.objects.create(
+            base_field=self.base_option_field, form=self.form, order=1,
+            label='Option Field 1', mapping='option_field_1',
+            type=form_constants.FIELD_TYPE_SELECT)
+        self.option1 = Option.objects.create(
+            field=self.option_field, base_option=self.base_option1,
+            label='Option 1', mapping='option1')
+        self.option2 = Option.objects.create(
+            field=self.option_field, base_option=self.base_option2,
+            label='Option 2', mapping='option2', scrub=True)
+        self.buyer_contract.form = self.form
+        self.buyer_contract.save()
+
+        # create User
+        self.user = User.objects.create_user(
+            email='test_admin@gmail.com', first_name='admin', last_name='test',
+            password='test')
+        self.c = TenantClient(self.tenant)
+        self.c.force_login(self.user)
+
+    def test_full_implementation(self):
+        data = {'campaign': self.campaign.code,
+                'postal_code': self.location.code,
+                'vertical': self.vertical,
+                'degree_level': self.degree_level.pk,
+                'area_of_interest': self.area_of_interest.pk}
+
+        full_implementation_response = self.c.get('/api/search/', data)
+
+        form_fields = []
+        for i, field in enumerate(self.buyer_contract.fields):
+            if field.type == form_constants.FIELD_TYPE_SELECT or field.type == form_constants.FIELD_TYPE_RADIO:
+                form_fields.append({
+                    'id': field.optionfield.pk,
+                    'options': [],
+                    'inactive_options': [],
+                    'contract': field.optionfield.contract,
+                    'label': field.optionfield.label,
+                    'mapping': field.optionfield.mapping,
+                    'order': field.optionfield.order,
+                    'deliver': field.optionfield.deliver,
+                    'type': field.optionfield.type,
+                    'form': field.optionfield.form.pk,
+                    'base_field': field.optionfield.base_field.pk
+                })
+                for option in field.optionfield.options.all():
+                    form_fields[i]['options'].append({
+                        'id': option.pk,
+                        'base_option': {
+                            'id': option.base_option.pk,
+                            'label': option.base_option.label,
+                            'value': option.base_option.value,
+                            'order': option.base_option.order,
+                            'field': option.base_option.field.pk
+                        },
+                        'order': option.order,
+                        'label': option.label,
+                        'mapping': option.mapping,
+                        'scrub': option.scrub,
+                        'hide': option.hide,
+                        'field': option.field.pk
+                    })
+            else:
+                form_fields.append({
+                    'id': field.textfield.pk,
+                    'contract': field.textfield.contract,
+                    'label': field.textfield.label,
+                    'mapping': field.textfield.mapping,
+                    'order': field.textfield.order,
+                    'deliver': field.textfield.deliver,
+                    'type': field.textfield.type,
+                    'form': field.textfield.form.pk,
+                    'base_field': field.textfield.base_field.pk
+                })
+
+        self.assertEqual(
+            full_implementation_response.json(),
+            {'brands': [{
+                'brand_id': self.brand.pk,
+                'brand_name': self.brand.name,
+                'buyer_contracts': [{
+                    'contract_id': self.buyer_contract.pk,
+                    'contract_name': self.buyer_contract.name,
+                    'client': self.buyer_contract.client.pk,
+                    'parent': self.buyer_contract.parent,
+                    'buyer_group': self.buyer_contract.buyer_group.pk,
+                    'revenue_method': self.buyer_contract.revenue_method.pk,
+                    'fields': form_fields,
+                    'is_capped': [False, []],
+                    'offer_contracts': [{
+                        'contract_id': self.offer_contract.pk,
+                        'contract_name': self.offer_contract.name,
+                        'parent': self.offer_contract.parent.pk,
+                        'offers': [{
+                            'offer_id': self.offer.pk,
+                            'offer_name': self.offer.name,
+                            'product_group': {
+                                'id': self.offer.product.product_group.pk,
+                                'name': self.offer.product.product_group.name,
+                                'short_description': self.offer.product.product_group.short_description,
+                                'vertical': self.offer.product.product_group.vertical,
+                                'is_online': self.offer.product.product_group.is_online,
+                                'address1': self.offer.product.product_group.address1,
+                                'address2': self.offer.product.product_group.address2,
+                                'city': self.offer.product.product_group.city,
+                                'state': self.offer.product.product_group.state,
+                                'postal_code': self.offer.product.product_group.postal_code,
+                                'phone_type': self.offer.product.product_group.phone_type,
+                                'phone_number': self.offer.product.product_group.phone_number,
+                                'phone_extension': self.offer.product.product_group.phone_extension,
+                                'description': self.offer.product.product_group.description,
+                                'brand': self.offer.product.product_group.brand.pk
+                            },
+                            'product': {
+                                'id': self.offer.product.pk,
+                                'name': self.offer.product.name,
+                                'short_description': self.offer.product.short_description,
+                                'description': self.offer.product.description,
+                                'product_group': self.offer.product.product_group.pk,
+                                'area_of_interest': self.offer.product.area_of_interest.pk,
+                                'degree_level': self.offer.product.degree_level.pk
+                            }
+                        }]
+                    }]
+                }]
+            }], 'num_brands': 1, 'num_offers': 1}
         )

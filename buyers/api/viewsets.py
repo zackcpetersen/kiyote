@@ -9,10 +9,11 @@ from rest_framework.response import Response
 
 from buyers.api.serializers import BuyerContractSerializer, \
     BuyerContractStatusSerializer, BuyerGroupSerializer, OfferSerializer, \
-    ScheduleBuyerContractSerializer
+    OfferContractSerializer, OfferContractStatusSerializer
 from buyers.forms import BuyerContractCapsForm, ScheduleBuyerContractForm, \
-    BuyerContractStatusForm
-from buyers.models import Offer, BuyerContract, BuyerGroup
+    BuyerContractStatusForm, OfferContractStatusForm, \
+    ScheduleOfferContractForm
+from buyers.models import Offer, BuyerContract, BuyerGroup, OfferContract
 from caps.controllers import ContractCapsCalendarController
 from contracts import constants as contract_constants
 
@@ -26,6 +27,17 @@ class OfferViewSet(viewsets.ModelViewSet):
 
     queryset = Offer.objects.all()
     serializer_class = OfferSerializer
+
+
+class OfferContractViewSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows offer contracts to be viewed.
+    """
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    queryset = OfferContract.objects.all()
+    serializer_class = OfferContractSerializer
 
 
 class BuyerContractViewSet(viewsets.ModelViewSet):
@@ -98,7 +110,8 @@ class ArchivedBuyerContracts(views.APIView):
         archived_contracts = BuyerContract.objects.filter(
             status=contract_constants.STATUS_ARCHIVED)
 
-        serializer = BuyerContractStatusSerializer(archived_contracts, many=True)
+        serializer = BuyerContractStatusSerializer(archived_contracts,
+                                                   many=True)
 
         return Response(status=200, data=serializer.data)
 
@@ -110,6 +123,47 @@ class ScheduleBuyerContract(views.APIView):
             contracts = form.cleaned_data['contracts']
             contracts.update(scheduled_start=form.cleaned_data['start'],
                              status=contract_constants.STATUS_PAUSED)
-            serializer = ScheduleBuyerContractSerializer(contracts, many=True)
+            serializer = BuyerContractStatusSerializer(contracts, many=True)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+
+class BulkUpdateOfferContractStatus(views.APIView):
+    """
+    API Endpoint to update Offer Contract Status
+    """
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+
+    def post(self, request):
+        form = OfferContractStatusForm(request.data)
+        if form.is_valid():
+            contracts = form.cleaned_data['contracts']
+            status = form.cleaned_data['status']
+            contracts.update(status=status)
+            serializer = OfferContractStatusSerializer(contracts, many=True)
+
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+
+class ArchivedOfferContracts(views.APIView):
+    def get(self, request):
+        archived_contracts = OfferContract.objects.filter(
+            status=contract_constants.STATUS_ARCHIVED)
+
+        serializer = OfferContractStatusSerializer(archived_contracts,
+                                                   many=True)
+
+        return Response(status=200, data=serializer.data)
+
+
+class ScheduleOfferContract(views.APIView):
+    def post(self, request):
+        form = ScheduleOfferContractForm(request.data)
+        if form.is_valid():
+            contracts = form.cleaned_data['contracts']
+            contracts.update(scheduled_start=form.cleaned_data['start'],
+                             status=contract_constants.STATUS_PAUSED)
+            serializer = OfferContractStatusSerializer(contracts, many=True)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)

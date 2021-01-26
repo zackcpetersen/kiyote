@@ -1,8 +1,8 @@
-class BuyerContractException(Exception):
+class ContractException(Exception):
     pass
 
 
-class BuyerContractIsCappedException(BuyerContractException):
+class ContractIsCappedException(ContractException):
     def __init__(self, contract, leads_count, cap):
         self.contract = contract
         self.leads_count = leads_count
@@ -14,45 +14,45 @@ class BuyerContractIsCappedException(BuyerContractException):
                                                   self.cap)
 
 
-class BuyerContractIsSuppressedException(BuyerContractException):
-    def __init__(self, buyer_contract, partner_contract):
-        self.buyer_contract = buyer_contract
+class ContractIsSuppressedException(ContractException):
+    def __init__(self, contract, partner_contract):
+        self.contract = contract
         self.partner_contract = partner_contract
 
     def __str__(self):
-        return '{} - {}'.format(self.buyer_contract, self.partner_contract)
+        return '{} - {}'.format(self.contract, self.partner_contract)
 
 
-class BuyerContractFormException(BuyerContractException):
-    def __init__(self, buyer_contract, form_errors):
-        self.buyer_contract = buyer_contract
+class ContractFormException(ContractException):
+    def __init__(self, contract, form_errors):
+        self.contract = contract
         self.form_errors = form_errors
 
     def __str__(self):
-        return '{} - {}'.format(self.buyer_contract, self.form_errors)
+        return '{} - {}'.format(self.contract, self.form_errors)
 
 
-class BuyerContractDuplicateFieldException(BuyerContractFormException):
-    def __init__(self, buyer_contract, ancestor, field):
-        self.buyer_contract = buyer_contract
+class ContractDuplicateFieldException(ContractFormException):
+    def __init__(self, contract, ancestor, field):
+        self.contract = contract
         self.ancestor = ancestor
         self.field = field
 
     def __str__(self):
-        return '{} - {} - {}'.format(self.buyer_contract, self.ancestor, self.field)
+        return '{} - {} - {}'.format(self.contract, self.ancestor, self.field)
 
 
-class BuyerContractGeoNotAllowedException(BuyerContractException):
-    def __init__(self, buyer_contract, geo):
+class ContractGeoNotAllowedException(ContractException):
+    def __init__(self, contract, geo):
         self.geo = geo
-        self.buyer_contract = buyer_contract
+        self.contract = contract
 
     def __str__(self):
         return 'No locations allowed for {}. Contract {} has locations'.format(
-            self.geo, self.buyer_contract)
+            self.geo, self.contract)
 
 
-class BuyerGroupDuplicateLeadException(BuyerContractException):
+class BuyerGroupDuplicateLeadException(ContractException):
     def __init__(self, buyer_group, buyer_contract, email, matching_leads):
         self.buyer_group = buyer_group
         self.buyer_contract = buyer_contract
@@ -67,7 +67,7 @@ class BuyerGroupDuplicateLeadException(BuyerContractException):
                                            self.matching_leads)
 
 
-class BuyerChannelRestrictedException(BuyerContractException):
+class BuyerChannelRestrictedException(ContractException):
     def __init__(self, partner_contract, buyer_contract):
         self.partner_contract = partner_contract
         self.buyer_contract = buyer_contract
@@ -76,7 +76,7 @@ class BuyerChannelRestrictedException(BuyerContractException):
         return '{} - {}'.format(self.partner_contract, self.buyer_contract)
 
 
-class BuyerChannelNotAllowedException(BuyerContractException):
+class BuyerChannelNotAllowedException(ContractException):
     def __init__(self, buyer_contract, channel):
         self.buyer_contract = buyer_contract
         self.channel = channel
@@ -84,3 +84,11 @@ class BuyerChannelNotAllowedException(BuyerContractException):
     def __str__(self):
         return 'No channels allowed for {}. {} has channels'.format(self.channel,
                                                                     self.buyer_contract)
+
+
+class NoChildBuyerGroupAllowedException(ContractException):
+    def __init__(self, contract):
+        self.contract = contract
+
+    def __str__(self):
+        return 'Parent contract {} already has a buyer group'.format(self.contract)

@@ -35,7 +35,7 @@ class Lead(models.Model):
                                                   )))
 
     def get_revenue(self):
-        for contract in self.offer.contract.get_ancestors(
+        for contract in self.offer.contract.parent.get_ancestors(
                 include_self=True, ascending=True):
             if contract.rpl:
                 return contract.rpl
@@ -54,8 +54,8 @@ class Lead(models.Model):
 
     def get_custom_pricing_tier(self):
         relation_manager = self.campaign.contract.contract_relations
-        if relation_manager.filter(buyer_contract=self.offer.contract):
-            contract_relation = relation_manager.get(buyer_contract=self.offer.contract)
+        if relation_manager.filter(buyer_contract=self.offer.contract.parent):
+            contract_relation = relation_manager.get(buyer_contract=self.offer.contract.parent)
             if contract_relation.pricing_tier_group:
                 return contract_relation.pricing_tier_group.get_applicable_tier(self.revenue)
             return None

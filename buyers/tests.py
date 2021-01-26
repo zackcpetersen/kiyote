@@ -6,8 +6,8 @@ from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
-from buyers.exceptions import BuyerChannelNotAllowedException, BuyerContractDuplicateFieldException
-from buyers.models import BuyerContract, Offer, BuyerGroup
+from buyers import exceptions as buyer_exceptions
+from buyers.models import BuyerContract, Offer, BuyerGroup, OfferContract
 from caps.models import MonthCap, DayCap, Caps
 from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
@@ -17,6 +17,7 @@ from forms.models import BaseTextField, TextField
 from leads.models import Lead
 from partners.models import Campaign, Channel, PartnerContract, PricingTier, \
     PricingTierGroup
+from products import constants as product_constants
 from products.models.core_models import Brand, Product, ProductGroup
 
 
@@ -131,21 +132,30 @@ class BuyerContractTests(TenantTestCase):
             created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
         self.product_group = ProductGroup.objects.create(
             name='Test Product Group', short_description='testing',
-            brand=self.brand, vertical='solar', created_at=datetime.now(),
-            updated_at=datetime.now())
+            brand=self.brand, vertical=product_constants.VERTICAL_EDUCATION,
+            created_at=datetime.now(), updated_at=datetime.now())
         self.product = Product.objects.create(name='Quarantine Muscle Egg',
                                               short_description='testing',
                                               product_group=self.product_group)
+        self.product_secondary = Product.objects.create(
+            name='Secondary Product', short_description='testing',
+            product_group=self.product_group)
 
         # Create Offers
-        self.offer = Offer.objects.create(
+        self.offer_contract = OfferContract.objects.create(
+            client=self.client,
             name='Swole Delivery To Your Utah Door',
-            contract=self.buyer_contract,
+            parent=self.buyer_contract)
+        self.offer_contract_secondary = OfferContract.objects.create(
+            client=self.client, name='Secondary Offer',
+            parent=self.buyer_contract_secondary)
+        self.offer = Offer.objects.create(
+            name=self.offer_contract.name, contract=self.offer_contract,
             product=self.product)
         self.offer_secondary = Offer.objects.create(
-            name='Secondary Offer',
-            contract=self.buyer_contract_secondary,
-            product=self.product
+            name=self.offer_contract_secondary.name,
+            contract=self.offer_contract_secondary,
+            product=self.product_secondary
         )
 
         # Create Leads
@@ -209,7 +219,7 @@ class BuyerContractTests(TenantTestCase):
 
     def test_is_suppressed(self):
         """
-        Test BuyerContractSuppressionMixin.is_suppressed
+        Test ContractSuppressionMixin.is_suppressed
         """
         self.assertFalse(self.buyer_contract.is_suppressed(self.partner_contract)[0])
         cr_url = '{}{}/'.format(self.contract_relation_url, self.contract_relation.pk)
@@ -402,11 +412,10 @@ class BuyerContractTests(TenantTestCase):
         self.buyer_contract_child = BuyerContract.objects.create(
             client=self.client,
             name='Online Fitness',
-            buyer_group=self.buyer_group,
             rpl=Decimal(10.0),
             parent=self.buyer_contract
         )
-        with self.assertRaises(BuyerChannelNotAllowedException):
+        with self.assertRaises(buyer_exceptions.BuyerChannelNotAllowedException):
             self.buyer_contract_child.channel = channel
             self.buyer_contract_child.save()
 
@@ -420,7 +429,7 @@ class BuyerContractTests(TenantTestCase):
         self.buyer_contract.save()
 
         # assert duplicate field exception gets raised
-        with self.assertRaises(BuyerContractDuplicateFieldException):
+        with self.assertRaises(buyer_exceptions.ContractDuplicateFieldException):
             TextField.objects.create(
                 form=self.buyer_contract.form, label='Phone', mapping='phone1', order=0, base_field=base_field)
 
@@ -430,14 +439,14 @@ class BuyerContractTests(TenantTestCase):
         self.assertTrue(valid)
 
         # test scrub form is valid
-        valid, exceptions = self.buyer_contract.scrub_form_is_valid(lead.data)
+        valid, exceptions = self.offer_contract.scrub_form_is_valid(lead.data)
         self.assertTrue(valid)
 
         # raise Buyer Contract form exception
         base_field.name = 'yo_mamma'
         base_field.save()
 
-        valid, exceptions = self.buyer_contract.scrub_form_is_valid(lead.data)
+        valid, exceptions = self.offer_contract.scrub_form_is_valid(lead.data)
         self.assertFalse(valid)
 
     def test_update_buyer_contract_status(self):
@@ -455,6 +464,108 @@ class BuyerContractTests(TenantTestCase):
 
         archived_contracts = self.c.get(self.archived_contracts_url)
         self.assertEqual(bc_status_response.json(), archived_contracts.json())
+
+    def test_no_child_buyer_groups(self):
+        # Create child buyer contract
+        child_contract = BuyerContract.objects.create(client=self.client,
+                                                      name='Child Contract',
+                                                      parent=self.buyer_contract)
+        self.assertFalse(child_contract.buyer_group)
+
+        child_bg = BuyerGroup.objects.create(name='Child Buyer Group')
+        with self.assertRaises(buyer_exceptions.NoChildBuyerGroupAllowedException):
+            child_contract.buyer_group = child_bg
+            child_contract.save()
+
+    def test_remove_bg_descendants(self):
+        child_bg = BuyerGroup.objects.create(name='Child Bg')
+        parent_contract = BuyerContract.objects.create(client=self.client,
+                                                       name='parent contract')
+        for i in range(3):
+            BuyerContract.objects.create(
+                client=self.client,
+                name='contract-{}'.format(i),
+                buyer_group=child_bg,
+                parent=parent_contract
+            )
+
+        for contract in parent_contract.children.all():
+            self.assertEqual(child_bg, contract.buyer_group)
+
+        parent_bg = BuyerGroup.objects.create(name='Parent Bg')
+        parent_contract.buyer_group = parent_bg
+        parent_contract.save()
+
+        for contract in parent_contract.children.all():
+            self.assertFalse(contract.buyer_group)
+
+    def test_inherited_buyer_group(self):
+        child_contract = BuyerContract.objects.create(client=self.client,
+                                                      name='Child Contract',
+                                                      parent=self.buyer_contract)
+        self.assertEqual(child_contract.inherited_buyer_group.buyer_group, self.buyer_group)
+
+    def test_inherited_buyer_group_serializer(self):
+        child_contract = BuyerContract.objects.create(client=self.client,
+                                                      name='Child Contract',
+                                                      parent=self.buyer_contract)
+        buyer_api_url = '{}{}/'.format(self.buyer_url, child_contract.pk)
+        response = self.c.get(buyer_api_url)
+
+        data = {
+            'contract': child_contract.parent.pk,
+            'buyer_group': child_contract.parent.buyer_group.pk,
+            'buyer_group_name': child_contract.parent.buyer_group.name
+        }
+
+        self.assertEqual(response.json().get('inherited_buyer_group'), data)
+
+    def test_descendant_buyer_group_serializer(self):
+        buyer_group = BuyerGroup.objects.create(name='Child Buyer Group')
+        parent_contract = BuyerContract.objects.create(client=self.client,
+                                                       name='Parent Contract')
+        child_contract = BuyerContract.objects.create(client=self.client,
+                                                      name='Child Contract',
+                                                      parent=parent_contract,
+                                                      buyer_group=buyer_group)
+        self.buyer_contract.parent = parent_contract
+        self.buyer_contract.save()
+
+        buyer_api_url = '{}{}/'.format(self.buyer_url, parent_contract.pk)
+        response = self.c.get(buyer_api_url)
+
+        data = [
+            {
+                'contract': child_contract.pk,
+                'buyer_group': child_contract.buyer_group.pk,
+                'buyer_group_name': child_contract.buyer_group.name
+            },
+            {
+                'contract': self.buyer_contract.pk,
+                'buyer_group': self.buyer_contract.buyer_group.pk,
+                'buyer_group_name': self.buyer_contract.buyer_group.name
+            }
+        ]
+
+        assert_data = response.json().get('descendant_buyer_groups')
+
+        self.buyer_contract.parent = None
+        self.buyer_contract.save()
+
+        self.assertEqual(assert_data, data)
+
+    def test_descendants_property(self):
+        grandparent_contract = self.buyer_contract
+        parent_contract = BuyerContract.objects.create(client=self.client,
+                                                       name='Parent Contract',
+                                                       parent=grandparent_contract)
+        child_contract = BuyerContract.objects.create(client=self.client,
+                                                      name='Child Contract',
+                                                      parent=parent_contract)
+
+        pk_list = [parent_contract.pk, child_contract.pk]
+
+        self.assertEqual(list(grandparent_contract.descendants), pk_list)
 
     def create_leads(self, date):
         for i in range(1, 5):

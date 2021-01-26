@@ -9,7 +9,7 @@ from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
-from buyers.models import BuyerContract, Offer
+from buyers.models import BuyerContract, Offer, OfferContract
 from caps.models import Caps
 from clients.models import Client
 from contracts.models import ContractRelation
@@ -100,9 +100,13 @@ class LeadTests(TenantTestCase):
                                               product_group=self.product_group)
 
         # Create Offers
-        self.offer = Offer.objects.create(
+        self.offer_contract = OfferContract.objects.create(
+            client=self.client,
             name='Swole Delivery To Your Utah Door',
-            contract=self.buyer_contract,
+            parent=self.buyer_contract)
+        self.offer = Offer.objects.create(
+            name=self.offer_contract.name,
+            contract=self.offer_contract,
             product=self.product)
 
         self.lead = Lead.objects.create(
