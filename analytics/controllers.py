@@ -61,7 +61,7 @@ class PartnerClientQuerysetController(QuerysetBaseController):
         scrub_rate = ((lead_count - sold_count) / lead_count * 100)
         margin_percent = (margin / revenue)
 
-        self.partner_clients = self.partner_clients.annotate(
+        self.totals = self.partner_clients.aggregate(
             lead_count=lead_count,
             sold_count=sold_count,
             revenue=revenue,
@@ -70,8 +70,7 @@ class PartnerClientQuerysetController(QuerysetBaseController):
             scrub_rate=scrub_rate,
             margin_percent=margin_percent)
 
-        # TODO put totals first!!
-        self.totals = self.partner_clients.aggregate(
+        self.partner_clients = self.partner_clients.annotate(
             lead_count=lead_count,
             sold_count=sold_count,
             revenue=revenue,
@@ -102,7 +101,7 @@ class BuyerClientQuerysetController(QuerysetBaseController):
         scrub_rate = ((lead_count - sold_count) / lead_count * 100)
         margin_percent = (margin / revenue)
 
-        self.buyer_clients = self.buyer_clients.annotate(
+        self.totals = self.buyer_clients.aggregate(
             lead_count=lead_count,
             sold_count=sold_count,
             revenue=revenue,
@@ -111,7 +110,7 @@ class BuyerClientQuerysetController(QuerysetBaseController):
             scrub_rate=scrub_rate,
             margin_percent=margin_percent)
 
-        self.totals = self.buyer_clients.aggregate(
+        self.buyer_clients = self.buyer_clients.annotate(
             lead_count=lead_count,
             sold_count=sold_count,
             revenue=revenue,
@@ -141,7 +140,7 @@ class PartnerContractQuerysetController(QuerysetBaseController):
         scrub_rate = ((lead_count - sold_count) / lead_count * 100)
         margin_percent = (margin / revenue)
 
-        self.partner_contracts = self.partner_contracts.annotate(
+        self.totals = self.partner_contracts.aggregate(
             lead_count=lead_count,
             sold_count=sold_count,
             revenue=revenue,
@@ -150,7 +149,7 @@ class PartnerContractQuerysetController(QuerysetBaseController):
             scrub_rate=scrub_rate,
             margin_percent=margin_percent)
 
-        self.totals = self.partner_contracts.aggregate(
+        self.partner_contracts = self.partner_contracts.annotate(
             lead_count=lead_count,
             sold_count=sold_count,
             revenue=revenue,
@@ -181,7 +180,7 @@ class BuyerContractQuerysetController(QuerysetBaseController):
         scrub_rate = ((lead_count - sold_count) / lead_count * 100)
         margin_percent = (margin / revenue)
 
-        self.buyer_contracts = self.buyer_contracts.annotate(
+        self.totals = self.buyer_contracts.aggregate(
             lead_count=lead_count,
             sold_count=sold_count,
             revenue=revenue,
@@ -190,7 +189,7 @@ class BuyerContractQuerysetController(QuerysetBaseController):
             scrub_rate=scrub_rate,
             margin_percent=margin_percent)
 
-        self.totals = self.buyer_contracts.aggregate(
+        self.buyer_contracts = self.buyer_contracts.annotate(
             lead_count=lead_count,
             sold_count=sold_count,
             revenue=revenue,
@@ -216,7 +215,7 @@ class CampaignQuerysetController(QuerysetBaseController):
         scrub_rate = ((lead_count - sold_count) / lead_count * 100)
         margin_percent = (margin / revenue)
 
-        self.campaigns = self.campaigns.annotate(
+        self.totals = self.campaigns.aggregate(
             lead_count=lead_count,
             sold_count=sold_count,
             revenue=revenue,
@@ -225,7 +224,7 @@ class CampaignQuerysetController(QuerysetBaseController):
             scrub_rate=scrub_rate,
             margin_percent=margin_percent)
 
-        self.totals = self.campaigns.aggregate(
+        self.campaigns = self.campaigns.annotate(
             lead_count=lead_count,
             sold_count=sold_count,
             revenue=revenue,
@@ -253,7 +252,7 @@ class OfferContractQuerysetController(QuerysetBaseController):
         scrub_rate = ((lead_count - sold_count) / lead_count * 100)
         margin_percent = (margin / revenue)
 
-        self.offer_contracts = self.offer_contracts.annotate(
+        self.totals = self.offer_contracts.aggregate(
             lead_count=lead_count,
             sold_count=sold_count,
             revenue=revenue,
@@ -262,7 +261,7 @@ class OfferContractQuerysetController(QuerysetBaseController):
             scrub_rate=scrub_rate,
             margin_percent=margin_percent)
 
-        self.totals = self.offer_contracts.aggregate(
+        self.offer_contracts = self.offer_contracts.annotate(
             lead_count=lead_count,
             sold_count=sold_count,
             revenue=revenue,
