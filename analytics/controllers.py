@@ -120,25 +120,25 @@ class BuyerContractQuerysetController(QuerysetBaseController):
             margin_percent=margin_percent)
 
 
-class OfferQuerysetController(QuerysetBaseController):
+class OfferContractQuerysetController(QuerysetBaseController):
     def __init__(self, buyer_contract, *args, **kwargs):
-        super(OfferQuerysetController, self).__init__(*args, **kwargs)
+        super(OfferContractQuerysetController, self).__init__(*args, **kwargs)
         self.buyer_contract = buyer_contract
-        self.offers = Offer.objects.filter(
-            contract__parent=self.buyer_contract)
+        self.offer_contracts = OfferContract.objects.filter(
+            parent=self.buyer_contract)
         self.leads = self.leads.filter(
             offer__contract__parent=self.buyer_contract)
 
     def generate_queryset(self):
-        lead_count = NullIf(Count('lead'), 0)
-        sold_count = NullIf(Count('lead', filter=Q(lead__sold_at__isnull=False)), 0)
-        revenue = Sum('lead__revenue', filter=Q(lead__revenue__gt=0))
-        margin = Sum('lead__margin', filter=Q(lead__margin__gt=0))
-        payout = Sum('lead__payout', filter=Q(lead__payout__gt=0))
+        lead_count = NullIf(Count('offer__lead'), 0)
+        sold_count = NullIf(Count('offer__lead', filter=Q(offer__lead__sold_at__isnull=False)), 0)
+        revenue = Sum('offer__lead__revenue', filter=Q(offer__lead__revenue__gt=0))
+        margin = Sum('offer__lead__margin', filter=Q(offer__lead__margin__gt=0))
+        payout = Sum('offer__lead__payout', filter=Q(offer__lead__payout__gt=0))
         scrub_rate = ((lead_count - sold_count) / lead_count * 100)
         margin_percent = (margin / revenue)
 
-        self.offers = self.offers.annotate(
+        self.offer_contracts = self.offer_contracts.annotate(
             lead_count=lead_count,
             sold_count=sold_count,
             revenue=revenue,
@@ -147,7 +147,7 @@ class OfferQuerysetController(QuerysetBaseController):
             scrub_rate=scrub_rate,
             margin_percent=margin_percent)
 
-        self.totals = self.offers.aggregate(
+        self.totals = self.offer_contracts.aggregate(
             lead_count=lead_count,
             sold_count=sold_count,
             revenue=revenue,

@@ -27,5 +27,5 @@ class AnalyticsBuyerContractForm(AnalyticsDateForm):
     client = forms.ModelChoiceField(queryset=Client.objects.all())
 
 
-class AnalyticsOfferForm(AnalyticsDateForm):
+class AnalyticsOfferContractForm(AnalyticsDateForm):
     buyer_contract = forms.ModelChoiceField(queryset=BuyerContract.objects.all())

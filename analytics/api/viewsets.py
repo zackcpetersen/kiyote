@@ -40,15 +40,15 @@ class BuyerContractAnalyticsView(AuthenticatedAPIView):
         return Response(status=400, data=form.errors)
 
 
-class OfferAnalyticsView(AuthenticatedAPIView):
+class OfferContractAnalyticsView(AuthenticatedAPIView):
     def get(self, request):
-        form = analytics_forms.AnalyticsOfferForm(request.GET)
+        form = analytics_forms.AnalyticsOfferContractForm(request.GET)
         if form.is_valid():
-            queryset = controllers.OfferQuerysetController(
+            queryset = controllers.OfferContractQuerysetController(
                 start_date=form.cleaned_data['start_date'],
                 end_date=form.cleaned_data['end_date'],
                 buyer_contract=form.cleaned_data['buyer_contract'])
             queryset.generate_queryset()
-            serializer = serializers.OfferAnalyticsSerializer(queryset)
+            serializer = serializers.OfferContractAnalyticsSerializer(queryset)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
