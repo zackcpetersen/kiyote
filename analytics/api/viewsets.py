@@ -13,6 +13,19 @@ class AuthenticatedAPIView(views.APIView):
     permission_classes = [IsAuthenticated]
 
 
+class PartnerClientAnalyticsView(AuthenticatedAPIView):
+    def get(self, request):
+        form = analytics_forms.AnalyticsDateForm(request.GET)
+        if form.is_valid():
+            queryset = controllers.PartnerClientQuerysetController(
+                start_date=form.cleaned_data['start_date'],
+                end_date=form.cleaned_data['end_date'])
+            queryset.generate_queryset()
+            serializer = serializers.PartnerClientAnalyticsSerializer(queryset)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+
 class BuyerClientAnalyticsView(AuthenticatedAPIView):
     def get(self, request):
         form = analytics_forms.AnalyticsDateForm(request.GET)
@@ -26,9 +39,23 @@ class BuyerClientAnalyticsView(AuthenticatedAPIView):
         return Response(status=400, data=form.errors)
 
 
+class PartnerContractAnalyticsView(AuthenticatedAPIView):
+    def get(self, request):
+        form = analytics_forms.ClientAnalyticsForm(request.GET)
+        if form.is_valid():
+            queryset = controllers.PartnerContractQuerysetController(
+                start_date=form.cleaned_data['start_date'],
+                end_date=form.cleaned_data['end_date'],
+                client=form.cleaned_data['client'])
+            queryset.generate_queryset()
+            serializer = serializers.PartnerContractAnalyticsSerializer(queryset)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+
 class BuyerContractAnalyticsView(AuthenticatedAPIView):
     def get(self, request):
-        form = analytics_forms.AnalyticsBuyerContractForm(request.GET)
+        form = analytics_forms.ClientAnalyticsForm(request.GET)
         if form.is_valid():
             queryset = controllers.BuyerContractQuerysetController(
                 start_date=form.cleaned_data['start_date'],
@@ -40,9 +67,23 @@ class BuyerContractAnalyticsView(AuthenticatedAPIView):
         return Response(status=400, data=form.errors)
 
 
+class CampaignAnalyticsView(AuthenticatedAPIView):
+    def get(self, request):
+        form = analytics_forms.PartnerContractAnalyticsForm(request.GET)
+        if form.is_valid():
+            queryset = controllers.CampaignQuerysetController(
+                start_date=form.cleaned_data['start_date'],
+                end_date=form.cleaned_data['end_date'],
+                partner_contract=form.cleaned_data['partner_contract'])
+            queryset.generate_queryset()
+            serializer = serializers.CampaignAnalyticsSerializer(queryset)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+
 class OfferContractAnalyticsView(AuthenticatedAPIView):
     def get(self, request):
-        form = analytics_forms.AnalyticsOfferContractForm(request.GET)
+        form = analytics_forms.BuyerContractAnalyticsForm(request.GET)
         if form.is_valid():
             queryset = controllers.OfferContractQuerysetController(
                 start_date=form.cleaned_data['start_date'],

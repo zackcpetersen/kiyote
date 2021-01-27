@@ -5,7 +5,7 @@ from typing import Dict, List
 from django.db.models import Count, Sum, Q
 from django.db.models.functions.comparison import NullIf
 
-from buyers.models import BuyerContract, OfferContract, Offer
+from buyers.models import BuyerContract, OfferContract
 from clients.models import Client
 from leads.models import Lead
 from partners.models import Campaign, PartnerContract
@@ -38,6 +38,47 @@ class QuerysetBaseController:
     #         csv_controller = GenerateCSVController(headers=headers, rows=leads)
     #         return csv_controller.csvfile
     #     return None
+
+
+class PartnerClientQuerysetController(QuerysetBaseController):
+    def __init__(self, *args, **kwargs):
+        super(PartnerClientQuerysetController, self).__init__(*args, **kwargs)
+        self.partner_clients = Client.objects.filter(
+            partnercontract__campaign__lead__in=self.leads)
+        self.leads = self.leads.filter(
+            campaign__contract__client__in=self.partner_clients)
+
+    def generate_queryset(self):
+        lead_count = NullIf(Count('partnercontract__campaign__lead'), 0)
+        sold_count = NullIf(Count('partnercontract__campaign__lead', filter=Q(
+            partnercontract__campaign__lead__sold_at__isnull=False)), 0)
+        revenue = Sum('partnercontract__campaign__lead__revenue', filter=Q(
+            partnercontract__campaign__lead__revenue__gt=0))
+        margin = Sum('partnercontract__campaign__lead__margin', filter=Q(
+            partnercontract__campaign__lead__margin__gt=0))
+        payout = Sum('partnercontract__campaign__lead__payout', filter=Q(
+            partnercontract__campaign__lead__payout__gt=0))
+        scrub_rate = ((lead_count - sold_count) / lead_count * 100)
+        margin_percent = (margin / revenue)
+
+        self.partner_clients = self.partner_clients.annotate(
+            lead_count=lead_count,
+            sold_count=sold_count,
+            revenue=revenue,
+            margin=margin,
+            payout=payout,
+            scrub_rate=scrub_rate,
+            margin_percent=margin_percent)
+
+        # TODO put totals first!!
+        self.totals = self.partner_clients.aggregate(
+            lead_count=lead_count,
+            sold_count=sold_count,
+            revenue=revenue,
+            margin=margin,
+            payout=payout,
+            scrub_rate=scrub_rate,
+            margin_percent=margin_percent)
 
 
 class BuyerClientQuerysetController(QuerysetBaseController):
@@ -80,6 +121,45 @@ class BuyerClientQuerysetController(QuerysetBaseController):
             margin_percent=margin_percent)
 
 
+class PartnerContractQuerysetController(QuerysetBaseController):
+    def __init__(self, client, *args, **kwargs):
+        super(PartnerContractQuerysetController, self).__init__(*args, **kwargs)
+        self.partner_contracts = PartnerContract.objects.filter(client=client)
+        self.leads = self.leads.filter(
+            campaign__contract__in=self.partner_contracts)
+
+    def generate_queryset(self):
+        lead_count = NullIf(Count('campaign__lead'), 0)
+        sold_count = NullIf(Count('campaign__lead', filter=Q(
+            campaign__lead__sold_at__isnull=False)), 0)
+        revenue = Sum('campaign__lead__revenue', filter=Q(
+            campaign__lead__revenue__gt=0))
+        margin = Sum('campaign__lead__margin', filter=Q(
+            campaign__lead__margin__gt=0))
+        payout = Sum('campaign__lead__payout', filter=Q(
+            campaign__lead__payout__gt=0))
+        scrub_rate = ((lead_count - sold_count) / lead_count * 100)
+        margin_percent = (margin / revenue)
+
+        self.partner_contracts = self.partner_contracts.annotate(
+            lead_count=lead_count,
+            sold_count=sold_count,
+            revenue=revenue,
+            margin=margin,
+            payout=payout,
+            scrub_rate=scrub_rate,
+            margin_percent=margin_percent)
+
+        self.totals = self.partner_contracts.aggregate(
+            lead_count=lead_count,
+            sold_count=sold_count,
+            revenue=revenue,
+            margin=margin,
+            payout=payout,
+            scrub_rate=scrub_rate,
+            margin_percent=margin_percent)
+
+
 class BuyerContractQuerysetController(QuerysetBaseController):
     def __init__(self, client, *args, **kwargs):
         super(BuyerContractQuerysetController, self).__init__(*args, **kwargs)
@@ -111,6 +191,41 @@ class BuyerContractQuerysetController(QuerysetBaseController):
             margin_percent=margin_percent)
 
         self.totals = self.buyer_contracts.aggregate(
+            lead_count=lead_count,
+            sold_count=sold_count,
+            revenue=revenue,
+            margin=margin,
+            payout=payout,
+            scrub_rate=scrub_rate,
+            margin_percent=margin_percent)
+
+
+class CampaignQuerysetController(QuerysetBaseController):
+    def __init__(self, partner_contract, *args, **kwargs):
+        super(CampaignQuerysetController, self).__init__(*args, **kwargs)
+        self.campaigns = Campaign.objects.filter(contract=partner_contract)
+        self.leads = self.leads.filter(campaign__in=self.campaigns)
+
+    def generate_queryset(self):
+        lead_count = NullIf(Count('lead'), 0)
+        sold_count = NullIf(Count(
+            'lead', filter=Q(lead__sold_at__isnull=False)), 0)
+        revenue = Sum('lead__revenue', filter=Q(lead__revenue__gt=0))
+        margin = Sum('lead__margin', filter=Q(lead__margin__gt=0))
+        payout = Sum('lead__payout', filter=Q(lead__payout__gt=0))
+        scrub_rate = ((lead_count - sold_count) / lead_count * 100)
+        margin_percent = (margin / revenue)
+
+        self.campaigns = self.campaigns.annotate(
+            lead_count=lead_count,
+            sold_count=sold_count,
+            revenue=revenue,
+            margin=margin,
+            payout=payout,
+            scrub_rate=scrub_rate,
+            margin_percent=margin_percent)
+
+        self.totals = self.campaigns.aggregate(
             lead_count=lead_count,
             sold_count=sold_count,
             revenue=revenue,

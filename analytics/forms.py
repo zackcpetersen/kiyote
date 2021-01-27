@@ -23,9 +23,13 @@ class AnalyticsDateForm(forms.Form):
             return self.cleaned_data['end_date'] + datetime.timedelta(days=1)
 
 
-class AnalyticsBuyerContractForm(AnalyticsDateForm):
+class ClientAnalyticsForm(AnalyticsDateForm):
     client = forms.ModelChoiceField(queryset=Client.objects.all())
 
 
-class AnalyticsOfferContractForm(AnalyticsDateForm):
+class PartnerContractAnalyticsForm(AnalyticsDateForm):
+    partner_contract = forms.ModelChoiceField(queryset=PartnerContract.objects.all())
+
+
+class BuyerContractAnalyticsForm(AnalyticsDateForm):
     buyer_contract = forms.ModelChoiceField(queryset=BuyerContract.objects.all())

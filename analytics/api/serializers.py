@@ -22,15 +22,33 @@ class AnalyticsBaseSerializer(serializers.Serializer):
             return contract.parent.id
 
 
+class PartnerClientAnalyticsSerializer(serializers.Serializer):
+    totals = AnalyticsBaseSerializer()
+    partner_clients = AnalyticsBaseSerializer(many=True)
+    leads = LeadModelSerializer(many=True)
+
+
 class BuyerClientAnalyticsSerializer(serializers.Serializer):
     totals = AnalyticsBaseSerializer()
     buyer_clients = AnalyticsBaseSerializer(many=True)
     leads = LeadModelSerializer(many=True)
 
 
+class PartnerContractAnalyticsSerializer(serializers.Serializer):
+    totals = AnalyticsBaseSerializer()
+    partner_contracts = AnalyticsBaseSerializer(many=True)
+    leads = LeadModelSerializer(many=True)
+
+
 class BuyerContractAnalyticsSerializer(serializers.Serializer):
     totals = AnalyticsBaseSerializer()
     buyer_contracts = AnalyticsBaseSerializer(many=True)
+    leads = LeadModelSerializer(many=True)
+
+
+class CampaignAnalyticsSerializer(serializers.Serializer):
+    totals = AnalyticsBaseSerializer()
+    campaigns = AnalyticsBaseSerializer(many=True)
     leads = LeadModelSerializer(many=True)
 
 
