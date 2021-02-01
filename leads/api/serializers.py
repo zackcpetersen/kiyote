@@ -6,8 +6,7 @@ from leads.models import Lead, Reason, RegexPiece, ReasonMapping
 class LeadBasicSerializer(serializers.ModelSerializer):
     class Meta:
         model = Lead
-        fields = ['id', 'sold_at', 'revenue', 'payout',
-                  'margin', 'campaign', 'offer']
+        exclude = ['data']
 
 
 class LeadModelSerializer(serializers.ModelSerializer):
