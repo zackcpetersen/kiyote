@@ -123,6 +123,7 @@ class BuyerClientQuerysetController(QuerysetBaseController):
 class PartnerContractQuerysetController(QuerysetBaseController):
     def __init__(self, client, *args, **kwargs):
         super(PartnerContractQuerysetController, self).__init__(*args, **kwargs)
+        self.partner_client = client
         self.partner_contracts = PartnerContract.objects.filter(client=client)
         self.leads = self.leads.filter(
             campaign__contract__in=self.partner_contracts)
@@ -162,7 +163,7 @@ class PartnerContractQuerysetController(QuerysetBaseController):
 class BuyerContractQuerysetController(QuerysetBaseController):
     def __init__(self, client, *args, **kwargs):
         super(BuyerContractQuerysetController, self).__init__(*args, **kwargs)
-        self.client = client
+        self.buyer_client = client
         self.buyer_contracts = BuyerContract.objects.filter(client=client)
         self.leads = self.leads.filter(
             offer__contract__parent__in=self.buyer_contracts)
@@ -202,6 +203,8 @@ class BuyerContractQuerysetController(QuerysetBaseController):
 class CampaignQuerysetController(QuerysetBaseController):
     def __init__(self, partner_contract, *args, **kwargs):
         super(CampaignQuerysetController, self).__init__(*args, **kwargs)
+        self.partner_client = partner_contract.client
+        self.partner_contract = partner_contract
         self.campaigns = Campaign.objects.filter(contract=partner_contract)
         self.leads = self.leads.filter(campaign__in=self.campaigns)
 
@@ -237,6 +240,7 @@ class CampaignQuerysetController(QuerysetBaseController):
 class OfferContractQuerysetController(QuerysetBaseController):
     def __init__(self, buyer_contract, *args, **kwargs):
         super(OfferContractQuerysetController, self).__init__(*args, **kwargs)
+        self.buyer_client = buyer_contract.client
         self.buyer_contract = buyer_contract
         self.offer_contracts = OfferContract.objects.filter(
             parent=self.buyer_contract)

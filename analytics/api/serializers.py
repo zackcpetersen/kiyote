@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from clients.api.serializers import ClientBasicSerializer
 from contracts.models import Contract
 from leads.api.serializers import LeadModelSerializer
 
@@ -28,6 +29,12 @@ class AnalyticsParentSerializer(AnalyticsDetailSerializer):
             return contract.parent.id
 
 
+class ContractBasicSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField(max_length=50)
+    parent = serializers.IntegerField()
+
+
 class PartnerClientAnalyticsSerializer(serializers.Serializer):
     totals = AnalyticsBaseSerializer()
     partner_clients = AnalyticsDetailSerializer(many=True)
@@ -42,23 +49,29 @@ class BuyerClientAnalyticsSerializer(serializers.Serializer):
 
 class PartnerContractAnalyticsSerializer(serializers.Serializer):
     totals = AnalyticsBaseSerializer()
+    partner_client = ClientBasicSerializer()
     partner_contracts = AnalyticsParentSerializer(many=True)
     leads = LeadModelSerializer(many=True)
 
 
 class BuyerContractAnalyticsSerializer(serializers.Serializer):
     totals = AnalyticsBaseSerializer()
+    buyer_client = ClientBasicSerializer()
     buyer_contracts = AnalyticsParentSerializer(many=True)
     leads = LeadModelSerializer(many=True)
 
 
 class CampaignAnalyticsSerializer(serializers.Serializer):
     totals = AnalyticsBaseSerializer()
+    partner_client = ClientBasicSerializer()
+    partner_contract = ContractBasicSerializer()
     campaigns = AnalyticsParentSerializer(many=True)
     leads = LeadModelSerializer(many=True)
 
 
 class OfferContractAnalyticsSerializer(serializers.Serializer):
     totals = AnalyticsBaseSerializer()
+    buyer_client = ClientBasicSerializer()
+    buyer_contract = ContractBasicSerializer()
     offer_contracts = AnalyticsDetailSerializer(many=True)
     leads = LeadModelSerializer(many=True)
