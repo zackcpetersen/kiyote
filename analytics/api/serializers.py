@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from contracts.models import Contract
-from leads.api.serializers import LeadBasicSerializer
+from leads.api.serializers import LeadModelSerializer
 
 
 class AnalyticsBaseTotalsSerializer(serializers.Serializer):
@@ -43,7 +43,7 @@ class ContractBasicSerializer(IdNameSerializer):
 
 class AnalyticsBaseSerializer(serializers.Serializer):
     totals = AnalyticsBaseTotalsSerializer()
-    leads = LeadBasicSerializer(many=True)
+    leads = LeadModelSerializer(many=True)
 
 
 class PartnerClientAnalyticsSerializer(AnalyticsBaseSerializer):
@@ -74,3 +74,7 @@ class OfferContractAnalyticsSerializer(AnalyticsBaseSerializer):
     buyer_client = ClientBasicSerializer()
     buyer_contract = ContractBasicSerializer()
     offer_contracts = AnalyticsDetailSerializer(many=True)
+
+
+class LeadSearchSerializer(serializers.Serializer):
+    leads = LeadModelSerializer(many=True)

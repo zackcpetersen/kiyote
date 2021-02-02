@@ -93,3 +93,12 @@ class OfferContractAnalyticsView(AuthenticatedAPIView):
             serializer = serializers.OfferContractAnalyticsSerializer(queryset)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
+
+
+class LeadSearchView(AuthenticatedAPIView):
+    def post(self, request):
+        form = analytics_forms.LeadSearchForm(request.data)
+        if form.is_valid():
+            serializer = serializers.LeadModelSerializer(form.cleaned_data['leads'], many=True)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)

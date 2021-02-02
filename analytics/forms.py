@@ -4,6 +4,7 @@ from django import forms
 
 from buyers.models import BuyerContract
 from clients.models import Client
+from leads.models import Lead
 from partners.models import PartnerContract
 
 
@@ -33,3 +34,22 @@ class PartnerContractAnalyticsForm(AnalyticsDateForm):
 
 class BuyerContractAnalyticsForm(AnalyticsDateForm):
     buyer_contract = forms.ModelChoiceField(queryset=BuyerContract.objects.all())
+
+
+class LeadSearchForm(forms.Form):
+    ids = forms.ModelMultipleChoiceField(queryset=Lead.objects.all(), required=False)
+    emails = forms.CharField(max_length=None, required=False)
+
+    def clean_ids(self):
+        return self.cleaned_data['ids'] if self.cleaned_data[
+            'ids'] else Lead.objects.none()
+
+    def clean_emails(self):
+        emails = self.cleaned_data.get('emails')
+        if emails:
+            values = [email.strip() for email in emails.split(',')]
+            return Lead.objects.filter(data__email__in=values)
+        return Lead.objects.none()
+
+    def clean(self):
+        self.cleaned_data['leads'] = self.cleaned_data['emails'] | self.cleaned_data['ids']

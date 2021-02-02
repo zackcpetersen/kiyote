@@ -3,12 +3,6 @@ from rest_framework import serializers
 from leads.models import Lead, Reason, RegexPiece, ReasonMapping
 
 
-class LeadBasicSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Lead
-        exclude = ['data']
-
-
 class LeadModelSerializer(serializers.ModelSerializer):
     class Meta:
         model = Lead

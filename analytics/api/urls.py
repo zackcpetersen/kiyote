@@ -8,5 +8,6 @@ urlpatterns = [
     path('analytics/partner-contracts/', analytics_views.PartnerContractAnalyticsView.as_view()),
     path('analytics/buyer-contracts/', analytics_views.BuyerContractAnalyticsView.as_view()),
     path('analytics/campaigns/', analytics_views.CampaignAnalyticsView.as_view()),
-    path('analytics/offer-contracts/', analytics_views.OfferContractAnalyticsView.as_view())
+    path('analytics/offer-contracts/', analytics_views.OfferContractAnalyticsView.as_view()),
+    path('analytics/lead-search/', analytics_views.LeadSearchView.as_view())
 ]
