@@ -95,6 +95,18 @@ class OfferContractAnalyticsView(AuthenticatedAPIView):
         return Response(status=400, data=form.errors)
 
 
+class LeadAnalyticsView(AuthenticatedAPIView):
+    def get(self, request):
+        form = analytics_forms.LeadAnalyticsForm(request.GET)
+        if form.is_valid():
+            queryset = controllers.LeadQuerysetController(
+                campaign=form.cleaned_data.get('campaign'),
+                offer_contract=form.cleaned_data.get('offer_contract'))
+            serializer = serializers.LeadAnalyticsSerializer(queryset)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+
 class LeadSearchView(AuthenticatedAPIView):
     def post(self, request):
         form = analytics_forms.LeadSearchForm(request.data)

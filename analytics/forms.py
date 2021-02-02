@@ -2,10 +2,10 @@ import datetime
 
 from django import forms
 
-from buyers.models import BuyerContract
+from buyers.models import BuyerContract, OfferContract
 from clients.models import Client
 from leads.models import Lead
-from partners.models import PartnerContract
+from partners.models import Campaign, PartnerContract
 
 
 class AnalyticsDateForm(forms.Form):
@@ -36,8 +36,30 @@ class BuyerContractAnalyticsForm(AnalyticsDateForm):
     buyer_contract = forms.ModelChoiceField(queryset=BuyerContract.objects.all())
 
 
+class LeadAnalyticsForm(forms.Form):
+    campaign = forms.ModelChoiceField(queryset=Campaign.objects.all(),
+                                      required=False)
+    offer_contract = forms.ModelChoiceField(queryset=OfferContract.objects.all(),
+                                            required=False)
+
+    def clean(self):
+        campaign = self.cleaned_data.get('campaign')
+        offer_contract = self.cleaned_data.get('offer_contract')
+        if not campaign and not offer_contract:
+            msg = forms.ValidationError(
+                'Must pass one of the following: {}'.format(
+                    ['campaign', 'offer_contract']))
+            self.add_error('campaign', msg)
+        if campaign and offer_contract:
+            msg = forms.ValidationError(
+                'Must only pass ONE of the following: {}'.format(
+                    ['campaign', 'offer_contract']))
+            self.add_error('campaign', msg)
+
+
 class LeadSearchForm(forms.Form):
-    ids = forms.ModelMultipleChoiceField(queryset=Lead.objects.all(), required=False)
+    ids = forms.ModelMultipleChoiceField(queryset=Lead.objects.all(),
+                                         required=False)
     emails = forms.CharField(max_length=None, required=False)
 
     def clean_ids(self):

@@ -12,6 +12,12 @@ class OfferSerializer(serializers.ModelSerializer):
         fields = ['name', 'pk', 'contract', 'product', 'id']
 
 
+class OfferContractBasicSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = OfferContract
+        fields = ['id', 'name', 'parent']
+
+
 class OfferContractSerializer(serializers.ModelSerializer):
     form = FormSerializer(many=False, read_only=True)
     caps = CapsSerializer(many=False, read_only=True)

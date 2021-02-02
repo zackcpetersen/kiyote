@@ -275,20 +275,29 @@ class OfferContractQuerysetController(QuerysetBaseController):
             margin_percent=margin_percent)
 
 
-class LeadLookupController:
-    def __init__(self, ids=None, emails=None):
-        self.ids = Q(pk__in=ids)
-        self.emails = Q(email__in=emails)
-        self.leads = Lead.objects.filter(self.ids | self.emails)
+class LeadQuerysetController:
+    def __init__(self, campaign, offer_contract):
+        # self.partner_client = None
+        # self.buyer_client = None
+        # self.partner_contract = None
+        # self.buyer_contract = None
+        # self.campaign = campaign
+        # self.offer_contract = offer_contract
 
-        # if self.ids:
-        #     id_filter = Q(pk__in=self.ids)
-        # if self.emails:
-        #     emails_filter = Q(email__in=self.emails)
+        if campaign:
+            self.campaign = campaign
+            self.partner_contract = self.campaign.contract
+            self.partner_client = self.partner_contract.client
+            self.leads = Lead.objects.filter(campaign=self.campaign)
 
+        if offer_contract:
+            self.offer_contract = offer_contract
+            self.buyer_contract = self.offer_contract.parent
+            self.buyer_client = self.buyer_contract.client
+            self.leads = Lead.objects.filter(offer__contract=self.offer_contract)
 
-# TODO class LeadQuerysetController - should be able to take campaign or offer or email?
 # TODO check the performance of these querysets - queryset.explain(), prefetch_related(), etc..
+
 
 class GenerateCSVController:
     def __init__(self, headers: List[str], rows: List[Dict[str, str]], filename: str = None):
