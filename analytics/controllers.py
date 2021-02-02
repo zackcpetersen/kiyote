@@ -43,10 +43,10 @@ class QuerysetBaseController:
 class PartnerClientQuerysetController(QuerysetBaseController):
     def __init__(self, *args, **kwargs):
         super(PartnerClientQuerysetController, self).__init__(*args, **kwargs)
-        self.partner_clients = Client.objects.filter(
+        self.clients = Client.objects.filter(
             partnercontract__campaign__lead__in=self.leads)
         self.leads = self.leads.filter(
-            campaign__contract__client__in=self.partner_clients)
+            campaign__contract__client__in=self.clients)
 
     def generate_queryset(self):
         lead_count = NullIf(Count('partnercontract__campaign__lead'), 0)
@@ -61,7 +61,7 @@ class PartnerClientQuerysetController(QuerysetBaseController):
         scrub_rate = ((lead_count - sold_count) / lead_count * 100)
         margin_percent = (margin / revenue)
 
-        self.totals = self.partner_clients.aggregate(
+        self.totals = self.clients.aggregate(
             lead_count=lead_count,
             sold_count=sold_count,
             revenue=revenue,
@@ -70,7 +70,7 @@ class PartnerClientQuerysetController(QuerysetBaseController):
             scrub_rate=scrub_rate,
             margin_percent=margin_percent)
 
-        self.partner_clients = self.partner_clients.annotate(
+        self.clients = self.clients.annotate(
             lead_count=lead_count,
             sold_count=sold_count,
             revenue=revenue,
@@ -83,10 +83,10 @@ class PartnerClientQuerysetController(QuerysetBaseController):
 class BuyerClientQuerysetController(QuerysetBaseController):
     def __init__(self, *args, **kwargs):
         super(BuyerClientQuerysetController, self).__init__(*args, **kwargs)
-        self.buyer_clients = Client.objects.filter(
+        self.clients = Client.objects.filter(
             buyercontract__offer_contracts__offer__lead__in=self.leads)
         self.leads = self.leads.filter(
-            offer__contract__parent__client__in=self.buyer_clients)
+            offer__contract__parent__client__in=self.clients)
 
     def generate_queryset(self):
         lead_count = NullIf(Count('buyercontract__offer_contracts__offer__lead'), 0)
@@ -101,7 +101,7 @@ class BuyerClientQuerysetController(QuerysetBaseController):
         scrub_rate = ((lead_count - sold_count) / lead_count * 100)
         margin_percent = (margin / revenue)
 
-        self.totals = self.buyer_clients.aggregate(
+        self.totals = self.clients.aggregate(
             lead_count=lead_count,
             sold_count=sold_count,
             revenue=revenue,
@@ -110,7 +110,7 @@ class BuyerClientQuerysetController(QuerysetBaseController):
             scrub_rate=scrub_rate,
             margin_percent=margin_percent)
 
-        self.buyer_clients = self.buyer_clients.annotate(
+        self.clients = self.clients.annotate(
             lead_count=lead_count,
             sold_count=sold_count,
             revenue=revenue,
@@ -123,10 +123,10 @@ class BuyerClientQuerysetController(QuerysetBaseController):
 class PartnerContractQuerysetController(QuerysetBaseController):
     def __init__(self, client, *args, **kwargs):
         super(PartnerContractQuerysetController, self).__init__(*args, **kwargs)
-        self.partner_client = client
-        self.partner_contracts = PartnerContract.objects.filter(client=client)
+        self.client = client
+        self.contracts = PartnerContract.objects.filter(client=client)
         self.leads = self.leads.filter(
-            campaign__contract__in=self.partner_contracts)
+            campaign__contract__in=self.contracts)
 
     def generate_queryset(self):
         lead_count = NullIf(Count('campaign__lead'), 0)
@@ -141,7 +141,7 @@ class PartnerContractQuerysetController(QuerysetBaseController):
         scrub_rate = ((lead_count - sold_count) / lead_count * 100)
         margin_percent = (margin / revenue)
 
-        self.totals = self.partner_contracts.aggregate(
+        self.totals = self.contracts.aggregate(
             lead_count=lead_count,
             sold_count=sold_count,
             revenue=revenue,
@@ -150,7 +150,7 @@ class PartnerContractQuerysetController(QuerysetBaseController):
             scrub_rate=scrub_rate,
             margin_percent=margin_percent)
 
-        self.partner_contracts = self.partner_contracts.annotate(
+        self.contracts = self.contracts.annotate(
             lead_count=lead_count,
             sold_count=sold_count,
             revenue=revenue,
@@ -163,10 +163,10 @@ class PartnerContractQuerysetController(QuerysetBaseController):
 class BuyerContractQuerysetController(QuerysetBaseController):
     def __init__(self, client, *args, **kwargs):
         super(BuyerContractQuerysetController, self).__init__(*args, **kwargs)
-        self.buyer_client = client
-        self.buyer_contracts = BuyerContract.objects.filter(client=client)
+        self.client = client
+        self.contracts = BuyerContract.objects.filter(client=client)
         self.leads = self.leads.filter(
-            offer__contract__parent__in=self.buyer_contracts)
+            offer__contract__parent__in=self.contracts)
 
     def generate_queryset(self):
         lead_count = NullIf(Count('offer_contracts__offer__lead'), 0)
@@ -181,7 +181,7 @@ class BuyerContractQuerysetController(QuerysetBaseController):
         scrub_rate = ((lead_count - sold_count) / lead_count * 100)
         margin_percent = (margin / revenue)
 
-        self.totals = self.buyer_contracts.aggregate(
+        self.totals = self.contracts.aggregate(
             lead_count=lead_count,
             sold_count=sold_count,
             revenue=revenue,
@@ -190,7 +190,7 @@ class BuyerContractQuerysetController(QuerysetBaseController):
             scrub_rate=scrub_rate,
             margin_percent=margin_percent)
 
-        self.buyer_contracts = self.buyer_contracts.annotate(
+        self.contracts = self.contracts.annotate(
             lead_count=lead_count,
             sold_count=sold_count,
             revenue=revenue,
@@ -203,8 +203,8 @@ class BuyerContractQuerysetController(QuerysetBaseController):
 class CampaignQuerysetController(QuerysetBaseController):
     def __init__(self, partner_contract, *args, **kwargs):
         super(CampaignQuerysetController, self).__init__(*args, **kwargs)
-        self.partner_client = partner_contract.client
-        self.partner_contract = partner_contract
+        self.client = partner_contract.client
+        self.contract = partner_contract
         self.campaigns = Campaign.objects.filter(contract=partner_contract)
         self.leads = self.leads.filter(campaign__in=self.campaigns)
 
@@ -240,12 +240,12 @@ class CampaignQuerysetController(QuerysetBaseController):
 class OfferContractQuerysetController(QuerysetBaseController):
     def __init__(self, buyer_contract, *args, **kwargs):
         super(OfferContractQuerysetController, self).__init__(*args, **kwargs)
-        self.buyer_client = buyer_contract.client
-        self.buyer_contract = buyer_contract
+        self.client = buyer_contract.client
+        self.contract = buyer_contract
         self.offer_contracts = OfferContract.objects.filter(
-            parent=self.buyer_contract)
+            parent=self.contract)
         self.leads = self.leads.filter(
-            offer__contract__parent=self.buyer_contract)
+            offer__contract__parent=self.contract)
 
     def generate_queryset(self):
         lead_count = NullIf(Count('offer__lead'), 0)
@@ -277,23 +277,16 @@ class OfferContractQuerysetController(QuerysetBaseController):
 
 class LeadQuerysetController:
     def __init__(self, campaign, offer_contract):
-        # self.partner_client = None
-        # self.buyer_client = None
-        # self.partner_contract = None
-        # self.buyer_contract = None
-        # self.campaign = campaign
-        # self.offer_contract = offer_contract
-
         if campaign:
             self.campaign = campaign
-            self.partner_contract = self.campaign.contract
-            self.partner_client = self.partner_contract.client
+            self.contract = self.campaign.contract
+            self.client = self.contract.client
             self.leads = Lead.objects.filter(campaign=self.campaign)
 
         if offer_contract:
             self.offer_contract = offer_contract
-            self.buyer_contract = self.offer_contract.parent
-            self.buyer_client = self.buyer_contract.client
+            self.contract = self.offer_contract.parent
+            self.client = self.contract.client
             self.leads = Lead.objects.filter(offer__contract=self.offer_contract)
 
 # TODO check the performance of these querysets - queryset.explain(), prefetch_related(), etc..

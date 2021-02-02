@@ -49,40 +49,38 @@ class AnalyticsBaseSerializer(serializers.Serializer):
 
 
 class PartnerClientAnalyticsSerializer(AnalyticsBaseSerializer):
-    partner_clients = AnalyticsDetailSerializer(many=True)
+    clients = AnalyticsDetailSerializer(many=True)
 
 
 class BuyerClientAnalyticsSerializer(AnalyticsBaseSerializer):
-    buyer_clients = AnalyticsDetailSerializer(many=True)
+    clients = AnalyticsDetailSerializer(many=True)
 
 
 class PartnerContractAnalyticsSerializer(AnalyticsBaseSerializer):
-    partner_client = ClientBasicSerializer()
-    partner_contracts = AnalyticsParentSerializer(many=True)
+    client = ClientBasicSerializer()
+    contracts = AnalyticsParentSerializer(many=True)
 
 
 class BuyerContractAnalyticsSerializer(AnalyticsBaseSerializer):
-    buyer_client = ClientBasicSerializer()
-    buyer_contracts = AnalyticsParentSerializer(many=True)
+    client = ClientBasicSerializer()
+    contracts = AnalyticsParentSerializer(many=True)
 
 
 class CampaignAnalyticsSerializer(AnalyticsBaseSerializer):
-    partner_client = ClientBasicSerializer()
-    partner_contract = ContractBasicSerializer()
+    client = ClientBasicSerializer()
+    contract = ContractBasicSerializer()
     campaigns = AnalyticsParentSerializer(many=True)
 
 
 class OfferContractAnalyticsSerializer(AnalyticsBaseSerializer):
-    buyer_client = ClientBasicSerializer()
-    buyer_contract = ContractBasicSerializer()
+    client = ClientBasicSerializer()
+    contract = ContractBasicSerializer()
     offer_contracts = AnalyticsDetailSerializer(many=True)
 
 
 class LeadAnalyticsSerializer(serializers.Serializer):
-    partner_client = ClientBasicSerializer(required=False)
-    buyer_client = ClientBasicSerializer(required=False)
-    partner_contract = ContractBasicSerializer(required=False)
-    buyer_contract = ContractBasicSerializer(required=False)
+    client = ClientBasicSerializer(required=False)
+    contract = ContractBasicSerializer(required=False)
     campaign = CampaignSerializer(required=False)
     offer_contract = OfferContractBasicSerializer(required=False)
     leads = LeadModelSerializer(many=True)
