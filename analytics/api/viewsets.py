@@ -102,6 +102,7 @@ class LeadAnalyticsView(AuthenticatedAPIView):
             queryset = controllers.LeadQuerysetController(
                 campaign=form.cleaned_data.get('campaign'),
                 offer_contract=form.cleaned_data.get('offer_contract'))
+            queryset.generate_queryset()
             serializer = serializers.LeadAnalyticsSerializer(queryset)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)

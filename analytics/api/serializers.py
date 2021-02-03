@@ -78,9 +78,8 @@ class OfferContractAnalyticsSerializer(AnalyticsBaseSerializer):
     offer_contracts = AnalyticsDetailSerializer(many=True)
 
 
-class LeadAnalyticsSerializer(serializers.Serializer):
+class LeadAnalyticsSerializer(AnalyticsBaseSerializer):
     client = ClientBasicSerializer(required=False)
     contract = ContractBasicSerializer(required=False)
     campaign = CampaignSerializer(required=False)
     offer_contract = OfferContractBasicSerializer(required=False)
-    leads = LeadModelSerializer(many=True)

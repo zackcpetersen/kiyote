@@ -277,6 +277,8 @@ class OfferContractQuerysetController(QuerysetBaseController):
 
 class LeadQuerysetController:
     def __init__(self, campaign, offer_contract):
+        self.totals = {}
+
         if campaign:
             self.campaign = campaign
             self.contract = self.campaign.contract
@@ -288,6 +290,24 @@ class LeadQuerysetController:
             self.contract = self.offer_contract.parent
             self.client = self.contract.client
             self.leads = Lead.objects.filter(offer__contract=self.offer_contract)
+
+    def generate_queryset(self):
+        lead_count = NullIf(Count('pk'), 0)
+        sold_count = NullIf(Count('pk', filter=Q(sold_at__isnull=False)), 0)
+        revenue = NullIf(Sum('revenue'), 0)
+        margin = NullIf(Sum('margin'), 0)
+        payout = NullIf(Sum('payout'), 0)
+        scrub_rate = ((lead_count - sold_count) / lead_count * 100)
+        margin_percent = (margin / revenue)
+
+        self.totals = self.leads.aggregate(
+            lead_count=lead_count,
+            sold_count=sold_count,
+            revenue=revenue,
+            margin=margin,
+            payout=payout,
+            scrub_rate=scrub_rate,
+            margin_percent=margin_percent)
 
 # TODO check the performance of these querysets - queryset.explain(), prefetch_related(), etc..
 
