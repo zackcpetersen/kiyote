@@ -287,9 +287,9 @@ class LeadQuerysetController:
 
         if offer_contract:
             self.offer_contract = offer_contract
-            self.contract = self.offer_contract.parent
+            self.contract = offer_contract.parent
             self.client = self.contract.client
-            self.leads = Lead.objects.filter(offer__contract=self.offer_contract)
+            self.leads = Lead.objects.filter(offer__contract=offer_contract)
 
     def generate_queryset(self):
         lead_count = NullIf(Count('pk'), 0)
