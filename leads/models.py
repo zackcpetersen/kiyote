@@ -58,10 +58,6 @@ class Lead(models.Model):
     def partner_contract(self):
         return self.campaign.contract
 
-    # @property
-    # def campaign(self):
-    #     return self.campaign
-
     @property
     def campus(self):
         return self.offer.product.product_group.campus
