@@ -103,11 +103,9 @@ class LeadTests(TenantTestCase):
         self.offer_contract = OfferContract.objects.create(
             client=self.client,
             name='Swole Delivery To Your Utah Door',
-            parent=self.buyer_contract)
-        self.offer = Offer.objects.create(
-            name=self.offer_contract.name,
-            contract=self.offer_contract,
-            product=self.product)
+            parent=self.buyer_contract,
+            offer_data={'product_id': self.product.id})
+        self.offer = Offer.objects.get(name=self.offer_contract.name)
 
         self.lead = Lead.objects.create(
             campaign=self.campaign, offer=self.offer, data={'email': 'test@gmail.com'}

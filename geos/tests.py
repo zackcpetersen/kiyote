@@ -175,10 +175,9 @@ class GeoVendabilityTests(TenantTestCase):
             product_group=campus, degree_level=degree_level,
             area_of_interest=area_of_interest, description='testing')
         offer_contract = OfferContract.objects.create(
-            client=self.client1, name='Offer1', parent=bc1)
-        offer = Offer.objects.create(name=offer_contract.name,
-                                     contract=offer_contract,
-                                     product=product1)
+            client=self.client1, name='Offer1', parent=bc1,
+            offer_data={'product_id': product1.id})
+        offer = Offer.objects.get(name=offer_contract.name)
 
         base_geo_vendability_response = self.c.get(
             '/api/search/?campaign={}&postal_code={}&vertical=education&area_of_interest={}'.format(
@@ -275,10 +274,9 @@ class GeoVendabilityTests(TenantTestCase):
             product_group=campus, degree_level=degree_level,
             area_of_interest=area_of_interest, description='testing')
         offer_contract = OfferContract.objects.create(
-            client=self.client1, name='Offer2', parent=bc3)
-        offer = Offer.objects.create(name=offer_contract.name,
-                                     contract=offer_contract,
-                                     product=product2)
+            client=self.client1, name='Offer2', parent=bc3,
+            offer_data={'product_id': product2.id})
+        offer = Offer.objects.get(name=offer_contract.name)
 
         nested_contract_geo_vendability_response = self.c.get(
             '/api/search/?campaign={}&postal_code={}&vertical=education&area_of_interest={}'.format(
