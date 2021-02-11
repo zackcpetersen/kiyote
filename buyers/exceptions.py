@@ -1,3 +1,5 @@
+from rest_framework.exceptions import APIException
+
 class ContractException(Exception):
     pass
 
@@ -92,3 +94,17 @@ class NoChildBuyerGroupAllowedException(ContractException):
 
     def __str__(self):
         return 'Parent contract {} already has a buyer group'.format(self.contract)
+
+
+class OfferDataRequiredException(APIException):
+    status_code = 400
+
+    def __init__(self, offer_contract):
+        self.detail = '{} must have a product_id integer in the offer_data!'.format(offer_contract.name)
+
+
+class ValidProductRequiredException(APIException):
+    status_code = 404
+
+    def __init__(self, product_id):
+        self.detail = '{} is not a valid product'.format(product_id)
