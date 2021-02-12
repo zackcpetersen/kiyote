@@ -25,7 +25,7 @@ def sync_offer_offercontract(sender, instance, **kwargs):
     product = Product.objects.filter(pk=product_id).first()
     if not product:
         raise ValidProductRequiredException(product_id)
-    if hasattr(instance, 'offer'):
+    if hasattr(instance, 'offer') and instance.pk:
         instance_offer = instance.offer
         if instance_offer.name != instance.name:
             instance_offer.name = instance.name
@@ -169,7 +169,7 @@ class OfferContract(ContractFormMixin, ContractCapsMixin,
     parent = TreeForeignKey(BuyerContract, on_delete=models.CASCADE, null=True,
                             blank=True, related_name='offer_contracts')
     # product_id is currently REQUIRED in the offer_data - see OfferContract Signal above
-    offer_data = models.JSONField()
+    offer_data = models.JSONField(blank=True, null=True)
 
     @property
     def inherited_form(self):
