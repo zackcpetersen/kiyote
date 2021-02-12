@@ -353,7 +353,8 @@ class ProductApiTests(TenantTestCase):
                 "updated_at": "2020-04-22T12:00:01Z",
                 "product_group": 1,
                 'clients': [],
-                'offer_contracts': []
+                'offer_contracts': [],
+                'campus': None
             }
         )
 
@@ -412,7 +413,8 @@ class EducationProductApiTests(TenantTestCase):
                 "updated_at": "2020-04-22T12:00:01Z",
                 "description": "longer description for the education product",
                 'clients': [],
-                'offer_contracts': []
+                'offer_contracts': [],
+                'campus': self.campus.pk
             }
         )
 
