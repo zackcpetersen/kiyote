@@ -4102,7 +4102,8 @@
     "lft": 1,
     "rght": 4,
     "tree_id": 1,
-    "level": 0
+    "level": 0,
+    "offer_data": {"product_id": 1}
   }
 },
 {
@@ -4118,7 +4119,8 @@
     "lft": 1,
     "rght": 4,
     "tree_id": 2,
-    "level": 0
+    "level": 0,
+    "offer_data": {"product_id": 1}
   }
 },
 {
@@ -4134,7 +4136,8 @@
     "lft": 1,
     "rght": 4,
     "tree_id": 3,
-    "level": 0
+    "level": 0,
+    "offer_data": {"product_id": 1}
   }
 },
 {
@@ -4150,7 +4153,8 @@
     "lft": 1,
     "rght": 4,
     "tree_id": 3,
-    "level": 0
+    "level": 0,
+    "offer_data": {"product_id": 2}
   }
 },
 {
