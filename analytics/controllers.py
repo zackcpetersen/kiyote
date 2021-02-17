@@ -278,18 +278,23 @@ class OfferContractQuerysetController(QuerysetBaseController):
 class LeadQuerysetController:
     def __init__(self, campaign, offer_contract):
         self.totals = {}
+        self.leads = Lead.objects.select_related(
+            'campaign__contract__client',
+            'offer__product__product_group__brand',
+            'offer__product__product_group__campus',
+            'offer__contract__parent__client')
 
         if campaign:
             self.campaign = campaign
             self.contract = self.campaign.contract
             self.client = self.contract.client
-            self.leads = Lead.objects.filter(campaign=self.campaign)
+            self.leads = self.leads.filter(campaign=campaign)
 
         if offer_contract:
             self.offer_contract = offer_contract
             self.contract = offer_contract.parent
             self.client = self.contract.client
-            self.leads = Lead.objects.filter(offer__contract=offer_contract)
+            self.leads = self.leads.filter(offer__contract=offer_contract)
 
     def generate_queryset(self):
         lead_count = NullIf(Count('pk'), 0)

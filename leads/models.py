@@ -34,6 +34,7 @@ class Lead(models.Model):
                                                   self.data.get('last_name')
                                                   )))
 
+    # With larger querysets, select_related is very helpful for these properties
     @property
     def buyer_client(self):
         return self.offer.contract.parent.client
