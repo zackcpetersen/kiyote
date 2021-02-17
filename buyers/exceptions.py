@@ -97,14 +97,14 @@ class NoChildBuyerGroupAllowedException(ContractException):
 
 
 class OfferDataRequiredException(APIException):
-    status_code = 400
+    status_code = 409
 
     def __init__(self, offer_contract):
         self.detail = '{} must have a product_id integer in the offer_data!'.format(offer_contract.name)
 
 
 class ValidProductRequiredException(APIException):
-    status_code = 404
+    status_code = 409
 
     def __init__(self, product_id):
         self.detail = '{} is not a valid product'.format(product_id)
