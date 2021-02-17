@@ -145,18 +145,15 @@ class BuyerContractTests(TenantTestCase):
         self.offer_contract = OfferContract.objects.create(
             client=self.client,
             name='Swole Delivery To Your Utah Door',
-            parent=self.buyer_contract)
+            parent=self.buyer_contract,
+            offer_data={'product_id': self.product.id})
         self.offer_contract_secondary = OfferContract.objects.create(
             client=self.client, name='Secondary Offer',
-            parent=self.buyer_contract_secondary)
-        self.offer = Offer.objects.create(
-            name=self.offer_contract.name, contract=self.offer_contract,
-            product=self.product)
-        self.offer_secondary = Offer.objects.create(
-            name=self.offer_contract_secondary.name,
-            contract=self.offer_contract_secondary,
-            product=self.product_secondary
-        )
+            parent=self.buyer_contract_secondary,
+            offer_data={'product_id': self.product_secondary.id})
+
+        self.offer = Offer.objects.get(name=self.offer_contract.name)
+        self.offer_secondary = Offer.objects.get(name=self.offer_contract_secondary.name)
 
         # Create Leads
         self.lead = Lead.objects.create(
