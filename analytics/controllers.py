@@ -12,17 +12,16 @@ from partners.models import Campaign, PartnerContract
 
 
 class QuerysetBaseController:
-    def __init__(self, start_date=None, end_date=None):
+    def __init__(self, start_date, end_date):
         self.start_date = start_date
         self.end_date = end_date
-        # TODO remove this here and handle in form?
-        if not self.start_date:
-            self.start_date = datetime.date.today()
-        if not self.end_date:
-            self.end_date = datetime.date.today() + \
-                            datetime.timedelta(days=1)
-        self.leads = Lead.objects.filter(
-            created_at__range=(self.start_date, self.end_date))
+        self.leads = Lead.objects.filter(created_at__range=(
+            self.start_date, self.end_date)
+        ).select_related(
+            'campaign__contract__client',
+            'offer__product__product_group__brand',
+            'offer__product__product_group__campus',
+            'offer__contract__parent__client')
         self.totals = {}
 
     def generate_queryset(self):
