@@ -81,10 +81,9 @@ class SearchAPITest(TenantTestCase):
         self.offer_contract = OfferContract.objects.create(
             client=self.client,
             name='test offer',
-            parent=self.buyer_contract)
-        self.offer = Offer.objects.create(name=self.offer_contract.name,
-                                          contract=self.offer_contract,
-                                          product=self.product)
+            parent=self.buyer_contract,
+            offer_data={'product_id': self.product.id})
+        self.offer = Offer.objects.get(name=self.offer_contract.name)
 
         # Create User
         self.user = User.objects.create_user(email='test_admin@gmail.com',
@@ -175,10 +174,9 @@ class SearchFilteringTests(TenantTestCase):
         self.offer_contract = OfferContract.objects.create(
             client=self.client,
             name='test offer',
-            parent=self.buyer_contract)
-        self.offer = Offer.objects.create(name=self.offer_contract.name,
-                                          contract=self.offer_contract,
-                                          product=self.product)
+            parent=self.buyer_contract,
+            offer_data={'product_id': self.product.id})
+        self.offer = Offer.objects.get(name=self.offer_contract.name)
 
         # Create User
         self.user = User.objects.create_user(email='test_admin@gmail.com',
@@ -430,10 +428,9 @@ class SearchFullTest(TenantTestCase):
         self.offer_contract = OfferContract.objects.create(
             client=self.client,
             name='Associate of Arts in Accounting',
-            parent=self.buyer_contract)
-        self.offer = Offer.objects.create(
-            name=self.offer_contract.name, contract=self.offer_contract,
-            product=self.product)
+            parent=self.buyer_contract,
+            offer_data={'product_id': self.product.id})
+        self.offer = Offer.objects.get(name=self.offer_contract.name)
 
         # create form
         self.form = Form.objects.create()

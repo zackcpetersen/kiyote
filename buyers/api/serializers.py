@@ -21,11 +21,16 @@ class OfferContractBasicSerializer(serializers.ModelSerializer):
 class OfferContractSerializer(serializers.ModelSerializer):
     form = FormSerializer(many=False, read_only=True)
     caps = CapsSerializer(many=False, read_only=True)
+    offer = serializers.SerializerMethodField(required=False)
 
     class Meta:
         model = OfferContract
-        fields = ['name', 'client', 'form', 'parent', 'caps', 'geo',
-                  'status', 'scheduled_start', 'id']
+        fields = ['id', 'name', 'client', 'offer', 'form', 'parent',
+                  'caps', 'geo', 'status', 'scheduled_start', 'offer_data']
+
+    def get_offer(self, offercontract):
+        if hasattr(offercontract, 'offer'):
+            return offercontract.offer.id
 
 
 class BuyerContractGroupSerializer(serializers.ModelSerializer):
