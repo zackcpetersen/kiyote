@@ -313,8 +313,6 @@ class LeadQuerysetController:
             scrub_rate=scrub_rate,
             margin_percent=margin_percent)
 
-# TODO check the performance of these querysets - queryset.explain(), prefetch_related(), etc..
-
 
 class GenerateCSVController:
     def __init__(self, headers: List[str], rows: List[Dict[str, str]], filename: str = None):
@@ -334,3 +332,13 @@ class GenerateCSVController:
                 writer.writerow(row)
 
         self.csvfile = csvfile
+
+#   /\   /\
+#  //\\_//\\     ____
+#  \_     _/    /   /
+#   / * * \    /^^^]
+#   \_\O/_/    [   ]
+#    /   \_    [   /
+#    \     \_  /  /
+#     [ [ /  \/ _/
+#    _[ [ \  /_/
