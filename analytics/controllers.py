@@ -5,6 +5,8 @@ from typing import Dict, List
 from django.db.models import Count, Sum, Q
 from django.db.models.functions.comparison import NullIf
 
+from analytics.api.serializers import LeadAnalyticsExportSerializer
+from analytics.exceptions import NoLeadsException
 from buyers.models import BuyerContract, OfferContract
 from clients.models import Client
 from leads.models import Lead
@@ -12,7 +14,7 @@ from partners.models import Campaign, PartnerContract
 
 
 class QuerysetBaseController:
-    def __init__(self, start_date, end_date):
+    def __init__(self, start_date, end_date, csv_download=False):
         self.start_date = start_date
         self.end_date = end_date
         self.leads = Lead.objects.filter(created_at__range=(
@@ -23,6 +25,7 @@ class QuerysetBaseController:
             'offer__product__product_group__campus',
             'offer__contract__parent__client')
         self.totals = {}
+        self.csv_download = csv_download
 
     def generate_queryset(self):
         raise NotImplementedError()
@@ -30,13 +33,13 @@ class QuerysetBaseController:
     def generate_leads(self):
         return self.leads
 
-    # def generate_csv(self):
-    #     if self.leads:
-    #         leads = AnalyticsLeadSerializer(self).data.get('leads')
-    #         headers = leads[0].keys()
-    #         csv_controller = GenerateCSVController(headers=headers, rows=leads)
-    #         return csv_controller.csvfile
-    #     return None
+    def generate_csv(self):
+        if self.leads:
+            leads = LeadAnalyticsExportSerializer(self.leads, many=True).data
+            headers = leads[0].keys()
+            csv_controller = GenerateCSVController(headers=headers, rows=leads)
+            return csv_controller.csvfile
+        raise NoLeadsException()
 
 
 class PartnerClientQuerysetController(QuerysetBaseController):
@@ -322,19 +325,24 @@ class GenerateCSVController:
     def __init__(self, headers: List[str], rows: List[Dict[str, str]], filename: str = None):
         self.headers = headers
         self.rows = rows
-        self.filename = filename if filename else 'analytics_export_{}'.format(datetime.date.today())
+        self.filename = filename if filename else 'analytics_export_{}.csv'.format(datetime.date.today())
         self.csvfile = None
 
         self.create_csv()
 
     def create_csv(self):
+        # TODO to download from API this will have to look like the following:
+        # response = HttpResponse({{ my_csv.csv }}, content_type='text/csv')
+        # response['Content-Disposition'] = 'attachment; filename={}'.format(filename)
+        # return response
+        # else this will have to send in an email
         with open(self.filename, 'w', encoding='utf-8') as csvfile:
             writer = csv.DictWriter(csvfile, fieldnames=self.headers)
             writer.writeheader()
 
             for row in self.rows:
                 writer.writerow(row)
-
+        # TODO also need to delete this from server after it has been returned
         self.csvfile = csvfile
 
 #                                        /\   /\

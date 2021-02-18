@@ -11,6 +11,7 @@ from partners.models import Campaign, PartnerContract
 class AnalyticsDateForm(forms.Form):
     start_date = forms.DateField(required=False)
     end_date = forms.DateField(required=False)
+    csv_download = forms.BooleanField(required=False)
 
     def clean(self):
         today = datetime.datetime.today()
