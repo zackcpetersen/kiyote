@@ -75,7 +75,8 @@ class ProductSerializer(serializers.ModelSerializer):
         ).distinct().values_list('pk', flat=True)
 
     def get_campus(self, product):
-        return product.product_group.campus.pk
+        if hasattr(product.product_group, 'campus'):
+            return product.product_group.campus.pk
 
 
 class CampusSerializer(serializers.ModelSerializer):
