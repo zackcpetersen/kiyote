@@ -36,13 +36,14 @@ class BuyerContractAnalyticsForm(AnalyticsDateForm):
     buyer_contract = forms.ModelChoiceField(queryset=BuyerContract.objects.all())
 
 
-class LeadAnalyticsForm(forms.Form):
+class LeadAnalyticsForm(AnalyticsDateForm):
     campaign = forms.ModelChoiceField(queryset=Campaign.objects.all(),
                                       required=False)
     offer_contract = forms.ModelChoiceField(queryset=OfferContract.objects.all(),
                                             required=False)
 
     def clean(self):
+        super(LeadAnalyticsForm, self).clean()
         campaign = self.cleaned_data.get('campaign')
         offer_contract = self.cleaned_data.get('offer_contract')
         if not campaign and not offer_contract:

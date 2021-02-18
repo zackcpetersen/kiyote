@@ -43,7 +43,8 @@ class PartnerClientQuerysetController(QuerysetBaseController):
     def __init__(self, *args, **kwargs):
         super(PartnerClientQuerysetController, self).__init__(*args, **kwargs)
         self.clients = Client.objects.filter(
-            partnercontract__campaign__lead__in=self.leads)
+            partnercontract__campaign__lead__created_at__range=(
+                self.start_date, self.end_date))
         self.leads = self.leads.filter(
             campaign__contract__client__in=self.clients)
 
@@ -83,7 +84,8 @@ class BuyerClientQuerysetController(QuerysetBaseController):
     def __init__(self, *args, **kwargs):
         super(BuyerClientQuerysetController, self).__init__(*args, **kwargs)
         self.clients = Client.objects.filter(
-            buyercontract__offer_contracts__offer__lead__in=self.leads)
+            buyercontract__offer_contracts__offer__lead__created_at__range=(
+                self.start_date, self.end_date))
         self.leads = self.leads.filter(
             offer__contract__parent__client__in=self.clients)
 
@@ -123,7 +125,9 @@ class PartnerContractQuerysetController(QuerysetBaseController):
     def __init__(self, client, *args, **kwargs):
         super(PartnerContractQuerysetController, self).__init__(*args, **kwargs)
         self.client = client
-        self.contracts = PartnerContract.objects.filter(client=client)
+        self.contracts = PartnerContract.objects.filter(
+            client=client, campaign__lead__created_at__range=(
+                self.start_date, self.end_date))
         self.leads = self.leads.filter(
             campaign__contract__in=self.contracts)
 
@@ -163,7 +167,9 @@ class BuyerContractQuerysetController(QuerysetBaseController):
     def __init__(self, client, *args, **kwargs):
         super(BuyerContractQuerysetController, self).__init__(*args, **kwargs)
         self.client = client
-        self.contracts = BuyerContract.objects.filter(client=client)
+        self.contracts = BuyerContract.objects.filter(
+            client=client, offer_contracts__offer__lead__created_at__range=(
+                self.start_date, self.end_date))
         self.leads = self.leads.filter(
             offer__contract__parent__in=self.contracts)
 
@@ -204,7 +210,9 @@ class CampaignQuerysetController(QuerysetBaseController):
         super(CampaignQuerysetController, self).__init__(*args, **kwargs)
         self.client = partner_contract.client
         self.contract = partner_contract
-        self.campaigns = Campaign.objects.filter(contract=partner_contract)
+        self.campaigns = Campaign.objects.filter(
+            contract=partner_contract, lead__created_at__range=(
+                self.start_date, self.end_date))
         self.leads = self.leads.filter(campaign__in=self.campaigns)
 
     def generate_queryset(self):
@@ -242,7 +250,8 @@ class OfferContractQuerysetController(QuerysetBaseController):
         self.client = buyer_contract.client
         self.contract = buyer_contract
         self.offer_contracts = OfferContract.objects.filter(
-            parent=self.contract)
+            parent=buyer_contract, offer__lead__created_at__range=(
+                self.start_date, self.end_date))
         self.leads = self.leads.filter(
             offer__contract__parent=self.contract)
 
@@ -274,14 +283,9 @@ class OfferContractQuerysetController(QuerysetBaseController):
             margin_percent=margin_percent)
 
 
-class LeadQuerysetController:
-    def __init__(self, campaign, offer_contract):
-        self.totals = {}
-        self.leads = Lead.objects.select_related(
-            'campaign__contract__client',
-            'offer__product__product_group__brand',
-            'offer__product__product_group__campus',
-            'offer__contract__parent__client')
+class LeadQuerysetController(QuerysetBaseController):
+    def __init__(self, campaign, offer_contract, *args, **kwargs):
+        super(LeadQuerysetController, self).__init__(*args, **kwargs)
 
         if campaign:
             self.campaign = campaign
