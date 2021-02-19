@@ -175,10 +175,9 @@ class GeoVendabilityTests(TenantTestCase):
             product_group=campus, degree_level=degree_level,
             area_of_interest=area_of_interest, description='testing')
         offer_contract = OfferContract.objects.create(
-            client=self.client1, name='Offer1', parent=bc1)
-        offer = Offer.objects.create(name=offer_contract.name,
-                                     contract=offer_contract,
-                                     product=product1)
+            client=self.client1, name='Offer1', parent=bc1,
+            offer_data={'product_id': product1.id})
+        offer = Offer.objects.get(name=offer_contract.name)
 
         base_geo_vendability_response = self.c.get(
             '/api/search/?campaign={}&postal_code={}&vertical=education&area_of_interest={}'.format(
@@ -210,26 +209,26 @@ class GeoVendabilityTests(TenantTestCase):
                                 'name': offer.product.product_group.name,
                                 'short_description': offer.product.product_group.short_description,
                                 'vertical': offer.product.product_group.vertical,
-                                'is_online': offer.product.product_group.is_online,
-                                'address1': offer.product.product_group.address1,
-                                'address2': offer.product.product_group.address2,
-                                'city': offer.product.product_group.city,
-                                'state': offer.product.product_group.state,
-                                'postal_code': offer.product.product_group.postal_code,
-                                'phone_type': offer.product.product_group.phone_type,
-                                'phone_number': offer.product.product_group.phone_number,
-                                'phone_extension': offer.product.product_group.phone_extension,
-                                'description': offer.product.product_group.description,
+                                'is_online': offer.product.product_group.campus.is_online,
+                                'address1': offer.product.product_group.campus.address1,
+                                'address2': offer.product.product_group.campus.address2,
+                                'city': offer.product.product_group.campus.city,
+                                'state': offer.product.product_group.campus.state,
+                                'postal_code': offer.product.product_group.campus.postal_code,
+                                'phone_type': offer.product.product_group.campus.phone_type,
+                                'phone_number': offer.product.product_group.campus.phone_number,
+                                'phone_extension': offer.product.product_group.campus.phone_extension,
+                                'description': offer.product.product_group.campus.description,
                                 'brand': offer.product.product_group.brand.pk
                             },
                             'product': {
                                 'id': offer.product.pk,
                                 'name': offer.product.name,
                                 'short_description': offer.product.short_description,
-                                'description': offer.product.description,
+                                'description': offer.product.product_group.campus.description,
                                 'product_group': offer.product.product_group.pk,
-                                'area_of_interest': offer.product.area_of_interest.pk,
-                                'degree_level': offer.product.degree_level.pk
+                                'area_of_interest': offer.product.educationproduct.area_of_interest.pk,
+                                'degree_level': offer.product.educationproduct.degree_level.pk
                             }
                         }]
                     }]
@@ -275,10 +274,9 @@ class GeoVendabilityTests(TenantTestCase):
             product_group=campus, degree_level=degree_level,
             area_of_interest=area_of_interest, description='testing')
         offer_contract = OfferContract.objects.create(
-            client=self.client1, name='Offer2', parent=bc3)
-        offer = Offer.objects.create(name=offer_contract.name,
-                                     contract=offer_contract,
-                                     product=product2)
+            client=self.client1, name='Offer2', parent=bc3,
+            offer_data={'product_id': product2.id})
+        offer = Offer.objects.get(name=offer_contract.name)
 
         nested_contract_geo_vendability_response = self.c.get(
             '/api/search/?campaign={}&postal_code={}&vertical=education&area_of_interest={}'.format(
@@ -310,26 +308,26 @@ class GeoVendabilityTests(TenantTestCase):
                                 'name': offer.product.product_group.name,
                                 'short_description': offer.product.product_group.short_description,
                                 'vertical': offer.product.product_group.vertical,
-                                'is_online': offer.product.product_group.is_online,
-                                'address1': offer.product.product_group.address1,
-                                'address2': offer.product.product_group.address2,
-                                'city': offer.product.product_group.city,
-                                'state': offer.product.product_group.state,
-                                'postal_code': offer.product.product_group.postal_code,
-                                'phone_type': offer.product.product_group.phone_type,
-                                'phone_number': offer.product.product_group.phone_number,
-                                'phone_extension': offer.product.product_group.phone_extension,
-                                'description': offer.product.product_group.description,
+                                'is_online': offer.product.product_group.campus.is_online,
+                                'address1': offer.product.product_group.campus.address1,
+                                'address2': offer.product.product_group.campus.address2,
+                                'city': offer.product.product_group.campus.city,
+                                'state': offer.product.product_group.campus.state,
+                                'postal_code': offer.product.product_group.campus.postal_code,
+                                'phone_type': offer.product.product_group.campus.phone_type,
+                                'phone_number': offer.product.product_group.campus.phone_number,
+                                'phone_extension': offer.product.product_group.campus.phone_extension,
+                                'description': offer.product.product_group.campus.description,
                                 'brand': offer.product.product_group.brand.pk
                             },
                             'product': {
                                 'id': offer.product.pk,
                                 'name': offer.product.name,
                                 'short_description': offer.product.short_description,
-                                'description': offer.product.description,
+                                'description': offer.product.product_group.campus.description,
                                 'product_group': offer.product.product_group.pk,
-                                'area_of_interest': offer.product.area_of_interest.pk,
-                                'degree_level': offer.product.degree_level.pk
+                                'area_of_interest': offer.product.educationproduct.area_of_interest.pk,
+                                'degree_level': offer.product.educationproduct.degree_level.pk
                             }
                         }]
                     }]

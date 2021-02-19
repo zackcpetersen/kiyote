@@ -1,16 +1,48 @@
 import pytz
 from datetime import datetime, timedelta
 from django.db import models
+from django.db.models.signals import pre_save, post_save
+from django.dispatch import receiver
 from mptt.models import TreeForeignKey
 
 from buyers import constants as buyer_constants
-from buyers.exceptions import BuyerGroupDuplicateLeadException
+from buyers.exceptions import BuyerGroupDuplicateLeadException, OfferDataRequiredException, \
+    ValidProductRequiredException
 from buyers.mixins import BuyerContractChannelMixin, ContractFormMixin, \
     ContractCapsMixin, ContractSuppressionMixin, ContractGeosMixin, \
     BuyerContractDeliveriesMixin
 from contracts.models import Contract
 from leads.models import Lead
 from neutron.mixins import TimestampMixin
+from products.models.core_models import Product
+
+
+@receiver(pre_save, sender='buyers.OfferContract')
+def sync_offer_offercontract(sender, instance, **kwargs):
+    product_id = instance.offer_data.get('product_id')
+    if not product_id or not isinstance(product_id, int):
+        raise OfferDataRequiredException(instance)
+    product = Product.objects.filter(pk=product_id).first()
+    if not product:
+        raise ValidProductRequiredException(product_id)
+    if hasattr(instance, 'offer') and instance.pk:
+        instance_offer = instance.offer
+        if instance_offer.name != instance.name:
+            instance_offer.name = instance.name
+        if product and not instance_offer.product or instance_offer.product != product:
+            instance_offer.product = product
+        instance_offer.save()
+
+
+@receiver(post_save, sender='buyers.OfferContract')
+def create_offer(sender, instance, **kwargs):
+    if not hasattr(instance, 'offer'):
+        product = Product.objects.get(pk=instance.offer_data.get('product_id'))
+        Offer.objects.create(name=instance.name, product=product, contract=instance)
+
+
+pre_save.connect(sync_offer_offercontract, sender='buyers.OfferContract')
+post_save.connect(create_offer, sender='buyers.OfferContract')
 
 
 class BuyerGroup(TimestampMixin, models.Model):
@@ -136,6 +168,8 @@ class OfferContract(ContractFormMixin, ContractCapsMixin,
                     ContractSuppressionMixin, ContractGeosMixin, Contract):
     parent = TreeForeignKey(BuyerContract, on_delete=models.CASCADE, null=True,
                             blank=True, related_name='offer_contracts')
+    # product_id is currently REQUIRED in the offer_data - see OfferContract Signal above
+    offer_data = models.JSONField(blank=True, null=True)
 
     @property
     def inherited_form(self):

@@ -81,10 +81,9 @@ class SearchAPITest(TenantTestCase):
         self.offer_contract = OfferContract.objects.create(
             client=self.client,
             name='test offer',
-            parent=self.buyer_contract)
-        self.offer = Offer.objects.create(name=self.offer_contract.name,
-                                          contract=self.offer_contract,
-                                          product=self.product)
+            parent=self.buyer_contract,
+            offer_data={'product_id': self.product.id})
+        self.offer = Offer.objects.get(name=self.offer_contract.name)
 
         # Create User
         self.user = User.objects.create_user(email='test_admin@gmail.com',
@@ -175,10 +174,9 @@ class SearchFilteringTests(TenantTestCase):
         self.offer_contract = OfferContract.objects.create(
             client=self.client,
             name='test offer',
-            parent=self.buyer_contract)
-        self.offer = Offer.objects.create(name=self.offer_contract.name,
-                                          contract=self.offer_contract,
-                                          product=self.product)
+            parent=self.buyer_contract,
+            offer_data={'product_id': self.product.id})
+        self.offer = Offer.objects.get(name=self.offer_contract.name)
 
         # Create User
         self.user = User.objects.create_user(email='test_admin@gmail.com',
@@ -224,26 +222,26 @@ class SearchFilteringTests(TenantTestCase):
                                 'name': self.offer.product.product_group.name,
                                 'short_description': self.offer.product.product_group.short_description,
                                 'vertical': self.offer.product.product_group.vertical,
-                                'is_online': self.offer.product.product_group.is_online,
-                                'address1': self.offer.product.product_group.address1,
-                                'address2': self.offer.product.product_group.address2,
-                                'city': self.offer.product.product_group.city,
-                                'state': self.offer.product.product_group.state,
-                                'postal_code': self.offer.product.product_group.postal_code,
-                                'phone_type': self.offer.product.product_group.phone_type,
-                                'phone_number': self.offer.product.product_group.phone_number,
-                                'phone_extension': self.offer.product.product_group.phone_extension,
-                                'description': self.offer.product.product_group.description,
+                                'is_online': self.offer.product.product_group.campus.is_online,
+                                'address1': self.offer.product.product_group.campus.address1,
+                                'address2': self.offer.product.product_group.campus.address2,
+                                'city': self.offer.product.product_group.campus.city,
+                                'state': self.offer.product.product_group.campus.state,
+                                'postal_code': self.offer.product.product_group.campus.postal_code,
+                                'phone_type': self.offer.product.product_group.campus.phone_type,
+                                'phone_number': self.offer.product.product_group.campus.phone_number,
+                                'phone_extension': self.offer.product.product_group.campus.phone_extension,
+                                'description': self.offer.product.product_group.campus.description,
                                 'brand': self.offer.product.product_group.brand.pk
                             },
                             'product': {
                                 'id': self.offer.product.pk,
                                 'name': self.offer.product.name,
                                 'short_description': self.offer.product.short_description,
-                                'description': self.offer.product.description,
+                                'description': self.offer.product.educationproduct.description,
                                 'product_group': self.offer.product.product_group.pk,
-                                'area_of_interest': self.offer.product.area_of_interest.pk,
-                                'degree_level': self.offer.product.degree_level.pk
+                                'area_of_interest': self.offer.product.educationproduct.area_of_interest.pk,
+                                'degree_level': self.offer.product.educationproduct.degree_level.pk
                             }
                         }]
                     }]
@@ -302,26 +300,26 @@ class SearchFilteringTests(TenantTestCase):
                                 'name': self.offer.product.product_group.name,
                                 'short_description': self.offer.product.product_group.short_description,
                                 'vertical': self.offer.product.product_group.vertical,
-                                'is_online': self.offer.product.product_group.is_online,
-                                'address1': self.offer.product.product_group.address1,
-                                'address2': self.offer.product.product_group.address2,
-                                'city': self.offer.product.product_group.city,
-                                'state': self.offer.product.product_group.state,
-                                'postal_code': self.offer.product.product_group.postal_code,
-                                'phone_type': self.offer.product.product_group.phone_type,
-                                'phone_number': self.offer.product.product_group.phone_number,
-                                'phone_extension': self.offer.product.product_group.phone_extension,
-                                'description': self.offer.product.product_group.description,
+                                'is_online': self.offer.product.product_group.campus.is_online,
+                                'address1': self.offer.product.product_group.campus.address1,
+                                'address2': self.offer.product.product_group.campus.address2,
+                                'city': self.offer.product.product_group.campus.city,
+                                'state': self.offer.product.product_group.campus.state,
+                                'postal_code': self.offer.product.product_group.campus.postal_code,
+                                'phone_type': self.offer.product.product_group.campus.phone_type,
+                                'phone_number': self.offer.product.product_group.campus.phone_number,
+                                'phone_extension': self.offer.product.product_group.campus.phone_extension,
+                                'description': self.offer.product.product_group.campus.description,
                                 'brand': self.offer.product.product_group.brand.pk
                             },
                             'product': {
                                 'id': self.offer.product.pk,
                                 'name': self.offer.product.name,
                                 'short_description': self.offer.product.short_description,
-                                'description': self.offer.product.description,
+                                'description': self.offer.product.educationproduct.description,
                                 'product_group': self.offer.product.product_group.pk,
-                                'area_of_interest': self.offer.product.area_of_interest.pk,
-                                'degree_level': self.offer.product.degree_level.pk
+                                'area_of_interest': self.offer.product.educationproduct.area_of_interest.pk,
+                                'degree_level': self.offer.product.educationproduct.degree_level.pk
                             }
                         }]
                     }]
@@ -430,10 +428,9 @@ class SearchFullTest(TenantTestCase):
         self.offer_contract = OfferContract.objects.create(
             client=self.client,
             name='Associate of Arts in Accounting',
-            parent=self.buyer_contract)
-        self.offer = Offer.objects.create(
-            name=self.offer_contract.name, contract=self.offer_contract,
-            product=self.product)
+            parent=self.buyer_contract,
+            offer_data={'product_id': self.product.id})
+        self.offer = Offer.objects.get(name=self.offer_contract.name)
 
         # create form
         self.form = Form.objects.create()
@@ -556,26 +553,26 @@ class SearchFullTest(TenantTestCase):
                                 'name': self.offer.product.product_group.name,
                                 'short_description': self.offer.product.product_group.short_description,
                                 'vertical': self.offer.product.product_group.vertical,
-                                'is_online': self.offer.product.product_group.is_online,
-                                'address1': self.offer.product.product_group.address1,
-                                'address2': self.offer.product.product_group.address2,
-                                'city': self.offer.product.product_group.city,
-                                'state': self.offer.product.product_group.state,
-                                'postal_code': self.offer.product.product_group.postal_code,
-                                'phone_type': self.offer.product.product_group.phone_type,
-                                'phone_number': self.offer.product.product_group.phone_number,
-                                'phone_extension': self.offer.product.product_group.phone_extension,
-                                'description': self.offer.product.product_group.description,
+                                'is_online': self.offer.product.product_group.campus.is_online,
+                                'address1': self.offer.product.product_group.campus.address1,
+                                'address2': self.offer.product.product_group.campus.address2,
+                                'city': self.offer.product.product_group.campus.city,
+                                'state': self.offer.product.product_group.campus.state,
+                                'postal_code': self.offer.product.product_group.campus.postal_code,
+                                'phone_type': self.offer.product.product_group.campus.phone_type,
+                                'phone_number': self.offer.product.product_group.campus.phone_number,
+                                'phone_extension': self.offer.product.product_group.campus.phone_extension,
+                                'description': self.offer.product.product_group.campus.description,
                                 'brand': self.offer.product.product_group.brand.pk
                             },
                             'product': {
                                 'id': self.offer.product.pk,
                                 'name': self.offer.product.name,
                                 'short_description': self.offer.product.short_description,
-                                'description': self.offer.product.description,
+                                'description': self.offer.product.educationproduct.description,
                                 'product_group': self.offer.product.product_group.pk,
-                                'area_of_interest': self.offer.product.area_of_interest.pk,
-                                'degree_level': self.offer.product.degree_level.pk
+                                'area_of_interest': self.offer.product.educationproduct.area_of_interest.pk,
+                                'degree_level': self.offer.product.educationproduct.degree_level.pk
                             }
                         }]
                     }]
