@@ -13,6 +13,8 @@ router.register(r'buyer-groups', buyer_views.BuyerGroupViewSet)
 urlpatterns = [
     path('caps-calendar/buyers/<pk>/',
          buyer_views.BuyerContractCalendar.as_view()),
+    path('caps-calendar/offer-contracts/<pk>/',
+         buyer_views.OfferContractCalendar.as_view()),
     path('update-status/buyers/',
          buyer_views.BulkUpdateBuyerContractStatus.as_view()),
     path('archived-contracts/buyers/',

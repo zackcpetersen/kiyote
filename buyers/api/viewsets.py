@@ -11,7 +11,7 @@ from buyers.api.serializers import BuyerContractSerializer, \
     BuyerContractStatusSerializer, BuyerGroupSerializer, OfferSerializer, \
     OfferContractSerializer, OfferContractStatusSerializer
 from buyers.forms import BuyerContractCapsForm, ScheduleBuyerContractForm, \
-    BuyerContractStatusForm, OfferContractStatusForm, \
+    BuyerContractStatusForm, OfferContractCapsForm, OfferContractStatusForm, \
     ScheduleOfferContractForm
 from buyers.models import Offer, BuyerContract, BuyerGroup, OfferContract
 from caps.controllers import ContractCapsCalendarController
@@ -85,6 +85,27 @@ class BuyerContractCalendar(ContractCapsCalendarController, views.APIView):
         month_leads_sold = self.queryset_to_dict(month, ['sold_date', 'sold'])
 
         return day_leads_sold, month_leads_sold
+
+
+class OfferContractCalendar(ContractCapsCalendarController, views.APIView):
+    def get(self, request, pk):
+        data = copy.deepcopy(request.GET)
+        data.update({'offer_contract': pk})
+        form = OfferContractCapsForm(data=data)
+        if form.is_valid():
+            offer_contract = form.cleaned_data['offer_contract']
+            caps_pk = offer_contract.caps.pk
+            date = form.cleaned_data.get('date').replace(day=1) if form.cleaned_data.get(
+                'date') else datetime.date.today().replace(day=1)
+            months = form.cleaned_data.get('months') if form.cleaned_data.get(
+                'months') else 1
+            serializer = self.generate_caps(offer_contract, caps_pk, months, date)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+    def sold_leads_query(self, months, offer_contract, date):
+        # TODO here
+        day = offer_contract.sold_leads_by_day_queryset(months, date)
 
 
 class BulkUpdateBuyerContractStatus(views.APIView):
