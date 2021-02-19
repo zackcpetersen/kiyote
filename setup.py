@@ -113,6 +113,7 @@ setup(
         "chardet==3.0.4",
         "distlib==0.3.0",
         "django==3.0.7",
+        "django-celery-beat==2.0.0",
         "django-cors-headers==3.4.0",
         "django-debug-toolbar==2.2",
         "django-js-asset==1.2.2",
