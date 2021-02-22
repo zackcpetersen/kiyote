@@ -124,7 +124,7 @@ setup(
         "djangorestframework==3.12.1",
         "ElasticMock==1.5.1",
         "elasticsearch==7.9.1",
-        "elasticsearch-dsl==7.3.1",
+        "elasticsearch-dsl==7.3.0",
         "filelock==3.0.12",
         "flower==0.9.5",
         "freezegun==1.0.0",
