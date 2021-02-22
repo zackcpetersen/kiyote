@@ -32,6 +32,7 @@ class AnalyticsParentSerializer(AnalyticsDetailSerializer):
 
 class IdNameSerializer(serializers.Serializer):
     id = serializers.IntegerField()
+    name = serializers.CharField(max_length=255)
 
 
 class ClientBasicSerializer(IdNameSerializer):
@@ -44,29 +45,29 @@ class ContractBasicSerializer(IdNameSerializer):
 
 class LeadAnalyticsExportSerializer(LeadModelSerializer):
     # For csv exports
-    buyer_client = serializers.SerializerMethodField()
-    buyer_contract = serializers.SerializerMethodField()
-    offer_contract = serializers.SerializerMethodField()
-    brand = serializers.SerializerMethodField()
+    buyer_client = serializers.SerializerMethodField(required=False)
+    buyer_contract = serializers.SerializerMethodField(required=False)
+    offer_contract = serializers.SerializerMethodField(required=False)
+    brand = serializers.SerializerMethodField(required=False)
 
-    partner_client = serializers.SerializerMethodField()
-    partner_contract = serializers.SerializerMethodField()
-    campus = serializers.SerializerMethodField()
-    campaign = serializers.SerializerMethodField()
-    campaign_code = serializers.SerializerMethodField()
+    partner_client = serializers.SerializerMethodField(required=False)
+    partner_contract = serializers.SerializerMethodField(required=False)
+    campus = serializers.SerializerMethodField(required=False)
+    campaign = serializers.SerializerMethodField(required=False)
+    campaign_code = serializers.SerializerMethodField(required=False)
 
 
 class LeadAnalyticsSerializer(LeadModelSerializer):
-    buyer_client = IdNameSerializer()
-    buyer_contract = IdNameSerializer()
-    offer_contract = IdNameSerializer()
-    brand = IdNameSerializer()
+    buyer_client = IdNameSerializer(required=False)
+    buyer_contract = IdNameSerializer(required=False)
+    offer_contract = IdNameSerializer(required=False)
+    brand = IdNameSerializer(required=False)
 
-    partner_client = IdNameSerializer()
-    partner_contract = IdNameSerializer()
-    campus = IdNameSerializer()
-    campaign = IdNameSerializer()
-    campaign_code = serializers.SerializerMethodField()
+    partner_client = IdNameSerializer(required=False)
+    partner_contract = IdNameSerializer(required=False)
+    campus = IdNameSerializer(required=False)
+    campaign = IdNameSerializer(required=False)
+    campaign_code = serializers.SerializerMethodField(required=False)
 
 
 class AnalyticsBaseSerializer(serializers.Serializer):
