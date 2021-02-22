@@ -120,7 +120,7 @@ setup(
         "django-mptt==0.11.0",
         "django-rest-auth==0.9.5",
         "django-storages==1.9.1",
-        "django-tenants==3.1.0",
+        "django-tenants==3.2.1",
         "djangorestframework==3.11.0",
         "ElasticMock==1.5.1",
         "elasticsearch==7.8.0",
