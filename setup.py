@@ -112,7 +112,7 @@ setup(
         "certifi==2020.4.5.2",
         "chardet==3.0.4",
         "distlib==0.3.0",
-        "django==3.0.7",
+        "django==3.1.2",
         "django-celery-beat==2.0.0",
         "django-cors-headers==3.4.0",
         "django-debug-toolbar==2.2",
