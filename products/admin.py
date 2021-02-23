@@ -28,6 +28,10 @@ class ProductAdmin(admin.ModelAdmin):
     pass
 
 
+class ProductGroupAdmin(admin.ModelAdmin):
+    pass
+
+
 class CampusAdmin(admin.ModelAdmin):
     pass
 
@@ -50,6 +54,7 @@ admin.site.register(Brand, BrandAdmin)
 admin.site.register(BrandLogo, BrandLogoAdmin)
 admin.site.register(BrandBanner, BrandBannerAdmin)
 admin.site.register(Product, ProductAdmin)
+admin.site.register(ProductGroup, ProductGroupAdmin)
 admin.site.register(Campus, CampusAdmin)
 admin.site.register(CampusLogo, CampusLogoAdmin)
 admin.site.register(CampusBanner, CampusBannerAdmin)
