@@ -3,6 +3,8 @@ import string
 
 from random import choices, seed, randint
 
+from django.core.management.base import BaseCommand, CommandError
+
 from buyers.models import BuyerContract, OfferContract
 from clients.models import Client
 from leads.models import Lead
@@ -11,8 +13,11 @@ from products.models.core_models import Brand, Product
 from products.models.education_models import Campus
 
 
-class TestLeadCreation:
-    def __init__(self):
+class Command(BaseCommand):
+    help = 'Create leads in bulk'
+
+    def __init__(self, *args, **kwargs):
+        super(Command, self).__init__(*args, **kwargs)
         self.buyer_client = None
         self.partner_client = None
         self.buyer_contract = None
@@ -31,10 +36,14 @@ class TestLeadCreation:
         self.end_date = datetime.date(2021, 2, 23)
         seed(1)
 
-    def create_all(self):
+    def handle(self, *args, **options):
+        # TODO need to set this up to work with the 'neutron' tenant
+        #  - see neutron/tasks.py for tenant example
         self.create_partner()
         self.create_buyer()
         self.create_leads()
+
+        self.stdout.write(self.style.SUCCESS('Successfully created leads'))
 
     def create_partner(self):
         self.partner_client = Client.objects.create(name='Education Dynamics', slug='education_dynamics')
@@ -93,7 +102,3 @@ class TestLeadCreation:
     def date_range(start, end):
         for n in range(int((end - start).days)):
             yield start + datetime.timedelta(n)
-
-
-factory = TestLeadCreation()
-factory.create_all()
