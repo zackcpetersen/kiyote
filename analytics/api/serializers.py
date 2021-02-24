@@ -1,9 +1,7 @@
 from rest_framework import serializers
 
-from buyers.api.serializers import OfferContractBasicSerializer
 from contracts.models import Contract
 from leads.api.serializers import LeadModelSerializer
-from partners.api.serializers import CampaignSerializer
 
 
 class AnalyticsBaseTotalsSerializer(serializers.Serializer):
