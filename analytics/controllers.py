@@ -289,6 +289,7 @@ class OfferContractQuerysetController(QuerysetBaseController):
 class LeadQuerysetController(QuerysetBaseController):
     def __init__(self, campaign, offer_contract, *args, **kwargs):
         super(LeadQuerysetController, self).__init__(*args, **kwargs)
+        # self.campaign = None
 
         if campaign:
             self.campaign = campaign

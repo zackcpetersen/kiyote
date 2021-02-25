@@ -32,6 +32,9 @@ class IdNameSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField(max_length=255)
 
+class CampaignCodeSerializer(IdNameSerializer):
+    code = serializers.CharField(max_length=255)
+
 
 class IdNameSlugSerializer(IdNameSerializer):
     slug = serializers.CharField(max_length=255)
@@ -64,8 +67,7 @@ class LeadAnalyticsSerializer(LeadModelSerializer):
     partner_client = IdNameSlugSerializer(required=False)
     partner_contract = IdNameSerializer(required=False)
     campus = IdNameSerializer(required=False)
-    campaign = IdNameSerializer(required=False)
-    campaign_code = serializers.SerializerMethodField(required=False)
+    campaign = CampaignCodeSerializer(required=False)
 
 
 class AnalyticsBaseSerializer(serializers.Serializer):

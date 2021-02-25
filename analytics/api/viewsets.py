@@ -97,7 +97,7 @@ class LeadAnalyticsView(AuthenticatedAPIView):
         if form.is_valid():
             queryset = controllers.LeadQuerysetController(**form.cleaned_data)
             queryset.generate_queryset()
-            serializer = serializers.LeadAnalyticsSerializer(queryset)
+            serializer = serializers.AnalyticsBaseSerializer(queryset)
             if form.cleaned_data.get('csv_download'):
                 queryset.generate_csv()
             return Response(status=200, data=serializer.data)
