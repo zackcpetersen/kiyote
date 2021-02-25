@@ -103,3 +103,15 @@ class OfferContractAnalyticsSerializer(AnalyticsBaseSerializer):
     client = IdNameSlugSerializer()
     contract = ContractBasicSerializer()
     offer_contracts = AnalyticsDetailSerializer(many=True)
+
+
+class CampaignLeadAnalyticsSerializer(AnalyticsBaseSerializer):
+    client = IdNameSlugSerializer()
+    contract = ContractBasicSerializer()
+    campaign = CampaignCodeSerializer()
+
+
+class OfferContractLeadAnalyticsSerializer(AnalyticsBaseSerializer):
+    client = IdNameSlugSerializer()
+    contract = ContractBasicSerializer()
+    offer_contract = IdNameSerializer()
