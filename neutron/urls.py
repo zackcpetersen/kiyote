@@ -75,7 +75,10 @@ urlpatterns = [
     path('swagger-ui/', TemplateView.as_view(
         template_name='swagger-ui.html',
         extra_context={'schema_url':'openapi-schema'}
-    ), name='swagger-ui')
+    ), name='swagger-ui'),
+    path('health-check/', TemplateView.as_view(
+        template_name='health-check.html'
+    ))
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT) + static(
     settings.STATIC_URL, document_root=settings.STATIC_ROOT)
 
