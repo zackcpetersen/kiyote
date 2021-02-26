@@ -8,6 +8,7 @@ class Command(BaseCommand):
     def handle(self, *args, **kwargs):
         org = Organization.objects.create(
             name='neutron', slug='neutron', schema_name='neutron')
+        # Domain.objects.create(domain='http://production-neutron-1978561163.us-west-2.elb.amazonaws.com/', tenant=org, is_primary=True)
         Domain.objects.create(
             domain='127.0.0.1', tenant=org, is_primary=True)
 
