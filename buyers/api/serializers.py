@@ -6,6 +6,11 @@ from deliveries.api.serializers import BuyerDeliverySerializer
 from forms.api.serializers import FormSerializer
 
 
+class IdNameSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField(max_length=255)
+
+
 class OfferSerializer(serializers.ModelSerializer):
     class Meta:
         model = Offer
@@ -13,18 +18,26 @@ class OfferSerializer(serializers.ModelSerializer):
 
 
 class OfferContractSerializer(serializers.ModelSerializer):
+    client = serializers.SerializerMethodField()
     form = FormSerializer(many=False, read_only=True)
     caps = CapsSerializer(many=False, read_only=True)
     offer = serializers.SerializerMethodField(required=False)
+    buyer_ancestors = serializers.SerializerMethodField()
 
     class Meta:
         model = OfferContract
-        fields = ['id', 'name', 'client', 'offer', 'form', 'parent',
+        fields = ['id', 'name', 'client', 'offer', 'form', 'parent', 'buyer_ancestors',
                   'caps', 'geo', 'status', 'scheduled_start', 'offer_data']
 
     def get_offer(self, offercontract):
         if hasattr(offercontract, 'offer'):
             return offercontract.offer.id
+
+    def get_client(self, offercontract):
+        return IdNameSerializer(offercontract.parent.client).data
+
+    def get_buyer_ancestors(self, offercontract):
+        return [IdNameSerializer(contract).data for contract in offercontract.parent.get_ancestors()]
 
 
 class BuyerContractGroupSerializer(serializers.ModelSerializer):
@@ -45,23 +58,29 @@ class BuyerContractGroupSerializer(serializers.ModelSerializer):
 class BuyerContractSerializer(serializers.ModelSerializer):
     form = FormSerializer(many=False, read_only=True)
     caps = CapsSerializer(many=False, read_only=True)
+    client = IdNameSerializer()
     deliveries = BuyerDeliverySerializer(many=True, read_only=True)
     children = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
     offer_contracts = serializers.SerializerMethodField()
-    inherited_buyer_group = BuyerContractGroupSerializer(many=False, read_only=True)
+    ancestor_buyer_groups = BuyerContractGroupSerializer(many=False, read_only=True)
     descendant_buyer_groups = BuyerContractGroupSerializer(many=True, read_only=True)
+    ancestors = serializers.SerializerMethodField()
 
     class Meta:
         model = BuyerContract
         fields = ['name', 'rpl', 'client', 'form', 'parent', 'caps', 'geo',
-                  'deliveries', 'channels', 'buyer_group', 'inherited_buyer_group',
-                  'descendant_buyer_groups', 'revenue_method', 'status',
-                  'scheduled_start', 'id', 'children', 'descendants', 'offer_contracts']
+                  'deliveries', 'channels', 'buyer_group', 'ancestor_buyer_groups',
+                  'descendant_buyer_groups', 'revenue_method', 'status', 'scheduled_start',
+                  'id', 'children', 'descendants', 'offer_contracts', 'ancestors']
 
     def get_offer_contracts(self, buyer_contract):
         return OfferContract.objects.filter(
             parent=buyer_contract
         ).values_list('pk', flat=True)
+
+    def get_ancestors(self, contract):
+        # Returns a DESCENDING list of contract ancestors
+        return [IdNameSerializer(contr).data for contr in contract.get_ancestors()]
 
 
 class BuyerGroupSerializer(serializers.ModelSerializer):
