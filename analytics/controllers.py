@@ -1,0 +1,356 @@
+import datetime
+import csv
+from typing import Dict, List
+
+from django.db.models import Count, Sum, Q
+from django.db.models.functions.comparison import NullIf
+
+from analytics.api.serializers import LeadAnalyticsExportSerializer
+from analytics.exceptions import NoLeadsException
+from buyers.models import BuyerContract, OfferContract
+from clients.models import Client
+from leads.models import Lead
+from partners.models import Campaign, PartnerContract
+
+
+class QuerysetBaseController:
+    def __init__(self, start_date, end_date, csv_download=False):
+        self.start_date = start_date
+        self.end_date = end_date
+        self.leads = Lead.objects.filter(created_at__range=(
+            self.start_date, self.end_date)
+        ).select_related(
+            'campaign__contract__client',
+            'offer__product__product_group__brand',
+            'offer__product__product_group__campus',
+            'offer__contract__parent__client')
+        self.totals = {}
+        self.csv_download = csv_download
+
+    def generate_queryset(self):
+        raise NotImplementedError()
+
+    def generate_leads(self):
+        return self.leads
+
+    def generate_csv(self):
+        if self.leads:
+            leads = LeadAnalyticsExportSerializer(self.leads, many=True).data
+            headers = leads[0].keys()
+            csv_controller = GenerateCSVController(headers=headers, rows=leads)
+            return csv_controller.csvfile
+        raise NoLeadsException()
+
+
+class PartnerClientQuerysetController(QuerysetBaseController):
+    def __init__(self, *args, **kwargs):
+        super(PartnerClientQuerysetController, self).__init__(*args, **kwargs)
+        self.clients = Client.objects.filter(
+            partnercontract__campaign__lead__created_at__range=(
+                self.start_date, self.end_date))
+        self.leads = self.leads.filter(
+            campaign__contract__client__in=self.clients)
+
+    def generate_queryset(self):
+        lead_count = NullIf(Count('partnercontract__campaign__lead'), 0)
+        sold_count = NullIf(Count('partnercontract__campaign__lead', filter=Q(
+            partnercontract__campaign__lead__sold_at__isnull=False)), 0)
+        revenue = Sum('partnercontract__campaign__lead__revenue', filter=Q(
+            partnercontract__campaign__lead__revenue__gt=0))
+        margin = Sum('partnercontract__campaign__lead__margin', filter=Q(
+            partnercontract__campaign__lead__margin__gt=0))
+        payout = Sum('partnercontract__campaign__lead__payout', filter=Q(
+            partnercontract__campaign__lead__payout__gt=0))
+        scrub_rate = ((lead_count - sold_count) / lead_count * 100)
+        margin_percent = (margin / revenue)
+
+        self.totals = self.clients.aggregate(
+            lead_count=lead_count,
+            sold_count=sold_count,
+            revenue=revenue,
+            margin=margin,
+            payout=payout,
+            scrub_rate=scrub_rate,
+            margin_percent=margin_percent)
+
+        self.clients = self.clients.annotate(
+            lead_count=lead_count,
+            sold_count=sold_count,
+            revenue=revenue,
+            margin=margin,
+            payout=payout,
+            scrub_rate=scrub_rate,
+            margin_percent=margin_percent)
+
+
+class BuyerClientQuerysetController(QuerysetBaseController):
+    def __init__(self, *args, **kwargs):
+        super(BuyerClientQuerysetController, self).__init__(*args, **kwargs)
+        self.clients = Client.objects.filter(
+            buyercontract__offer_contracts__offer__lead__created_at__range=(
+                self.start_date, self.end_date))
+        self.leads = self.leads.filter(
+            offer__contract__parent__client__in=self.clients)
+
+    def generate_queryset(self):
+        lead_count = NullIf(Count('buyercontract__offer_contracts__offer__lead'), 0)
+        sold_count = NullIf(Count('buyercontract__offer_contracts__offer__lead', filter=Q(
+            buyercontract__offer_contracts__offer__lead__sold_at__isnull=False)), 0)
+        revenue = Sum('buyercontract__offer_contracts__offer__lead__revenue', filter=Q(
+            buyercontract__offer_contracts__offer__lead__revenue__gt=0))
+        margin = Sum('buyercontract__offer_contracts__offer__lead__margin', filter=Q(
+            buyercontract__offer_contracts__offer__lead__margin__gt=0))
+        payout = Sum('buyercontract__offer_contracts__offer__lead__payout', filter=Q(
+            buyercontract__offer_contracts__offer__lead__payout__gt=0))
+        scrub_rate = ((lead_count - sold_count) / lead_count * 100)
+        margin_percent = (margin / revenue)
+
+        self.totals = self.clients.aggregate(
+            lead_count=lead_count,
+            sold_count=sold_count,
+            revenue=revenue,
+            margin=margin,
+            payout=payout,
+            scrub_rate=scrub_rate,
+            margin_percent=margin_percent)
+
+        self.clients = self.clients.annotate(
+            lead_count=lead_count,
+            sold_count=sold_count,
+            revenue=revenue,
+            margin=margin,
+            payout=payout,
+            scrub_rate=scrub_rate,
+            margin_percent=margin_percent)
+
+
+class PartnerContractQuerysetController(QuerysetBaseController):
+    def __init__(self, client, *args, **kwargs):
+        super(PartnerContractQuerysetController, self).__init__(*args, **kwargs)
+        self.client = client
+        self.contracts = PartnerContract.objects.filter(
+            client=client, campaign__lead__created_at__range=(
+                self.start_date, self.end_date))
+        self.leads = self.leads.filter(
+            campaign__contract__in=self.contracts)
+
+    def generate_queryset(self):
+        lead_count = NullIf(Count('campaign__lead'), 0)
+        sold_count = NullIf(Count('campaign__lead', filter=Q(
+            campaign__lead__sold_at__isnull=False)), 0)
+        revenue = Sum('campaign__lead__revenue', filter=Q(
+            campaign__lead__revenue__gt=0))
+        margin = Sum('campaign__lead__margin', filter=Q(
+            campaign__lead__margin__gt=0))
+        payout = Sum('campaign__lead__payout', filter=Q(
+            campaign__lead__payout__gt=0))
+        scrub_rate = ((lead_count - sold_count) / lead_count * 100)
+        margin_percent = (margin / revenue)
+
+        self.totals = self.contracts.aggregate(
+            lead_count=lead_count,
+            sold_count=sold_count,
+            revenue=revenue,
+            margin=margin,
+            payout=payout,
+            scrub_rate=scrub_rate,
+            margin_percent=margin_percent)
+
+        self.contracts = self.contracts.annotate(
+            lead_count=lead_count,
+            sold_count=sold_count,
+            revenue=revenue,
+            margin=margin,
+            payout=payout,
+            scrub_rate=scrub_rate,
+            margin_percent=margin_percent)
+
+
+class BuyerContractQuerysetController(QuerysetBaseController):
+    def __init__(self, client, *args, **kwargs):
+        super(BuyerContractQuerysetController, self).__init__(*args, **kwargs)
+        self.client = client
+        self.contracts = BuyerContract.objects.filter(
+            client=client, offer_contracts__offer__lead__created_at__range=(
+                self.start_date, self.end_date))
+        self.leads = self.leads.filter(
+            offer__contract__parent__in=self.contracts)
+
+    def generate_queryset(self):
+        lead_count = NullIf(Count('offer_contracts__offer__lead'), 0)
+        sold_count = NullIf(Count('offer_contracts__offer__lead', filter=Q(
+            offer_contracts__offer__lead__sold_at__isnull=False)), 0)
+        revenue = Sum('offer_contracts__offer__lead__revenue', filter=Q(
+            offer_contracts__offer__lead__revenue__gt=0))
+        margin = Sum('offer_contracts__offer__lead__margin', filter=Q(
+            offer_contracts__offer__lead__margin__gt=0))
+        payout = Sum('offer_contracts__offer__lead__payout', filter=Q(
+            offer_contracts__offer__lead__payout__gt=0))
+        scrub_rate = ((lead_count - sold_count) / lead_count * 100)
+        margin_percent = (margin / revenue)
+
+        self.totals = self.contracts.aggregate(
+            lead_count=lead_count,
+            sold_count=sold_count,
+            revenue=revenue,
+            margin=margin,
+            payout=payout,
+            scrub_rate=scrub_rate,
+            margin_percent=margin_percent)
+
+        self.contracts = self.contracts.annotate(
+            lead_count=lead_count,
+            sold_count=sold_count,
+            revenue=revenue,
+            margin=margin,
+            payout=payout,
+            scrub_rate=scrub_rate,
+            margin_percent=margin_percent)
+
+
+class CampaignQuerysetController(QuerysetBaseController):
+    def __init__(self, partner_contract, *args, **kwargs):
+        super(CampaignQuerysetController, self).__init__(*args, **kwargs)
+        self.client = partner_contract.client
+        self.contract = partner_contract
+        self.campaigns = Campaign.objects.filter(
+            contract=partner_contract, lead__created_at__range=(
+                self.start_date, self.end_date))
+        self.leads = self.leads.filter(campaign__in=self.campaigns)
+
+    def generate_queryset(self):
+        lead_count = NullIf(Count('lead'), 0)
+        sold_count = NullIf(Count(
+            'lead', filter=Q(lead__sold_at__isnull=False)), 0)
+        revenue = Sum('lead__revenue', filter=Q(lead__revenue__gt=0))
+        margin = Sum('lead__margin', filter=Q(lead__margin__gt=0))
+        payout = Sum('lead__payout', filter=Q(lead__payout__gt=0))
+        scrub_rate = ((lead_count - sold_count) / lead_count * 100)
+        margin_percent = (margin / revenue)
+
+        self.totals = self.campaigns.aggregate(
+            lead_count=lead_count,
+            sold_count=sold_count,
+            revenue=revenue,
+            margin=margin,
+            payout=payout,
+            scrub_rate=scrub_rate,
+            margin_percent=margin_percent)
+
+        self.campaigns = self.campaigns.annotate(
+            lead_count=lead_count,
+            sold_count=sold_count,
+            revenue=revenue,
+            margin=margin,
+            payout=payout,
+            scrub_rate=scrub_rate,
+            margin_percent=margin_percent)
+
+
+class OfferContractQuerysetController(QuerysetBaseController):
+    def __init__(self, buyer_contract, *args, **kwargs):
+        super(OfferContractQuerysetController, self).__init__(*args, **kwargs)
+        self.client = buyer_contract.client
+        self.contract = buyer_contract
+        self.offer_contracts = OfferContract.objects.filter(
+            parent=buyer_contract, offer__lead__created_at__range=(
+                self.start_date, self.end_date))
+        self.leads = self.leads.filter(
+            offer__contract__parent=self.contract)
+
+    def generate_queryset(self):
+        lead_count = NullIf(Count('offer__lead'), 0)
+        sold_count = NullIf(Count('offer__lead', filter=Q(offer__lead__sold_at__isnull=False)), 0)
+        revenue = Sum('offer__lead__revenue', filter=Q(offer__lead__revenue__gt=0))
+        margin = Sum('offer__lead__margin', filter=Q(offer__lead__margin__gt=0))
+        payout = Sum('offer__lead__payout', filter=Q(offer__lead__payout__gt=0))
+        scrub_rate = ((lead_count - sold_count) / lead_count * 100)
+        margin_percent = (margin / revenue)
+
+        self.totals = self.offer_contracts.aggregate(
+            lead_count=lead_count,
+            sold_count=sold_count,
+            revenue=revenue,
+            margin=margin,
+            payout=payout,
+            scrub_rate=scrub_rate,
+            margin_percent=margin_percent)
+
+        self.offer_contracts = self.offer_contracts.annotate(
+            lead_count=lead_count,
+            sold_count=sold_count,
+            revenue=revenue,
+            margin=margin,
+            payout=payout,
+            scrub_rate=scrub_rate,
+            margin_percent=margin_percent)
+
+
+class LeadQuerysetController(QuerysetBaseController):
+    def __init__(self, campaign, offer_contract, *args, **kwargs):
+        super(LeadQuerysetController, self).__init__(*args, **kwargs)
+
+        if campaign:
+            self.campaign = campaign
+            self.contract = self.campaign.contract
+            self.client = self.contract.client
+            self.leads = self.leads.filter(campaign=campaign)
+
+        if offer_contract:
+            self.offer_contract = offer_contract
+            self.contract = offer_contract.parent
+            self.client = self.contract.client
+            self.leads = self.leads.filter(offer__contract=offer_contract)
+
+    def generate_queryset(self):
+        lead_count = NullIf(Count('pk'), 0)
+        sold_count = NullIf(Count('pk', filter=Q(sold_at__isnull=False)), 0)
+        revenue = NullIf(Sum('revenue'), 0)
+        margin = NullIf(Sum('margin'), 0)
+        payout = NullIf(Sum('payout'), 0)
+        scrub_rate = ((lead_count - sold_count) / lead_count * 100)
+        margin_percent = (margin / revenue)
+
+        self.totals = self.leads.aggregate(
+            lead_count=lead_count,
+            sold_count=sold_count,
+            revenue=revenue,
+            margin=margin,
+            payout=payout,
+            scrub_rate=scrub_rate,
+            margin_percent=margin_percent)
+
+
+class GenerateCSVController:
+    def __init__(self, headers: List[str], rows: List[Dict[str, str]], filename: str = None):
+        self.headers = headers
+        self.rows = rows
+        self.filename = filename if filename else 'analytics_export_{}.csv'.format(datetime.date.today())
+        self.csvfile = None
+
+        self.create_csv()
+
+    def create_csv(self):
+        # TODO to download from API this will have to look like the following:
+        # response = HttpResponse({{ my_csv.csv }}, content_type='text/csv')
+        # response['Content-Disposition'] = 'attachment; filename={}'.format(filename)
+        # return response
+        # else this will have to send in an email
+        with open(self.filename, 'w', encoding='utf-8') as csvfile:
+            writer = csv.DictWriter(csvfile, fieldnames=self.headers)
+            writer.writeheader()
+
+            for row in self.rows:
+                writer.writerow(row)
+        # TODO also need to delete this from server after it has been returned
+        self.csvfile = csvfile
+
+#                                        /\   /\
+#                                       //\\_//\\     ____
+#                                       \_     _/    /   /
+#                                        / * * \    /^^^]
+#                                        \_\O/_/    [   ]
+#                                         /   \_    [   /
+#                                         \     \_  /  /
+#                                          [ [ /  \/ _/
+#                                         _[ [ \  /_/
