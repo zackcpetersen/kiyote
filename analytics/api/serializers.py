@@ -32,6 +32,7 @@ class IdNameSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField(max_length=255)
 
+
 class CampaignCodeSerializer(IdNameSerializer):
     code = serializers.CharField(max_length=255)
 
@@ -41,7 +42,11 @@ class IdNameSlugSerializer(IdNameSerializer):
 
 
 class ContractBasicSerializer(IdNameSerializer):
-    parent = serializers.IntegerField()
+    parent = serializers.SerializerMethodField()
+
+    def get_parent(self, contract):
+        if hasattr(contract.parent, 'pk'):
+            return contract.parent.pk
 
 
 class LeadAnalyticsExportSerializer(LeadModelSerializer):
@@ -97,12 +102,21 @@ class CampaignAnalyticsSerializer(AnalyticsBaseSerializer):
     client = IdNameSlugSerializer()
     contract = ContractBasicSerializer()
     campaigns = AnalyticsParentSerializer(many=True)
+    ancestors = serializers.SerializerMethodField()
+
+    def get_ancestors(self, data):
+        return [IdNameSerializer(contract).data for contract in data.contract.get_ancestors()]
 
 
 class OfferContractAnalyticsSerializer(AnalyticsBaseSerializer):
     client = IdNameSlugSerializer()
     contract = ContractBasicSerializer()
     offer_contracts = AnalyticsDetailSerializer(many=True)
+    ancestors = serializers.SerializerMethodField()
+
+    def get_ancestors(self, data):
+        if data:
+            return [IdNameSerializer(contract).data for contract in data.contract.get_ancestors()]
 
 
 class CampaignLeadAnalyticsSerializer(AnalyticsBaseSerializer):
