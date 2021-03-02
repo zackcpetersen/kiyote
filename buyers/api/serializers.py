@@ -23,6 +23,7 @@ class OfferContractSerializer(serializers.ModelSerializer):
     caps = CapsSerializer(many=False, read_only=True)
     offer = serializers.SerializerMethodField(required=False)
     buyer_ancestors = serializers.SerializerMethodField()
+    parent = serializers.SerializerMethodField()
 
     class Meta:
         model = OfferContract
@@ -32,6 +33,9 @@ class OfferContractSerializer(serializers.ModelSerializer):
     def get_offer(self, offercontract):
         if hasattr(offercontract, 'offer'):
             return offercontract.offer.id
+
+    def get_parent(self, offercontract):
+        return IdNameSerializer(offercontract.parent).data
 
     def get_client(self, offercontract):
         return IdNameSerializer(offercontract.parent.client).data

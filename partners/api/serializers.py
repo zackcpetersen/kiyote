@@ -12,6 +12,7 @@ class IdNameSerializer(serializers.Serializer):
 
 class CampaignSerializer(serializers.ModelSerializer):
     client = serializers.SerializerMethodField()
+    contract = serializers.SerializerMethodField()
     partner_ancestors = serializers.SerializerMethodField()
 
     class Meta:
@@ -21,6 +22,9 @@ class CampaignSerializer(serializers.ModelSerializer):
 
     def get_client(self, campaign):
         return IdNameSerializer(campaign.contract.client).data
+
+    def get_contract(self, campaign):
+        return IdNameSerializer(campaign.contract).data
 
     def get_partner_ancestors(self, campaign):
         return [IdNameSerializer(contract).data for contract in campaign.contract.get_ancestors()]
