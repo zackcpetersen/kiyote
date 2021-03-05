@@ -10,6 +10,10 @@ class IdNameSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=255)
 
 
+class IdNameSlugSerializer(IdNameSerializer):
+    slug = serializers.CharField(max_length=255)
+
+
 class CampaignSerializer(serializers.ModelSerializer):
     client = serializers.SerializerMethodField()
     contract = serializers.SerializerMethodField()
@@ -21,7 +25,7 @@ class CampaignSerializer(serializers.ModelSerializer):
                   'updated_at', 'client', 'id', 'partner_ancestors']
 
     def get_client(self, campaign):
-        return IdNameSerializer(campaign.contract.client).data
+        return IdNameSlugSerializer(campaign.contract.client).data
 
     def get_contract(self, campaign):
         return IdNameSerializer(campaign.contract).data
@@ -51,7 +55,7 @@ class ChannelSerializer(serializers.ModelSerializer):
 
 
 class PartnerContractSerializer(serializers.ModelSerializer):
-    client = IdNameSerializer()
+    client = IdNameSlugSerializer()
     caps = CapsSerializer(many=False, read_only=True)
     children = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
     campaigns = serializers.SerializerMethodField()

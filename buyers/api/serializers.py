@@ -11,6 +11,10 @@ class IdNameSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=255)
 
 
+class IdNameSlugSerializer(IdNameSerializer):
+    slug = serializers.CharField(max_length=255)
+
+
 class OfferSerializer(serializers.ModelSerializer):
     class Meta:
         model = Offer
@@ -38,7 +42,7 @@ class OfferContractSerializer(serializers.ModelSerializer):
         return IdNameSerializer(offercontract.parent).data
 
     def get_client(self, offercontract):
-        return IdNameSerializer(offercontract.parent.client).data
+        return IdNameSlugSerializer(offercontract.parent.client).data
 
     def get_buyer_ancestors(self, offercontract):
         return [IdNameSerializer(contract).data for contract in offercontract.parent.get_ancestors()]
@@ -62,7 +66,7 @@ class BuyerContractGroupSerializer(serializers.ModelSerializer):
 class BuyerContractSerializer(serializers.ModelSerializer):
     form = FormSerializer(many=False, read_only=True)
     caps = CapsSerializer(many=False, read_only=True)
-    client = IdNameSerializer()
+    client = IdNameSlugSerializer()
     deliveries = BuyerDeliverySerializer(many=True, read_only=True)
     children = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
     offer_contracts = serializers.SerializerMethodField()
