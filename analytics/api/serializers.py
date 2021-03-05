@@ -133,7 +133,7 @@ class OfferContractLeadAnalyticsSerializer(AnalyticsBaseSerializer):
     client = IdNameSlugSerializer()
     contract = ContractBasicSerializer()
     offer_contract = IdNameSerializer()
-    ancestors = serializers.SerializerMethodField()
+    buyer_ancestors = serializers.SerializerMethodField()
 
-    def get_ancestors(self, data):
+    def get_buyer_ancestors(self, data):
         return [IdNameSerializer(contract).data for contract in data.contract.get_ancestors()]
