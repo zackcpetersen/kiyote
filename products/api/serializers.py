@@ -58,7 +58,7 @@ class ProductGroupSerializer(serializers.ModelSerializer):
     clients = serializers.SerializerMethodField()
     offer_contracts = serializers.SerializerMethodField()
     products = serializers.SerializerMethodField()
-    brand = serializers.SerializerMethodField()
+    brand_data = serializers.SerializerMethodField()
 
     class Meta:
         model = ProductGroup
@@ -79,7 +79,7 @@ class ProductGroupSerializer(serializers.ModelSerializer):
             product_group=prod_group
         ).distinct().values_list('pk', flat=True)
 
-    def get_brand(self, prod_group):
+    def get_brand_data(self, prod_group):
         if hasattr(prod_group, 'brand'):
             return IdNameSerializer(prod_group.brand).data
 
@@ -88,7 +88,7 @@ class ProductSerializer(serializers.ModelSerializer):
     clients = serializers.SerializerMethodField()
     offer_contracts = serializers.SerializerMethodField()
     campus = serializers.SerializerMethodField()
-    brand = serializers.SerializerMethodField()
+    brand_data = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
@@ -108,7 +108,7 @@ class ProductSerializer(serializers.ModelSerializer):
         if hasattr(product.product_group, 'campus'):
             return IdNameSerializer(product.product_group.campus).data
 
-    def get_brand(self, product):
+    def brand_data(self, product):
         return IdNameSerializer(product.product_group.brand).data
 
 

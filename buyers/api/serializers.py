@@ -22,26 +22,26 @@ class OfferSerializer(serializers.ModelSerializer):
 
 
 class OfferContractSerializer(serializers.ModelSerializer):
-    client = serializers.SerializerMethodField()
-    form = FormSerializer(many=False, read_only=True)
-    caps = CapsSerializer(many=False, read_only=True)
+    client_data = serializers.SerializerMethodField(read_only=True)
+    form = FormSerializer(read_only=True)
+    caps = CapsSerializer(read_only=True)
     offer = serializers.SerializerMethodField(required=False)
     buyer_ancestors = serializers.SerializerMethodField()
-    parent = serializers.SerializerMethodField()
+    parent_data = serializers.SerializerMethodField()
 
     class Meta:
         model = OfferContract
-        fields = ['id', 'name', 'client', 'offer', 'form', 'parent', 'buyer_ancestors',
+        fields = ['id', 'name', 'client', 'client_data', 'offer', 'form', 'parent_data', 'parent', 'buyer_ancestors',
                   'caps', 'geo', 'status', 'scheduled_start', 'offer_data']
 
     def get_offer(self, offercontract):
         if hasattr(offercontract, 'offer'):
             return offercontract.offer.id
 
-    def get_parent(self, offercontract):
+    def get_parent_data(self, offercontract):
         return IdNameSerializer(offercontract.parent).data
 
-    def get_client(self, offercontract):
+    def get_client_data(self, offercontract):
         return IdNameSlugSerializer(offercontract.parent.client).data
 
     def get_buyer_ancestors(self, offercontract):
@@ -66,7 +66,7 @@ class BuyerContractGroupSerializer(serializers.ModelSerializer):
 class BuyerContractSerializer(serializers.ModelSerializer):
     form = FormSerializer(many=False, read_only=True)
     caps = CapsSerializer(many=False, read_only=True)
-    client = IdNameSlugSerializer()
+    client_data = serializers.SerializerMethodField()
     deliveries = BuyerDeliverySerializer(many=True, read_only=True)
     children = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
     offer_contracts = serializers.SerializerMethodField()
@@ -76,7 +76,7 @@ class BuyerContractSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = BuyerContract
-        fields = ['name', 'rpl', 'client', 'form', 'parent', 'caps', 'geo',
+        fields = ['name', 'rpl', 'client', 'client_data', 'form', 'parent', 'caps', 'geo',
                   'deliveries', 'channels', 'buyer_group', 'ancestor_buyer_groups',
                   'descendant_buyer_groups', 'revenue_method', 'status', 'scheduled_start',
                   'id', 'children', 'descendants', 'offer_contracts', 'ancestors']
@@ -89,6 +89,9 @@ class BuyerContractSerializer(serializers.ModelSerializer):
     def get_ancestors(self, contract):
         # Returns a DESCENDING list of contract ancestors
         return [IdNameSerializer(contr).data for contr in contract.get_ancestors()]
+
+    def get_client_data(self, contract):
+        return IdNameSlugSerializer(contract.client).data
 
 
 class BuyerGroupSerializer(serializers.ModelSerializer):
