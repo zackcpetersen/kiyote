@@ -77,6 +77,36 @@ class CreateTextFieldApiTest(TenantTestCase):
         )
 
 
+class CreateInjectedFieldApiTest(TenantTestCase):
+    def setUp(self):
+        User.objects.create_user(email='test@gmail.com', first_name='test',
+                                 last_name='test', password='test')
+        self.c = TenantClient(self.tenant)
+        self.c.login(username='test@gmail.com', password='test')
+        self.client = Client.objects.create(name='test_client')
+        self.buyer_contract = BuyerContract.objects.create(
+            client=self.client, name='buyer contract 1')
+
+    def test_api_injected_field_create(self):
+        injected_field_create_response = self.c.post(
+            '/api/injected-fields/', {
+                'form': self.buyer_contract.form.pk,
+                'field_type': 'hidden',
+                'field_key': 'testing',
+                'field_value': '',
+                'posting_params': 'testing[param]'
+            }, content_type='application/json')
+        self.assertEqual(
+            injected_field_create_response.json(),
+            {"id": 1,
+             "field_type": "hidden",
+             "field_key": "testing",
+             "field_value": "",
+             "posting_params": "testing[param]",
+             "form": 1}
+        )
+
+
 class DuplicateFieldExceptionTest(TenantTestCase):
     def setUp(self):
         User.objects.create_user(email='test@gmail.com', first_name='test',

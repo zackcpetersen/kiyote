@@ -306,3 +306,26 @@ class Option(models.Model):
                                     mapping=base_option.value)
 
         return option
+
+
+class InjectedField(models.Model):
+    form = models.ForeignKey(Form, on_delete=models.CASCADE,
+                             related_name='injected_fields')
+    field_type = models.CharField(
+        choices=constants.INJECTED_FIELD_TYPE_CHOICES, max_length=255)
+    field_key = models.CharField(max_length=255)
+    field_value = models.CharField(max_length=1020, null=True, blank=True)
+    posting_params = models.CharField(max_length=1020, null=True, blank=True)
+
+    def __str__(self):
+        return 'Injected Field: {} Posting Params: {}'.format(
+            self.field_key, self.posting_params)
+
+    @classmethod
+    def create_injected_field(cls, form, field_type, field_key, field_value,
+                              posting_params):
+        return cls.objects.create(form=form,
+                                  field_type=field_type,
+                                  field_key=field_key,
+                                  field_value=field_value,
+                                  posting_params=posting_params)

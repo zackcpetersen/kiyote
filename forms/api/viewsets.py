@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from forms import forms as form_forms
 from forms.api import serializers as form_serializers
 from forms.models import Form, BaseTextField, BaseOptionField, BaseOption, \
-    TextField, OptionField, Option
+    TextField, OptionField, Option, InjectedField
 
 
 class FormViewSet(viewsets.ModelViewSet):
@@ -67,6 +67,14 @@ class TextFieldFormSet(viewsets.ModelViewSet):
     serializer_class = form_serializers.TextFieldSerializer
 
 
+class InjectedFieldFormSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows InjectedFields to be viewed.
+    """
+    queryset = InjectedField.objects.all()
+    serializer_class = form_serializers.InjectedFieldSerializer
+
+
 class CreateFormFields(views.APIView):
     @staticmethod
     def create_fields(form, field_model):
@@ -116,5 +124,43 @@ class DeleteBuyerContractFormFields(views.APIView):
             contract_form.fields.filter(pk__in=field_pks).delete()
             serializer = form_serializers.FormSerializer(contract_form)
 
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+
+class CreateFormInjectedFields(views.APIView):
+    @staticmethod
+    def create_injected_fields(form, field_model):
+        contract_forms = form.cleaned_data['contract_forms']
+        for contract_form in contract_forms:
+            field_model.objects.create(
+                form=contract_form,
+                field_type=form.cleaned_data['field_type'],
+                field_key=form.cleaned_data['field_key'],
+                field_value=form.cleaned_data['field_value'],
+                posting_params=form.cleaned_data['posting_params'])
+
+
+class CreateBuyerContractFormInjectedFields(CreateFormInjectedFields):
+    def post(self, request):
+        form = form_forms.BuyerContractCreateInjectedFieldForm(request.data)
+
+        if form.is_valid():
+            self.create_injected_fields(form, InjectedField)
+            serializer = form_serializers.FormSerializer(
+                form.cleaned_data['contract_forms'], many=True)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+
+class DeleteBuyerContractFormInjectedFields(views.APIView):
+    def post(self, request):
+        form = form_forms.BuyerContractDeleteInjectedFieldsForm(request.data)
+
+        if form.is_valid():
+            contract_form = form.cleaned_data['form']
+            injected_field_pks = form.cleaned_data['injected_fields'].values('pk')
+            contract_form.fields.filter(pk__in=injected_field_pks).delete()
+            serializer = form_serializers.FormSerializer(contract_form)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
