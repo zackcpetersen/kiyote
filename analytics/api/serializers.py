@@ -78,6 +78,11 @@ class LeadAnalyticsSerializer(LeadModelSerializer):
 class AnalyticsBaseSerializer(serializers.Serializer):
     totals = AnalyticsBaseTotalsSerializer()
     leads = LeadAnalyticsSerializer(many=True)
+    ancestors = serializers.SerializerMethodField(required=False)
+
+    def get_ancestors(self, data):
+        if data:
+            return [IdNameSerializer(contract).data for contract in data.contract.get_ancestors()]
 
 
 class PartnerClientAnalyticsSerializer(AnalyticsBaseSerializer):
@@ -102,31 +107,18 @@ class CampaignAnalyticsSerializer(AnalyticsBaseSerializer):
     client = IdNameSlugSerializer()
     contract = ContractBasicSerializer()
     campaigns = AnalyticsParentSerializer(many=True)
-    ancestors = serializers.SerializerMethodField()
-
-    def get_ancestors(self, data):
-        return [IdNameSerializer(contract).data for contract in data.contract.get_ancestors()]
 
 
 class OfferContractAnalyticsSerializer(AnalyticsBaseSerializer):
     client = IdNameSlugSerializer()
     contract = ContractBasicSerializer()
     offer_contracts = AnalyticsDetailSerializer(many=True)
-    ancestors = serializers.SerializerMethodField()
-
-    def get_ancestors(self, data):
-        if data:
-            return [IdNameSerializer(contract).data for contract in data.contract.get_ancestors()]
 
 
 class CampaignLeadAnalyticsSerializer(AnalyticsBaseSerializer):
     client = IdNameSlugSerializer()
     contract = ContractBasicSerializer()
     campaign = CampaignCodeSerializer()
-    ancestors = serializers.SerializerMethodField()
-
-    def get_ancestors(self, data):
-        return [IdNameSerializer(contract).data for contract in data.contract.get_ancestors()]
 
 
 class OfferContractLeadAnalyticsSerializer(AnalyticsBaseSerializer):
@@ -136,4 +128,4 @@ class OfferContractLeadAnalyticsSerializer(AnalyticsBaseSerializer):
     buyer_ancestors = serializers.SerializerMethodField()
 
     def get_buyer_ancestors(self, data):
-        return [IdNameSerializer(contract).data for contract in data.contract.get_ancestors()]
+        return [IdNameSerializer(contract.parent).data for contract in data.contract.parent.get_ancestors()]
