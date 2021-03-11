@@ -81,7 +81,7 @@ class AnalyticsBaseSerializer(serializers.Serializer):
     ancestors = serializers.SerializerMethodField(required=False)
 
     def get_ancestors(self, data):
-        if data:
+        if hasattr(data, 'contract'):
             return [IdNameSerializer(contract).data for contract in data.contract.get_ancestors()]
 
 
@@ -125,7 +125,3 @@ class OfferContractLeadAnalyticsSerializer(AnalyticsBaseSerializer):
     client = IdNameSlugSerializer()
     contract = ContractBasicSerializer()
     offer_contract = IdNameSerializer()
-    buyer_ancestors = serializers.SerializerMethodField()
-
-    def get_buyer_ancestors(self, data):
-        return [IdNameSerializer(contract.parent).data for contract in data.contract.parent.get_ancestors()]
