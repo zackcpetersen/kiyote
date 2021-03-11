@@ -15,16 +15,16 @@ class IdNameSlugSerializer(IdNameSerializer):
 
 
 class CampaignSerializer(serializers.ModelSerializer):
-    client = serializers.SerializerMethodField()
+    client_data = serializers.SerializerMethodField()
     contract_data = serializers.SerializerMethodField()
     partner_ancestors = serializers.SerializerMethodField()
 
     class Meta:
         model = Campaign
         fields = ['contract', 'contract_data', 'name', 'code', 'created_at',
-                  'updated_at', 'client', 'id', 'partner_ancestors']
+                  'updated_at', 'client', 'client_data', 'id', 'partner_ancestors']
 
-    def get_client(self, campaign):
+    def get_client_data(self, campaign):
         return IdNameSlugSerializer(campaign.contract.client).data
 
     def get_contract_data(self, campaign):
