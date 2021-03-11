@@ -108,7 +108,7 @@ class ProductSerializer(serializers.ModelSerializer):
         if hasattr(product.product_group, 'campus'):
             return IdNameSerializer(product.product_group.campus).data
 
-    def brand_data(self, product):
+    def get_brand_data(self, product):
         return IdNameSerializer(product.product_group.brand).data
 
 
