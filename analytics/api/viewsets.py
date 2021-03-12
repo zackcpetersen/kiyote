@@ -109,8 +109,10 @@ class LeadAnalyticsView(AuthenticatedAPIView):
 
 class LeadSearchView(AuthenticatedAPIView):
     def post(self, request):
+        # Pass emails and ids as a comma-separated list in a string
+        # "1, 2, 3" -- and/or -- "test@gmail.com, fake_email@yahoo.com"
         form = analytics_forms.LeadSearchForm(request.data)
         if form.is_valid():
-            serializer = serializers.LeadAnalyticsSerializer(form.cleaned_data['leads'], many=True)
+            serializer = serializers.LeadSearchSerializer(form.cleaned_data)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)

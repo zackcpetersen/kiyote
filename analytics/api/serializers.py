@@ -115,3 +115,9 @@ class OfferContractLeadAnalyticsSerializer(AnalyticsBaseSerializer):
     client = IdNameSlugSerializer()
     contract = ContractBasicSerializer()
     offer_contract = IdNameSerializer()
+
+
+class LeadSearchSerializer(serializers.Serializer):
+    leads = LeadAnalyticsSerializer(many=True)
+    invalid_ids = serializers.CharField(max_length=None, required=False)
+    invalid_emails = serializers.CharField(max_length=None, required=False)

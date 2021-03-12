@@ -2,6 +2,7 @@ import datetime
 
 from django import forms
 
+from analytics import exceptions as analytics_exceptions
 from buyers.models import BuyerContract, OfferContract
 from clients.models import Client
 from leads.models import Lead
@@ -60,20 +61,44 @@ class LeadAnalyticsForm(AnalyticsDateForm):
 
 
 class LeadSearchForm(forms.Form):
-    ids = forms.ModelMultipleChoiceField(queryset=Lead.objects.all(),
-                                         required=False)
+    ids = forms.CharField(max_length=None, required=False)
     emails = forms.CharField(max_length=None, required=False)
 
     def clean_ids(self):
-        return self.cleaned_data['ids'] if self.cleaned_data[
-            'ids'] else Lead.objects.none()
+        ids = self.cleaned_data.get('ids')
+        if ids:
+            values = [id.strip() for id in ids.split(',')]
+            leads = Lead.objects.filter(pk__in=values)
+            matched = leads.values_list('pk', flat=True)
+
+            invalid_ids = []
+            if len(values) > len(matched):
+                for id in values:
+                    try:
+                        int_id = int(id)
+                    except ValueError:
+                        raise analytics_exceptions.IntegerRequiredException(id)
+                    if int_id not in matched:
+                        invalid_ids.append(id)
+                self.cleaned_data['invalid_ids'] = invalid_ids
+            return leads
+        return Lead.objects.none()
 
     def clean_emails(self):
         emails = self.cleaned_data.get('emails')
         if emails:
             values = [email.strip() for email in emails.split(',')]
-            return Lead.objects.filter(data__email__in=values)
+            leads = Lead.objects.filter(data__email__in=values)
+            matched = leads.values_list('data__email', flat=True)
+
+            invalid_emails = []
+            if len(values) > len(matched):
+                for email in values:
+                    if email not in matched:
+                        invalid_emails.append(email)
+                self.cleaned_data['invalid_emails'] = invalid_emails
+            return leads
         return Lead.objects.none()
 
     def clean(self):
-        self.cleaned_data['leads'] = self.cleaned_data['emails'] | self.cleaned_data['ids']
+        self.cleaned_data['leads'] = self.cleaned_data.get('emails') | self.cleaned_data.get('ids')
