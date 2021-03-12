@@ -3,37 +3,83 @@ from rest_framework import serializers
 from leads.models import Lead, Reason, RegexPiece, ReasonMapping
 
 
+class IdNameSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField(max_length=255)
+
+
+class IdNameCodeSerializer(IdNameSerializer):
+    code = serializers.CharField(max_length=255)
+
+
 class LeadModelSerializer(serializers.ModelSerializer):
+    buyer_client_data = serializers.SerializerMethodField()
+    buyer_contract_data = serializers.SerializerMethodField()
+    offer_contract_data = serializers.SerializerMethodField()
+    brand_data = serializers.SerializerMethodField()
+    partner_client_data = serializers.SerializerMethodField()
+    partner_contract_data = serializers.SerializerMethodField()
+    campus_data = serializers.SerializerMethodField()
+    campaign_data = serializers.SerializerMethodField()
+
     class Meta:
         model = Lead
         fields = '__all__'
 
-    def get_buyer_client(self, lead):
-        return lead.buyer_client.name
+    def get_buyer_client_data(self, lead):
+        if hasattr(lead, 'buyer_client'):
+            return IdNameSerializer(lead.buyer_client).data
 
-    def get_buyer_contract(self, lead):
-        return lead.buyer_contract.name
+    def get_buyer_contract_data(self, lead):
+        if hasattr(lead, 'buyer_contract'):
+            return IdNameSerializer(lead.buyer_contract).data
 
-    def get_offer_contract(self, lead):
-        return lead.offer_contract.name
+    def get_offer_contract_data(self, lead):
+        if hasattr(lead, 'offer_contract'):
+            return IdNameSerializer(lead.offer_contract).data
 
-    def get_brand(self, lead):
-        return lead.brand.name
+    def get_brand_data(self, lead):
+        if hasattr(lead, 'brand'):
+            return IdNameSerializer(lead.brand).data
 
-    def get_partner_client(self, lead):
-        return lead.partner_client.name
+    def get_partner_client_data(self, lead):
+        if hasattr(lead, 'partner_client'):
+            return IdNameSerializer(lead.partner_client).data
 
-    def get_partner_contract(self, lead):
-        return lead.partner_contract.name
+    def get_partner_contract_data(self, lead):
+        if hasattr(lead, 'partner_contract'):
+            return IdNameSerializer(lead.partner_contract).data
 
-    def get_campus(self, lead):
-        return lead.campus.name
+    def get_campus_data(self, lead):
+        if hasattr(lead, 'campus'):
+            return IdNameSerializer(lead.campus).data
 
-    def get_campaign(self, lead):
-        return lead.campaign.name
+    def get_campaign_data(self, lead):
+        if hasattr(lead, 'campaign'):
+            return IdNameCodeSerializer(lead.campaign).data
 
-    def get_campaign_code(self, lead):
-        return lead.campaign.code
+
+class LeadPageSerializer(LeadModelSerializer):
+    vertical_data = serializers.SerializerMethodField()
+    pricing_tier_group_data = serializers.SerializerMethodField()
+    channel_data = serializers.SerializerMethodField()
+    product_data = serializers.SerializerMethodField()
+
+    def get_vertical_data(self, lead):
+        if hasattr(lead, 'offer'):
+            return lead.offer.product.product_group.vertical
+
+    def get_pricing_tier_group_data(self, lead):
+        if hasattr(lead.campaign.contract.pricing_tier_group, 'id'):
+            return IdNameSerializer(lead.campaign.contract.pricing_tier_group).data
+
+    def get_channel_data(self, lead):
+        if hasattr(lead.campaign.contract.channel, 'id'):
+            return IdNameSerializer(lead.campaign.contract.channel).data
+
+    def get_product_data(self, lead):
+        if hasattr(lead, 'offer'):
+            return IdNameSerializer(lead.offer.product).data
 
 
 class ReasonSerializer(serializers.ModelSerializer):

@@ -8,18 +8,23 @@ from leads.constants import INTERNAL_SCRUB_ORDER
 from leads.controllers import LeadStageController
 from leads.forms import LeadSubmitForm
 from leads.models import Lead, Reason, RegexPiece, ReasonMapping
-from leads.api.serializers import LeadModelSerializer, ReasonSerializer, RegexPieceSerializer, ReasonMappingSerializer
+from leads.api.serializers import LeadPageSerializer, ReasonSerializer, RegexPieceSerializer, ReasonMappingSerializer
 
 
-class LeadListRetrieveUpdateViewSet(viewsets.GenericViewSet,
-                                    mixins.ListModelMixin,
-                                    mixins.RetrieveModelMixin,
-                                    mixins.UpdateModelMixin):
+class LeadRetrieveUpdateViewSet(viewsets.GenericViewSet,
+                                mixins.RetrieveModelMixin,
+                                mixins.UpdateModelMixin):
     authentication_classes = [SessionAuthentication, TokenAuthentication]
     permission_classes = [IsAuthenticated]
 
-    queryset = Lead.objects.all()
-    serializer_class = LeadModelSerializer
+    queryset = Lead.objects.all().select_related(
+        'campaign__contract__client',
+        'campaign__contract__pricing_tier_group',
+        'campaign__contract__channel',
+        'offer__product__product_group__brand',
+        'offer__product__product_group__campus',
+        'offer__contract__parent__client')
+    serializer_class = LeadPageSerializer
 
 
 class SubmissionView(views.APIView):
