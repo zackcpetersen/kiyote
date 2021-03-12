@@ -74,6 +74,10 @@ class Form(models.Model):
     def __bool__(self):
         return self.fields.exists()
 
+    @property
+    def contract(self):
+        return self.buyercontract.pk if self.buyercontract else self.offercontract.pk
+
     def generate(self, data=None):
         django_form = django_forms.Form(data=data)
         for field in self.fields.all():
