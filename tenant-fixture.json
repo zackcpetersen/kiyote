@@ -578,6 +578,28 @@
   }
 },
 {
+  "model": "forms.injectedfield",
+  "pk": 1,
+  "fields": {
+    "form": 1,
+    "field_type": "hidden",
+    "field_key": "testing",
+    "field_value": "test123",
+    "posting_params": "testing[param]"
+  }
+},
+{
+  "model": "forms.injectedfield",
+  "pk": 2,
+  "fields": {
+    "form": 1,
+    "field_type": "leadid_guid",
+    "field_key": "universal_leadid",
+    "field_value": "",
+    "posting_params": "universalleadid"
+  }
+},
+{
   "model": "geos.geo",
   "pk": 1,
   "fields": {
