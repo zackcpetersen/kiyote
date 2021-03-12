@@ -9,7 +9,7 @@ router = routers.DefaultRouter()
 router.register(r'reasons', lead_views.ReasonViewSet)
 router.register(r'regex-piece', lead_views.RegexPieceViewSet)
 router.register(r'reason-mapping', lead_views.ReasonMappingViewSet)
-router.register(r'leads', lead_views.LeadListRetrieveUpdateViewSet)
+router.register(r'leads', lead_views.LeadRetrieveUpdateViewSet)
 
 
 urlpatterns = [
