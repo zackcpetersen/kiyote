@@ -41,7 +41,7 @@ class IdNameSlugSerializer(IdNameSerializer):
 
 
 class ContractBasicSerializer(IdNameSerializer):
-    parent = serializers.IntegerField()
+    parent = IdNameSerializer()
 
 
 class LeadAnalyticsExportSerializer(LeadModelSerializer):
