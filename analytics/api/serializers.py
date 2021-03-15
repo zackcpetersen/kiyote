@@ -25,7 +25,7 @@ class AnalyticsParentSerializer(AnalyticsDetailSerializer):
 
     def get_parent(self, contract):
         if isinstance(contract, Contract) and hasattr(contract.parent, 'id'):
-            return contract.parent.id
+            return IdNameSerializer(contract.parent).data
 
 
 class IdNameSerializer(serializers.Serializer):
