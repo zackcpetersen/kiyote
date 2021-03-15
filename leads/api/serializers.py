@@ -8,6 +8,10 @@ class IdNameSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=255)
 
 
+class IdNameSlugSerializer(IdNameSerializer):
+    slug = serializers.CharField(max_length=255)
+
+
 class IdNameCodeSerializer(IdNameSerializer):
     code = serializers.CharField(max_length=255)
 
@@ -28,7 +32,7 @@ class LeadModelSerializer(serializers.ModelSerializer):
 
     def get_buyer_client_data(self, lead):
         if hasattr(lead, 'buyer_client'):
-            return IdNameSerializer(lead.buyer_client).data
+            return IdNameSlugSerializer(lead.buyer_client).data
 
     def get_buyer_contract_data(self, lead):
         if hasattr(lead, 'buyer_contract'):
@@ -44,7 +48,7 @@ class LeadModelSerializer(serializers.ModelSerializer):
 
     def get_partner_client_data(self, lead):
         if hasattr(lead, 'partner_client'):
-            return IdNameSerializer(lead.partner_client).data
+            return IdNameSlugSerializer(lead.partner_client).data
 
     def get_partner_contract_data(self, lead):
         if hasattr(lead, 'partner_contract'):
