@@ -21,7 +21,7 @@ class PartnerClientAnalyticsView(AuthenticatedAPIView):
             queryset.generate_queryset()
             serializer = serializers.PartnerClientAnalyticsSerializer(queryset)
             if form.cleaned_data.get('csv_download'):
-                queryset.generate_csv()
+                return queryset.generate_csv()
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 
@@ -34,7 +34,7 @@ class BuyerClientAnalyticsView(AuthenticatedAPIView):
             queryset.generate_queryset()
             serializer = serializers.BuyerClientAnalyticsSerializer(queryset)
             if form.cleaned_data.get('csv_download'):
-                queryset.generate_csv()
+                return queryset.generate_csv()
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 
@@ -47,7 +47,7 @@ class PartnerContractAnalyticsView(AuthenticatedAPIView):
             queryset.generate_queryset()
             serializer = serializers.PartnerContractAnalyticsSerializer(queryset)
             if form.cleaned_data.get('csv_download'):
-                queryset.generate_csv()
+                return queryset.generate_csv()
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 
@@ -60,7 +60,7 @@ class BuyerContractAnalyticsView(AuthenticatedAPIView):
             queryset.generate_queryset()
             serializer = serializers.BuyerContractAnalyticsSerializer(queryset)
             if form.cleaned_data.get('csv_download'):
-                queryset.generate_csv()
+                return queryset.generate_csv()
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 
@@ -73,7 +73,7 @@ class CampaignAnalyticsView(AuthenticatedAPIView):
             queryset.generate_queryset()
             serializer = serializers.CampaignAnalyticsSerializer(queryset)
             if form.cleaned_data.get('csv_download'):
-                queryset.generate_csv()
+                return queryset.generate_csv()
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 
@@ -86,7 +86,7 @@ class OfferContractAnalyticsView(AuthenticatedAPIView):
             queryset.generate_queryset()
             serializer = serializers.OfferContractAnalyticsSerializer(queryset)
             if form.cleaned_data.get('csv_download'):
-                queryset.generate_csv()
+                return queryset.generate_csv()
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 
@@ -102,7 +102,7 @@ class LeadAnalyticsView(AuthenticatedAPIView):
             if form.cleaned_data.get('offer_contract'):
                 serializer = serializers.OfferContractLeadAnalyticsSerializer(queryset)
             if form.cleaned_data.get('csv_download'):
-                queryset.generate_csv()
+                return queryset.generate_csv()
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 

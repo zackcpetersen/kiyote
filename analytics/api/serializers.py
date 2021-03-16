@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
-from contracts.models import Contract
 from leads.api.serializers import LeadModelSerializer
+from leads.models import Lead
 
 
 class AnalyticsBaseTotalsSerializer(serializers.Serializer):
@@ -41,18 +41,62 @@ class AnalyticsParentSerializer(AnalyticsDetailSerializer):
     parent = IdNameSerializer()
 
 
-class LeadAnalyticsExportSerializer(LeadModelSerializer):
+class LeadAnalyticsExportSerializer(serializers.ModelSerializer):
     # For csv exports
-    buyer_client = serializers.SerializerMethodField(required=False)
-    buyer_contract = serializers.SerializerMethodField(required=False)
-    offer_contract = serializers.SerializerMethodField(required=False)
-    brand = serializers.SerializerMethodField(required=False)
+    class Meta:
+        model = Lead
+        fields = '__all__'
+    email = serializers.SerializerMethodField()
+    buyer_client = serializers.SerializerMethodField()
+    buyer_contract = serializers.SerializerMethodField()
+    offer_contract = serializers.SerializerMethodField()
+    brand = serializers.SerializerMethodField()
 
-    partner_client = serializers.SerializerMethodField(required=False)
-    partner_contract = serializers.SerializerMethodField(required=False)
-    campus = serializers.SerializerMethodField(required=False)
-    campaign = serializers.SerializerMethodField(required=False)
-    campaign_code = serializers.SerializerMethodField(required=False)
+    partner_client = serializers.SerializerMethodField()
+    partner_contract = serializers.SerializerMethodField()
+    campus = serializers.SerializerMethodField()
+    campaign = serializers.SerializerMethodField()
+    campaign_code = serializers.SerializerMethodField()
+
+    def get_email(self, lead):
+        if 'email' in lead.data:
+            return lead.data.get('email')
+
+    def get_buyer_client(self, lead):
+        if hasattr(lead, 'buyer_client'):
+            return lead.buyer_client.name
+
+    def get_buyer_contract(self, lead):
+        if hasattr(lead, 'buyer_contract'):
+            return lead.buyer_contract.name
+
+    def get_offer_contract(self, lead):
+        if hasattr(lead, 'offer_contract'):
+            return lead.offer_contract.name
+
+    def get_brand(self, lead):
+        if hasattr(lead, 'brand'):
+            return lead.brand.name
+
+    def get_partner_client(self, lead):
+        if hasattr(lead, 'partner_client'):
+            return lead.partner_client.name
+
+    def get_partner_contract(self, lead):
+        if hasattr(lead, 'partner_contract'):
+            return lead.partner_contract.name
+
+    def get_campus(self, lead):
+        if hasattr(lead, 'campus'):
+            return lead.campus.name
+
+    def get_campaign(self, lead):
+        if hasattr(lead, 'campaign'):
+            return lead.campaign.name
+
+    def get_campaign_code(self, lead):
+        if hasattr(lead, 'campaign'):
+            return lead.campaign.code
 
 
 class LeadAnalyticsSerializer(LeadModelSerializer):
