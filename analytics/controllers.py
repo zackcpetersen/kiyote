@@ -130,11 +130,11 @@ class PartnerContractQuerysetController(QuerysetBaseController):
     def __init__(self, client, *args, **kwargs):
         super(PartnerContractQuerysetController, self).__init__(*args, **kwargs)
         self.client = client
-        self.contracts = PartnerContract.objects.filter(
-            client=client, campaign__lead__created_at__range=(
-                self.start_date, self.end_date))
+        self.contracts = PartnerContract.objects.filter(client=client)
+        self.descendant_contract_data = []
         self.leads = self.leads.filter(
-            campaign__contract__in=self.contracts)
+            campaign__contract__in=self.contracts,
+            created_at__range=(self.start_date, self.end_date))
 
     def generate_queryset(self):
         lead_count = NullIf(Count('campaign__lead'), 0)
@@ -167,16 +167,32 @@ class PartnerContractQuerysetController(QuerysetBaseController):
             scrub_rate=scrub_rate,
             margin_percent=margin_percent)
 
+        # Would love to find a better way to get desc contract data and summarize it
+        for contract in self.contracts:
+            if contract.get_descendants():
+                desc_data = contract.get_descendants(
+                    include_self=True).aggregate(
+                    lead_count=lead_count,
+                    sold_count=sold_count,
+                    revenue=revenue,
+                    margin=margin,
+                    payout=payout,
+                    scrub_rate=scrub_rate,
+                    margin_percent=margin_percent)
+                desc_data['id'] = contract.id
+
+                self.descendant_contract_data.append(desc_data)
+
 
 class BuyerContractQuerysetController(QuerysetBaseController):
     def __init__(self, client, *args, **kwargs):
         super(BuyerContractQuerysetController, self).__init__(*args, **kwargs)
         self.client = client
-        self.contracts = BuyerContract.objects.filter(
-            client=client, offer_contracts__offer__lead__created_at__range=(
-                self.start_date, self.end_date))
+        self.contracts = BuyerContract.objects.filter(client=client)
+        self.descendant_contract_data = []
         self.leads = self.leads.filter(
-            offer__contract__parent__in=self.contracts)
+            offer__contract__parent__in=self.contracts,
+            created_at__range=(self.start_date, self.end_date))
 
     def generate_queryset(self):
         lead_count = NullIf(Count('offer_contracts__offer__lead'), 0)
@@ -208,6 +224,22 @@ class BuyerContractQuerysetController(QuerysetBaseController):
             payout=payout,
             scrub_rate=scrub_rate,
             margin_percent=margin_percent)
+
+        # Would love to find a better way to get desc contract data and summarize it
+        for contract in self.contracts:
+            if contract.get_descendants():
+                desc_data = contract.get_descendants(
+                    include_self=True).aggregate(
+                    lead_count=lead_count,
+                    sold_count=sold_count,
+                    revenue=revenue,
+                    margin=margin,
+                    payout=payout,
+                    scrub_rate=scrub_rate,
+                    margin_percent=margin_percent)
+                desc_data['id'] = contract.id
+
+                self.descendant_contract_data.append(desc_data)
 
 
 class CampaignQuerysetController(QuerysetBaseController):
