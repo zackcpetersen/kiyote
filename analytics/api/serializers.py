@@ -138,12 +138,14 @@ class BuyerContractAnalyticsSerializer(AnalyticsBaseSerializer):
 class CampaignAnalyticsSerializer(AnalyticsBaseSerializer):
     client = IdNameSlugSerializer()
     contract = ContractBasicSerializer()
-    campaigns = AnalyticsParentSerializer(many=True)
+    children = ContractBasicSerializer(many=True, required=False)
+    campaigns = CampaignCodeSerializer(many=True)
 
 
 class OfferContractAnalyticsSerializer(AnalyticsBaseSerializer):
     client = IdNameSlugSerializer()
     contract = ContractBasicSerializer()
+    children = ContractBasicSerializer(many=True, required=False)
     offer_contracts = AnalyticsDetailSerializer(many=True)
 
 

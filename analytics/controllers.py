@@ -215,6 +215,8 @@ class CampaignQuerysetController(QuerysetBaseController):
         super(CampaignQuerysetController, self).__init__(*args, **kwargs)
         self.client = partner_contract.client
         self.contract = partner_contract
+        if partner_contract.get_children():
+            self.children = partner_contract.get_children()
         self.campaigns = Campaign.objects.filter(
             contract=partner_contract, lead__created_at__range=(
                 self.start_date, self.end_date))
@@ -254,6 +256,8 @@ class OfferContractQuerysetController(QuerysetBaseController):
         super(OfferContractQuerysetController, self).__init__(*args, **kwargs)
         self.client = buyer_contract.client
         self.contract = buyer_contract
+        if buyer_contract.get_children():
+            self.children = buyer_contract.get_children()
         self.offer_contracts = OfferContract.objects.filter(
             parent=buyer_contract, offer__lead__created_at__range=(
                 self.start_date, self.end_date))
