@@ -46,6 +46,7 @@ class LeadAnalyticsExportSerializer(serializers.ModelSerializer):
     class Meta:
         model = Lead
         fields = '__all__'
+
     email = serializers.SerializerMethodField()
     buyer_client = serializers.SerializerMethodField()
     buyer_contract = serializers.SerializerMethodField()
