@@ -18,6 +18,11 @@ class AnalyticsDetailSerializer(AnalyticsBaseTotalsSerializer):
     name = serializers.CharField(max_length=255, required=False)
     id = serializers.IntegerField(required=False)
     slug = serializers.CharField(max_length=255, required=False)
+    parent = serializers.SerializerMethodField()
+
+    def get_parent(self, contract):
+        if hasattr(contract.parent, 'id'):
+            return contract.parent.id
 
 
 class IdNameSerializer(serializers.Serializer):
@@ -140,14 +145,16 @@ class BuyerContractAnalyticsSerializer(AnalyticsBaseSerializer):
 class CampaignAnalyticsSerializer(AnalyticsBaseSerializer):
     client = IdNameSlugSerializer()
     contract = ContractBasicSerializer()
-    children = ContractBasicSerializer(many=True, required=False)
+    descendants = AnalyticsDetailSerializer(many=True, required=False)
+    descendant_contract_data = AnalyticsDetailSerializer(many=True, required=False)
     campaigns = CampaignCodeSerializer(many=True)
 
 
 class OfferContractAnalyticsSerializer(AnalyticsBaseSerializer):
     client = IdNameSlugSerializer()
     contract = ContractBasicSerializer()
-    children = ContractBasicSerializer(many=True, required=False)
+    descendants = AnalyticsDetailSerializer(many=True, required=False)
+    descendant_contract_data = AnalyticsParentSerializer(many=True, required=False)
     offer_contracts = AnalyticsDetailSerializer(many=True)
 
 
