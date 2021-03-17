@@ -20,9 +20,9 @@ class AnalyticsDetailSerializer(AnalyticsBaseTotalsSerializer):
     slug = serializers.CharField(max_length=255, required=False)
     parent = serializers.SerializerMethodField()
 
-    def get_parent(self, contract):
-        if hasattr(contract.parent, 'id'):
-            return contract.parent.id
+    def get_parent(self, data):
+        if hasattr(data, 'parent') and hasattr(data.parent, 'id'):
+            return data.parent.id
 
 
 class IdNameSerializer(serializers.Serializer):
