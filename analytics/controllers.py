@@ -26,13 +26,66 @@ class QuerysetBaseController:
             'offer__product__product_group__campus',
             'offer__contract__parent__client')
         self.totals = {}
+        self.lead_count = None
+        self.sold_count = None
+        self.revenue = None
+        self.margin = None
+        self.payout = None
+        self.scrub_rate = None
+        self.margin_percent = None
         self.csv_download = csv_download
 
     def generate_queryset(self):
         raise NotImplementedError()
 
-    def generate_leads(self):
-        return self.leads
+    def annotations(self, traversal, queryset, totals=True):
+        date_filter = Q(**{traversal + '__created_at__range': (self.start_date, self.end_date)})
+        sold_filter = Q(**{traversal + '__sold_at__isnull': False})
+        rev_filter = Q(**{traversal + '__revenue__gt': 0})
+        margin_filter = Q(**{traversal + '__margin__gt': 0})
+        payout_filter = Q(**{traversal + '__payout__gt': 0})
+
+        self.lead_count = NullIf(Count(traversal, filter=date_filter), 0)
+        self.sold_count = NullIf(Count(traversal, filter=sold_filter & date_filter), 0)
+        self.revenue = Sum(traversal + '__revenue', filter=rev_filter & date_filter)
+        self.margin = Sum(traversal + '__margin', filter=margin_filter & date_filter)
+        self.payout = Sum(traversal + '__payout', filter=payout_filter & date_filter)
+        self.scrub_rate = ((self.lead_count - self.sold_count) / self.lead_count * 100)
+        self.margin_percent = (self.margin / self.revenue)
+
+        if totals:
+            self.totals = queryset.aggregate(
+                lead_count=self.lead_count,
+                sold_count=self.sold_count,
+                revenue=self.revenue,
+                margin=self.margin,
+                payout=self.payout,
+                scrub_rate=self.scrub_rate,
+                margin_percent=self.margin_percent)
+
+        return queryset.annotate(
+            lead_count=self.lead_count,
+            sold_count=self.sold_count,
+            revenue=self.revenue,
+            margin=self.margin,
+            payout=self.payout,
+            scrub_rate=self.scrub_rate,
+            margin_percent=self.margin_percent)
+
+    def descendant_contract_aggregations(self, contracts):
+        for contract in contracts:
+            if contract.get_descendants():
+                desc_data = contract.get_descendants(
+                    include_self=True).aggregate(
+                    lead_count=self.lead_count,
+                    sold_count=self.sold_count,
+                    revenue=self.revenue,
+                    margin=self.margin,
+                    payout=self.payout,
+                    scrub_rate=self.scrub_rate,
+                    margin_percent=self.margin_percent)
+                desc_data['id'] = contract.id
+                self.descendant_contract_data.append(desc_data)
 
     def generate_csv(self):
         if self.leads:
@@ -54,37 +107,8 @@ class PartnerClientQuerysetController(QuerysetBaseController):
             campaign__contract__client__in=self.clients)
 
     def generate_queryset(self):
-        lead_date_range = Q(partnercontract__campaign__lead__created_at__range=(
-            self.start_date, self.end_date))
-        lead_count = NullIf(Count('partnercontract__campaign__lead', filter=lead_date_range), 0)
-        sold_count = NullIf(Count('partnercontract__campaign__lead', filter=Q(
-            partnercontract__campaign__lead__sold_at__isnull=False) & lead_date_range), 0)
-        revenue = Sum('partnercontract__campaign__lead__revenue', filter=Q(
-            partnercontract__campaign__lead__revenue__gt=0) & lead_date_range)
-        margin = Sum('partnercontract__campaign__lead__margin', filter=Q(
-            partnercontract__campaign__lead__margin__gt=0) & lead_date_range)
-        payout = Sum('partnercontract__campaign__lead__payout', filter=Q(
-            partnercontract__campaign__lead__payout__gt=0) & lead_date_range)
-        scrub_rate = ((lead_count - sold_count) / lead_count * 100)
-        margin_percent = (margin / revenue)
-
-        self.totals = self.clients.aggregate(
-            lead_count=lead_count,
-            sold_count=sold_count,
-            revenue=revenue,
-            margin=margin,
-            payout=payout,
-            scrub_rate=scrub_rate,
-            margin_percent=margin_percent)
-
-        self.clients = self.clients.annotate(
-            lead_count=lead_count,
-            sold_count=sold_count,
-            revenue=revenue,
-            margin=margin,
-            payout=payout,
-            scrub_rate=scrub_rate,
-            margin_percent=margin_percent)
+        traversal = 'partnercontract__campaign__lead'
+        self.clients = self.annotations(traversal, self.clients)
 
 
 class BuyerClientQuerysetController(QuerysetBaseController):
@@ -97,37 +121,8 @@ class BuyerClientQuerysetController(QuerysetBaseController):
             offer__contract__parent__client__in=self.clients)
 
     def generate_queryset(self):
-        lead_date_range = Q(buyercontract__offer_contracts__offer__lead__created_at__range=(
-            self.start_date, self.end_date))
-        lead_count = NullIf(Count('buyercontract__offer_contracts__offer__lead', filter=lead_date_range), 0)
-        sold_count = NullIf(Count('buyercontract__offer_contracts__offer__lead', filter=Q(
-            buyercontract__offer_contracts__offer__lead__sold_at__isnull=False) & lead_date_range), 0)
-        revenue = Sum('buyercontract__offer_contracts__offer__lead__revenue', filter=Q(
-            buyercontract__offer_contracts__offer__lead__revenue__gt=0) & lead_date_range)
-        margin = Sum('buyercontract__offer_contracts__offer__lead__margin', filter=Q(
-            buyercontract__offer_contracts__offer__lead__margin__gt=0) & lead_date_range)
-        payout = Sum('buyercontract__offer_contracts__offer__lead__payout', filter=Q(
-            buyercontract__offer_contracts__offer__lead__payout__gt=0) & lead_date_range)
-        scrub_rate = ((lead_count - sold_count) / lead_count * 100)
-        margin_percent = (margin / revenue)
-
-        self.totals = self.clients.aggregate(
-            lead_count=lead_count,
-            sold_count=sold_count,
-            revenue=revenue,
-            margin=margin,
-            payout=payout,
-            scrub_rate=scrub_rate,
-            margin_percent=margin_percent)
-
-        self.clients = self.clients.annotate(
-            lead_count=lead_count,
-            sold_count=sold_count,
-            revenue=revenue,
-            margin=margin,
-            payout=payout,
-            scrub_rate=scrub_rate,
-            margin_percent=margin_percent)
+        traversal = 'buyercontract__offer_contracts__offer__lead'
+        self.clients = self.annotations(traversal, self.clients)
 
 
 class PartnerContractQuerysetController(QuerysetBaseController):
@@ -141,52 +136,9 @@ class PartnerContractQuerysetController(QuerysetBaseController):
             created_at__range=(self.start_date, self.end_date))
 
     def generate_queryset(self):
-        lead_date_range = Q(campaign__lead__created_at__range=(
-            self.start_date, self.end_date))
-        lead_count = NullIf(Count('campaign__lead', filter=lead_date_range), 0)
-        sold_count = NullIf(Count('campaign__lead', filter=Q(
-            campaign__lead__sold_at__isnull=False) & lead_date_range), 0)
-        revenue = Sum('campaign__lead__revenue', filter=Q(
-            campaign__lead__revenue__gt=0) & lead_date_range)
-        margin = Sum('campaign__lead__margin', filter=Q(
-            campaign__lead__margin__gt=0) & lead_date_range)
-        payout = Sum('campaign__lead__payout', filter=Q(
-            campaign__lead__payout__gt=0) & lead_date_range)
-        scrub_rate = ((lead_count - sold_count) / lead_count * 100)
-        margin_percent = (margin / revenue)
-
-        self.totals = self.contracts.aggregate(
-            lead_count=lead_count,
-            sold_count=sold_count,
-            revenue=revenue,
-            margin=margin,
-            payout=payout,
-            scrub_rate=scrub_rate,
-            margin_percent=margin_percent)
-
-        self.contracts = self.contracts.annotate(
-            lead_count=lead_count,
-            sold_count=sold_count,
-            revenue=revenue,
-            margin=margin,
-            payout=payout,
-            scrub_rate=scrub_rate,
-            margin_percent=margin_percent)
-
-        # Would love to find a better way to get desc contract data and summarize it
-        for contract in self.contracts:
-            if contract.get_descendants():
-                desc_data = contract.get_descendants(
-                    include_self=True).aggregate(
-                    lead_count=lead_count,
-                    sold_count=sold_count,
-                    revenue=revenue,
-                    margin=margin,
-                    payout=payout,
-                    scrub_rate=scrub_rate,
-                    margin_percent=margin_percent)
-                desc_data['id'] = contract.id
-                self.descendant_contract_data.append(desc_data)
+        traversal = 'campaign__lead'
+        self.contracts = self.annotations(traversal, self.contracts)
+        self.descendant_contract_aggregations(self.contracts)
 
 
 class BuyerContractQuerysetController(QuerysetBaseController):
@@ -200,52 +152,9 @@ class BuyerContractQuerysetController(QuerysetBaseController):
             created_at__range=(self.start_date, self.end_date))
 
     def generate_queryset(self):
-        lead_date_range = Q(offer_contracts__offer__lead__created_at__range=(
-            self.start_date, self.end_date))
-        lead_count = NullIf(Count('offer_contracts__offer__lead', filter=lead_date_range), 0)
-        sold_count = NullIf(Count('offer_contracts__offer__lead', filter=Q(
-            offer_contracts__offer__lead__sold_at__isnull=False) & lead_date_range), 0)
-        revenue = Sum('offer_contracts__offer__lead__revenue', filter=Q(
-            offer_contracts__offer__lead__revenue__gt=0) & lead_date_range)
-        margin = Sum('offer_contracts__offer__lead__margin', filter=Q(
-            offer_contracts__offer__lead__margin__gt=0) & lead_date_range)
-        payout = Sum('offer_contracts__offer__lead__payout', filter=Q(
-            offer_contracts__offer__lead__payout__gt=0) & lead_date_range)
-        scrub_rate = ((lead_count - sold_count) / lead_count * 100)
-        margin_percent = (margin / revenue)
-
-        self.totals = self.contracts.aggregate(
-            lead_count=lead_count,
-            sold_count=sold_count,
-            revenue=revenue,
-            margin=margin,
-            payout=payout,
-            scrub_rate=scrub_rate,
-            margin_percent=margin_percent)
-
-        self.contracts = self.contracts.annotate(
-            lead_count=lead_count,
-            sold_count=sold_count,
-            revenue=revenue,
-            margin=margin,
-            payout=payout,
-            scrub_rate=scrub_rate,
-            margin_percent=margin_percent)
-
-        # Would love to find a better way to get desc contract data and summarize it
-        for contract in self.contracts:
-            if contract.get_descendants():
-                desc_data = contract.get_descendants(
-                    include_self=True).aggregate(
-                    lead_count=lead_count,
-                    sold_count=sold_count,
-                    revenue=revenue,
-                    margin=margin,
-                    payout=payout,
-                    scrub_rate=scrub_rate,
-                    margin_percent=margin_percent)
-                desc_data['id'] = contract.id
-                self.descendant_contract_data.append(desc_data)
+        traversal = 'offer_contracts__offer__lead'
+        self.contracts = self.annotations(traversal, self.contracts)
+        self.descendant_contract_aggregations(self.contracts)
 
 
 class CampaignQuerysetController(QuerysetBaseController):
@@ -261,69 +170,12 @@ class CampaignQuerysetController(QuerysetBaseController):
         self.leads = self.leads.filter(campaign__in=self.campaigns)
 
     def generate_queryset(self):
-        lead_date_range = Q(lead__created_at__range=(self.start_date, self.end_date))
-        lead_count = NullIf(Count('lead', filter=lead_date_range), 0)
-        sold_count = NullIf(Count('lead', filter=Q(lead__sold_at__isnull=False) & lead_date_range), 0)
-        revenue = Sum('lead__revenue', filter=Q(lead__revenue__gt=0) & lead_date_range)
-        margin = Sum('lead__margin', filter=Q(lead__margin__gt=0) & lead_date_range)
-        payout = Sum('lead__payout', filter=Q(lead__payout__gt=0) & lead_date_range)
-        scrub_rate = ((lead_count - sold_count) / lead_count * 100)
-        margin_percent = (margin / revenue)
+        traversal = 'lead'
+        self.campaigns = self.annotations(traversal, self.campaigns)
 
-        self.totals = self.campaigns.aggregate(
-            lead_count=lead_count,
-            sold_count=sold_count,
-            revenue=revenue,
-            margin=margin,
-            payout=payout,
-            scrub_rate=scrub_rate,
-            margin_percent=margin_percent)
-
-        self.campaigns = self.campaigns.annotate(
-            lead_count=lead_count,
-            sold_count=sold_count,
-            revenue=revenue,
-            margin=margin,
-            payout=payout,
-            scrub_rate=scrub_rate,
-            margin_percent=margin_percent)
-
-        # Would love to find a better way to get desc contract data and summarize it
-        lead_date_range = Q(campaign__lead__created_at__range=(self.start_date, self.end_date))
-        lead_count = NullIf(Count('campaign__lead', filter=lead_date_range), 0)
-        sold_count = NullIf(Count('campaign__lead', filter=Q(
-            campaign__lead__sold_at__isnull=False) & lead_date_range), 0)
-        revenue = Sum('campaign__lead__revenue', filter=Q(
-            campaign__lead__revenue__gt=0) & lead_date_range)
-        margin = Sum('campaign__lead__margin', filter=Q(
-            campaign__lead__margin__gt=0) & lead_date_range)
-        payout = Sum('campaign__lead__payout', filter=Q(
-            campaign__lead__payout__gt=0) & lead_date_range)
-        scrub_rate = ((lead_count - sold_count) / lead_count * 100)
-        margin_percent = (margin / revenue)
-
-        self.descendants = self.descendants.annotate(
-            lead_count=lead_count,
-            sold_count=sold_count,
-            revenue=revenue,
-            margin=margin,
-            payout=payout,
-            scrub_rate=scrub_rate,
-            margin_percent=margin_percent)
-
-        for contract in self.descendants:
-            if contract.get_descendants():
-                desc_data = contract.get_descendants(
-                    include_self=True).aggregate(
-                    lead_count=lead_count,
-                    sold_count=sold_count,
-                    revenue=revenue,
-                    margin=margin,
-                    payout=payout,
-                    scrub_rate=scrub_rate,
-                    margin_percent=margin_percent)
-                desc_data['id'] = contract.id
-                self.descendant_contract_data.append(desc_data)
+        traversal = 'campaign__lead'
+        self.descendants = self.annotations(traversal, self.descendants, totals=False)
+        self.descendant_contract_aggregations(self.descendants)
 
 
 class OfferContractQuerysetController(QuerysetBaseController):
@@ -335,79 +187,16 @@ class OfferContractQuerysetController(QuerysetBaseController):
         self.descendant_contract_data = []
         self.offer_contracts = OfferContract.objects.filter(
             parent__in=self.descendants, offer__lead__created_at__range=(
-                self.start_date, self.end_date))
+                self.start_date, self.end_date)).select_related('parent')
         self.leads = self.leads.filter(offer__contract__in=self.offer_contracts)
 
     def generate_queryset(self):
-        lead_date_range = Q(offer__lead__created_at__range=(self.start_date, self.end_date))
-        lead_count = NullIf(Count('offer__lead', filter=lead_date_range), 0)
-        sold_count = NullIf(Count('offer__lead', filter=Q(
-            offer__lead__sold_at__isnull=False) & lead_date_range), 0)
-        revenue = Sum('offer__lead__revenue', filter=Q(
-            offer__lead__revenue__gt=0) & lead_date_range)
-        margin = Sum('offer__lead__margin', filter=Q(
-            offer__lead__margin__gt=0) & lead_date_range)
-        payout = Sum('offer__lead__payout', filter=Q(
-            offer__lead__payout__gt=0) & lead_date_range)
-        scrub_rate = ((lead_count - sold_count) / lead_count * 100)
-        margin_percent = (margin / revenue)
+        traversal = 'offer__lead'
+        self.offer_contracts = self.annotations(traversal, self.offer_contracts)
 
-        self.totals = self.offer_contracts.aggregate(
-            lead_count=lead_count,
-            sold_count=sold_count,
-            revenue=revenue,
-            margin=margin,
-            payout=payout,
-            scrub_rate=scrub_rate,
-            margin_percent=margin_percent)
-
-        self.offer_contracts = self.offer_contracts.annotate(
-            lead_count=lead_count,
-            sold_count=sold_count,
-            revenue=revenue,
-            margin=margin,
-            payout=payout,
-            scrub_rate=scrub_rate,
-            margin_percent=margin_percent)
-
-        # Would love to find a better way to get desc contract data and summarize it
-        lead_date_range = Q(offer_contracts__offer__lead__created_at__range=(
-            self.start_date, self.end_date))
-        lead_count = NullIf(Count('offer_contracts__offer__lead',
-                                  filter=lead_date_range), 0)
-        sold_count = NullIf(Count('offer_contracts__offer__lead', filter=Q(
-            offer_contracts__offer__lead__sold_at__isnull=False) & lead_date_range), 0)
-        revenue = Sum('offer_contracts__offer__lead__revenue', filter=Q(
-            offer_contracts__offer__lead__revenue__gt=0) & lead_date_range)
-        margin = Sum('offer_contracts__offer__lead__margin', filter=Q(
-            offer_contracts__offer__lead__margin__gt=0) & lead_date_range)
-        payout = Sum('offer_contracts__offer__lead__payout', filter=Q(
-            offer_contracts__offer__lead__payout__gt=0) & lead_date_range)
-        scrub_rate = ((lead_count - sold_count) / lead_count * 100)
-        margin_percent = (margin / revenue)
-
-        self.descendants = self.descendants.annotate(
-            lead_count=lead_count,
-            sold_count=sold_count,
-            revenue=revenue,
-            margin=margin,
-            payout=payout,
-            scrub_rate=scrub_rate,
-            margin_percent=margin_percent)
-
-        for contract in self.descendants:
-            if contract.get_descendants():
-                desc_data = contract.get_descendants(
-                    include_self=True).aggregate(
-                        lead_count=lead_count,
-                        sold_count=sold_count,
-                        revenue=revenue,
-                        margin=margin,
-                        payout=payout,
-                        scrub_rate=scrub_rate,
-                        margin_percent=margin_percent)
-                desc_data['id'] = contract.id
-                self.descendant_contract_data.append(desc_data)
+        traversal = 'offer_contracts__offer__lead'
+        self.descendants = self.annotations(traversal, self.descendants, totals=False)
+        self.descendant_contract_aggregations(self.descendants)
 
 
 class LeadQuerysetController(QuerysetBaseController):
