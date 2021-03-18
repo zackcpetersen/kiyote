@@ -85,15 +85,12 @@ class LeadAnalyticsView(AuthenticatedAPIView):
     def get(self, request):
         form = analytics_forms.LeadAnalyticsForm(request.GET)
         if form.is_valid():
-            queryset = controllers.LeadAnalyticsController(**form.cleaned_data)
-            queryset.generate_queryset()
+            controller = controllers.LeadAnalyticsController
             if form.cleaned_data.get('campaign'):
-                serializer = serializers.CampaignLeadAnalyticsSerializer(queryset)
+                serializer = serializers.CampaignLeadAnalyticsSerializer
             if form.cleaned_data.get('offer_contract'):
-                serializer = serializers.OfferContractLeadAnalyticsSerializer(queryset)
-            if form.cleaned_data.get('csv_download'):
-                return queryset.generate_csv()
-            return Response(status=200, data=serializer.data)
+                serializer = serializers.OfferContractLeadAnalyticsSerializer
+            return self.run_analytics(form.cleaned_data, controller, serializer)
         return Response(status=400, data=form.errors)
 
 
