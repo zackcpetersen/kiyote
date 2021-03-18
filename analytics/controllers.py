@@ -10,7 +10,7 @@ from leads.models import Lead
 from partners.models import Campaign, PartnerContract
 
 
-class QuerysetBaseController:
+class AnalyticsBaseController:
     def __init__(self, start_date, end_date, csv_download=False):
         self.start_date = start_date
         self.end_date = end_date
@@ -93,9 +93,9 @@ class QuerysetBaseController:
         raise NoLeadsException()
 
 
-class PartnerClientQuerysetController(QuerysetBaseController):
+class PartnerClientAnalyticsController(AnalyticsBaseController):
     def __init__(self, *args, **kwargs):
-        super(PartnerClientQuerysetController, self).__init__(*args, **kwargs)
+        super(PartnerClientAnalyticsController, self).__init__(*args, **kwargs)
         self.clients = Client.objects.filter(
             partnercontract__campaign__lead__created_at__range=(
                 self.start_date, self.end_date))
@@ -107,9 +107,9 @@ class PartnerClientQuerysetController(QuerysetBaseController):
         self.clients = self.annotations(traversal, self.clients)
 
 
-class BuyerClientQuerysetController(QuerysetBaseController):
+class BuyerClientAnalyticsController(AnalyticsBaseController):
     def __init__(self, *args, **kwargs):
-        super(BuyerClientQuerysetController, self).__init__(*args, **kwargs)
+        super(BuyerClientAnalyticsController, self).__init__(*args, **kwargs)
         self.clients = Client.objects.filter(
             buyercontract__offer_contracts__offer__lead__created_at__range=(
                 self.start_date, self.end_date))
@@ -121,9 +121,9 @@ class BuyerClientQuerysetController(QuerysetBaseController):
         self.clients = self.annotations(traversal, self.clients)
 
 
-class PartnerContractQuerysetController(QuerysetBaseController):
+class PartnerContractAnalyticsController(AnalyticsBaseController):
     def __init__(self, client, *args, **kwargs):
-        super(PartnerContractQuerysetController, self).__init__(*args, **kwargs)
+        super(PartnerContractAnalyticsController, self).__init__(*args, **kwargs)
         self.client = client
         self.contracts = PartnerContract.objects.filter(client=client)
         self.descendant_contract_data = []
@@ -137,9 +137,9 @@ class PartnerContractQuerysetController(QuerysetBaseController):
         self.descendant_contract_aggregations(self.contracts)
 
 
-class BuyerContractQuerysetController(QuerysetBaseController):
+class BuyerContractAnalyticsController(AnalyticsBaseController):
     def __init__(self, client, *args, **kwargs):
-        super(BuyerContractQuerysetController, self).__init__(*args, **kwargs)
+        super(BuyerContractAnalyticsController, self).__init__(*args, **kwargs)
         self.client = client
         self.contracts = BuyerContract.objects.filter(client=client)
         self.descendant_contract_data = []
@@ -153,9 +153,9 @@ class BuyerContractQuerysetController(QuerysetBaseController):
         self.descendant_contract_aggregations(self.contracts)
 
 
-class CampaignQuerysetController(QuerysetBaseController):
+class CampaignAnalyticsController(AnalyticsBaseController):
     def __init__(self, partner_contract, *args, **kwargs):
-        super(CampaignQuerysetController, self).__init__(*args, **kwargs)
+        super(CampaignAnalyticsController, self).__init__(*args, **kwargs)
         self.client = partner_contract.client
         self.contract = partner_contract
         self.descendants = partner_contract.get_descendants(include_self=True)
@@ -174,9 +174,9 @@ class CampaignQuerysetController(QuerysetBaseController):
         self.descendant_contract_aggregations(self.descendants)
 
 
-class OfferContractQuerysetController(QuerysetBaseController):
+class OfferContractAnalyticsController(AnalyticsBaseController):
     def __init__(self, buyer_contract, *args, **kwargs):
-        super(OfferContractQuerysetController, self).__init__(*args, **kwargs)
+        super(OfferContractAnalyticsController, self).__init__(*args, **kwargs)
         self.client = buyer_contract.client
         self.contract = buyer_contract
         self.descendants = buyer_contract.get_descendants(include_self=True)
@@ -195,9 +195,9 @@ class OfferContractQuerysetController(QuerysetBaseController):
         self.descendant_contract_aggregations(self.descendants)
 
 
-class LeadQuerysetController(QuerysetBaseController):
+class LeadAnalyticsController(AnalyticsBaseController):
     def __init__(self, campaign, offer_contract, *args, **kwargs):
-        super(LeadQuerysetController, self).__init__(*args, **kwargs)
+        super(LeadAnalyticsController, self).__init__(*args, **kwargs)
 
         if campaign:
             self.campaign = campaign
