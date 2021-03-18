@@ -5,6 +5,7 @@ from rest_framework.response import Response
 
 from analytics.api import serializers
 from analytics import controllers
+from analytics import exceptions as analytics_exceptions
 from analytics import forms as analytics_forms
 
 
@@ -95,11 +96,22 @@ class LeadAnalyticsView(AuthenticatedAPIView):
 
 
 class LeadSearchView(AuthenticatedAPIView):
-    def post(self, request):
+    def get(self, request):
         # Pass emails and ids as a comma-separated list in a string
         # "1, 2, 3" -- and/or -- "test@gmail.com, fake_email@yahoo.com"
-        form = analytics_forms.LeadSearchForm(request.data)
+        form = analytics_forms.LeadSearchForm(request.GET)
         if form.is_valid():
             serializer = serializers.LeadSearchSerializer(form.cleaned_data)
+            if form.cleaned_data.get('csv_download'):
+                return self.generate_csv(form.cleaned_data)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
+
+    def generate_csv(self, form_data):
+        if form_data.get('leads'):
+            leads = serializers.LeadAnalyticsExportSerializer(form_data['leads'], many=True).data
+            headers = leads[0].keys()
+            rows = [lead.values() for lead in leads]
+            csv_controller = controllers.GenerateCSVController(headers=headers, rows=rows)
+            return csv_controller.create_csv()
+        raise analytics_exceptions.NoLeadsException()
