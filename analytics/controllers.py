@@ -16,11 +16,10 @@ class QuerysetBaseController:
         self.end_date = end_date
         self.leads = Lead.objects.filter(created_at__range=(
             self.start_date, self.end_date)
-        ).select_related(
-            'campaign__contract__client',
-            'offer__product__product_group__brand',
-            'offer__product__product_group__campus',
-            'offer__contract__parent__client')
+        ).select_related('campaign__contract__client',
+                         'offer__product__product_group__brand',
+                         'offer__product__product_group__campus',
+                         'offer__contract__parent__client')
         self.totals = {}
         self.lead_count = None
         self.sold_count = None
@@ -35,6 +34,7 @@ class QuerysetBaseController:
         raise NotImplementedError()
 
     def annotations(self, traversal, queryset, totals=True):
+        # Unpacking as kwargs allows the traversal filter to be passed as a string
         date_filter = Q(**{traversal + '__created_at__range': (self.start_date, self.end_date)})
         sold_filter = Q(**{traversal + '__sold_at__isnull': False})
         rev_filter = Q(**{traversal + '__revenue__gt': 0})
