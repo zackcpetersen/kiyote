@@ -13,11 +13,11 @@ class AuthenticatedAPIView(views.APIView):
     permission_classes = [IsAuthenticated]
 
     def run_analytics(self, form_data, controller, serializer):
-        queryset = controller(**form_data)
-        queryset.generate_queryset()
-        serializer = serializer(queryset)
+        analytics_data = controller(**form_data)
+        analytics_data.generate_queryset()
+        serializer = serializer(analytics_data)
         if form_data.get('csv_download'):
-            return queryset.generate_csv()
+            return analytics_data.generate_csv()
         return Response(status=200, data=serializer.data)
 
 
