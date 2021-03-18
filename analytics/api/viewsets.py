@@ -12,17 +12,22 @@ class AuthenticatedAPIView(views.APIView):
     authentication_classes = [SessionAuthentication, TokenAuthentication]
     permission_classes = [IsAuthenticated]
 
+    def run_analytics(self, form_data, controller, serializer):
+        queryset = controller(**form_data)
+        queryset.generate_queryset()
+        serializer = serializer(queryset)
+        if form_data.get('csv_download'):
+            return queryset.generate_csv()
+        return Response(status=200, data=serializer.data)
+
 
 class PartnerClientAnalyticsView(AuthenticatedAPIView):
     def get(self, request):
         form = analytics_forms.AnalyticsDateForm(request.GET)
         if form.is_valid():
-            queryset = controllers.PartnerClientAnalyticsController(**form.cleaned_data)
-            queryset.generate_queryset()
-            serializer = serializers.PartnerClientAnalyticsSerializer(queryset)
-            if form.cleaned_data.get('csv_download'):
-                return queryset.generate_csv()
-            return Response(status=200, data=serializer.data)
+            controller = controllers.PartnerClientAnalyticsController
+            serializer = serializers.PartnerClientAnalyticsSerializer
+            return self.run_analytics(form.cleaned_data, controller, serializer)
         return Response(status=400, data=form.errors)
 
 
@@ -30,12 +35,9 @@ class BuyerClientAnalyticsView(AuthenticatedAPIView):
     def get(self, request):
         form = analytics_forms.AnalyticsDateForm(request.GET)
         if form.is_valid():
-            queryset = controllers.BuyerClientAnalyticsController(**form.cleaned_data)
-            queryset.generate_queryset()
-            serializer = serializers.BuyerClientAnalyticsSerializer(queryset)
-            if form.cleaned_data.get('csv_download'):
-                return queryset.generate_csv()
-            return Response(status=200, data=serializer.data)
+            controller = controllers.BuyerClientAnalyticsController
+            serializer = serializers.BuyerClientAnalyticsSerializer
+            return self.run_analytics(form.cleaned_data, controller, serializer)
         return Response(status=400, data=form.errors)
 
 
@@ -43,12 +45,9 @@ class PartnerContractAnalyticsView(AuthenticatedAPIView):
     def get(self, request):
         form = analytics_forms.ClientAnalyticsForm(request.GET)
         if form.is_valid():
-            queryset = controllers.PartnerContractAnalyticsController(**form.cleaned_data)
-            queryset.generate_queryset()
-            serializer = serializers.PartnerContractAnalyticsSerializer(queryset)
-            if form.cleaned_data.get('csv_download'):
-                return queryset.generate_csv()
-            return Response(status=200, data=serializer.data)
+            controller = controllers.PartnerContractAnalyticsController
+            serializer = serializers.PartnerContractAnalyticsSerializer
+            return self.run_analytics(form.cleaned_data, controller, serializer)
         return Response(status=400, data=form.errors)
 
 
@@ -56,12 +55,9 @@ class BuyerContractAnalyticsView(AuthenticatedAPIView):
     def get(self, request):
         form = analytics_forms.ClientAnalyticsForm(request.GET)
         if form.is_valid():
-            queryset = controllers.BuyerContractAnalyticsController(**form.cleaned_data)
-            queryset.generate_queryset()
-            serializer = serializers.BuyerContractAnalyticsSerializer(queryset)
-            if form.cleaned_data.get('csv_download'):
-                return queryset.generate_csv()
-            return Response(status=200, data=serializer.data)
+            controller = controllers.BuyerContractAnalyticsController
+            serializer = serializers.BuyerContractAnalyticsSerializer
+            return self.run_analytics(form.cleaned_data, controller, serializer)
         return Response(status=400, data=form.errors)
 
 
@@ -69,12 +65,9 @@ class CampaignAnalyticsView(AuthenticatedAPIView):
     def get(self, request):
         form = analytics_forms.PartnerContractAnalyticsForm(request.GET)
         if form.is_valid():
-            queryset = controllers.CampaignAnalyticsController(**form.cleaned_data)
-            queryset.generate_queryset()
-            serializer = serializers.CampaignAnalyticsSerializer(queryset)
-            if form.cleaned_data.get('csv_download'):
-                return queryset.generate_csv()
-            return Response(status=200, data=serializer.data)
+            controller = controllers.CampaignAnalyticsController
+            serializer = serializers.CampaignAnalyticsSerializer
+            return self.run_analytics(form.cleaned_data, controller, serializer)
         return Response(status=400, data=form.errors)
 
 
@@ -82,12 +75,9 @@ class OfferContractAnalyticsView(AuthenticatedAPIView):
     def get(self, request):
         form = analytics_forms.BuyerContractAnalyticsForm(request.GET)
         if form.is_valid():
-            queryset = controllers.OfferContractAnalyticsController(**form.cleaned_data)
-            queryset.generate_queryset()
-            serializer = serializers.OfferContractAnalyticsSerializer(queryset)
-            if form.cleaned_data.get('csv_download'):
-                return queryset.generate_csv()
-            return Response(status=200, data=serializer.data)
+            controller = controllers.OfferContractAnalyticsController
+            serializer = serializers.OfferContractAnalyticsSerializer
+            return self.run_analytics(form.cleaned_data, controller, serializer)
         return Response(status=400, data=form.errors)
 
 
