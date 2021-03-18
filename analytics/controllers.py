@@ -1,12 +1,8 @@
-import datetime
-import csv
-from typing import Dict, List
-
 from django.db.models import Count, Sum, Q
 from django.db.models.functions.comparison import NullIf
-from django.http import HttpResponse
 
 from analytics.api.serializers import LeadAnalyticsExportSerializer
+from analytics.csv_controller import GenerateCSVController
 from analytics.exceptions import NoLeadsException
 from buyers.models import BuyerContract, OfferContract
 from clients.models import Client
@@ -232,23 +228,6 @@ class LeadQuerysetController(QuerysetBaseController):
             payout=payout,
             scrub_rate=scrub_rate,
             margin_percent=margin_percent)
-
-
-class GenerateCSVController:
-    def __init__(self, headers: List[str], rows: List[Dict[str, str]], filename: str = None):
-        self.headers = headers
-        self.rows = rows
-        self.filename = filename if filename else 'analytics_export_{}.csv'.format(datetime.date.today())
-
-    def create_csv(self):
-        response = HttpResponse(content_type='text/csv')
-        response['Content-Disposition'] = 'attachment; filename={}'.format(self.filename)
-        writer = csv.writer(response)
-        writer.writerow(self.headers)
-
-        for row in self.rows:
-            writer.writerow(row)
-        return response
 
 #                                        /\   /\
 #                                       //\\_//\\     ____
