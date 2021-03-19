@@ -63,6 +63,7 @@ class LeadAnalyticsForm(AnalyticsDateForm):
 class LeadSearchForm(forms.Form):
     ids = forms.CharField(max_length=None, required=False)
     emails = forms.CharField(max_length=None, required=False)
+    csv_download = forms.BooleanField(required=False)
 
     def clean_ids(self):
         ids = self.cleaned_data.get('ids')

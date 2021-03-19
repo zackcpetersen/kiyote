@@ -4,6 +4,23 @@ from leads.api.serializers import LeadModelSerializer
 from leads.models import Lead
 
 
+class IdNameSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField(max_length=255)
+
+
+class IdNameSlugSerializer(IdNameSerializer):
+    slug = serializers.CharField(max_length=255)
+
+
+class CampaignCodeSerializer(IdNameSerializer):
+    code = serializers.CharField(max_length=255)
+
+
+class IdNameParentSerializer(IdNameSerializer):
+    parent = IdNameSerializer()
+
+
 class AnalyticsBaseTotalsSerializer(serializers.Serializer):
     lead_count = serializers.IntegerField()
     sold_count = serializers.IntegerField()
@@ -20,25 +37,83 @@ class AnalyticsDetailSerializer(AnalyticsBaseTotalsSerializer):
     slug = serializers.CharField(max_length=255, required=False)
 
 
-class IdNameSerializer(serializers.Serializer):
-    id = serializers.IntegerField()
-    name = serializers.CharField(max_length=255)
-
-
-class CampaignCodeSerializer(IdNameSerializer):
-    code = serializers.CharField(max_length=255)
-
-
-class IdNameSlugSerializer(IdNameSerializer):
-    slug = serializers.CharField(max_length=255)
-
-
-class ContractBasicSerializer(IdNameSerializer):
-    parent = IdNameSerializer()
-
-
 class AnalyticsParentSerializer(AnalyticsDetailSerializer):
-    parent = IdNameSerializer()
+    parent = IdNameSerializer(required=False)
+
+
+class AnalyticsContractSerializer(AnalyticsDetailSerializer):
+    contract = IdNameSerializer(required=False)
+
+
+class LeadAnalyticsSerializer(LeadModelSerializer):
+    buyer_client = IdNameSlugSerializer(required=False)
+    buyer_contract = IdNameSerializer(required=False)
+    offer_contract = IdNameSerializer(required=False)
+    brand = IdNameSerializer(required=False)
+
+    partner_client = IdNameSlugSerializer(required=False)
+    partner_contract = IdNameSerializer(required=False)
+    campus = IdNameSerializer(required=False)
+    campaign = CampaignCodeSerializer(required=False)
+
+
+class LeadSearchSerializer(serializers.Serializer):
+    leads = LeadAnalyticsSerializer(many=True)
+    invalid_ids = serializers.CharField(max_length=None, required=False)
+    invalid_emails = serializers.CharField(max_length=None, required=False)
+
+
+class AnalyticsBaseSerializer(serializers.Serializer):
+    totals = AnalyticsBaseTotalsSerializer()
+    leads = LeadAnalyticsSerializer(many=True)
+
+
+class PartnerClientAnalyticsSerializer(AnalyticsBaseSerializer):
+    clients = AnalyticsDetailSerializer(many=True)
+
+
+class BuyerClientAnalyticsSerializer(AnalyticsBaseSerializer):
+    clients = AnalyticsDetailSerializer(many=True)
+
+
+class PartnerContractAnalyticsSerializer(AnalyticsBaseSerializer):
+    client = IdNameSlugSerializer()
+    contracts = AnalyticsParentSerializer(many=True)
+    descendant_contract_data = AnalyticsParentSerializer(many=True)
+
+
+class BuyerContractAnalyticsSerializer(AnalyticsBaseSerializer):
+    client = IdNameSlugSerializer()
+    contracts = AnalyticsParentSerializer(many=True)
+    descendant_contract_data = AnalyticsParentSerializer(many=True)
+
+
+class CampaignAnalyticsSerializer(AnalyticsBaseSerializer):
+    client = IdNameSlugSerializer()
+    contract = IdNameParentSerializer()
+    descendants = AnalyticsParentSerializer(many=True, required=False)
+    descendant_contract_data = AnalyticsParentSerializer(many=True, required=False)
+    campaigns = AnalyticsContractSerializer(many=True)
+
+
+class OfferContractAnalyticsSerializer(AnalyticsBaseSerializer):
+    client = IdNameSlugSerializer()
+    contract = IdNameParentSerializer()
+    descendants = AnalyticsParentSerializer(many=True, required=False)
+    descendant_contract_data = AnalyticsParentSerializer(many=True, required=False)
+    offer_contracts = AnalyticsParentSerializer(many=True)
+
+
+class CampaignLeadAnalyticsSerializer(AnalyticsBaseSerializer):
+    client = IdNameSlugSerializer()
+    contract = IdNameParentSerializer()
+    campaign = CampaignCodeSerializer()
+
+
+class OfferContractLeadAnalyticsSerializer(AnalyticsBaseSerializer):
+    client = IdNameSlugSerializer()
+    contract = IdNameParentSerializer()
+    offer_contract = IdNameSerializer()
 
 
 class LeadAnalyticsExportSerializer(serializers.ModelSerializer):
@@ -142,25 +217,25 @@ class BuyerContractAnalyticsSerializer(AnalyticsBaseSerializer):
 
 class CampaignAnalyticsSerializer(AnalyticsBaseSerializer):
     client = IdNameSlugSerializer()
-    contract = ContractBasicSerializer()
+    contract = IdNameParentSerializer()
     campaigns = AnalyticsParentSerializer(many=True)
 
 
 class OfferContractAnalyticsSerializer(AnalyticsBaseSerializer):
     client = IdNameSlugSerializer()
-    contract = ContractBasicSerializer()
+    contract = IdNameParentSerializer()
     offer_contracts = AnalyticsDetailSerializer(many=True)
 
 
 class CampaignLeadAnalyticsSerializer(AnalyticsBaseSerializer):
     client = IdNameSlugSerializer()
-    contract = ContractBasicSerializer()
+    contract = IdNameParentSerializer()
     campaign = CampaignCodeSerializer()
 
 
 class OfferContractLeadAnalyticsSerializer(AnalyticsBaseSerializer):
     client = IdNameSlugSerializer()
-    contract = ContractBasicSerializer()
+    contract = IdNameParentSerializer()
     offer_contract = IdNameSerializer()
 
 
