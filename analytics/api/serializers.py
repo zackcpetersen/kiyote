@@ -41,6 +41,10 @@ class AnalyticsParentSerializer(AnalyticsDetailSerializer):
     parent = IdNameSerializer(required=False)
 
 
+class AnalyticsContractSerializer(AnalyticsDetailSerializer):
+    contract = IdNameSerializer(required=False)
+
+
 class LeadAnalyticsSerializer(LeadModelSerializer):
     buyer_client = IdNameSlugSerializer(required=False)
     buyer_contract = IdNameSerializer(required=False)
@@ -89,7 +93,7 @@ class CampaignAnalyticsSerializer(AnalyticsBaseSerializer):
     contract = IdNameParentSerializer()
     descendants = AnalyticsParentSerializer(many=True, required=False)
     descendant_contract_data = AnalyticsParentSerializer(many=True, required=False)
-    campaigns = AnalyticsDetailSerializer(many=True)
+    campaigns = AnalyticsContractSerializer(many=True)
 
 
 class OfferContractAnalyticsSerializer(AnalyticsBaseSerializer):
