@@ -97,7 +97,7 @@ class OfferContractAnalyticsSerializer(AnalyticsBaseSerializer):
     contract = IdNameParentSerializer()
     descendants = AnalyticsParentSerializer(many=True, required=False)
     descendant_contract_data = AnalyticsParentSerializer(many=True, required=False)
-    offer_contracts = AnalyticsDetailSerializer(many=True)
+    offer_contracts = AnalyticsParentSerializer(many=True)
 
 
 class CampaignLeadAnalyticsSerializer(AnalyticsBaseSerializer):
