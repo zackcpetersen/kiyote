@@ -15,7 +15,9 @@ class AuthenticatedAPIView(views.APIView):
     def run_analytics(self, form_data, controller, serializer):
         analytics_data = controller(**form_data)
         analytics_data.generate_queryset()
-        serializer = serializer(analytics_data)
+        serializer = serializer(analytics_data,
+                                start_date=form_data.get('start_date'),
+                                end_date=form_data.get('end_date'))
         if form_data.get('csv_download'):
             return analytics_data.generate_csv()
         return Response(status=200, data=serializer.data)

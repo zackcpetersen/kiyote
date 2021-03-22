@@ -2,6 +2,7 @@ from django.db.models import Count, Sum, Q
 from django.db.models.functions.comparison import NullIf
 
 from analytics.api.serializers import LeadAnalyticsExportSerializer
+from analytics.aggregations import AggregationController
 from analytics.csv_controller import GenerateCSVController
 from analytics.exceptions import NoLeadsException
 from buyers.models import BuyerContract, OfferContract
@@ -21,67 +22,16 @@ class AnalyticsBaseController:
                          'offer__product__product_group__campus',
                          'offer__contract__parent__client')
         self.totals = {}
-        self.lead_count = None
-        self.sold_count = None
-        self.revenue = None
-        self.margin = None
-        self.payout = None
-        self.scrub_rate = None
-        self.margin_percent = None
         self.csv_download = csv_download
 
     def generate_queryset(self):
         raise NotImplementedError()
 
     def annotations(self, traversal, queryset, totals=True):
-        # Unpacking as kwargs allows the traversal filter to be passed as a string
-        date_filter = Q(**{traversal + '__created_at__range': (self.start_date, self.end_date)})
-        sold_filter = Q(**{traversal + '__sold_at__isnull': False})
-        rev_filter = Q(**{traversal + '__revenue__gt': 0})
-        margin_filter = Q(**{traversal + '__margin__gt': 0})
-        payout_filter = Q(**{traversal + '__payout__gt': 0})
-
-        self.lead_count = NullIf(Count(traversal, filter=date_filter), 0)
-        self.sold_count = NullIf(Count(traversal, filter=sold_filter & date_filter), 0)
-        self.revenue = Sum(traversal + '__revenue', filter=rev_filter & date_filter)
-        self.margin = Sum(traversal + '__margin', filter=margin_filter & date_filter)
-        self.payout = Sum(traversal + '__payout', filter=payout_filter & date_filter)
-        self.scrub_rate = ((self.lead_count - self.sold_count) / self.lead_count * 100)
-        self.margin_percent = (self.margin / self.revenue)
-
+        controller = AggregationController(traversal, self.start_date, self.end_date)
         if totals:
-            self.totals = queryset.aggregate(
-                lead_count=self.lead_count,
-                sold_count=self.sold_count,
-                revenue=self.revenue,
-                margin=self.margin,
-                payout=self.payout,
-                scrub_rate=self.scrub_rate,
-                margin_percent=self.margin_percent)
-
-        return queryset.annotate(
-            lead_count=self.lead_count,
-            sold_count=self.sold_count,
-            revenue=self.revenue,
-            margin=self.margin,
-            payout=self.payout,
-            scrub_rate=self.scrub_rate,
-            margin_percent=self.margin_percent)
-
-    def descendant_contract_aggregations(self, contracts):
-        for contract in contracts:
-            if contract.get_descendants():
-                desc_data = contract.get_descendants(
-                    include_self=True).aggregate(
-                    lead_count=self.lead_count,
-                    sold_count=self.sold_count,
-                    revenue=self.revenue,
-                    margin=self.margin,
-                    payout=self.payout,
-                    scrub_rate=self.scrub_rate,
-                    margin_percent=self.margin_percent)
-                desc_data['id'] = contract.id
-                self.descendant_contract_data.append(desc_data)
+            self.totals = controller.aggregate(queryset)
+        return controller.annotate(queryset)
 
     def generate_csv(self):
         if self.leads:
@@ -134,7 +84,6 @@ class PartnerContractAnalyticsController(AnalyticsBaseController):
     def generate_queryset(self):
         traversal = 'campaign__lead'
         self.contracts = self.annotations(traversal, self.contracts)
-        self.descendant_contract_aggregations(self.contracts)
 
 
 class BuyerContractAnalyticsController(AnalyticsBaseController):
@@ -150,7 +99,6 @@ class BuyerContractAnalyticsController(AnalyticsBaseController):
     def generate_queryset(self):
         traversal = 'offer_contracts__offer__lead'
         self.contracts = self.annotations(traversal, self.contracts)
-        self.descendant_contract_aggregations(self.contracts)
 
 
 class CampaignAnalyticsController(AnalyticsBaseController):
@@ -171,7 +119,6 @@ class CampaignAnalyticsController(AnalyticsBaseController):
 
         traversal = 'campaign__lead'
         self.descendants = self.annotations(traversal, self.descendants, totals=False)
-        self.descendant_contract_aggregations(self.descendants)
 
 
 class OfferContractAnalyticsController(AnalyticsBaseController):
@@ -192,7 +139,6 @@ class OfferContractAnalyticsController(AnalyticsBaseController):
 
         traversal = 'offer_contracts__offer__lead'
         self.descendants = self.annotations(traversal, self.descendants, totals=False)
-        self.descendant_contract_aggregations(self.descendants)
 
 
 class LeadAnalyticsController(AnalyticsBaseController):
