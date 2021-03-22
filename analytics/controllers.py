@@ -76,7 +76,6 @@ class PartnerContractAnalyticsController(AnalyticsBaseController):
         super(PartnerContractAnalyticsController, self).__init__(*args, **kwargs)
         self.client = client
         self.contracts = PartnerContract.objects.filter(client=client).select_related('parent')
-        self.descendant_contract_data = []
         self.leads = self.leads.filter(
             campaign__contract__in=self.contracts,
             created_at__range=(self.start_date, self.end_date))
@@ -91,7 +90,6 @@ class BuyerContractAnalyticsController(AnalyticsBaseController):
         super(BuyerContractAnalyticsController, self).__init__(*args, **kwargs)
         self.client = client
         self.contracts = BuyerContract.objects.filter(client=client).select_related('parent')
-        self.descendant_contract_data = []
         self.leads = self.leads.filter(
             offer__contract__parent__in=self.contracts,
             created_at__range=(self.start_date, self.end_date))
@@ -107,7 +105,6 @@ class CampaignAnalyticsController(AnalyticsBaseController):
         self.client = partner_contract.client
         self.contract = partner_contract
         self.descendants = partner_contract.get_descendants(include_self=True).select_related('parent')
-        self.descendant_contract_data = []
         self.campaigns = Campaign.objects.filter(
             contract__in=self.descendants, lead__created_at__range=(
                 self.start_date, self.end_date)).select_related('contract')
@@ -127,7 +124,6 @@ class OfferContractAnalyticsController(AnalyticsBaseController):
         self.client = buyer_contract.client
         self.contract = buyer_contract
         self.descendants = buyer_contract.get_descendants(include_self=True)
-        self.descendant_contract_data = []
         self.offer_contracts = OfferContract.objects.filter(
             parent__in=self.descendants, offer__lead__created_at__range=(
                 self.start_date, self.end_date)).select_related('parent')

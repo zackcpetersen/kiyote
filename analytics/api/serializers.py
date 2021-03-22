@@ -59,7 +59,7 @@ class AnalyticsParentSerializer(AnalyticsDetailSerializer):
             if contract.get_descendants():
                 controller = AggregationController(traversal, self.start_date, self.end_date)
                 queryset = contract.get_descendants(include_self=True)
-                return AnalyticsParentSerializer(controller.aggregate(queryset)).data
+                return AnalyticsBaseTotalsSerializer(controller.aggregate(queryset)).data
 
 
 class AnalyticsContractSerializer(AnalyticsDetailSerializer):
