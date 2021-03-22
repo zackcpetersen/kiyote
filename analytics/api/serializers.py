@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from analytics.aggregations import AggregationController
-from buyers.models import BuyerContract
+from buyers.models import BuyerContract, OfferContract
 from leads.api.serializers import LeadModelSerializer
 from leads.models import Lead
 from partners.models import PartnerContract
@@ -54,7 +54,7 @@ class AnalyticsParentSerializer(AnalyticsDetailSerializer):
             traversal = 'offer_contracts__offer__lead'
         elif isinstance(contract, PartnerContract):
             traversal = 'campaign__lead'
-        if contract.get_descendants():
+        if contract.get_descendants() and not isinstance(contract, OfferContract):
             controller = AggregationController(traversal, self.start_date, self.end_date)
             queryset = contract.get_descendants(include_self=True)
             return controller.aggregate(queryset)
