@@ -229,6 +229,17 @@ class LeadAnalyticsController(AnalyticsBaseController):
             scrub_rate=scrub_rate,
             margin_percent=margin_percent)
 
+
+class LeadSearchController(AnalyticsBaseController):
+    def __init__(self, leads, ids, emails, *args, **kwargs):
+        super(LeadSearchController, self).__init__(*args, **kwargs)
+        self.leads = leads
+        self.ids = ids
+        self.emails = emails
+
+    def generate_queryset(self):
+        pass
+
 #                                        /\   /\
 #                                       //\\_//\\     ____
 #                                       \_     _/    /   /

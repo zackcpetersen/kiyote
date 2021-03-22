@@ -103,3 +103,8 @@ class LeadSearchForm(forms.Form):
 
     def clean(self):
         self.cleaned_data['leads'] = self.cleaned_data.get('emails') | self.cleaned_data.get('ids')
+        if self.cleaned_data.get('leads'):
+            # Need start and end date for lead search controller
+            lead_dates = self.cleaned_data['leads'].values_list('created_at', flat=True)
+            self.cleaned_data['start_date'] = min(lead_dates)
+            self.cleaned_data['end_date'] = max(lead_dates)
