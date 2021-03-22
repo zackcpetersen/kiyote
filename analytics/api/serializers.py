@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from contracts.models import Contract
 from leads.api.serializers import LeadModelSerializer
 from leads.models import Lead
 
@@ -39,6 +40,35 @@ class AnalyticsDetailSerializer(AnalyticsBaseTotalsSerializer):
 
 class AnalyticsParentSerializer(AnalyticsDetailSerializer):
     parent = IdNameSerializer(required=False)
+    descendant_contract_data = serializers.SerializerMethodField()
+
+    def get_descendant_contract_data(self, contract):
+        if isinstance(contract, Contract) and contract.get_descendants():
+
+            traversal = 'campaign__lead'
+            from django.db.models import Count, Sum, Q
+            from django.db.models.functions.comparison import NullIf
+            sold_filter = Q(**{traversal + '__sold_at__isnull': False})
+            rev_filter = Q(**{traversal + '__revenue__gt': 0})
+            margin_filter = Q(**{traversal + '__margin__gt': 0})
+            payout_filter = Q(**{traversal + '__payout__gt': 0})
+
+            lead_count = NullIf(Count(traversal), 0)
+            sold_count = NullIf(Count(traversal, filter=sold_filter), 0)
+            revenue = Sum(traversal + '__revenue', filter=rev_filter)
+            margin = Sum(traversal + '__margin', filter=margin_filter)
+            payout = Sum(traversal + '__payout', filter=payout_filter)
+            scrub_rate = ((lead_count - sold_count) / lead_count * 100)
+            margin_percent = (margin / revenue)
+
+            return contract.get_descendants(include_self=True).aggregate(
+                lead_count=lead_count,
+                sold_count=sold_count,
+                revenue=revenue,
+                margin=margin,
+                payout=payout,
+                scrub_rate=scrub_rate,
+                margin_percent=margin_percent)
 
 
 class AnalyticsContractSerializer(AnalyticsDetailSerializer):
