@@ -48,6 +48,8 @@ class AnalyticsDetailSerializer(AnalyticsBaseTotalsSerializer):
 
 class AnalyticsParentSerializer(AnalyticsDetailSerializer):
     parent = IdNameSerializer(required=False)
+    campaign_count = serializers.IntegerField(required=False)
+    offer_contract_count = serializers.IntegerField(required=False)
     descendant_contract_data = serializers.SerializerMethodField()
 
     def get_descendant_contract_data(self, contract):

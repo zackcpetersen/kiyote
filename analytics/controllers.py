@@ -27,8 +27,13 @@ class AnalyticsBaseController:
     def generate_queryset(self):
         raise NotImplementedError()
 
-    def annotations(self, traversal, queryset, totals=True):
-        controller = AggregationController(traversal, self.start_date, self.end_date)
+    def annotations(self, traversal,
+                    queryset, totals=True,
+                    campaign_traversal=None,
+                    offer_contract_traversal=None):
+        controller = AggregationController(traversal, self.start_date,
+                                           self.end_date, campaign_traversal,
+                                           offer_contract_traversal)
         if totals:
             self.totals = controller.aggregate(queryset)
         return controller.annotate(queryset)
@@ -82,7 +87,9 @@ class PartnerContractAnalyticsController(AnalyticsBaseController):
 
     def generate_queryset(self):
         traversal = 'campaign__lead'
-        self.contracts = self.annotations(traversal, self.contracts)
+        campaign_traversal = 'campaign'
+        self.contracts = self.annotations(traversal, self.contracts,
+                                          campaign_traversal=campaign_traversal)
 
 
 class BuyerContractAnalyticsController(AnalyticsBaseController):
@@ -96,7 +103,9 @@ class BuyerContractAnalyticsController(AnalyticsBaseController):
 
     def generate_queryset(self):
         traversal = 'offer_contracts__offer__lead'
-        self.contracts = self.annotations(traversal, self.contracts)
+        offer_contract_traversal = 'offer_contracts'
+        self.contracts = self.annotations(traversal, self.contracts,
+                                          offer_contract_traversal=offer_contract_traversal)
 
 
 class CampaignAnalyticsController(AnalyticsBaseController):
@@ -115,7 +124,9 @@ class CampaignAnalyticsController(AnalyticsBaseController):
         self.campaigns = self.annotations(traversal, self.campaigns)
 
         traversal = 'campaign__lead'
-        self.descendants = self.annotations(traversal, self.descendants, totals=False)
+        campaign_traversal = 'campaign'
+        self.descendants = self.annotations(traversal, self.descendants, totals=False,
+                                            campaign_traversal=campaign_traversal)
 
 
 class OfferContractAnalyticsController(AnalyticsBaseController):
@@ -134,7 +145,9 @@ class OfferContractAnalyticsController(AnalyticsBaseController):
         self.offer_contracts = self.annotations(traversal, self.offer_contracts)
 
         traversal = 'offer_contracts__offer__lead'
-        self.descendants = self.annotations(traversal, self.descendants, totals=False)
+        offer_contract_traversal = 'offer_contracts'
+        self.descendants = self.annotations(traversal, self.descendants, totals=False,
+                                            offer_contract_traversal=offer_contract_traversal)
 
 
 class LeadAnalyticsController(AnalyticsBaseController):
