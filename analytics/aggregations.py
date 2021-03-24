@@ -56,3 +56,13 @@ class AggregationController:
             payout=self.payout,
             scrub_rate=self.scrub_rate,
             margin_percent=self.margin_percent)
+
+#                                        /\   /\
+#                                       //\\_//\\     ____
+#                                       \_     _/    /   /
+#                                        / * * \    /^^^]
+#                                        \_\O/_/    [   ]
+#                                         /   \_    [   /
+#                                         \     \_  /  /
+#                                          [ [ /  \/ _/
+#                                         _[ [ \  /_/

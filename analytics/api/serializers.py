@@ -95,6 +95,18 @@ class AnalyticsBaseSerializer(serializers.Serializer):
     totals = AnalyticsBaseTotalsSerializer()
     leads = LeadAnalyticsSerializer(many=True)
 
+    def get_contracts(self, data):
+        if hasattr(data, 'contracts'):
+            return AnalyticsParentSerializer(data.contracts, many=True,
+                                             start_date=self.start_date,
+                                             end_date=self.end_date).data
+
+    def get_descendants(self, data):
+        if hasattr(data, 'descendants'):
+            return AnalyticsParentSerializer(data.descendants, many=True,
+                                             start_date=self.start_date,
+                                             end_date=self.end_date).data
+
 
 class PartnerClientAnalyticsSerializer(AnalyticsBaseSerializer):
     clients = AnalyticsDetailSerializer(many=True)
@@ -108,22 +120,10 @@ class PartnerContractAnalyticsSerializer(AnalyticsBaseSerializer):
     client = IdNameSlugSerializer()
     contracts = serializers.SerializerMethodField()
 
-    def get_contracts(self, data):
-        if hasattr(data, 'contracts'):
-            return AnalyticsParentSerializer(data.contracts, many=True,
-                                             start_date=self.start_date,
-                                             end_date=self.end_date).data
-
 
 class BuyerContractAnalyticsSerializer(AnalyticsBaseSerializer):
     client = IdNameSlugSerializer()
     contracts = serializers.SerializerMethodField()
-
-    def get_contracts(self, data):
-        if hasattr(data, 'contracts'):
-            return AnalyticsParentSerializer(data.contracts, many=True,
-                                             start_date=self.start_date,
-                                             end_date=self.end_date).data
 
 
 class CampaignAnalyticsSerializer(AnalyticsBaseSerializer):
@@ -132,24 +132,12 @@ class CampaignAnalyticsSerializer(AnalyticsBaseSerializer):
     descendants = serializers.SerializerMethodField()
     campaigns = AnalyticsContractSerializer(many=True)
 
-    def get_descendants(self, data):
-        if hasattr(data, 'descendants'):
-            return AnalyticsParentSerializer(data.descendants, many=True,
-                                             start_date=self.start_date,
-                                             end_date=self.end_date).data
-
 
 class OfferContractAnalyticsSerializer(AnalyticsBaseSerializer):
     client = IdNameSlugSerializer()
     contract = IdNameParentSerializer()
     descendants = serializers.SerializerMethodField()
     offer_contracts = AnalyticsParentSerializer(many=True)
-
-    def get_descendants(self, data):
-        if hasattr(data, 'descendants'):
-            return AnalyticsParentSerializer(data.descendants, many=True,
-                                             start_date=self.start_date,
-                                             end_date=self.end_date).data
 
 
 class CampaignLeadAnalyticsSerializer(AnalyticsBaseSerializer):

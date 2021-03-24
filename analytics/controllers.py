@@ -194,13 +194,3 @@ class LeadSearchController(AnalyticsBaseController):
 
     def generate_queryset(self):
         pass
-
-#                                        /\   /\
-#                                       //\\_//\\     ____
-#                                       \_     _/    /   /
-#                                        / * * \    /^^^]
-#                                        \_\O/_/    [   ]
-#                                         /   \_    [   /
-#                                         \     \_  /  /
-#                                          [ [ /  \/ _/
-#                                         _[ [ \  /_/
