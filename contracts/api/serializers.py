@@ -2,7 +2,7 @@ from rest_framework import serializers
 from rest_framework.validators import UniqueTogetherValidator
 
 from caps.api.serializers import CapsSerializer
-from contracts.models import Contract, ContractRelation
+from contracts.models import ContractRelation
 
 
 class ContractRelationSerializer(serializers.ModelSerializer):
