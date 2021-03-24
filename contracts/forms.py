@@ -1,7 +1,7 @@
 import datetime
 
-from django.forms import BooleanField, ChoiceField, DateField, Form, ModelChoiceField, \
-    ModelMultipleChoiceField, ValidationError
+from django.forms import BooleanField, ChoiceField, DateField, CharField, \
+    Form, ModelChoiceField, ModelMultipleChoiceField, ValidationError
 
 from buyers.models import BuyerContract
 from contracts import constants
@@ -40,6 +40,17 @@ class CopyBuyerContractSuppressionForm(ContractSuppressionForm):
 class CopyPartnerContractSuppressionForm(ContractSuppressionForm):
     source_contract = ModelChoiceField(PartnerContract.objects.all())
     destination_contracts = ModelMultipleChoiceField(PartnerContract.objects.all())
+
+
+class ContractAdditionalFormContentTypeForm(Form):
+    buyer_contract = ModelChoiceField(BuyerContract.objects.all())
+    additional_form_content_type = ChoiceField(
+        choices=constants.ADDITIONAL_FORM_CONTENT_TYPE_CHOICES)
+
+
+class ContractAdditionalFormContentForm(Form):
+    content = CharField(required=True)
+
 
 
 class ScheduleStartForm(Form):
