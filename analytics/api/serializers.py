@@ -1,7 +1,11 @@
 from rest_framework import serializers
 
+from analytics.aggregations import AggregationController
+from buyers.models import BuyerContract, OfferContract
+from contracts.models import Contract
 from leads.api.serializers import LeadModelSerializer
 from leads.models import Lead
+from partners.models import PartnerContract
 
 
 class IdNameSerializer(serializers.Serializer):
@@ -22,6 +26,11 @@ class IdNameParentSerializer(IdNameSerializer):
 
 
 class AnalyticsBaseTotalsSerializer(serializers.Serializer):
+    def __init__(self, *args, start_date=None, end_date=None, **kwargs):
+        super(AnalyticsBaseTotalsSerializer, self).__init__(*args, **kwargs)
+        self.start_date = start_date
+        self.end_date = end_date
+
     lead_count = serializers.IntegerField()
     sold_count = serializers.IntegerField()
     revenue = serializers.IntegerField()
@@ -39,6 +48,20 @@ class AnalyticsDetailSerializer(AnalyticsBaseTotalsSerializer):
 
 class AnalyticsParentSerializer(AnalyticsDetailSerializer):
     parent = IdNameSerializer(required=False)
+    campaign_count = serializers.IntegerField(required=False)
+    offer_contract_count = serializers.IntegerField(required=False)
+    descendant_contract_data = serializers.SerializerMethodField()
+
+    def get_descendant_contract_data(self, contract):
+        if isinstance(contract, Contract) and not isinstance(contract, OfferContract):
+            if isinstance(contract, BuyerContract):
+                traversal = 'offer_contracts__offer__lead'
+            elif isinstance(contract, PartnerContract):
+                traversal = 'campaign__lead'
+            if contract.get_descendants():
+                controller = AggregationController(traversal, self.start_date, self.end_date)
+                queryset = contract.get_descendants(include_self=True)
+                return AnalyticsBaseTotalsSerializer(controller.aggregate(queryset)).data
 
 
 class AnalyticsContractSerializer(AnalyticsDetailSerializer):
@@ -64,6 +87,11 @@ class LeadSearchSerializer(serializers.Serializer):
 
 
 class AnalyticsBaseSerializer(serializers.Serializer):
+    def __init__(self, *args, start_date=None, end_date=None, **kwargs):
+        super(AnalyticsBaseSerializer, self).__init__(*args, **kwargs)
+        self.start_date = start_date
+        self.end_date = end_date
+
     totals = AnalyticsBaseTotalsSerializer()
     leads = LeadAnalyticsSerializer(many=True)
     ancestors = serializers.SerializerMethodField(required=False)
@@ -71,6 +99,18 @@ class AnalyticsBaseSerializer(serializers.Serializer):
     def get_ancestors(self, data):
         if hasattr(data, 'contract'):
             return IdNameSerializer(data.contract.get_ancestors(), many=True).data
+
+    def get_contracts(self, data):
+        if hasattr(data, 'contracts'):
+            return AnalyticsParentSerializer(data.contracts, many=True,
+                                             start_date=self.start_date,
+                                             end_date=self.end_date).data
+
+    def get_descendants(self, data):
+        if hasattr(data, 'descendants'):
+            return AnalyticsParentSerializer(data.descendants, many=True,
+                                             start_date=self.start_date,
+                                             end_date=self.end_date).data
 
 
 class PartnerClientAnalyticsSerializer(AnalyticsBaseSerializer):
@@ -83,29 +123,25 @@ class BuyerClientAnalyticsSerializer(AnalyticsBaseSerializer):
 
 class PartnerContractAnalyticsSerializer(AnalyticsBaseSerializer):
     client = IdNameSlugSerializer()
-    contracts = AnalyticsParentSerializer(many=True)
-    descendant_contract_data = AnalyticsParentSerializer(many=True)
+    contracts = serializers.SerializerMethodField()
 
 
 class BuyerContractAnalyticsSerializer(AnalyticsBaseSerializer):
     client = IdNameSlugSerializer()
-    contracts = AnalyticsParentSerializer(many=True)
-    descendant_contract_data = AnalyticsParentSerializer(many=True)
+    contracts = serializers.SerializerMethodField()
 
 
 class CampaignAnalyticsSerializer(AnalyticsBaseSerializer):
     client = IdNameSlugSerializer()
     contract = IdNameParentSerializer()
-    descendants = AnalyticsParentSerializer(many=True, required=False)
-    descendant_contract_data = AnalyticsParentSerializer(many=True, required=False)
+    descendants = serializers.SerializerMethodField()
     campaigns = AnalyticsContractSerializer(many=True)
 
 
 class OfferContractAnalyticsSerializer(AnalyticsBaseSerializer):
     client = IdNameSlugSerializer()
     contract = IdNameParentSerializer()
-    descendants = AnalyticsParentSerializer(many=True, required=False)
-    descendant_contract_data = AnalyticsParentSerializer(many=True, required=False)
+    descendants = serializers.SerializerMethodField()
     offer_contracts = AnalyticsParentSerializer(many=True)
 
 
