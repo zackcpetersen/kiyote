@@ -19,7 +19,6 @@ urlpatterns = [
     path('delete-fields/buyers/', form_views.DeleteBuyerContractFormFields.as_view()),
     path('create-text-fields/buyers/', form_views.CreateBuyerContractFormTextFields.as_view()),
     path('create-option-fields/buyers/', form_views.CreateBuyerContractFormOptionFields.as_view()),
-    path('create-injected-field-types/buyers/', form_views.CreateBuyerContractFormInjectedFieldTypes.as_view()),
     path('delete-injected-fields/buyers/', form_views.DeleteBuyerContractFormInjectedFields.as_view()),
     path('create-injected-fields/buyers/', form_views.CreateBuyerContractFormInjectedFields.as_view())
 ]
