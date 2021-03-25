@@ -33,7 +33,7 @@ class Campus(ProductGroup):
     phone_type = models.CharField(max_length=100, null=True, blank=True,
                                   choices=constants.PHONE_TYPE_CHOICES,
                                   default=constants.PHONE_WORK)
-    phone_number = models.CharField(max_length=100)
+    phone_number = models.CharField(max_length=100, null=True, blank=True)
     phone_extension = models.CharField(max_length=100, null=True, blank=True)
     description = models.CharField(max_length=9999, null=True, blank=True)
 
