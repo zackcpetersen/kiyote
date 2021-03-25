@@ -2,7 +2,7 @@ from django import forms
 
 from forms import constants as form_constants
 from forms.models import BaseOptionField, BaseTextField, \
-    Field, Form, InjectedField
+    Field, Form, InjectedField, InjectedFieldType
 
 
 class BuyerContractCreateFieldsForm(forms.Form):
@@ -41,11 +41,15 @@ class BuyerContractDeleteFieldsForm(forms.Form):
                 self.add_error('fields', err)
 
 
+class BuyerContractCreateInjectedFieldTypeForm(forms.Form):
+    field_type = forms.CharField(max_length=255)
+
+
 class BuyerContractCreateInjectedFieldForm(forms.Form):
     contract_forms = forms.ModelMultipleChoiceField(
         queryset=Form.objects.all())
-    field_type = forms.ChoiceField(
-        choices=form_constants.INJECTED_FIELD_TYPE_CHOICES)
+    field_type = forms.ModelChoiceField(
+        queryset=InjectedFieldType.objects.all())
     field_key = forms.CharField(max_length=255)
     field_value = forms.CharField(max_length=255, required=False)
     posting_params = forms.CharField(max_length=255, required=False)
@@ -56,12 +60,11 @@ class BuyerContractDeleteInjectedFieldsForm(forms.Form):
     injected_fields = forms.ModelMultipleChoiceField(queryset=InjectedField.objects.all())
 
     def clean(self):
-        if self.cleaned_data.get('injected_fields') and self.cleaned_data.get('form'):
-            valid_injected_fields = self.cleaned_data['form'].injected_fields.filter(
-                pk__in=self.cleaned_data['injected_fields'].values('pk')).values_list('pk', flat=True)
-            injected_fields = self.cleaned_data['injected_fields'].values_list('pk', flat=True)
-            invalid_injected_fields = list(set(injected_fields) - set(valid_injected_fields))
-            if invalid_injected_fields:
-                err = forms.ValidationError('{} does not have the selected injected field(s): {}'.format(
-                    self.cleaned_data['form'], invalid_injected_fields))
-                self.add_error('injected_fields', err)
+        valid_injected_fields = self.cleaned_data['form'].injected_fields.filter(
+            pk__in=self.cleaned_data['injected_fields'].values('pk')).values_list('pk', flat=True)
+        injected_fields = self.cleaned_data['injected_fields'].values_list('pk', flat=True)
+        invalid_injected_fields = list(set(injected_fields) - set(valid_injected_fields))
+        if invalid_injected_fields:
+            err = forms.ValidationError('{} does not have the selected injected field(s): {}'.format(
+                self.cleaned_data['form'], invalid_injected_fields))
+            self.add_error('injected_fields', err)

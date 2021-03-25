@@ -12,6 +12,7 @@ router.register(r'base-options', form_views.BaseOptionFormSet)
 router.register(r'text-fields', form_views.TextFieldFormSet)
 router.register(r'option-fields', form_views.OptionFieldFormSet)
 router.register(r'options', form_views.OptionFormSet)
+router.register(r'injected-field-types', form_views.InjectedFieldTypeFormSet)
 router.register(r'injected-fields', form_views.InjectedFieldFormSet)
 
 urlpatterns = [

@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from buyers.models import BuyerContract
 from forms.models import TextField, OptionField, Form, Option, BaseTextField,\
-    BaseOptionField, BaseOption, InjectedField
+    BaseOptionField, BaseOption, InjectedField, InjectedFieldType
 
 
 class TextFieldSerializer(serializers.ModelSerializer):
@@ -100,6 +100,12 @@ class OptionFieldSerializer(serializers.ModelSerializer):
         return OptionField.clone_base_field(validated_data.get('form'),
                                             validated_data.get('order'),
                                             validated_data.get('base_field'))
+
+
+class InjectedFieldTypeSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = InjectedFieldType
+        fields = '__all__'
 
 
 class InjectedFieldSerializer(serializers.ModelSerializer):

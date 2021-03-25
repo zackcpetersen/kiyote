@@ -9,7 +9,7 @@ from buyers.models import BuyerContract
 from clients.models import Client
 from forms import constants
 from forms.models import BaseOption, BaseOptionField, BaseTextField, \
-    Option, OptionField, TextField
+    Option, OptionField, TextField, InjectedFieldType
 
 
 class CreateFormApiTest(TenantTestCase):
@@ -27,6 +27,7 @@ class CreateFormApiTest(TenantTestCase):
             {
                 "contract": None,
                 "fields": [],
+                "injected_fields": [],
                 "id": 1
             }
         )
@@ -87,12 +88,14 @@ class CreateInjectedFieldApiTest(TenantTestCase):
         self.client = Client.objects.create(name='test_client')
         self.buyer_contract = BuyerContract.objects.create(
             client=self.client, name='buyer contract 1')
+        self.injected_field_type = InjectedFieldType.objects.create(
+            field_type='hidden')
 
     def test_api_injected_field_create(self):
         injected_field_create_response = self.c.post(
             '/api/injected-fields/', {
                 'form': self.buyer_contract.form.pk,
-                'field_type': 'hidden',
+                'field_type': self.injected_field_type.pk,
                 'field_key': 'testing',
                 'field_value': '',
                 'posting_params': 'testing[param]'
@@ -100,7 +103,7 @@ class CreateInjectedFieldApiTest(TenantTestCase):
         self.assertEqual(
             injected_field_create_response.json(),
             {"id": 1,
-             "field_type": "hidden",
+             "field_type": 1,
              "field_key": "testing",
              "field_value": "",
              "posting_params": "testing[param]",
