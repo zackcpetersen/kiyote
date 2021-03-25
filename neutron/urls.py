@@ -23,6 +23,7 @@ from rest_framework.schemas import get_schema_view
 
 from accounts.api.urls import router as accounts_router
 from accounts.api.urls import urlpatterns as accounts_url_patterns
+from analytics.api.urls import urlpatterns as analytics_url_patterns
 from buyers.api.urls import router as buyers_router
 from buyers.api.urls import urlpatterns as buyer_url_patterns
 from caps.api.urls import router as caps_router
@@ -35,6 +36,7 @@ from forms.api.urls import urlpatterns as forms_url_patterns
 from geos.api.urls import urlpatterns as geos_url_patterns
 from leads.api.urls import router as leads_router
 from leads.api.urls import urlpatterns as leads_url_patterns
+from neutron.views import HealthCheckView
 from organizations.api.urls import router as organizations_router
 from partners.api.urls import router as partners_router
 from partners.api.urls import urlpatterns as partner_url_patterns
@@ -56,6 +58,7 @@ router.registry.extend(partners_router.registry)
 router.registry.extend(products_router.registry)
 
 api_url_patterns = accounts_url_patterns + \
+                   analytics_url_patterns + \
                    buyer_url_patterns + \
                    contract_relation_url_patterns + \
                    forms_url_patterns + \
@@ -76,9 +79,7 @@ urlpatterns = [
         template_name='swagger-ui.html',
         extra_context={'schema_url':'openapi-schema'}
     ), name='swagger-ui'),
-    path('health-check/', TemplateView.as_view(
-        template_name='health-check.html'
-    ))
+    path('health-check/', HealthCheckView.as_view())
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT) + static(
     settings.STATIC_URL, document_root=settings.STATIC_ROOT)
 

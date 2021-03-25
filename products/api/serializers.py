@@ -49,16 +49,46 @@ class BrandBannerSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
+class IdNameSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField(max_length=255)
+
+
 class ProductGroupSerializer(serializers.ModelSerializer):
+    clients = serializers.SerializerMethodField()
+    offer_contracts = serializers.SerializerMethodField()
+    products = serializers.SerializerMethodField()
+    brand_data = serializers.SerializerMethodField()
+
     class Meta:
         model = ProductGroup
         fields = '__all__'
+
+    def get_clients(self, prod_group):
+        return Client.objects.filter(
+            buyercontract__offer_contracts__offer__product__product_group=prod_group
+        ).distinct().values_list('pk', flat=True)
+
+    def get_offer_contracts(self, prod_group):
+        return OfferContract.objects.filter(
+            offer__product__product_group=prod_group
+        ).distinct().values_list('pk', flat=True)
+
+    def get_products(self, prod_group):
+        return Product.objects.filter(
+            product_group=prod_group
+        ).distinct().values_list('pk', flat=True)
+
+    def get_brand_data(self, prod_group):
+        if hasattr(prod_group, 'brand'):
+            return IdNameSerializer(prod_group.brand).data
 
 
 class ProductSerializer(serializers.ModelSerializer):
     clients = serializers.SerializerMethodField()
     offer_contracts = serializers.SerializerMethodField()
-    campus = serializers.SerializerMethodField()
+    campus_data = serializers.SerializerMethodField()
+    brand_data = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
@@ -74,34 +104,18 @@ class ProductSerializer(serializers.ModelSerializer):
             offer__product=product
         ).distinct().values_list('pk', flat=True)
 
-    def get_campus(self, product):
+    def get_campus_data(self, product):
         if hasattr(product.product_group, 'campus'):
-            return product.product_group.campus.pk
+            return IdNameSerializer(product.product_group.campus).data
+
+    def get_brand_data(self, product):
+        return IdNameSerializer(product.product_group.brand).data
 
 
-class CampusSerializer(serializers.ModelSerializer):
-    clients = serializers.SerializerMethodField()
-    offer_contracts = serializers.SerializerMethodField()
-    products = serializers.SerializerMethodField()
-
+class CampusSerializer(ProductGroupSerializer):
     class Meta:
         model = Campus
         fields = '__all__'
-
-    def get_clients(self, campus):
-        return Client.objects.filter(
-            buyercontract__offer_contracts__offer__product__product_group__campus=campus
-        ).distinct().values_list('pk', flat=True)
-
-    def get_offer_contracts(self, campus):
-        return OfferContract.objects.filter(
-            offer__product__product_group__campus=campus
-        ).distinct().values_list('pk', flat=True)
-
-    def get_products(self, campus):
-        return Product.objects.filter(
-            product_group__campus=campus
-        ).distinct().values_list('pk', flat=True)
 
 
 class CampusLogoSerializer(serializers.ModelSerializer):

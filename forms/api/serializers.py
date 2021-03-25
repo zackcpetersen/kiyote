@@ -31,10 +31,11 @@ class FieldRelatedField(serializers.RelatedField):
 
 class FormSerializer(serializers.ModelSerializer):
     fields = FieldRelatedField(many=True, read_only=True)
+    contract = serializers.ReadOnlyField()
 
     class Meta:
         model = Form
-        fields = ['id', 'fields']
+        fields = ['id', 'contract', 'fields']
 
 
 # Base Field Serializers
