@@ -13,6 +13,7 @@ packages = []
 
 package_dirs = [
     "accounts",
+    "analytics",
     "buyers",
     "caps",
     "clients",
