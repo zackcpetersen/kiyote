@@ -34,6 +34,35 @@ class Lead(models.Model):
                                                   self.data.get('last_name')
                                                   )))
 
+    # With larger querysets, select_related is very helpful for these properties
+    @property
+    def buyer_client(self):
+        return self.offer.contract.parent.client
+
+    @property
+    def buyer_contract(self):
+        return self.offer.contract.parent
+
+    @property
+    def offer_contract(self):
+        return self.offer.contract
+
+    @property
+    def brand(self):
+        return self.offer.product.product_group.brand
+
+    @property
+    def partner_client(self):
+        return self.campaign.contract.client
+
+    @property
+    def partner_contract(self):
+        return self.campaign.contract
+
+    @property
+    def campus(self):
+        return self.offer.product.product_group.campus
+
     def get_revenue(self):
         for contract in self.offer.contract.parent.get_ancestors(
                 include_self=True, ascending=True):
