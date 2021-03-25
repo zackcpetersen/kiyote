@@ -75,8 +75,12 @@ class Form(models.Model):
         return self.fields.exists()
 
     @property
-    def contract(self):
-        return self.buyercontract.pk if self.buyercontract else self.offercontract.pk
+    def buyer_contract(self):
+        return self.buyercontract.pk
+
+    @property
+    def offer_contract(self):
+        return self.offercontract.pk
 
     def generate(self, data=None):
         django_form = django_forms.Form(data=data)

@@ -38,11 +38,13 @@ class InjectedFieldRelatedField(serializers.RelatedField):
 class FormSerializer(serializers.ModelSerializer):
     fields = FieldRelatedField(many=True, read_only=True)
     injected_fields = InjectedFieldRelatedField(many=True, read_only=True)
-    contract = serializers.ReadOnlyField()
+    buyer_contract = serializers.ReadOnlyField()
+    offer_contract = serializers.ReadOnlyField()
 
     class Meta:
         model = Form
-        fields = ['id', 'contract', 'fields', 'injected_fields']
+        fields = ['id', 'buyer_contract', 'offer_contract', 'fields',
+                  'injected_fields']
 
 
 # Base Field Serializers
