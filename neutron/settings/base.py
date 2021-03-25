@@ -68,6 +68,7 @@ TENANT_APPS = [
     'corsheaders',
 
     'accounts',
+    'analytics',
     'buyers',
     'caps',
     'clients',
