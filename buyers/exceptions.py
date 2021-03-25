@@ -5,19 +5,6 @@ class ContractException(Exception):
     pass
 
 
-# TODO here
-# class ContractIsCappedException(ContractException):
-#     def __init__(self, contract, leads_count, cap):
-#         self.contract = contract
-#         self.leads_count = leads_count
-#         self.cap = cap
-#
-#     def __str__(self):
-#         return '{} - Leads Count: {} - {}'.format(self.contract,
-#                                                   self.leads_count,
-#                                                   self.cap)
-
-
 class ContractIsSuppressedException(ContractException):
     def __init__(self, contract, partner_contract):
         self.contract = contract
