@@ -94,6 +94,11 @@ class AnalyticsBaseSerializer(serializers.Serializer):
 
     totals = AnalyticsBaseTotalsSerializer()
     leads = LeadAnalyticsSerializer(many=True)
+    ancestors = serializers.SerializerMethodField(required=False)
+
+    def get_ancestors(self, data):
+        if hasattr(data, 'contract'):
+            return IdNameSerializer(data.contract.get_ancestors(), many=True).data
 
     def get_contracts(self, data):
         if hasattr(data, 'contracts'):
