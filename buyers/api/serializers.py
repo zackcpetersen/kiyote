@@ -70,14 +70,14 @@ class BuyerContractSerializer(serializers.ModelSerializer):
     deliveries = BuyerDeliverySerializer(many=True, read_only=True)
     children = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
     offer_contracts = serializers.SerializerMethodField()
-    ancestor_buyer_groups = BuyerContractGroupSerializer(many=False, read_only=True)
+    ancestor_buyer_group = BuyerContractGroupSerializer(many=False, read_only=True)
     descendant_buyer_groups = BuyerContractGroupSerializer(many=True, read_only=True)
     ancestors = serializers.SerializerMethodField()
 
     class Meta:
         model = BuyerContract
         fields = ['name', 'rpl', 'client', 'client_data', 'form', 'parent', 'caps', 'geo',
-                  'deliveries', 'channels', 'buyer_group', 'ancestor_buyer_groups',
+                  'deliveries', 'channels', 'buyer_group', 'ancestor_buyer_group',
                   'descendant_buyer_groups', 'revenue_method', 'status', 'scheduled_start',
                   'id', 'children', 'descendants', 'offer_contracts', 'ancestors']
 
