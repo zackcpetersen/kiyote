@@ -70,7 +70,7 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
         return '{} ({})'.format(self.name, self.pk)
 
     @property
-    def ancestor_buyer_groups(self):
+    def ancestor_buyer_group(self):
         # Returns inherited CONTRACT that contains a buyer group
         return self.get_ancestors().filter(buyer_group__isnull=False).first()
 
