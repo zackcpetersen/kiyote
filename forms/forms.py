@@ -2,7 +2,7 @@ from django import forms
 
 from forms import constants as form_constants
 from forms.models import BaseOptionField, BaseTextField, \
-    Field, Form, InjectedField
+    Field, Form, InjectedField, InjectedFieldType
 
 
 class BuyerContractCreateFieldsForm(forms.Form):
@@ -41,11 +41,15 @@ class BuyerContractDeleteFieldsForm(forms.Form):
                 self.add_error('fields', err)
 
 
+class BuyerContractCreateInjectedFieldTypeForm(forms.Form):
+    field_type = forms.CharField(max_length=255)
+
+
 class BuyerContractCreateInjectedFieldForm(forms.Form):
     contract_forms = forms.ModelMultipleChoiceField(
         queryset=Form.objects.all())
-    field_type = forms.ChoiceField(
-        choices=form_constants.INJECTED_FIELD_TYPE_CHOICES)
+    field_type = forms.ModelChoiceField(
+        queryset=InjectedFieldType.objects.all())
     field_key = forms.CharField(max_length=255)
     field_value = forms.CharField(max_length=255, required=False)
     posting_params = forms.CharField(max_length=255, required=False)

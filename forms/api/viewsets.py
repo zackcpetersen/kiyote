@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from forms import forms as form_forms
 from forms.api import serializers as form_serializers
 from forms.models import Form, BaseTextField, BaseOptionField, BaseOption, \
-    TextField, OptionField, Option, InjectedField
+    TextField, OptionField, Option, InjectedField, InjectedFieldType
 
 
 class FormViewSet(viewsets.ModelViewSet):
@@ -67,6 +67,14 @@ class TextFieldFormSet(viewsets.ModelViewSet):
     serializer_class = form_serializers.TextFieldSerializer
 
 
+class InjectedFieldTypeFormSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows InjectedFieldTypes to be viewed.
+    """
+    queryset = InjectedFieldType.objects.all()
+    serializer_class = form_serializers.InjectedFieldTypeSerializer
+
+
 class InjectedFieldFormSet(viewsets.ModelViewSet):
     """
     API endpoint that allows InjectedFields to be viewed.
@@ -126,6 +134,21 @@ class DeleteBuyerContractFormFields(views.APIView):
 
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
+
+
+class CreateFormInjectedFieldTypes(views.APIView):
+    @staticmethod
+    def create_injected_field_types(form, field_model):
+        field_type = form.cleaned_data['type']
+        field_model.objects.create(field_type=field_type)
+
+
+class CreateBuyerContractFormInjectedFieldTypes(CreateFormInjectedFieldTypes):
+    def post(self, request):
+        form = form_forms.BuyerContractCreateInjectedFieldTypeForm(
+            request.data)
+        if form.is_valid():
+            self.create_injected_field_types(form, InjectedFieldType)
 
 
 class CreateFormInjectedFields(views.APIView):
