@@ -328,7 +328,7 @@ class BuyerContractTests(TenantTestCase):
 
         for month in calendar['month_caps']:
             if month['date'] == month_date.strftime('%Y-%m-%d'):
-                month_cap_pk = MonthCap.objects.get(date=month['date']).pk
+                month_cap_pk = self.month_cap.pk
                 self.assertEqual(month_cap_pk, month['id'])
                 month_limit = month['limit']
                 month_leads = month['sold']
@@ -336,7 +336,7 @@ class BuyerContractTests(TenantTestCase):
 
         for day in calendar['day_caps']:
             if day['date'] == day_date.strftime('%Y-%m-%d'):
-                day_cap_pk = DayCap.objects.get(date=day['date']).pk
+                day_cap_pk = self.day_cap.pk
                 self.assertEqual(day_cap_pk, day['id'])
                 day_limit = day['limit']
                 day_leads = day['sold']
@@ -350,14 +350,83 @@ class BuyerContractTests(TenantTestCase):
 
         # test month_cap_leads_count & day_cap_leads_count vs caps calendar
         self.assertEqual(self.buyer_contract.month_cap_leads_sold_count(
-            MonthCap.objects.get(date=month_date)), month_leads)
+            self.month_cap), month_leads)
         self.assertEqual(self.buyer_contract.day_cap_leads_sold_count(
-            DayCap.objects.get(date=day_date)), day_leads)
+            self.day_cap), day_leads)
 
         # test month_cap limit & day_cap limit vs caps calendar
         self.assertEqual(self.buyer_contract.caps.monthcap_set.get(
             date=month_date).limit, month_limit)
         self.assertEqual(self.buyer_contract.caps.daycap_set.get(
+            date=day_date).limit, day_limit)
+
+    def test_offer_contract_caps_calendar_creation(self):
+        """
+        Test Creation Of Offer Contract Caps Calendar to make sure caps, suppressions,
+        is_capped,  and leads all return correct values for month and day
+        """
+
+        caps = Caps.objects.create()
+        month_cap = MonthCap.objects.create(
+            parent=caps,
+            date=self.month_date.date(),
+            limit=5
+        )
+        day_cap = DayCap.objects.create(
+            parent=caps,
+            date=self.day_date.date(),
+            limit=5
+        )
+
+        # Add Caps to buyer contract
+        self.offer_contract.caps = caps
+        self.offer_contract.save()
+        self.create_leads(self.day_date)
+
+        caps_calendar_response = self.c.get('/api/caps-calendar/offer-contracts/{}/'.format(
+            self.offer_contract.pk), data={
+            'date': self.day_date.date().strftime('%Y-%m-%d')
+        })
+
+        calendar = caps_calendar_response.json()
+
+        month_date = self.month_date.date()
+        day_date = self.day_date.date()
+
+        for month in calendar['month_caps']:
+            if month['date'] == month_date.strftime('%Y-%m-%d'):
+                month_cap_pk = month_cap.pk
+                self.assertEqual(month_cap_pk, month['id'])
+                month_limit = month['limit']
+                month_leads = month['sold']
+                month_is_capped = month['is_capped']
+
+        for day in calendar['day_caps']:
+            if day['date'] == day_date.strftime('%Y-%m-%d'):
+                day_cap_pk = day_cap.pk
+                self.assertEqual(day_cap_pk, day['id'])
+                day_limit = day['limit']
+                day_leads = day['sold']
+                day_is_capped = day['is_capped']
+
+        # test month_cap_is_capped & day_cap_is_capped vs caps calendar
+        self.assertEqual(self.offer_contract.month_cap_is_capped(month_date)[0],
+                         month_is_capped)
+        self.assertEqual(self.offer_contract.day_cap_is_capped(day_date)[0],
+                         day_is_capped)
+
+        # test month_cap_leads_count & day_cap_leads_count vs caps calendar
+        self.assertEqual(self.offer_contract.month_cap_leads_sold_count(
+            self.offer_contract.caps.monthcap_set.get(
+                date=month_date)), month_leads)
+        self.assertEqual(self.offer_contract.day_cap_leads_sold_count(
+            self.offer_contract.caps.daycap_set.get(
+                date=day_date)), day_leads)
+
+        # test month_cap limit & day_cap limit vs caps calendar
+        self.assertEqual(self.offer_contract.caps.monthcap_set.get(
+            date=month_date).limit, month_limit)
+        self.assertEqual(self.offer_contract.caps.daycap_set.get(
             date=day_date).limit, day_limit)
 
     def test_partner_channel_api(self):
@@ -496,13 +565,13 @@ class BuyerContractTests(TenantTestCase):
         for contract in parent_contract.children.all():
             self.assertFalse(contract.buyer_group)
 
-    def test_ancestor_buyer_groups(self):
+    def test_ancestor_buyer_group(self):
         child_contract = BuyerContract.objects.create(client=self.client,
                                                       name='Child Contract',
                                                       parent=self.buyer_contract)
-        self.assertEqual(child_contract.ancestor_buyer_groups.buyer_group, self.buyer_group)
+        self.assertEqual(child_contract.ancestor_buyer_group.buyer_group, self.buyer_group)
 
-    def test_ancestor_buyer_groups_serializer(self):
+    def test_ancestor_buyer_group_serializer(self):
         child_contract = BuyerContract.objects.create(client=self.client,
                                                       name='Child Contract',
                                                       parent=self.buyer_contract)
@@ -515,7 +584,7 @@ class BuyerContractTests(TenantTestCase):
             'buyer_group_name': child_contract.parent.buyer_group.name
         }
 
-        self.assertEqual(response.json().get('ancestor_buyer_groups'), data)
+        self.assertEqual(response.json().get('ancestor_buyer_group'), data)
 
     def test_descendant_buyer_group_serializer(self):
         buyer_group = BuyerGroup.objects.create(name='Child Buyer Group')

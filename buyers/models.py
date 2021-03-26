@@ -9,8 +9,8 @@ from buyers import constants as buyer_constants
 from buyers.exceptions import BuyerGroupDuplicateLeadException, OfferDataRequiredException, \
     ValidProductRequiredException
 from buyers.mixins import BuyerContractChannelMixin, ContractFormMixin, \
-    ContractCapsMixin, ContractSuppressionMixin, ContractGeosMixin, \
-    BuyerContractDeliveriesMixin
+    BuyerContractCapsMixin, ContractSuppressionMixin, ContractGeosMixin, \
+    BuyerContractDeliveriesMixin, OfferContractCapsMixin
 from contracts.models import Contract
 from leads.models import Lead
 from neutron.mixins import TimestampMixin
@@ -53,7 +53,7 @@ class BuyerGroup(TimestampMixin, models.Model):
 
 
 class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
-                    ContractFormMixin, ContractCapsMixin,
+                    ContractFormMixin, BuyerContractCapsMixin,
                     ContractSuppressionMixin, ContractGeosMixin,
                     Contract):
     buyer_group = models.ForeignKey(BuyerGroup, null=True,
@@ -70,7 +70,7 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
         return '{} ({})'.format(self.name, self.pk)
 
     @property
-    def ancestor_buyer_groups(self):
+    def ancestor_buyer_group(self):
         # Returns inherited CONTRACT that contains a buyer group
         return self.get_ancestors().filter(buyer_group__isnull=False).first()
 
@@ -164,10 +164,11 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
         return False, []
 
 
-class OfferContract(ContractFormMixin, ContractCapsMixin,
+class OfferContract(ContractFormMixin, OfferContractCapsMixin,
                     ContractSuppressionMixin, ContractGeosMixin, Contract):
-    parent = TreeForeignKey(BuyerContract, on_delete=models.CASCADE, null=True,
-                            blank=True, related_name='offer_contracts')
+    parent = TreeForeignKey(BuyerContract,
+                            on_delete=models.CASCADE,
+                            related_name='offer_contracts')
     # product_id is currently REQUIRED in the offer_data - see OfferContract Signal above
     offer_data = models.JSONField(blank=True, null=True)
 
