@@ -672,11 +672,25 @@
   }
 },
 {
+  "model": "forms.injectedfieldtype",
+  "pk": 1,
+  "fields": {
+    "field_type": "hidden"
+  }
+},
+{
+  "model": "forms.injectedfieldtype",
+  "pk": 2,
+  "fields": {
+    "field_type": "leadid_guid"
+  }
+},
+{
   "model": "forms.injectedfield",
   "pk": 1,
   "fields": {
     "form": 1,
-    "field_type": "hidden",
+    "field_type": 1,
     "field_key": "testing",
     "field_value": "test123",
     "posting_params": "testing[param]"
@@ -687,7 +701,7 @@
   "pk": 2,
   "fields": {
     "form": 1,
-    "field_type": "leadid_guid",
+    "field_type": 2,
     "field_key": "universal_leadid",
     "field_value": "",
     "posting_params": "universalleadid"
