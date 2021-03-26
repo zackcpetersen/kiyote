@@ -75,6 +75,368 @@
   }
 },
 {
+  "model": "caps.caps",
+  "pk": 1,
+  "fields": {}
+},
+{
+  "model": "caps.caps",
+  "pk": 2,
+  "fields": {}
+},
+{
+  "model": "caps.caps",
+  "pk": 3,
+  "fields": {}
+},
+{
+  "model": "caps.caps",
+  "pk": 4,
+  "fields": {}
+},
+{
+  "model": "caps.caps",
+  "pk": 5,
+  "fields": {}
+},
+{
+  "model": "caps.caps",
+  "pk": 6,
+  "fields": {}
+},
+{
+  "model": "caps.caps",
+  "pk": 7,
+  "fields": {}
+},
+{
+  "model": "caps.caps",
+  "pk": 8,
+  "fields": {}
+},
+{
+  "model": "caps.caps",
+  "pk": 9,
+  "fields": {}
+},
+  {
+  "model": "caps.caps",
+  "pk": 10,
+  "fields": {}
+},
+{
+  "model": "caps.caps",
+  "pk": 11,
+  "fields": {}
+},
+{
+  "model": "caps.caps",
+  "pk": 12,
+  "fields": {}
+},
+{
+  "model": "caps.caps",
+  "pk": 13,
+  "fields": {}
+},
+{
+  "model": "caps.daycap",
+  "pk": 1,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-01",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 2,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-02",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 3,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-03",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 4,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-04",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 5,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-05",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 6,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-06",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 7,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-07",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 8,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-08",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 9,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-09",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 10,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-10",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 11,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-11",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 12,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-12",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 13,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-13",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 14,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-14",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 15,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-15",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 16,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-16",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 17,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-17",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 18,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-18",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 19,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-19",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 20,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-20",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 21,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-21",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 22,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-22",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 23,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-23",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 24,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-24",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 25,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-25",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 26,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-26",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 27,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-27",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 28,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-28",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 29,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-29",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 30,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-30",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.daycap",
+  "pk": 31,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-31",
+    "limit": 3
+  }
+},
+{
+  "model": "caps.monthcap",
+  "pk": 1,
+  "fields": {
+    "parent": 3,
+    "date": "2020-03-01",
+    "limit": 10
+  }
+},
+{
+  "model": "caps.monthcap",
+  "pk": 2,
+  "fields": {
+    "parent": 3,
+    "date": "2020-04-01",
+    "limit": 10
+  }
+},
+{
   "model": "contracts.contractrelation",
   "pk": 1,
   "fields": {
@@ -1292,348 +1654,6 @@
   }
 },
 {
-  "model": "caps.caps",
-  "pk": 1,
-  "fields": {}
-},
-{
-  "model": "caps.caps",
-  "pk": 2,
-  "fields": {}
-},
-{
-  "model": "caps.caps",
-  "pk": 3,
-  "fields": {}
-},
-{
-  "model": "caps.caps",
-  "pk": 4,
-  "fields": {}
-},
-{
-  "model": "caps.caps",
-  "pk": 5,
-  "fields": {}
-},
-{
-  "model": "caps.caps",
-  "pk": 6,
-  "fields": {}
-},
-{
-  "model": "caps.caps",
-  "pk": 7,
-  "fields": {}
-},
-{
-  "model": "caps.caps",
-  "pk": 8,
-  "fields": {}
-},
-{
-  "model": "caps.caps",
-  "pk": 9,
-  "fields": {}
-},
-{
-  "model": "caps.daycap",
-  "pk": 1,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-01",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 2,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-02",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 3,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-03",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 4,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-04",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 5,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-05",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 6,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-06",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 7,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-07",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 8,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-08",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 9,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-09",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 10,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-10",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 11,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-11",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 12,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-12",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 13,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-13",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 14,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-14",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 15,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-15",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 16,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-16",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 17,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-17",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 18,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-18",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 19,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-19",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 20,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-20",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 21,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-21",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 22,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-22",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 23,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-23",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 24,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-24",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 25,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-25",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 26,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-26",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 27,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-27",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 28,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-28",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 29,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-29",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 30,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-30",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.daycap",
-  "pk": 31,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-31",
-    "limit": 3
-  }
-},
-{
-  "model": "caps.monthcap",
-  "pk": 1,
-  "fields": {
-    "parent": 3,
-    "date": "2020-03-01",
-    "limit": 10
-  }
-},
-{
-  "model": "caps.monthcap",
-  "pk": 2,
-  "fields": {
-    "parent": 3,
-    "date": "2020-04-01",
-    "limit": 10
-  }
-},
-{
   "model": "partners.channel",
   "pk": 1,
   "fields": {
@@ -1775,6 +1795,234 @@
     "lower_bound": "46.00",
     "upper_bound": "199.99",
     "payout": "25.50"
+  }
+},
+{
+  "model": "leads.transaction",
+  "pk": 1,
+  "fields": {
+    "created_at": "2020-04-22T19:12:33.543Z",
+    "updated_at": "2020-04-22T19:12:33.543Z",
+    "completed_at": "2020-04-22T19:12:33.540Z",
+    "group_uuid": "",
+    "status": "success",
+    "lead": 115
+  }
+},
+{
+  "model": "leads.transaction",
+  "pk": 2,
+  "fields": {
+    "created_at": "2020-04-22T19:15:16.907Z",
+    "updated_at": "2020-04-22T19:15:16.907Z",
+    "completed_at": "2020-04-22T19:15:16.903Z",
+    "group_uuid": "",
+    "status": "failed",
+    "lead": 118
+  }
+},
+{
+  "model": "leads.duplicatetransaction",
+  "pk": 1,
+  "fields": {
+    "response": "Dupe check passed."
+  }
+},
+{
+  "model": "leads.deliverytransaction",
+  "pk": 2,
+  "fields": {
+    "request": "Body: FName=Micasddfffdhael&LName=Josnaitsdfssis&zip=84105\nURL: http://proton.neutroninteractive.com/api/v1/lead/submit/",
+    "response": "{'errors': {'fields': [], 'system': [{'message': 'Offer Id (offer_id) is a required field.', 'type': 'system'}]}, 'inline_scrub': False, 'responses': []}"
+  }
+},
+{
+  "model": "leads.reasonmapping",
+  "pk": 1,
+  "fields": {
+    "reason": 1,
+    "delivery": 1
+  }
+},
+{
+  "model": "leads.reason",
+  "pk": 1,
+  "fields": {
+    "name": "Delivery Errors",
+    "description": "Errors with delivery"
+  }
+},
+{
+  "model": "leads.regexpiece",
+  "pk": 1,
+  "fields": {
+    "regex_type": "{}",
+    "regex_pattern": "'errors': {",
+    "reason_mapping": 1,
+    "order": 1
+  }
+},
+{
+  "model": "leads.regexpiece",
+  "pk": 2,
+  "fields": {
+    "regex_type": "(.+)",
+    "regex_pattern": "field for errors within this dict",
+    "reason_mapping": 1,
+    "order": 2
+  }
+},
+{
+  "model": "leads.regexpiece",
+  "pk": 3,
+  "fields": {
+    "regex_type": "{}",
+    "regex_pattern": "}",
+    "reason_mapping": 1,
+    "order": 3
+  }
+},
+{
+  "model": "buyers.buyercontract",
+  "pk": 1,
+  "fields": {
+    "created_at": "2020-03-27T17:34:57.736Z",
+    "updated_at": "2020-07-06T22:24:33.637Z",
+    "client": 1,
+    "name": "Not-As-Cool Utah Gyms",
+    "parent": null,
+    "form": 1,
+    "caps": 8,
+    "geo": 1,
+    "buyer_group": null,
+    "revenue_method": null,
+    "rpl": "0.00",
+    "locations_hash": 2,
+    "lft": 1,
+    "rght": 4,
+    "tree_id": 1,
+    "level": 0,
+    "channels": []
+  }
+},
+{
+  "model": "buyers.buyercontract",
+  "pk": 2,
+  "fields": {
+    "created_at": "2020-03-27T17:34:57.763Z",
+    "updated_at": "2020-07-06T22:24:33.807Z",
+    "client": 1,
+    "name": "Cool Utah Gyms",
+    "parent": null,
+    "form": 2,
+    "caps": 9,
+    "geo": 2,
+    "buyer_group": null,
+    "revenue_method": null,
+    "rpl": "0.00",
+    "locations_hash": 1,
+    "lft": 1,
+    "rght": 2,
+    "tree_id": 2,
+    "level": 0,
+    "channels": [
+      1
+    ]
+  }
+},
+{
+  "model": "buyers.buyercontract",
+  "pk": 3,
+  "fields": {
+    "created_at": "2020-03-27T17:34:57.790Z",
+    "updated_at": "2020-04-22T19:12:09.018Z",
+    "client": 1,
+    "name": "Cool, but Capped Utah Gyms",
+    "parent": 1,
+    "form": 5,
+    "caps": 3,
+    "geo": null,
+    "buyer_group": null,
+    "revenue_method": null,
+    "rpl": "0.00",
+    "locations_hash": null,
+    "lft": 2,
+    "rght": 3,
+    "tree_id": 1,
+    "level": 1,
+    "channels": []
+  }
+},
+{
+  "model": "buyers.offercontract",
+  "pk": 1,
+  "fields": {
+    "created_at": "2020-03-27T17:34:57.790Z",
+    "updated_at": "2020-04-22T19:12:09.018Z",
+    "client": 1,
+    "name": "SUPPRESSED Swole Delivery To Your Door",
+    "parent": 1,
+    "caps": 10,
+    "form": 1,
+    "lft": 1,
+    "rght": 4,
+    "tree_id": 1,
+    "level": 0,
+    "offer_data": {"product_id": 1}
+  }
+},
+{
+  "model": "buyers.offercontract",
+  "pk": 2,
+  "fields": {
+    "created_at": "2020-03-27T17:34:57.790Z",
+    "updated_at": "2020-04-22T19:12:09.018Z",
+    "client": 1,
+    "name": "Swole Delivery To Your Door",
+    "parent": 2,
+    "caps": 11,
+    "form": 2,
+    "lft": 1,
+    "rght": 4,
+    "tree_id": 2,
+    "level": 0,
+    "offer_data": {"product_id": 1}
+  }
+},
+{
+  "model": "buyers.offercontract",
+  "pk": 3,
+  "fields": {
+    "created_at": "2020-03-27T17:34:57.790Z",
+    "updated_at": "2020-04-22T19:12:09.018Z",
+    "client": 1,
+    "name": "CAPPED Swole Delivery To Your Door",
+    "parent": 3,
+    "caps": 12,
+    "form": 5,
+    "lft": 1,
+    "rght": 4,
+    "tree_id": 3,
+    "level": 0,
+    "offer_data": {"product_id": 1}
+  }
+},
+{
+  "model": "buyers.offercontract",
+  "pk": 4,
+  "fields": {
+    "created_at": "2020-03-27T17:34:57.790Z",
+    "updated_at": "2020-04-22T19:12:09.018Z",
+    "client": 1,
+    "name": "How to Cook While Quarantined 101",
+    "parent": 3,
+    "caps": 13,
+    "form": 3,
+    "lft": 1,
+    "rght": 4,
+    "tree_id": 3,
+    "level": 0,
+    "offer_data": {"product_id": 2}
   }
 },
 {
@@ -3931,230 +4179,6 @@
     "campaign": 2,
     "offer": 2,
     "reason": null
-  }
-},
-{
-  "model": "leads.transaction",
-  "pk": 1,
-  "fields": {
-    "created_at": "2020-04-22T19:12:33.543Z",
-    "updated_at": "2020-04-22T19:12:33.543Z",
-    "completed_at": "2020-04-22T19:12:33.540Z",
-    "group_uuid": "",
-    "status": "success",
-    "lead": 115
-  }
-},
-{
-  "model": "leads.transaction",
-  "pk": 2,
-  "fields": {
-    "created_at": "2020-04-22T19:15:16.907Z",
-    "updated_at": "2020-04-22T19:15:16.907Z",
-    "completed_at": "2020-04-22T19:15:16.903Z",
-    "group_uuid": "",
-    "status": "failed",
-    "lead": 118
-  }
-},
-{
-  "model": "leads.duplicatetransaction",
-  "pk": 1,
-  "fields": {
-    "response": "Dupe check passed."
-  }
-},
-{
-  "model": "leads.deliverytransaction",
-  "pk": 2,
-  "fields": {
-    "request": "Body: FName=Micasddfffdhael&LName=Josnaitsdfssis&zip=84105\nURL: http://proton.neutroninteractive.com/api/v1/lead/submit/",
-    "response": "{'errors': {'fields': [], 'system': [{'message': 'Offer Id (offer_id) is a required field.', 'type': 'system'}]}, 'inline_scrub': False, 'responses': []}"
-  }
-},
-{
-  "model": "leads.reasonmapping",
-  "pk": 1,
-  "fields": {
-    "reason": 1,
-    "delivery": 1
-  }
-},
-{
-  "model": "leads.reason",
-  "pk": 1,
-  "fields": {
-    "name": "Delivery Errors",
-    "description": "Errors with delivery"
-  }
-},
-{
-  "model": "leads.regexpiece",
-  "pk": 1,
-  "fields": {
-    "regex_type": "{}",
-    "regex_pattern": "'errors': {",
-    "reason_mapping": 1,
-    "order": 1
-  }
-},
-{
-  "model": "leads.regexpiece",
-  "pk": 2,
-  "fields": {
-    "regex_type": "(.+)",
-    "regex_pattern": "field for errors within this dict",
-    "reason_mapping": 1,
-    "order": 2
-  }
-},
-{
-  "model": "leads.regexpiece",
-  "pk": 3,
-  "fields": {
-    "regex_type": "{}",
-    "regex_pattern": "}",
-    "reason_mapping": 1,
-    "order": 3
-  }
-},
-{
-  "model": "buyers.buyercontract",
-  "pk": 1,
-  "fields": {
-    "created_at": "2020-03-27T17:34:57.736Z",
-    "updated_at": "2020-07-06T22:24:33.637Z",
-    "client": 1,
-    "name": "Not-As-Cool Utah Gyms",
-    "parent": null,
-    "form": 1,
-    "caps": 8,
-    "geo": 1,
-    "buyer_group": null,
-    "revenue_method": null,
-    "rpl": "0.00",
-    "locations_hash": 2,
-    "lft": 1,
-    "rght": 4,
-    "tree_id": 1,
-    "level": 0,
-    "channels": []
-  }
-},
-{
-  "model": "buyers.buyercontract",
-  "pk": 2,
-  "fields": {
-    "created_at": "2020-03-27T17:34:57.763Z",
-    "updated_at": "2020-07-06T22:24:33.807Z",
-    "client": 1,
-    "name": "Cool Utah Gyms",
-    "parent": null,
-    "form": 2,
-    "caps": 9,
-    "geo": 2,
-    "buyer_group": null,
-    "revenue_method": null,
-    "rpl": "0.00",
-    "locations_hash": 1,
-    "lft": 1,
-    "rght": 2,
-    "tree_id": 2,
-    "level": 0,
-    "channels": [
-      1
-    ]
-  }
-},
-{
-  "model": "buyers.buyercontract",
-  "pk": 3,
-  "fields": {
-    "created_at": "2020-03-27T17:34:57.790Z",
-    "updated_at": "2020-04-22T19:12:09.018Z",
-    "client": 1,
-    "name": "Cool, but Capped Utah Gyms",
-    "parent": 1,
-    "form": 5,
-    "caps": 3,
-    "geo": null,
-    "buyer_group": null,
-    "revenue_method": null,
-    "rpl": "0.00",
-    "locations_hash": null,
-    "lft": 2,
-    "rght": 3,
-    "tree_id": 1,
-    "level": 1,
-    "channels": []
-  }
-},
-{
-  "model": "buyers.offercontract",
-  "pk": 1,
-  "fields": {
-    "created_at": "2020-03-27T17:34:57.790Z",
-    "updated_at": "2020-04-22T19:12:09.018Z",
-    "client": 1,
-    "name": "SUPPRESSED Swole Delivery To Your Door",
-    "parent": 1,
-    "form": 1,
-    "lft": 1,
-    "rght": 4,
-    "tree_id": 1,
-    "level": 0,
-    "offer_data": {"product_id": 1}
-  }
-},
-{
-  "model": "buyers.offercontract",
-  "pk": 2,
-  "fields": {
-    "created_at": "2020-03-27T17:34:57.790Z",
-    "updated_at": "2020-04-22T19:12:09.018Z",
-    "client": 1,
-    "name": "Swole Delivery To Your Door",
-    "parent": 2,
-    "form": 2,
-    "lft": 1,
-    "rght": 4,
-    "tree_id": 2,
-    "level": 0,
-    "offer_data": {"product_id": 1}
-  }
-},
-{
-  "model": "buyers.offercontract",
-  "pk": 3,
-  "fields": {
-    "created_at": "2020-03-27T17:34:57.790Z",
-    "updated_at": "2020-04-22T19:12:09.018Z",
-    "client": 1,
-    "name": "CAPPED Swole Delivery To Your Door",
-    "parent": 3,
-    "form": 5,
-    "lft": 1,
-    "rght": 4,
-    "tree_id": 3,
-    "level": 0,
-    "offer_data": {"product_id": 1}
-  }
-},
-{
-  "model": "buyers.offercontract",
-  "pk": 4,
-  "fields": {
-    "created_at": "2020-03-27T17:34:57.790Z",
-    "updated_at": "2020-04-22T19:12:09.018Z",
-    "client": 1,
-    "name": "How to Cook While Quarantined 101",
-    "parent": 3,
-    "form": 3,
-    "lft": 1,
-    "rght": 4,
-    "tree_id": 3,
-    "level": 0,
-    "offer_data": {"product_id": 2}
   }
 },
 {
