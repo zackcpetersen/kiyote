@@ -9,6 +9,9 @@ from caps import constants
 
 
 class Caps(models.Model):
+    class Meta:
+        verbose_name_plural = 'Caps'
+
     def __str__(self):
         return 'Caps: Month Caps {} Day Caps {} ({})'.format(
             self.monthcap_set.count(),
