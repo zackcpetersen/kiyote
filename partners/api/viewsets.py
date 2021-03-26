@@ -58,10 +58,8 @@ class PartnerContractCalendar(ContractCapsCalendarController, views.APIView):
         return Response(status=400, data=form.errors)
 
     def sold_leads_query(self, months, partner_contract, date):
-        day = PartnerContract.objects.get(
-            pk=partner_contract.pk).sold_leads_by_day_queryset(months, date)
-        month = PartnerContract.objects.get(
-            pk=partner_contract.pk).sold_leads_by_month_queryset(months, date)
+        day = partner_contract.sold_leads_by_day_queryset(months, date)
+        month = partner_contract.sold_leads_by_month_queryset(months, date)
 
         day_leads = self.queryset_to_dict(day, ['sold_date', 'leads'])
         month_leads = self.queryset_to_dict(month, ['sold_date', 'leads'])

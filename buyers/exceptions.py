@@ -1,19 +1,8 @@
 from rest_framework.exceptions import APIException
 
+
 class ContractException(Exception):
     pass
-
-
-class ContractIsCappedException(ContractException):
-    def __init__(self, contract, leads_count, cap):
-        self.contract = contract
-        self.leads_count = leads_count
-        self.cap = cap
-
-    def __str__(self):
-        return '{} - Leads Count: {} - {}'.format(self.contract,
-                                                  self.leads_count,
-                                                  self.cap)
 
 
 class ContractIsSuppressedException(ContractException):

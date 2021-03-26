@@ -110,5 +110,5 @@ class ContractCapsCalendarController:
 
         return sorted(list(set(result)))
 
-    def sold_leads_query(self, months, buyer_contract, date):
+    def sold_leads_query(self, months, contract, date):
         raise NotImplementedError

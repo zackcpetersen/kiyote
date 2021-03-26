@@ -1,7 +1,3 @@
-import datetime
-import pytz
-
-from dateutil.relativedelta import relativedelta
 from django.conf import settings
 from django.db import models
 from django.db.models import Count
@@ -10,7 +6,7 @@ from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
 
 from buyers import exceptions as buyer_exceptions
-from caps.models import Caps
+from caps.mixins import ContractCapsMixin
 from deliveries.types import HttpPostDelivery, MockHttpPostDelivery
 from forms.models import Form, OptionField, TextField
 from geos import constants as geos_constants
@@ -18,6 +14,13 @@ from geos.elastic.elasticsearch_wrapper import ElasticSearchWrapper
 from geos.exceptions import GeoLocationNotFoundException
 from geos.models import Geo
 from leads.models import Lead
+
+import datetime
+import pytz
+
+from dateutil.relativedelta import relativedelta
+from caps.models import Caps
+from caps import exceptions as caps_exceptions
 
 
 @receiver(pre_save, sender=OptionField)
@@ -260,12 +263,12 @@ class ContractSuppressionMixin:
             exceptions.extend(contract_exceptions)
 
 
-class ContractCapsMixin(models.Model):
+class OfferContractCapsMixin(models.Model, ContractCapsMixin):
     caps = models.OneToOneField(Caps,
                                 on_delete=models.SET_NULL,
                                 null=True,
-                                default=None,
                                 blank=True,
+                                default=None,
                                 related_name='%(class)s')
 
     class Meta:
@@ -274,77 +277,98 @@ class ContractCapsMixin(models.Model):
     def save(self, *args, **kwargs):
         if not self.caps:
             self.caps = Caps.objects.create()
-        super(ContractCapsMixin, self).save(*args, **kwargs)
+        super(OfferContractCapsMixin, self).save(*args, **kwargs)
 
-    def is_capped(self, check_ancestors=True, lead_stage=False, date=None):
-        date = datetime.datetime.now() if date is None else date
+    # returns queryset of all days in range and the leads associated with them
+    def lead_count_by_day_queryset(self, months, date):
+        return Lead.objects.filter(
+            created_at__gte=self.date_lower(months, date),
+            offer__contract__in=self.get_descendants(include_self=True)
+        ).annotate(
+            lead_date=TruncDay('created_at')).values(
+            'lead_date').annotate(leads=Count('id')).values(
+            'lead_date', 'leads')
 
-        if check_ancestors:
-            vendability = []
-            exceptions = []
+    # returns queryset of all months in range and the leads associated with them
+    def lead_count_by_month_queryset(self, months, date):
+        return Lead.objects.filter(
+            created_at__gte=self.date_lower(months, date),
+            offer__contract__in=self.get_descendants(include_self=True)
+        ).annotate(
+            lead_date=TruncMonth('created_at')).values(
+            'lead_date').annotate(leads=Count('id')).values(
+            'lead_date', 'leads')
 
-            if lead_stage:
-                oc_is_vendable, oc_exceptions = self.is_capped(
-                    check_ancestors=False, date=date)
-                vendability.append(oc_is_vendable)
-                exceptions.append(oc_exceptions)
+    # count of all leads from a given month cap
+    def month_cap_leads_count(self, month_cap):
+        return Lead.objects.filter(
+            offer__contract__in=self.get_descendants(
+                include_self=True),
+            created_at__month=month_cap.date.month,
+            created_at__year=month_cap.date.year).count()
 
-                bc_parent = self.parent
-                self.check_ancestors(bc_parent, vendability, exceptions, date)
-                return any(vendability), exceptions
-            else:
-                self.check_ancestors(self, vendability, exceptions, date)
-                return any(vendability), exceptions
+    # count of all leads from a given day cap
+    def day_cap_leads_count(self, day_cap):
+        return Lead.objects.filter(
+            offer__contract__in=self.get_descendants(
+                include_self=True),
+            created_at__year=day_cap.date.year,
+            created_at__month=day_cap.date.month,
+            created_at__day=day_cap.date.day).count()
 
-        if self.caps:
-            month_cap_result, month_exceptions = self.month_cap_is_capped(
-                date=date)
-            day_cap_result, day_exceptions = self.day_cap_is_capped(date=date)
-            return any(
-                [month_cap_result, day_cap_result]
-            ), month_exceptions + day_exceptions
+    # returns queryset of all days in range and the leads associated with them
+    def sold_leads_by_day_queryset(self, months, date):
+        return Lead.objects.filter(
+            sold_at__gte=self.date_lower(months, date),
+            offer__contract__in=self.get_descendants(include_self=True)
+        ).annotate(
+            sold_date=TruncDay('sold_at')).values(
+            'sold_date').annotate(sold=Count('id')).values(
+            'sold_date', 'sold')
 
-        return False, []
+    # returns queryset of all months in range and the leads associated with them
+    def sold_leads_by_month_queryset(self, months, date):
+        return Lead.objects.filter(
+            sold_at__gte=self.date_lower(months, date),
+            offer__contract__in=self.get_descendants(include_self=True)
+        ).annotate(
+            sold_date=TruncMonth('sold_at')).values(
+            'sold_date').annotate(sold=Count('id')).values(
+            'sold_date', 'sold')
 
-    @staticmethod
-    def check_ancestors(contract, vendability, exceptions, date):
-        the_ansc = [ancestor.is_capped(check_ancestors=False,
-                                       date=date) for ancestor in
-                    contract.get_ancestors(ascending=True, include_self=True)]
-        for is_vendable, contract_exceptions in the_ansc:
-            vendability.append(is_vendable)
-            exceptions.extend(contract_exceptions)
+    # count of all leads from a given month cap
+    def month_cap_leads_sold_count(self, month_cap):
+        return Lead.objects.filter(
+            offer__contract__in=self.get_descendants(
+                include_self=True),
+            sold_at__month=month_cap.date.month,
+            sold_at__year=month_cap.date.year).count()
 
-    def month_cap_is_capped(self, date):
-        try:
-            month_cap = self.caps.monthcap_set.get(date=date)
-            leads_sold = self.month_cap_leads_sold_count(month_cap)
-            if leads_sold >= month_cap.limit:
-                return True, [buyer_exceptions.ContractIsCappedException(
-                    self, leads_sold, month_cap)]
-            else:
-                return False, []
+    # count of all leads from a given day cap
+    def day_cap_leads_sold_count(self, day_cap):
+        return Lead.objects.filter(
+            offer__contract__in=self.get_descendants(
+                include_self=True),
+            sold_at__year=day_cap.date.year,
+            sold_at__month=day_cap.date.month,
+            sold_at__day=day_cap.date.day).count()
 
-        except models.ObjectDoesNotExist:
-            return False, []
 
-    def day_cap_is_capped(self, date):
-        try:
-            day_cap = self.caps.daycap_set.get(date=date)
-            leads_sold = self.day_cap_leads_sold_count(day_cap)
-            if leads_sold >= day_cap.limit:
-                return True, [buyer_exceptions.ContractIsCappedException(
-                    self, leads_sold, day_cap)]
-            else:
-                return False, []
+class BuyerContractCapsMixin(models.Model, ContractCapsMixin):
+    caps = models.OneToOneField(Caps,
+                                on_delete=models.SET_NULL,
+                                null=True,
+                                blank=True,
+                                default=None,
+                                related_name='%(class)s')
 
-        except models.ObjectDoesNotExist:
-            return False, []
+    class Meta:
+        abstract = True
 
-    def date_lower(self, months, date):
-        date_time = self.convert_to_datetime(date)
-        return date_time.replace(day=1) - relativedelta(
-            months=months)
+    def save(self, *args, **kwargs):
+        if not self.caps:
+            self.caps = Caps.objects.create()
+        super(BuyerContractCapsMixin, self).save(*args, **kwargs)
 
     # returns queryset of all days in range and the leads associated with them
     def lead_count_by_day_queryset(self, months, date):
@@ -419,12 +443,6 @@ class ContractCapsMixin(models.Model):
             sold_at__year=day_cap.date.year,
             sold_at__month=day_cap.date.month,
             sold_at__day=day_cap.date.day).count()
-
-    @staticmethod
-    def convert_to_datetime(date):
-        # Takes date object and converts to datetime with tzinfo
-        return datetime.datetime(date.year, date.month, date.day,
-                                 tzinfo=pytz.UTC)
 
 
 class ContractGeosMixin(models.Model):
