@@ -25,9 +25,10 @@ class CreateFormApiTest(TenantTestCase):
         self.assertEqual(
             form_create_response.json(),
             {
-                "contract": None,
+                "buyer_contract": None,
                 "fields": [],
-                "id": 1
+                "id": 1,
+                'offer_contract': None
             }
         )
 
