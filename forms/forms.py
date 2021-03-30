@@ -68,3 +68,16 @@ class BuyerContractDeleteInjectedFieldsForm(forms.Form):
             err = forms.ValidationError('{} does not have the selected injected field(s): {}'.format(
                 self.cleaned_data['form'], invalid_injected_fields))
             self.add_error('injected_fields', err)
+
+
+class ContractAdditionalFormContentForm(forms.Form):
+    contract_forms = forms.ModelMultipleChoiceField(
+        queryset=Form.objects.all())
+    additional_content_type = forms.ChoiceField(
+        choices=form_constants.ADDITIONAL_FORM_CONTENT_TYPE_CHOICES)
+    additional_content_block = forms.CharField(widget=forms.Textarea())
+
+
+class ContractAdditionalFormContentTcpaForm(ContractAdditionalFormContentForm):
+    leadid_toggle = forms.BooleanField(required=False)
+    double_optin = forms.BooleanField(required=False)

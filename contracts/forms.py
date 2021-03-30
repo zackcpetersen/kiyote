@@ -42,17 +42,6 @@ class CopyPartnerContractSuppressionForm(ContractSuppressionForm):
     destination_contracts = ModelMultipleChoiceField(PartnerContract.objects.all())
 
 
-class ContractAdditionalFormContentTypeForm(Form):
-    buyer_contract = ModelChoiceField(BuyerContract.objects.all())
-    additional_form_content_type = ChoiceField(
-        choices=constants.ADDITIONAL_FORM_CONTENT_TYPE_CHOICES)
-
-
-class ContractAdditionalFormContentForm(Form):
-    content = CharField(required=True)
-
-
-
 class ScheduleStartForm(Form):
     start = DateField()
 

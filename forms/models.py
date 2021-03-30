@@ -344,3 +344,39 @@ class InjectedField(models.Model):
                                   field_key=field_key,
                                   field_value=field_value,
                                   posting_params=posting_params)
+
+
+class AdditionalFormContent(models.Model):
+    form = models.ForeignKey(Form, on_delete=models.CASCADE,
+                             related_name='additional_form_content_blocks')
+    additional_content_type = models.CharField(
+        choices=constants.ADDITIONAL_FORM_CONTENT_TYPE_CHOICES, max_length=255)
+    additional_content_block = models.CharField(max_length=10000)
+
+    def __str__(self):
+        return 'Additional Form Content Type: {} Form: {}'.format(
+            self.additional_content_type, self.form)
+
+    @classmethod
+    def create_additional_form_content(cls, form, additional_content_type,
+                                       additional_content_block):
+        return cls.objects.create(
+            form=form,
+            additional_content_type=additional_content_type,
+            additional_content_block=additional_content_block)
+
+
+class AdditionalFormContentTcpa(AdditionalFormContent):
+    leadid_toggle = models.BooleanField()
+    double_optin = models.BooleanField()
+
+    @classmethod
+    def create_additional_form_content(cls, form, additional_content_type,
+                                       additional_content_block, leadid_toggle,
+                                       double_optin):
+        return cls.objects.create(
+            form=form,
+            additional_content_type=additional_content_type,
+            additional_content_block=additional_content_block,
+            leadid_toggle=leadid_toggle,
+            double_optin=double_optin)

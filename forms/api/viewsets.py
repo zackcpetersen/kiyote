@@ -4,7 +4,8 @@ from rest_framework.response import Response
 from forms import forms as form_forms
 from forms.api import serializers as form_serializers
 from forms.models import Form, BaseTextField, BaseOptionField, BaseOption, \
-    TextField, OptionField, Option, InjectedField, InjectedFieldType
+    TextField, OptionField, Option, InjectedField, InjectedFieldType, \
+    AdditionalFormContentTcpa
 
 
 class FormViewSet(viewsets.ModelViewSet):
@@ -185,5 +186,39 @@ class DeleteBuyerContractFormInjectedFields(views.APIView):
             injected_field_pks = form.cleaned_data['injected_fields'].values('pk')
             contract_form.fields.filter(pk__in=injected_field_pks).delete()
             serializer = form_serializers.FormSerializer(contract_form)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+
+class AdditionalFormContentFormSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows InjectedFields to be viewed.
+    """
+    queryset = AdditionalFormContentTcpa.objects.all()
+    serializer_class = form_serializers.AdditionalFormContentTcpaSerializer
+
+
+class CreateFormAdditionalFormContent(views.APIView):
+    @staticmethod
+    def create_additional_form_content(form, additional_content_model):
+        contract_forms = form.cleaned_data['contract_forms']
+        for contract_form in contract_forms:
+            additional_content_model.objects.create(
+                form=contract_form,
+                additional_content_type=form.cleaned_data['additional_content_type'],
+                additional_content_block=form.cleaned_data['additional_content_block'],
+                leadid_toggle=form.cleaned_data['leadid_toggle'],
+                double_optin=form.cleaned_data['double_optin'])
+
+
+class CreateBuyerContractFormAdditionalFormContent(CreateFormAdditionalFormContent):
+    def post(self, request):
+        form = form_forms.ContractAdditionalFormContentTcpaForm(request.data)
+
+        if form.is_valid():
+            self.create_additional_form_content(form,
+                                                AdditionalFormContentTcpa)
+            serializer = form_serializers.AdditionalFormContentTcpaSerializer(
+                form.cleaned_data['contract_forms'], many=True)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
