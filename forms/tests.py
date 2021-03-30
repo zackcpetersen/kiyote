@@ -25,9 +25,11 @@ class CreateFormApiTest(TenantTestCase):
         self.assertEqual(
             form_create_response.json(),
             {
-                "contract": None,
+                "buyer_contract": None,
+                "offer_contract": None,
                 "fields": [],
                 "injected_fields": [],
+                "additional_form_content_blocks": [],
                 "id": 1
             }
         )
@@ -107,6 +109,36 @@ class CreateInjectedFieldApiTest(TenantTestCase):
              "field_key": "testing",
              "field_value": "",
              "posting_params": "testing[param]",
+             "form": 1}
+        )
+
+
+class CreateAdditionalFormContentTcpaTest(TenantTestCase):
+    def setUp(self):
+        User.objects.create_user(email='test@gmail.com', first_name='test',
+                                 last_name='test', password='test')
+        self.c = TenantClient(self.tenant)
+        self.c.login(username='test@gmail.com', password='test')
+        self.client = Client.objects.create(name='test_client')
+        self.buyer_contract = BuyerContract.objects.create(
+            client=self.client, name='buyer contract 1')
+
+    def test_create_additional_form_content_tcpa(self):
+        additional_form_content_create_response = self.c.post(
+            '/api/additional-form-content/', {
+                'form': self.buyer_contract.form.pk,
+                'additional_content_type': 'tcpa',
+                'additional_content_block': 'This is a test of TCPA content.',
+                'leadid_toggle': True,
+                'double_optin': False
+            }, content_type='application/json')
+        self.assertEqual(
+            additional_form_content_create_response.json(),
+            {"id": 1,
+             "leadid_toggle": True,
+             "double_optin": False,
+             "additional_content_type": "tcpa",
+             "additional_content_block": "This is a test of TCPA content.",
              "form": 1}
         )
 
