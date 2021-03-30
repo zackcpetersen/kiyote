@@ -8,6 +8,13 @@ from leads.models import Lead
 from partners.models import PartnerContract
 
 
+class DateInitSerializer(serializers.Serializer):
+    def __init__(self, *args, start_date=None, end_date=None, **kwargs):
+        super(DateInitSerializer, self).__init__(*args, **kwargs)
+        self.start_date = start_date
+        self.end_date = end_date
+
+
 class IdNameSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField(max_length=255)
@@ -25,12 +32,7 @@ class IdNameParentSerializer(IdNameSerializer):
     parent = IdNameSerializer()
 
 
-class AnalyticsBaseTotalsSerializer(serializers.Serializer):
-    def __init__(self, *args, start_date=None, end_date=None, **kwargs):
-        super(AnalyticsBaseTotalsSerializer, self).__init__(*args, **kwargs)
-        self.start_date = start_date
-        self.end_date = end_date
-
+class AnalyticsBaseTotalsSerializer(DateInitSerializer):
     lead_count = serializers.IntegerField()
     sold_count = serializers.IntegerField()
     revenue = serializers.IntegerField()
@@ -80,18 +82,13 @@ class LeadAnalyticsSerializer(LeadModelSerializer):
     campaign = CampaignCodeSerializer(required=False)
 
 
-class LeadSearchSerializer(serializers.Serializer):
+class LeadSearchSerializer(DateInitSerializer):
     leads = LeadAnalyticsSerializer(many=True)
     invalid_ids = serializers.CharField(max_length=None, required=False)
     invalid_emails = serializers.CharField(max_length=None, required=False)
 
 
-class AnalyticsBaseSerializer(serializers.Serializer):
-    def __init__(self, *args, start_date=None, end_date=None, **kwargs):
-        super(AnalyticsBaseSerializer, self).__init__(*args, **kwargs)
-        self.start_date = start_date
-        self.end_date = end_date
-
+class AnalyticsBaseSerializer(DateInitSerializer):
     totals = AnalyticsBaseTotalsSerializer()
     leads = LeadAnalyticsSerializer(many=True)
     ancestors = serializers.SerializerMethodField(required=False)
