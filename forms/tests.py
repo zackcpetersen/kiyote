@@ -29,7 +29,7 @@ class CreateFormApiTest(TenantTestCase):
                 "offer_contract": None,
                 "fields": [],
                 "injected_fields": [],
-                "additional_form_content_blocks": [],
+                "additional_form_content_tcpa": [],
                 "id": 1
             }
         )
