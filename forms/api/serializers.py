@@ -1,6 +1,5 @@
 from rest_framework import serializers
 
-from buyers.models import BuyerContract
 from forms.models import TextField, OptionField, Form, Option, BaseTextField,\
     BaseOptionField, BaseOption, InjectedField, InjectedFieldType, \
     AdditionalFormContentTcpa
@@ -30,10 +29,16 @@ class FieldRelatedField(serializers.RelatedField):
         return serializer.data
 
 
-class InjectedFieldRelatedField(serializers.RelatedField):
-    def to_representation(self, injected_field):
-        serializer = InjectedFieldSerializer(injected_field)
-        return serializer.data
+class InjectedFieldTypeSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = InjectedFieldType
+        fields = '__all__'
+
+
+class InjectedFieldSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = InjectedField
+        fields = '__all__'
 
 
 class AdditionalFormContentTcpaSerializer(serializers.ModelSerializer):
@@ -44,7 +49,7 @@ class AdditionalFormContentTcpaSerializer(serializers.ModelSerializer):
 
 class FormSerializer(serializers.ModelSerializer):
     fields = FieldRelatedField(many=True, read_only=True)
-    injected_fields = InjectedFieldRelatedField(many=True, read_only=True)
+    injected_fields = InjectedFieldSerializer(many=True, read_only=True)
     additional_form_content_tcpa = AdditionalFormContentTcpaSerializer(
         many=True, read_only=True)
     buyer_contract = serializers.ReadOnlyField()
@@ -109,23 +114,3 @@ class OptionFieldSerializer(serializers.ModelSerializer):
         return OptionField.clone_base_field(validated_data.get('form'),
                                             validated_data.get('order'),
                                             validated_data.get('base_field'))
-
-
-class InjectedFieldTypeSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = InjectedFieldType
-        fields = '__all__'
-
-
-class InjectedFieldSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = InjectedField
-        fields = '__all__'
-
-    def create(self, validated_data):
-        return InjectedField.create_injected_field(
-            validated_data.get('form'),
-            validated_data.get('field_type'),
-            validated_data.get('field_key'),
-            validated_data.get('field_value'),
-            validated_data.get('posting_params'))

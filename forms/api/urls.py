@@ -24,4 +24,3 @@ urlpatterns = [
     path('create-injected-fields/buyers/', form_views.CreateBuyerContractFormInjectedFields.as_view()),
     path('create-additional-form-content/buyers/', form_views.CreateBuyerContractFormAdditionalFormContent.as_view())
 ]
-

@@ -336,15 +336,6 @@ class InjectedField(models.Model):
         return 'Injected Field: {} Posting Params: {}'.format(
             self.field_key, self.posting_params)
 
-    @classmethod
-    def create_injected_field(cls, form, field_type, field_key, field_value,
-                              posting_params):
-        return cls.objects.create(form=form,
-                                  field_type=field_type,
-                                  field_key=field_key,
-                                  field_value=field_value,
-                                  posting_params=posting_params)
-
 
 class AdditionalFormContentTcpa(models.Model):
     form = models.ForeignKey(Form, on_delete=models.CASCADE,
