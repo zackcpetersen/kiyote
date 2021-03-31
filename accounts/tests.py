@@ -5,8 +5,7 @@ from accounts.models import User
 from clients.models import Client as ClientModel
 
 
-class AccountsCreationTest(TenantTestCase):
-
+class AccountsTests(TenantTestCase):
     def setUp(self):
         self.client = ClientModel.objects.create(name='Powerlifting Gyms',
                                                  slug='powerlifting-gym')
@@ -33,3 +32,15 @@ class AccountsCreationTest(TenantTestCase):
             'email': 'test1@gmail.com',
             'id': 2
         })
+
+    def test_user_creation_endpoint(self):
+        pass
+    
+    def test_user_update_endpoint(self):
+        pass
+
+    def test_reset_password_endpoint(self):
+        pass
+
+    def test_forgot_password_endpoint(self):
+        pass
