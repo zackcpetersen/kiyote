@@ -5,11 +5,12 @@ from accounts.models import User
 
 
 class UserSerializer(serializers.ModelSerializer):
+    pass_valid = serializers.BooleanField(read_only=True)
     password = serializers.CharField(required=False)
 
     class Meta:
         model = User
-        fields = ['email', 'first_name', 'last_name', 'id', 'password']
+        fields = ['email', 'first_name', 'last_name', 'id', 'pass_valid', 'password']
         extra_kwargs = {'password': {'write_only': True}}
 
     def create(self, validated_data):
