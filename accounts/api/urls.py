@@ -7,6 +7,8 @@ router = routers.DefaultRouter()
 
 urlpatterns = [
     path('accounts/', include('rest_auth.urls')),
+    path('reset-password/', account_views.UserResetPasswordView.as_view()),
+    path('forgot-password/', account_views.UserForgotPasswordView.as_view()),
 ]
 
 router.register(r'users', account_views.UserViewSet)
