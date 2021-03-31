@@ -1,4 +1,7 @@
-from django.forms import Form, ModelChoiceField, ChoiceField
+from django.forms import Form, ModelChoiceField, ModelMultipleChoiceField, \
+    ChoiceField
+
+from buyers.models import Offer
 from forms.models import BaseField
 from locations.models import Location
 from partners.models import Campaign
@@ -12,6 +15,8 @@ class SearchForm(Form):
     postal_code = ModelChoiceField(queryset=Location.objects.all(),
                                    to_field_name='code')
     vertical = ChoiceField(choices=products_constants.VERTICAL_CHOICES)
+    exclude_sister_brands_by_offer_id = ModelMultipleChoiceField(
+        queryset=Offer.objects.all(), required=False)
 
     def __init__(self, *args, **kwargs):
         super(SearchForm, self).__init__(*args, **kwargs)
