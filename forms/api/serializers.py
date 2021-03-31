@@ -36,17 +36,16 @@ class InjectedFieldRelatedField(serializers.RelatedField):
         return serializer.data
 
 
-class AdditionalFormContentRelatedField(serializers.RelatedField):
-    def to_representation(self, additional_form_content_blocks):
-        serializer = AdditionalFormContentTcpaSerializer(
-            additional_form_content_blocks)
-        return serializer.data
+class AdditionalFormContentTcpaSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AdditionalFormContentTcpa
+        fields = '__all__'
 
 
 class FormSerializer(serializers.ModelSerializer):
     fields = FieldRelatedField(many=True, read_only=True)
     injected_fields = InjectedFieldRelatedField(many=True, read_only=True)
-    additional_form_content_blocks = AdditionalFormContentRelatedField(
+    additional_form_content_tcpa = AdditionalFormContentTcpaSerializer(
         many=True, read_only=True)
     buyer_contract = serializers.ReadOnlyField()
     offer_contract = serializers.ReadOnlyField()
@@ -54,7 +53,7 @@ class FormSerializer(serializers.ModelSerializer):
     class Meta:
         model = Form
         fields = ['id', 'buyer_contract', 'offer_contract', 'fields',
-                  'injected_fields', 'additional_form_content_blocks']
+                  'injected_fields', 'additional_form_content_tcpa']
 
 
 # Base Field Serializers
@@ -130,20 +129,3 @@ class InjectedFieldSerializer(serializers.ModelSerializer):
             validated_data.get('field_key'),
             validated_data.get('field_value'),
             validated_data.get('posting_params'))
-
-
-class AdditionalFormContentTcpaSerializer(serializers.ModelSerializer):
-    leadid_toggle = serializers.BooleanField(required=False)
-    double_optin = serializers.BooleanField(required=False)
-
-    class Meta:
-        model = AdditionalFormContentTcpa
-        fields = '__all__'
-
-    def create(self, validated_data):
-        return AdditionalFormContentTcpa.create_additional_form_content(
-            validated_data.get('form'),
-            validated_data.get('additional_content_type'),
-            validated_data.get('additional_content_block'),
-            validated_data.get('leadid_toggle'),
-            validated_data.get('double_optin'))
