@@ -29,15 +29,21 @@ class FieldRelatedField(serializers.RelatedField):
         return serializer.data
 
 
-class InjectedFieldRelatedField(serializers.RelatedField):
-    def to_representation(self, injected_field):
-        serializer = InjectedFieldSerializer(injected_field)
-        return serializer.data
+class InjectedFieldTypeSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = InjectedFieldType
+        fields = '__all__'
+
+
+class InjectedFieldSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = InjectedField
+        fields = '__all__'
 
 
 class FormSerializer(serializers.ModelSerializer):
     fields = FieldRelatedField(many=True, read_only=True)
-    injected_fields = InjectedFieldRelatedField(many=True, read_only=True)
+    injected_fields = InjectedFieldSerializer(many=True, read_only=True)
     buyer_contract = serializers.ReadOnlyField()
     offer_contract = serializers.ReadOnlyField()
 
@@ -100,23 +106,3 @@ class OptionFieldSerializer(serializers.ModelSerializer):
         return OptionField.clone_base_field(validated_data.get('form'),
                                             validated_data.get('order'),
                                             validated_data.get('base_field'))
-
-
-class InjectedFieldTypeSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = InjectedFieldType
-        fields = '__all__'
-
-
-class InjectedFieldSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = InjectedField
-        fields = '__all__'
-
-    def create(self, validated_data):
-        return InjectedField.create_injected_field(
-            validated_data.get('form'),
-            validated_data.get('field_type'),
-            validated_data.get('field_key'),
-            validated_data.get('field_value'),
-            validated_data.get('posting_params'))

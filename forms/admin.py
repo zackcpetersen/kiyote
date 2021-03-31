@@ -1,6 +1,5 @@
 from django.contrib import admin
-from forms.models import BaseField, BaseTextField, BaseOptionField, BaseOption
-from forms.models import Field, TextField, OptionField, Option
+from forms import models as forms_models
 
 
 class FormAdmin(admin.ModelAdmin):
@@ -11,12 +10,15 @@ class BaseFormAdmin(admin.ModelAdmin):
     pass
 
 
-admin.site.register(BaseField, BaseFormAdmin)
-admin.site.register(BaseTextField, BaseFormAdmin)
-admin.site.register(BaseOptionField, BaseFormAdmin)
-admin.site.register(BaseOption, BaseFormAdmin)
+admin.site.register(forms_models.BaseField, BaseFormAdmin)
+admin.site.register(forms_models.BaseTextField, BaseFormAdmin)
+admin.site.register(forms_models.BaseOptionField, BaseFormAdmin)
+admin.site.register(forms_models.BaseOption, BaseFormAdmin)
 
-admin.site.register(Field, FormAdmin)
-admin.site.register(TextField, FormAdmin)
-admin.site.register(OptionField, FormAdmin)
-admin.site.register(Option, FormAdmin)
+admin.site.register(forms_models.Field, FormAdmin)
+admin.site.register(forms_models.TextField, FormAdmin)
+admin.site.register(forms_models.OptionField, FormAdmin)
+admin.site.register(forms_models.Option, FormAdmin)
+
+admin.site.register(forms_models.InjectedFieldType, FormAdmin)
+admin.site.register(forms_models.InjectedField, FormAdmin)

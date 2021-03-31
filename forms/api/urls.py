@@ -22,4 +22,3 @@ urlpatterns = [
     path('delete-injected-fields/buyers/', form_views.DeleteBuyerContractFormInjectedFields.as_view()),
     path('create-injected-fields/buyers/', form_views.CreateBuyerContractFormInjectedFields.as_view())
 ]
-
