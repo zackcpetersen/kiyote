@@ -1,4 +1,5 @@
 import datetime
+import pytz
 
 from django import forms
 
@@ -10,12 +11,12 @@ from partners.models import Campaign, PartnerContract
 
 
 class AnalyticsDateForm(forms.Form):
-    start_date = forms.DateField(required=False)
-    end_date = forms.DateField(required=False)
+    start_date = forms.DateTimeField(required=False)
+    end_date = forms.DateTimeField(required=False)
     csv_download = forms.BooleanField(required=False)
 
     def clean(self):
-        today = datetime.date.today()
+        today = datetime.datetime.now(tz=pytz.UTC)
         if not self.data.get('start_date'):
             self.cleaned_data['start_date'] = today
         if not self.data.get('end_date'):
