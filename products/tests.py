@@ -193,7 +193,8 @@ class CampusApiTests(TenantTestCase):
                 "id": 1,
                 "name": "Test Campus",
                 "short_description": "This is a test of the campus creation",
-                "brand": 1,
+                'brand': self.brand.id,
+                "brand_data": {'id': self.brand.id, 'name': self.brand.name},
                 "vertical": "education",
                 "is_online": False,
                 "address1": "123 test ln",
@@ -354,7 +355,8 @@ class ProductApiTests(TenantTestCase):
                 "product_group": 1,
                 'clients': [],
                 'offer_contracts': [],
-                'campus': None
+                'campus_data': None,
+                'brand_data': {'id': self.brand.id, 'name': self.brand.name}
             }
         )
 
@@ -414,7 +416,8 @@ class EducationProductApiTests(TenantTestCase):
                 "description": "longer description for the education product",
                 'clients': [],
                 'offer_contracts': [],
-                'campus': self.campus.pk
+                'campus_data': {'id': self.campus.id, 'name': self.campus.name},
+                'brand_data': {'id': self.brand.id, 'name': self.brand.name}
             }
         )
 
