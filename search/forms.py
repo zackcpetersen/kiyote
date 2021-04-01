@@ -1,5 +1,4 @@
-from django.forms import Form, ModelChoiceField, ModelMultipleChoiceField, \
-    ChoiceField
+from django import forms
 
 from buyers.models import Offer
 from forms.models import BaseField
@@ -9,14 +8,15 @@ from products import constants as products_constants
 from products.models.education_models import AreaOfInterest
 
 
-class SearchForm(Form):
-    campaign = ModelChoiceField(queryset=Campaign.objects.all(),
-                                to_field_name='code')
-    postal_code = ModelChoiceField(queryset=Location.objects.all(),
-                                   to_field_name='code')
-    vertical = ChoiceField(choices=products_constants.VERTICAL_CHOICES)
-    exclude_sister_brands_by_offer_id = ModelMultipleChoiceField(
+class SearchForm(forms.Form):
+    campaign = forms.ModelChoiceField(queryset=Campaign.objects.all(),
+                                      to_field_name='code')
+    postal_code = forms.ModelChoiceField(queryset=Location.objects.all(),
+                                         to_field_name='code')
+    vertical = forms.ChoiceField(choices=products_constants.VERTICAL_CHOICES)
+    exclude_sister_brands_by_offer_id = forms.ModelMultipleChoiceField(
         queryset=Offer.objects.all(), required=False)
+    minimum_rpl = forms.FloatField()
 
     def __init__(self, *args, **kwargs):
         super(SearchForm, self).__init__(*args, **kwargs)
@@ -36,5 +36,6 @@ class SearchForm(Form):
 
 
 class SearchEducationForm(SearchForm):
-    area_of_interest = ModelChoiceField(queryset=AreaOfInterest.objects.all(),
-                                        to_field_name='pk', required=False)
+    area_of_interest = forms.ModelChoiceField(
+        queryset=AreaOfInterest.objects.all(), to_field_name='pk',
+        required=False)
