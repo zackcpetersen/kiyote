@@ -335,3 +335,17 @@ class InjectedField(models.Model):
     def __str__(self):
         return 'Injected Field: {} Posting Params: {}'.format(
             self.field_key, self.posting_params)
+
+
+class AdditionalFormContentTcpa(models.Model):
+    form = models.ForeignKey(Form, on_delete=models.CASCADE,
+                             related_name='additional_form_content_tcpa')
+    additional_content_type = models.CharField(
+        choices=constants.ADDITIONAL_FORM_CONTENT_TYPE_CHOICES, max_length=255)
+    additional_content_block = models.CharField(max_length=10000)
+    leadid_toggle = models.BooleanField()
+    double_optin = models.BooleanField()
+
+    def __str__(self):
+        return 'Additional Form Content Type: {} Form: {}'.format(
+            self.additional_content_type, self.form)
