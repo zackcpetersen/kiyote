@@ -1,7 +1,7 @@
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
-from accounts.exceptions import ChangePasswordException
+from accounts.api.serializers import UserSerializer
 from accounts.models import User
 from clients.models import Client as ClientModel
 
@@ -17,8 +17,15 @@ class AccountsTests(TenantTestCase):
         self.c = TenantClient(self.tenant)
         self.c.force_login(self.org_user)
 
+        self.current_user_url = '/api/current-user/'
         self.user_create_update_url = '/api/users/'
         self.reset_pass_url = '/api/reset-password/'
+
+    def test_current_user_endpoint(self):
+        get_resp = self.c.get(self.current_user_url)
+        serializer = UserSerializer(self.org_user)
+
+        self.assertEqual(get_resp.json(), serializer.data)
 
     def test_user_creation_endpoint(self):
         data = {'email': 'testing@gmail.com', 'first_name': 'Testing', 'last_name': 'testerson', 'password': 'admin'}
