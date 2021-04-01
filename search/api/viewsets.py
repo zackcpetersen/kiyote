@@ -26,8 +26,8 @@ class SearchView(views.APIView):
             partner_contract = campaign.contract
             postal_code = form.cleaned_data.get('postal_code')
             vertical = form.cleaned_data.get('vertical')
-            exclude_sister_brands_by_offer_id = form.cleaned_data.get(
-                'exclude_sister_brands_by_offer_id')
+            exclude_sister_brands_by_offer_id = [o.pk for o in form.cleaned_data.get(
+                'exclude_sister_brands_by_offer_id')]
 
             form = self.get_vertical_search_form(vertical, request)
             if form.is_valid():
@@ -39,7 +39,8 @@ class SearchView(views.APIView):
                     request.GET, parent_buyer_contracts, partner_contract,
                     postal_code, vendable_buyer_contracts_pks)
                 vendable_buyer_contracts = BuyerContract.objects.filter(
-                    pk__in=vendable_buyer_contracts_pks).distinct()
+                    pk__in=vendable_buyer_contracts_pks).exclude(
+                    offer_contracts__offer__pk__in=exclude_sister_brands_by_offer_id).distinct()
                 # get vendable_offer_contracts
                 vendable_offer_contracts_pks = set()
                 self.find_vendable_offer_contracts(
@@ -57,8 +58,7 @@ class SearchView(views.APIView):
                                           vendable_offer_contract_offers,
                                           vendable_offers_pks)
                 vendable_offers = Offer.objects.filter(
-                    pk__in=vendable_offers_pks).exclude(
-                    pk__in=exclude_sister_brands_by_offer_id).distinct()
+                    pk__in=vendable_offers_pks).distinct()
 
                 brands_dict = self._create_results(vendable_offers,
                                                    vendable_buyer_contracts,
