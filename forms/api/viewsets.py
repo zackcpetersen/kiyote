@@ -136,19 +136,18 @@ class DeleteBuyerContractFormFields(views.APIView):
         return Response(status=400, data=form.errors)
 
 
-class CreateFormInjectedFieldTypes(views.APIView):
-    @staticmethod
-    def create_injected_field_types(form, field_model):
-        field_type = form.cleaned_data['type']
-        field_model.objects.create(field_type=field_type)
-
-
-class CreateBuyerContractFormInjectedFieldTypes(CreateFormInjectedFieldTypes):
+class CreateBuyerContractFormInjectedFieldTypes(views.APIView):
     def post(self, request):
         form = form_forms.BuyerContractCreateInjectedFieldTypeForm(
             request.data)
         if form.is_valid():
-            self.create_injected_field_types(form, InjectedFieldType)
+            field_type = form.cleaned_data['type']
+            injected_field_type = InjectedFieldType.objects.create(
+                field_type=field_type)
+            serializer = form_serializers.InjectedFieldTypeSerializer(
+                injected_field_type)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
 
 
 class CreateFormInjectedFields(views.APIView):
