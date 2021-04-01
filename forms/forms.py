@@ -1,8 +1,7 @@
 from django import forms
 
 from forms import constants as form_constants
-from forms.models import BaseOptionField, BaseTextField, \
-    Field, Form, InjectedField, InjectedFieldType
+from forms.models import BaseOptionField, BaseTextField, Field, Form
 
 
 class BuyerContractCreateFieldsForm(forms.Form):
