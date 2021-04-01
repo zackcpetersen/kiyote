@@ -143,31 +143,3 @@ class DeleteBuyerContractFormFields(views.APIView):
 
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
-
-
-class CreateFormAdditionalFormContent(views.APIView):
-    @staticmethod
-    def create_additional_form_content(form, additional_content_model):
-        contract_forms = form.cleaned_data['contract_forms']
-        for contract_form in contract_forms:
-            additional_content_model.objects.create(
-                form=contract_form,
-                additional_content_type=form.cleaned_data[
-                    'additional_content_type'],
-                additional_content_block=form.cleaned_data[
-                    'additional_content_block'],
-                leadid_toggle=form.cleaned_data['leadid_toggle'],
-                double_optin=form.cleaned_data['double_optin'])
-
-
-class CreateBuyerContractFormAdditionalFormContent(CreateFormAdditionalFormContent):
-    def post(self, request):
-        form = form_forms.ContractAdditionalFormContentTcpaForm(request.data)
-
-        if form.is_valid():
-            self.create_additional_form_content(
-                form, AdditionalFormContentTcpa)
-            serializer = form_serializers.AdditionalFormContentTcpaSerializer(
-                form.cleaned_data['contract_forms'], many=True)
-            return Response(status=200, data=serializer.data)
-        return Response(status=400, data=form.errors)
