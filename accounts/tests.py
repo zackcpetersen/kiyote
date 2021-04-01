@@ -1,6 +1,7 @@
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
+from accounts.exceptions import ChangePasswordException
 from accounts.models import User
 from clients.models import Client as ClientModel
 
@@ -13,34 +14,38 @@ class AccountsTests(TenantTestCase):
                                                  first_name='test',
                                                  last_name='test',
                                                  password='test')
-
-    def test_user_creation(self):
         self.c = TenantClient(self.tenant)
         self.c.force_login(self.org_user)
-        self.creation_response = self.c.post('/api/users/',
-                                             content_type='application/json',
-                                             data={
-                                                'first_name': 'test',
-                                                'last_name': 'last test',
-                                                'email': 'test1@gmail.com',
-                                                'is_staff': True,
-                                                'password': 'changeme123'})
-        
-        self.assertEqual(self.creation_response.json(), {
-            'first_name': 'test',
-            'last_name': 'last test',
-            'email': 'test1@gmail.com',
-            'id': 2
-        })
+
+        self.user_create_update_url = '/api/users/'
+        self.reset_pass_url = '/api/reset-password/'
 
     def test_user_creation_endpoint(self):
-        pass
+        data = {'email': 'testing@gmail.com', 'first_name': 'Testing', 'last_name': 'testerson', 'password': 'admin'}
+        creation_resp = self.c.post(self.user_create_update_url, data)
+        user = User.objects.get(email=data['email'])
+        self.assertEqual(creation_resp.json()['email'], user.email)
+        creds = {'username': data['email'], 'password': data['password']}
+        self.assertTrue(self.c.login(**creds))
     
     def test_user_update_endpoint(self):
-        pass
+        data = {'email': 'testing@gmail.com', 'first_name': 'Testing', 'last_name': 'testerson', 'password': 'admin'}
+        user = User.objects.create_user(**data)
+        updated = {'email': 'testing@gmail.com', 'first_name': 'mickleback', 'last_name': 'testerson'}
+        update_url = '{}{}/'.format(self.user_create_update_url, user.pk)
+        upd_resp = self.c.put(update_url, updated, content_type='application/json')
+        user = User.objects.get(pk=upd_resp.json()['id'])
+        self.assertEqual(user.first_name, updated['first_name'])
+
+        # Test that password change from here DOES NOT work
+        data.update({'password': 'shouldntworkatall'})
+        should_fail_resp = self.c.put(update_url, data, content_type='application/json')
+        api_error = {'detail': 'Please only reset password through specific password reset endpoint'}
+        self.assertEqual(should_fail_resp.json(), api_error)
 
     def test_reset_password_endpoint(self):
-        pass
-
-    def test_forgot_password_endpoint(self):
-        pass
+        data = {'new_password': 'suhsuhdude', 'confirm_password': 'suhsuhdude'}
+        self.c.force_login(self.org_user)
+        resp = self.c.post(self.reset_pass_url, data)
+        exp_resp = {'password': 'Password Successfully Changed'}
+        self.assertEqual(resp.json(), exp_resp)
