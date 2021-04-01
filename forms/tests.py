@@ -9,7 +9,7 @@ from buyers.models import BuyerContract
 from clients.models import Client
 from forms import constants
 from forms.models import BaseOption, BaseOptionField, BaseTextField, \
-    Option, OptionField, TextField
+    Option, OptionField, TextField, InjectedFieldType, InjectedField
 
 
 class CreateFormApiTest(TenantTestCase):
@@ -26,9 +26,10 @@ class CreateFormApiTest(TenantTestCase):
             form_create_response.json(),
             {
                 "buyer_contract": None,
+                "offer_contract": None,
                 "fields": [],
-                "id": 1,
-                'offer_contract': None
+                "injected_fields": [],
+                "id": 1
             }
         )
 
@@ -76,6 +77,51 @@ class CreateTextFieldApiTest(TenantTestCase):
              "deliver": True,
              "form": 1,
              "base_field": 1}
+        )
+
+
+class CreateInjectedFieldApiTest(TenantTestCase):
+    def setUp(self):
+        User.objects.create_user(email='test@gmail.com', first_name='test',
+                                 last_name='test', password='test')
+        self.c = TenantClient(self.tenant)
+        self.c.login(username='test@gmail.com', password='test')
+        self.client = Client.objects.create(name='test_client')
+        self.buyer_contract = BuyerContract.objects.create(
+            client=self.client, name='buyer contract 1')
+
+    def test_api_injected_field_type_create(self):
+        injected_field_type_create_response = self.c.post(
+            '/api/injected-field-types/',
+            {'field_type': 'testing'})
+        injected_field_type = InjectedFieldType.objects.get(
+            field_type='testing')
+        self.assertEqual(
+            injected_field_type_create_response.json(),
+            {"id": injected_field_type.pk,
+             "field_type": injected_field_type.field_type}
+        )
+
+    def test_api_injected_field_create(self):
+        injected_field_type = InjectedFieldType.objects.create(
+            field_type='hidden')
+        injected_field_create_response = self.c.post(
+            '/api/injected-fields/', {
+                'form': self.buyer_contract.form.pk,
+                'field_type': injected_field_type.pk,
+                'field_key': 'testing',
+                'field_value': '',
+                'posting_params': 'testing[param]'
+            }, content_type='application/json')
+        injected_field = InjectedField.objects.get(field_key='testing')
+        self.assertEqual(
+            injected_field_create_response.json(),
+            {"id": 1,
+             "field_type": injected_field.field_type.pk,
+             "field_key": injected_field.field_key,
+             "field_value": injected_field.field_value,
+             "posting_params": injected_field.posting_params,
+             "form": self.buyer_contract.form.pk}
         )
 
 
