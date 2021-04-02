@@ -10,7 +10,8 @@ from buyers.exceptions import BuyerGroupDuplicateLeadException, OfferDataRequire
     ValidProductRequiredException
 from buyers.mixins import BuyerContractChannelMixin, ContractFormMixin, \
     BuyerContractCapsMixin, ContractSuppressionMixin, ContractGeosMixin, \
-    BuyerContractDeliveriesMixin, OfferContractCapsMixin, SisterBrandMixin
+    BuyerContractDeliveriesMixin, OfferContractCapsMixin, SisterBrandMixin, \
+    MinimumRplMixin
 from contracts.models import Contract
 from leads.models import Lead
 from neutron.mixins import TimestampMixin
@@ -55,7 +56,7 @@ class BuyerGroup(TimestampMixin, models.Model):
 class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
                     ContractFormMixin, BuyerContractCapsMixin,
                     ContractSuppressionMixin, ContractGeosMixin,
-                    SisterBrandMixin, Contract):
+                    SisterBrandMixin, MinimumRplMixin, Contract):
     buyer_group = models.ForeignKey(BuyerGroup, null=True,
                                     blank=True, on_delete=models.PROTECT)
     revenue_method = models.ForeignKey('deliveries.BuyerDelivery', null=True,
@@ -116,6 +117,8 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
         cr_is_capped, cr_caps_exceptions = self.get_contract_relation_caps(
             partner_contract)
         is_sister_brand, sister_brand_exceptions = self.is_sister_brand(data)
+        is_below_minimum_rpl, minimum_rpl_exceptions = self.is_below_minimum_rpl(
+            data.get('minimum_rpl'), self.rpl)
         is_form_valid, forms_exceptions = self.search_form_is_valid(
             data, check_ancestors=False)
         has_location, geos_exceptions = self.has_location(
@@ -129,13 +132,14 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
                            not bc_is_capped,
                            not cr_is_capped,
                            not is_sister_brand,
+                           not is_below_minimum_rpl,
                            not buyer_group_dupe,
                            has_location,
                            channel_allowed])
         exceptions = forms_exceptions + suppression_exceptions + \
             bc_caps_exceptions + cr_caps_exceptions + \
-            sister_brand_exceptions + geos_exceptions + \
-            buyer_group_exceptions + channel_exceptions
+            sister_brand_exceptions + minimum_rpl_exceptions + \
+            geos_exceptions + buyer_group_exceptions + channel_exceptions
         return vendability, exceptions
 
     def get_contract_relation_caps(self, partner_contract):

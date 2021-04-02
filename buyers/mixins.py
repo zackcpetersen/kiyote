@@ -610,3 +610,10 @@ class SisterBrandMixin:
                 [lead.offer.pk for lead in submitted_leads])
 
         return exclude_sister_brands
+
+
+class MinimumRplMixin:
+    def is_below_minimum_rpl(self, minimum_rpl, contract_rpl):
+        if contract_rpl < float(minimum_rpl):
+            return True, [buyer_exceptions.ContractIsBelowMinimumRpl(self)]
+        return False, []
