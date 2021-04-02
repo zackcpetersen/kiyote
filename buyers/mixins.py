@@ -593,13 +593,13 @@ class BuyerContractChannelMixin:
 class SisterBrandMixin:
     def is_sister_brand(self, data):
         # exclude sister brands by offer id and previous lead submit
-        sister_brands = self.sister_brands(data)
-        if sister_brands:
-            return True, [buyer_exceptions.ContractIsSisterBrand(self)]
+        sister_brand_contract = self.sister_brands(data)
+        if sister_brand_contract:
+            return True, [buyer_exceptions.ContractIsSisterBrand(
+                sister_brand_contract)]
         return False, []
 
-    @staticmethod
-    def sister_brands(data):
+    def sister_brands(self, data):
         exclude_sister_brands = [o.pk for o in data.get(
             'exclude_sister_brands_by_offer_id')]
 
@@ -609,7 +609,9 @@ class SisterBrandMixin:
             exclude_sister_brands.extend(
                 [lead.offer.pk for lead in submitted_leads])
 
-        return exclude_sister_brands
+            sister_brand_contract = self.get(
+                offer_contracts__offer__pk__in=exclude_sister_brands)
+            return sister_brand_contract
 
 
 class MinimumRplMixin:

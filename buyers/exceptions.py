@@ -48,7 +48,8 @@ class ContractIsSisterBrand(ContractException):
         self.contract = contract
 
     def __str__(self):
-        return 'Contract {} is sister brand'.format(self.contract)
+        return 'Contract {} is sister brand of offer id passed in search or ' \
+               'previously submitted lead by user email'.format(self.contract)
 
 
 class ContractIsBelowMinimumRpl(ContractException):
