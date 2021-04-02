@@ -30,11 +30,13 @@ class BuyerContractDeleteFieldsForm(forms.Form):
     def clean(self):
         if self.cleaned_data.get('fields') and self.cleaned_data.get('form'):
             valid_fields = self.cleaned_data['form'].fields.filter(
-                pk__in=self.cleaned_data['fields'].values('pk')).values_list('pk', flat=True)
+                pk__in=self.cleaned_data['fields'].values('pk')).values_list(
+                'pk', flat=True)
             fields = self.cleaned_data['fields'].values_list('pk', flat=True)
 
             invalid_fields = list(set(fields) - set(valid_fields))
             if invalid_fields:
-                err = forms.ValidationError('{} does not have the selected field(s): {}'.format(
-                    self.cleaned_data['form'], invalid_fields))
+                err = forms.ValidationError(
+                    '{} does not have the selected field(s): {}'.format(
+                        self.cleaned_data['form'], invalid_fields))
                 self.add_error('fields', err)
