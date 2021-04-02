@@ -588,3 +588,25 @@ class BuyerContractChannelMixin:
             return True, []
         return False, [buyer_exceptions.BuyerChannelRestrictedException(
             partner_contract, self)]
+
+
+class SisterBrandMixin:
+    def is_sister_brand(self, data):
+        # exclude sister brands by offer id and previous lead submit
+        sister_brands = self.sister_brands(data)
+        if sister_brands:
+            return True, [buyer_exceptions.ContractIsSisterBrand(self)]
+        return False, []
+
+    @staticmethod
+    def sister_brands(data):
+        exclude_sister_brands = [o.pk for o in data.get(
+            'exclude_sister_brands_by_offer_id')]
+
+        if data.get('email'):
+            submitted_leads = Lead.objects.filter(
+                data__email=data.get('email'))
+            exclude_sister_brands.extend(
+                [lead.offer.pk for lead in submitted_leads])
+
+        return exclude_sister_brands

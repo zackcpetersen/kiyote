@@ -10,7 +10,7 @@ from buyers.exceptions import BuyerGroupDuplicateLeadException, OfferDataRequire
     ValidProductRequiredException
 from buyers.mixins import BuyerContractChannelMixin, ContractFormMixin, \
     BuyerContractCapsMixin, ContractSuppressionMixin, ContractGeosMixin, \
-    BuyerContractDeliveriesMixin, OfferContractCapsMixin
+    BuyerContractDeliveriesMixin, OfferContractCapsMixin, SisterBrandMixin
 from contracts.models import Contract
 from leads.models import Lead
 from neutron.mixins import TimestampMixin
@@ -55,7 +55,7 @@ class BuyerGroup(TimestampMixin, models.Model):
 class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
                     ContractFormMixin, BuyerContractCapsMixin,
                     ContractSuppressionMixin, ContractGeosMixin,
-                    Contract):
+                    SisterBrandMixin, Contract):
     buyer_group = models.ForeignKey(BuyerGroup, null=True,
                                     blank=True, on_delete=models.PROTECT)
     revenue_method = models.ForeignKey('deliveries.BuyerDelivery', null=True,
@@ -115,6 +115,7 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
             check_ancestors=False)
         cr_is_capped, cr_caps_exceptions = self.get_contract_relation_caps(
             partner_contract)
+        is_sister_brand, sister_brand_exceptions = self.is_sister_brand(data)
         is_form_valid, forms_exceptions = self.search_form_is_valid(
             data, check_ancestors=False)
         has_location, geos_exceptions = self.has_location(
@@ -127,13 +128,14 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
                            not is_suppressed,
                            not bc_is_capped,
                            not cr_is_capped,
+                           not is_sister_brand,
                            not buyer_group_dupe,
                            has_location,
                            channel_allowed])
         exceptions = forms_exceptions + suppression_exceptions + \
             bc_caps_exceptions + cr_caps_exceptions + \
-            geos_exceptions + buyer_group_exceptions + \
-            channel_exceptions
+            sister_brand_exceptions + geos_exceptions + \
+            buyer_group_exceptions + channel_exceptions
         return vendability, exceptions
 
     def get_contract_relation_caps(self, partner_contract):
