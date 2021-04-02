@@ -43,6 +43,14 @@ class ContractGeoNotAllowedException(ContractException):
             self.geo, self.contract)
 
 
+class ContractIsSisterBrand(ContractException):
+    def __init__(self, contract):
+        self.contract = contract
+
+    def __str__(self):
+        return 'Contract {} is sister brand'.format(self.contract)
+
+
 class BuyerGroupDuplicateLeadException(ContractException):
     def __init__(self, buyer_group, buyer_contract, email, matching_leads):
         self.buyer_group = buyer_group

@@ -91,6 +91,14 @@ class AdditionalFormContentFormSet(viewsets.ModelViewSet):
     serializer_class = form_serializers.AdditionalFormContentTcpaSerializer
 
 
+class AdditionalFormContentFormSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows InjectedFields to be viewed.
+    """
+    queryset = AdditionalFormContentTcpa.objects.all()
+    serializer_class = form_serializers.AdditionalFormContentTcpaSerializer
+
+
 class CreateFormFields(views.APIView):
     @staticmethod
     def create_fields(form, field_model):

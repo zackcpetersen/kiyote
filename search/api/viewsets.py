@@ -39,14 +39,10 @@ class SearchView(views.APIView):
                     postal_code, vendable_buyer_contracts_pks)
                 vendable_buyer_contracts = BuyerContract.objects.filter(
                     pk__in=vendable_buyer_contracts_pks).distinct()
-                # exclude sister brands by offer id and previous lead submit
-                # also exclude brands by minimum_rpl
-                filtered_vendable_buyer_contracts = self.exclude_brands(
-                    form, vendable_buyer_contracts)
                 # get vendable_offer_contracts
                 vendable_offer_contracts_pks = set()
                 self.find_vendable_offer_contracts(
-                    request.GET, filtered_vendable_buyer_contracts,
+                    request.GET, vendable_buyer_contracts,
                     partner_contract, postal_code,
                     vendable_offer_contracts_pks)
                 vendable_offer_contracts = OfferContract.objects.filter(
@@ -70,35 +66,6 @@ class SearchView(views.APIView):
                 return Response(brands_dict)
 
         return Response(status=400, data=form.errors)
-
-    def exclude_brands(self, form, vendable_buyer_contracts):
-        sister_brand_filtered_buyer_contracts = self.exclude_sister_brands(
-            form, vendable_buyer_contracts)
-        rpl_filtered_buyer_contracts = self.exclude_minimum_rpl_brands(
-            form, sister_brand_filtered_buyer_contracts)
-        return rpl_filtered_buyer_contracts
-
-    @staticmethod
-    def exclude_sister_brands(form, vendable_buyer_contracts):
-        exclude_sister_brands_by_offer_id = [o.pk for o in form.cleaned_data.get(
-            'exclude_sister_brands_by_offer_id')]
-
-        if form.cleaned_data.get('email'):
-            submitted_leads = Lead.objects.filter(
-                data__email=form.cleaned_data.get('email'))
-            exclude_sister_brands_by_offer_id.extend(
-                [lead.offer.pk for lead in submitted_leads])
-
-        filtered_vendable_buyer_contracts = vendable_buyer_contracts.exclude(
-            offer_contracts__offer__pk__in=exclude_sister_brands_by_offer_id)
-        return filtered_vendable_buyer_contracts
-
-    @staticmethod
-    def exclude_minimum_rpl_brands(form, vendable_buyer_contracts):
-        minimum_rpl = form.cleaned_data.get('minimum_rpl')
-        filtered_vendable_buyer_contracts = vendable_buyer_contracts.exclude(
-            rpl__lte=minimum_rpl)
-        return filtered_vendable_buyer_contracts
 
     @staticmethod
     def _create_results(vendable_offers, vendable_buyer_contracts,
