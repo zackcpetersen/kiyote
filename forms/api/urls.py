@@ -19,6 +19,5 @@ router.register(r'additional-form-content', form_views.AdditionalFormContentForm
 urlpatterns = [
     path('delete-fields/buyers/', form_views.DeleteBuyerContractFormFields.as_view()),
     path('create-text-fields/buyers/', form_views.CreateBuyerContractFormTextFields.as_view()),
-    path('create-option-fields/buyers/', form_views.CreateBuyerContractFormOptionFields.as_view()),
-    path('create-additional-form-content/buyers/', form_views.CreateBuyerContractFormAdditionalFormContent.as_view())
+    path('create-option-fields/buyers/', form_views.CreateBuyerContractFormOptionFields.as_view())
 ]
