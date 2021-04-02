@@ -22,3 +22,4 @@ admin.site.register(forms_models.Option, FormAdmin)
 
 admin.site.register(forms_models.InjectedFieldType, FormAdmin)
 admin.site.register(forms_models.InjectedField, FormAdmin)
+admin.site.register(forms_models.AdditionalFormContentTcpa, FormAdmin)

@@ -14,6 +14,7 @@ router.register(r'option-fields', form_views.OptionFieldFormSet)
 router.register(r'options', form_views.OptionFormSet)
 router.register(r'injected-field-types', form_views.InjectedFieldTypeFormSet)
 router.register(r'injected-fields', form_views.InjectedFieldFormSet)
+router.register(r'additional-form-content', form_views.AdditionalFormContentFormSet)
 
 urlpatterns = [
     path('delete-fields/buyers/', form_views.DeleteBuyerContractFormFields.as_view()),

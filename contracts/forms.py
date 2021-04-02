@@ -1,7 +1,7 @@
 import datetime
 
-from django.forms import BooleanField, ChoiceField, DateField, Form, ModelChoiceField, \
-    ModelMultipleChoiceField, ValidationError
+from django.forms import BooleanField, ChoiceField, DateField, CharField, \
+    Form, ModelChoiceField, ModelMultipleChoiceField, ValidationError
 
 from buyers.models import BuyerContract
 from contracts import constants
