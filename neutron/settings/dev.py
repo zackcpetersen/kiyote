@@ -38,6 +38,14 @@ CELERY_CACHE_BACKEND = 'django-cache'
 CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
 USE_ELASTIC = False
 
+# Email Settings
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_PORT = 587
+EMAIL_HOST_USER = 'dev@neutroninteractive.com'
+EMAIL_HOST_PASSWORD = 'p4c0t4c0'
+EMAIL_USE_TLS = True
+DEFAULT_FROM_EMAIL = 'dev@neutroninteractive.com'
+
 try:
     from neutron.settings.dev_local import *
 except ImportError:
