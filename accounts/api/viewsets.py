@@ -4,7 +4,7 @@ from rest_framework.authentication import SessionAuthentication, TokenAuthentica
 from rest_framework.permissions import IsAuthenticated
 
 from accounts.api.serializers import UserSerializer
-from accounts.email_controller import EmailController
+from neutron.email_controller import EmailController
 from accounts import forms as account_forms
 from accounts.models import User
 

@@ -4,7 +4,7 @@ import string
 from django.db import models
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 
-from accounts.email_controller import EmailController
+from neutron.email_controller import EmailController
 
 
 class CustomUserManager(BaseUserManager):
