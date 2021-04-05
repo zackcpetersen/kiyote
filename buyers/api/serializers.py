@@ -45,7 +45,7 @@ class OfferContractSerializer(serializers.ModelSerializer):
         return IdNameSlugSerializer(offercontract.parent.client).data
 
     def get_buyer_ancestors(self, offercontract):
-        return [IdNameSerializer(contract).data for contract in offercontract.parent.get_ancestors(include_self=True)]
+        return IdNameSerializer(offercontract.parent.get_ancestors(include_self=True), many=True).data
 
 
 class BuyerContractGroupSerializer(serializers.ModelSerializer):

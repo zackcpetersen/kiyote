@@ -95,7 +95,7 @@ class AnalyticsBaseSerializer(DateInitSerializer):
 
     def get_ancestors(self, data):
         if hasattr(data, 'contract'):
-            return IdNameSerializer(data.contract.get_ancestors(), many=True).data
+            return IdNameSerializer(data.contract.get_ancestors(include_self=True), many=True).data
 
     def get_contracts(self, data):
         if hasattr(data, 'contracts'):
