@@ -1,0 +1,213 @@
+import datetime
+import pytz
+import string
+
+from django.core.management.base import BaseCommand
+from django_tenants.utils import get_tenant_model, tenant_context
+
+from random import choices, choice, seed, randint
+from buyers.models import BuyerContract, OfferContract
+from clients.models import Client
+from leads.models import Lead
+from partners.models import Campaign, PartnerContract
+from products.models.core_models import Brand, Product
+from products.models.education_models import Campus
+
+
+class Command(BaseCommand):
+    help = 'Restore Database for local environment'
+
+    def __init__(self, *args, **kwargs):
+        super(Command, self).__init__(*args, **kwargs)
+        self.start_date = datetime.datetime.now(tz=pytz.UTC) - datetime.timedelta(days=30)
+        self.end_date = datetime.datetime.now(tz=pytz.UTC)
+        seed(1)
+
+    def handle(self, *args, **kwargs):
+        tenant = get_tenant_model().objects.get(schema_name='neutron')
+        with tenant_context(tenant):
+            self.create_partner()
+            self.create_buyer()
+            self.create_leads()
+
+        self.stdout.write(self.style.SUCCESS(
+            'Successfully repopulated database for local environment'))
+
+    def create_partner(self):
+        self.partner_client = Client.objects.create(name='Education Dynamics', slug='education_dynamics')
+        self.partner_contract = PartnerContract.objects.create(client=self.partner_client,
+                                                               name='Education Dynamics',
+                                                               status='active')
+        self.partner_contract_child1 = PartnerContract.objects.create(client=self.partner_client,
+                                                                      name='Education Dynamics Web',
+                                                                      status='active',
+                                                                      parent=self.partner_contract)
+        self.partner_contract_child2 = PartnerContract.objects.create(
+            client=self.partner_client,
+            name='Education Dynamics Call',
+            status='active',
+            parent=self.partner_contract)
+        self.partner_contract_descendant1 = PartnerContract.objects.create(
+            client=self.partner_client,
+            name='Education Dynamics Web Capped',
+            status='active',
+            parent=self.partner_contract_child1)
+        self.partner_contract_descendant2 = PartnerContract.objects.create(
+            client=self.partner_client,
+            name='Education Dynamics Web Uncapped',
+            status='active',
+            parent=self.partner_contract_child1)
+        self.partner_contract_deep_descendant1 = PartnerContract.objects.create(
+            client=self.partner_client,
+            name='Education Dynamics Web Capped Nested',
+            status='active',
+            parent=self.partner_contract_descendant1)
+        self.campaign_contract = Campaign.objects.create(
+            contract=self.partner_contract,
+            code='EDY-1ATQT7ZUF7',
+            name='Web - Primary')
+        self.campaign_child1 = Campaign.objects.create(
+            contract=self.partner_contract_child1,
+            code='EDY-2ERADPO82E',
+            name='Web - Secondary')
+        self.campaign_child2 = Campaign.objects.create(
+            contract=self.partner_contract_child2,
+            code='EDY-1ATQT7ZUF7',
+            name='Call')
+        self.campaign_descendant1 = Campaign.objects.create(
+            contract=self.partner_contract_descendant1,
+            code='EDY-2ERADPO82E',
+            name='Web - Capped')
+        self.campaign_descendant2 = Campaign.objects.create(
+            contract=self.partner_contract_descendant2,
+            code='EDY-2ERADPO82E',
+            name='Web - Uncapped')
+        self.campaign_deep_descendant1 = Campaign.objects.create(
+            contract=self.partner_contract_deep_descendant1,
+            code='EDY-2ERADPO82E',
+            name='Web - Capped Nested 1')
+        self.campaign_deep_descendant1b = Campaign.objects.create(
+            contract=self.partner_contract_deep_descendant1,
+            code='EDY-2ERADPO82E',
+            name='Web - Capped Nested 2')
+
+    def create_buyer(self):
+        self.buyer_client = Client.objects.create(name='IEC', slug='iec')
+        self.buyer_contract = BuyerContract.objects.create(
+            client=self.buyer_client,
+            name='UEI',
+            rpl=10,
+            status='active')
+        self.buyer_contract_child1 = BuyerContract.objects.create(
+            client=self.buyer_client,
+            name='Capped',
+            rpl=10,
+            status='active',
+            parent=self.buyer_contract)
+        self.buyer_contract_child2 = BuyerContract.objects.create(
+            client=self.buyer_client,
+            name='Uncapped',
+            rpl=10,
+            status='active',
+            parent=self.buyer_contract)
+        self.buyer_contract_descendant1 = BuyerContract.objects.create(
+            client=self.buyer_client,
+            name='Bakersfield',
+            rpl=10,
+            status='active',
+            parent=self.buyer_contract_child2)
+        self.buyer_contract_descendant2 = BuyerContract.objects.create(
+            client=self.buyer_client,
+            name='Washington',
+            rpl=10,
+            status='active',
+            parent=self.buyer_contract_child2)
+        self.buyer_contract_deep_descendant1 = BuyerContract.objects.create(
+            client=self.buyer_client,
+            name='Bakersfield Military',
+            rpl=10,
+            status='active',
+            parent=self.buyer_contract_child2)
+        self.brand_main = Brand.objects.create(name='UEI College')
+        self.campus_main = Campus.objects.create(name='Bakersfield', vertical='education', phone_number='4804206969',
+                                                 brand=self.brand_main)
+        self.brand_secondary = Brand.objects.create(name='Florida Career College')
+        self.campus_secondary = Campus.objects.create(name='Boynton Beach', vertical='education',
+                                                      phone_number='4804206969', brand=self.brand_secondary)
+        self.product_main = Product.objects.create(name='Medical Assistant', product_group=self.campus_main)
+        self.product_secondary = Product.objects.create(name='Automotive Technician', product_group=self.campus_main)
+        self.offer_contract_main = OfferContract.objects.create(
+            client=self.buyer_client, name='Medical Assistant', status='active',
+            offer_data={'product_id': self.product_main.pk}, parent=self.buyer_contract)
+        self.offer_contract_child1a = OfferContract.objects.create(
+            client=self.buyer_client, name='Automotive Technician', status='active',
+            offer_data={'product_id': self.product_secondary.pk}, parent=self.buyer_contract_child1)
+        self.offer_contract_child1b = OfferContract.objects.create(
+            client=self.buyer_client, name='Automotive Repair', status='active',
+            offer_data={'product_id': self.product_secondary.pk}, parent=self.buyer_contract_child1)
+        self.offer_contract_descendant1a = OfferContract.objects.create(
+            client=self.buyer_client, name='Motorcycle Repair', status='active',
+            offer_data={'product_id': self.product_secondary.pk}, parent=self.buyer_contract_descendant1)
+        self.offer_contract_descendant1b = OfferContract.objects.create(
+            client=self.buyer_client, name='Motorcycle Engineer', status='active',
+            offer_data={'product_id': self.product_secondary.pk}, parent=self.buyer_contract_descendant1)
+        self.offer_contract_descendant2 = OfferContract.objects.create(
+            client=self.buyer_client, name='Masters in Medical Assistanting', status='active',
+            offer_data={'product_id': self.product_main.pk}, parent=self.buyer_contract_descendant2)
+        self.offer_contract_deep_descendant1 = OfferContract.objects.create(
+            client=self.buyer_client, name='Doctorate in Medical Assistanting', status='active',
+            offer_data={'product_id': self.product_main.pk}, parent=self.buyer_contract_deep_descendant1)
+
+    def create_leads(self):
+        first_names = [ 'Alexa', 'Kayden', 'Janiyah', 'Alden', 'Amara', 'Julianna', 'Teresa', 'Mark', 'Cason', 'Phoenix', 'August', 'Jocelynn', ]
+        last_names = [ 'Conway', 'Brock', 'Olson', 'Esparza', 'Carson', 'Choi', 'Baird', 'Mason', 'Morris', 'Benitez', 'Cantu', 'Gonzales', ]
+        states = [ 'AL', 'AK', 'AS', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FM', 'FL', 'GA', 'GU', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MH', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'MP', 'OH', 'OK', 'OR', 'PW', 'PA', 'PR', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VI', 'VA', 'WA', 'WV', 'WI', 'WY', ]
+        street_names = [ 'Cypress Court', '6th Avenue', 'Fawn Court', '5th Avenue', 'Fairview Road', 'Williams Street', 'Briarwood Court', 'Main Street West', 'Summit Avenue', 'Jackson Street', 'Fieldstone Drive', 'Morris Street', ]
+        cities = [ 'Ely', 'Altus', 'Seward', 'Pocatello', 'Muskogee', 'El Centro', 'Dothan', 'College Park', 'Saugus', 'Charles Town', ]
+        for campaign in [self.campaign_contract,
+                         self.campaign_child1,
+                         self.campaign_child2,
+                         self.campaign_descendant1,
+                         self.campaign_descendant2,
+                         self.campaign_deep_descendant1,
+                         self.campaign_deep_descendant1b
+                         ]:
+            for offer_contract in [self.offer_contract_main,
+                                   self.offer_contract_child1a,
+                                   self.offer_contract_child1b,
+                                   self.offer_contract_descendant1a,
+                                   self.offer_contract_descendant1b,
+                                   self.offer_contract_descendant2,
+                                   self.offer_contract_deep_descendant1]:
+                for day in self.date_range(self.start_date, self.end_date):
+                    email = ''.join(choices(string.ascii_letters + string.digits, k=10)) + '@gmail.com'
+                    revenue = randint(20, 50)
+                    payout = randint(10, 15)
+                    margin = revenue - payout
+                    address = str(randint(100, 9999)) + ' ' + choice(street_names)
+                    lead = Lead.objects.create(
+                        revenue=revenue,
+                        payout=payout,
+                        margin=margin,
+                        data={
+                            'email': email,
+                            'first_name': choice(first_names),
+                            'last_name': choice(last_names),
+                            'address': address,
+                            'city': choice(cities),
+                            'state': choice(states),
+                            'postal_code': randint(11111, 99999),
+                            'phone': randint(1111111111, 9999999999),
+                            'year_birth': randint(1978, 2006),
+                            'hs_grad_year': randint(1995, 2021)
+                        },
+                        campaign=campaign,
+                        offer=offer_contract.offer,
+                        sold_at=day)
+                    lead.created_at = day
+                    lead.save()
+
+    @staticmethod
+    def date_range(start, end):
+        for n in range(int((end - start).days)):
+            yield start + datetime.timedelta(n)
