@@ -342,6 +342,22 @@ class SearchFilteringTests(TenantTestCase):
              'num_offers': 0}
         )
 
+    def test_sister_brands(self):
+        data = {'campaign': self.campaign.code,
+                'postal_code': self.location.code,
+                'vertical': self.vertical,
+                'exclude_sister_brands_by_offer_id': self.offer.pk}
+
+        sister_brands_filtered_response = self.c.get('/api/search/', data)
+
+        # Assert that exclude sister brands by offer id excludes correct brand
+        self.assertEqual(
+            sister_brands_filtered_response.json(),
+            {'brands': [],
+             'num_brands': 0,
+             'num_offers': 0}
+        )
+
 
 class SearchFullTest(TenantTestCase):
     def setUp(self):
