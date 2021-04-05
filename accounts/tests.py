@@ -47,7 +47,8 @@ class AccountsTests(TenantTestCase):
         # Test that password change from here DOES NOT work
         data.update({'password': 'shouldntworkatall'})
         should_fail_resp = self.c.put(update_url, data, content_type='application/json')
-        api_error = {'detail': 'Please only reset password through specific password reset endpoint'}
+        api_error = {'detail': 'Please only reset password through specific password '
+                               'reset endpoint - /api/reset-password/'}
         self.assertEqual(should_fail_resp.json(), api_error)
 
     def test_reset_password_endpoint(self):
