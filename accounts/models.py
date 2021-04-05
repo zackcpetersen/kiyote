@@ -1,6 +1,10 @@
-from django.db import models
+import secrets
+import string
 
+from django.db import models
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
+
+from neutron.email_controller import EmailController
 
 
 class CustomUserManager(BaseUserManager):
@@ -10,9 +14,28 @@ class CustomUserManager(BaseUserManager):
             first_name=first_name,
             last_name=last_name
         )
-        user.set_password(password)
-        user.save()
+        user.is_staff = True
+        if password:
+            user.pass_valid = True
+            user.set_password(password)
+            user.save()
+            return user
+
+        email_subj = EmailController.create_account_creation_subject(user.email)
+        self.email_rand_pass(user, email_subj)
         return user
+
+    @staticmethod
+    def create_random_pass(length=10):
+        return ''.join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(length))
+
+    def email_rand_pass(self, user, email_sub):
+        rand_pass = self.create_random_pass()
+        user.set_password(rand_pass)
+        user.pass_valid = False
+        user.save()
+        content = EmailController.create_rand_pass_content(user, rand_pass)
+        EmailController.send_email(email_sub, content, [user.email])
 
     def create_superuser(self, email, first_name, last_name, password):
         user = User(
@@ -38,4 +61,5 @@ class User(AbstractBaseUser, PermissionsMixin):
     email = models.EmailField(verbose_name='Email Address', max_length=255,
                               unique=True, db_index=True, )
 
+    pass_valid = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
