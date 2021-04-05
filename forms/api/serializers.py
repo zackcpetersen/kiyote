@@ -1,8 +1,8 @@
 from rest_framework import serializers
 
-from buyers.models import BuyerContract
 from forms.models import TextField, OptionField, Form, Option, BaseTextField,\
-    BaseOptionField, BaseOption
+    BaseOptionField, BaseOption, InjectedField, InjectedFieldType, \
+    AdditionalFormContentTcpa
 
 
 class TextFieldSerializer(serializers.ModelSerializer):
@@ -29,14 +29,36 @@ class FieldRelatedField(serializers.RelatedField):
         return serializer.data
 
 
+class InjectedFieldTypeSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = InjectedFieldType
+        fields = '__all__'
+
+
+class InjectedFieldSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = InjectedField
+        fields = '__all__'
+
+
+class AdditionalFormContentTcpaSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AdditionalFormContentTcpa
+        fields = '__all__'
+
+
 class FormSerializer(serializers.ModelSerializer):
     fields = FieldRelatedField(many=True, read_only=True)
+    injected_fields = InjectedFieldSerializer(many=True, read_only=True)
+    additional_form_content_tcpa = AdditionalFormContentTcpaSerializer(
+        many=True, read_only=True)
     buyer_contract = serializers.ReadOnlyField()
     offer_contract = serializers.ReadOnlyField()
 
     class Meta:
         model = Form
-        fields = ['id', 'buyer_contract', 'offer_contract', 'fields']
+        fields = ['id', 'buyer_contract', 'offer_contract', 'fields',
+                  'injected_fields', 'additional_form_content_tcpa']
 
 
 # Base Field Serializers
