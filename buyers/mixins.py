@@ -614,8 +614,11 @@ class SisterBrandMixin:
 
         # determine if self is sister contract from
         # exclude_sister_brands_by_offer_id list
-        sister_brand_contract = False
-        if self in self.__class__.objects.filter(offer_contracts__offer__pk__in=exclude_sister_brands_by_offer_id):
-            sister_brand_contract = True
-
-        return sister_brand_contract
+        if hasattr(self, 'offer_contracts'):
+            if self in self.__class__.objects.filter(
+                    offer_contracts__offer__pk__in=exclude_sister_brands_by_offer_id):
+                return self
+        else:
+            if self in self.__class__.objects.filter(
+                    offer__pk__in=exclude_sister_brands_by_offer_id):
+                return self
