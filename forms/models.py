@@ -314,3 +314,38 @@ class Option(models.Model):
                                     mapping=base_option.value)
 
         return option
+
+
+class InjectedFieldType(models.Model):
+    field_type = models.CharField(max_length=255)
+
+    def __str__(self):
+        return 'Injected Field Type: {}'.format(self.field_type)
+
+
+class InjectedField(models.Model):
+    form = models.ForeignKey(Form, on_delete=models.CASCADE,
+                             related_name='injected_fields')
+    field_type = models.ForeignKey(InjectedFieldType, on_delete=models.PROTECT,
+                                   related_name='injected_field_types')
+    field_key = models.CharField(max_length=255)
+    field_value = models.CharField(max_length=1020, null=True, blank=True)
+    posting_params = models.CharField(max_length=1020, null=True, blank=True)
+
+    def __str__(self):
+        return 'Injected Field: {} Posting Params: {}'.format(
+            self.field_key, self.posting_params)
+
+
+class AdditionalFormContentTcpa(models.Model):
+    form = models.ForeignKey(Form, on_delete=models.CASCADE,
+                             related_name='additional_form_content_tcpa')
+    additional_content_type = models.CharField(
+        choices=constants.ADDITIONAL_FORM_CONTENT_TYPE_CHOICES, max_length=255)
+    additional_content_block = models.CharField(max_length=10000)
+    leadid_toggle = models.BooleanField()
+    double_optin = models.BooleanField()
+
+    def __str__(self):
+        return 'Additional Form Content Type: {} Form: {}'.format(
+            self.additional_content_type, self.form)

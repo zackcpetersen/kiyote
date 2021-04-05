@@ -4,7 +4,8 @@ from rest_framework.response import Response
 from forms import forms as form_forms
 from forms.api import serializers as form_serializers
 from forms.models import Form, BaseTextField, BaseOptionField, BaseOption, \
-    TextField, OptionField, Option
+    TextField, OptionField, Option, InjectedField, InjectedFieldType, \
+    AdditionalFormContentTcpa
 
 
 class FormViewSet(viewsets.ModelViewSet):
@@ -65,6 +66,30 @@ class TextFieldFormSet(viewsets.ModelViewSet):
     """
     queryset = TextField.objects.all()
     serializer_class = form_serializers.TextFieldSerializer
+
+
+class InjectedFieldTypeFormSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows InjectedFieldTypes to be viewed.
+    """
+    queryset = InjectedFieldType.objects.all()
+    serializer_class = form_serializers.InjectedFieldTypeSerializer
+
+
+class InjectedFieldFormSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows InjectedFields to be viewed.
+    """
+    queryset = InjectedField.objects.all()
+    serializer_class = form_serializers.InjectedFieldSerializer
+
+
+class AdditionalFormContentFormSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows InjectedFields to be viewed.
+    """
+    queryset = AdditionalFormContentTcpa.objects.all()
+    serializer_class = form_serializers.AdditionalFormContentTcpaSerializer
 
 
 class CreateFormFields(views.APIView):

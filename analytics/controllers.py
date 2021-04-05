@@ -12,7 +12,7 @@ from partners.models import Campaign, PartnerContract
 
 
 class AnalyticsBaseController:
-    def __init__(self, start_date, end_date, csv_download=False):
+    def __init__(self, start_date=None, end_date=None, csv_download=False):
         self.start_date = start_date
         self.end_date = end_date
         self.leads = Lead.objects.filter(created_at__range=(
@@ -186,11 +186,13 @@ class LeadAnalyticsController(AnalyticsBaseController):
 
 
 class LeadSearchController(AnalyticsBaseController):
-    def __init__(self, leads, ids, emails, *args, **kwargs):
+    def __init__(self, leads, ids, emails, invalid_ids, invalid_emails, *args, **kwargs):
         super(LeadSearchController, self).__init__(*args, **kwargs)
         self.leads = leads
         self.ids = ids
         self.emails = emails
+        self.invalid_ids = invalid_ids
+        self.invalid_emails = invalid_emails
 
     def generate_queryset(self):
         pass
