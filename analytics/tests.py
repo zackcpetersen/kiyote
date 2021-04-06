@@ -191,7 +191,8 @@ class AnalyticsTests(TenantTestCase):
         contract_data = analytics_serializers.IdNameParentSerializer(self.campaign_contract.contract).data
         self.assertEqual(lead_resp.json()['contract'], contract_data)
 
-        ancestor_data = list(self.campaign_contract.contract.get_ancestors())
+        ancestor_data = analytics_serializers.IdNameSerializer(
+            self.campaign_contract.contract.get_ancestors(include_self=True), many=True).data
         self.assertEqual(lead_resp.json()['ancestors'], ancestor_data)
 
     def test_lead_offer_contract_endpoint(self):
@@ -210,7 +211,8 @@ class AnalyticsTests(TenantTestCase):
         contract_data = analytics_serializers.IdNameParentSerializer(self.offer_contract_main.parent).data
         self.assertEqual(lead_resp.json()['contract'], contract_data)
 
-        ancestor_data = list(self.offer_contract_main.parent.get_ancestors())
+        ancestor_data = analytics_serializers.IdNameSerializer(
+            self.offer_contract_main.parent.get_ancestors(include_self=True), many=True).data
         self.assertEqual(lead_resp.json()['ancestors'], ancestor_data)
 
     def test_lead_search_endpoint(self):
