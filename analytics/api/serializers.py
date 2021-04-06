@@ -95,7 +95,7 @@ class AnalyticsBaseSerializer(DateInitSerializer):
 
     def get_ancestors(self, data):
         if hasattr(data, 'contract'):
-            return IdNameSerializer(data.contract.get_ancestors(include_self=True), many=True).data
+            return IdNameSerializer(data.contract.get_ancestors(), many=True).data
 
     def get_contracts(self, data):
         if hasattr(data, 'contracts'):
@@ -142,13 +142,19 @@ class OfferContractAnalyticsSerializer(AnalyticsBaseSerializer):
     offer_contracts = AnalyticsParentSerializer(many=True)
 
 
-class CampaignLeadAnalyticsSerializer(AnalyticsBaseSerializer):
+class AncestorIncludeSelfSerializer(AnalyticsBaseSerializer):
+    def get_ancestors(self, data):
+        if hasattr(data, 'contract'):
+            return IdNameSerializer(data.contract.get_ancestors(include_self=True), many=True).data
+
+
+class CampaignLeadAnalyticsSerializer(AncestorIncludeSelfSerializer):
     client = IdNameSlugSerializer()
     contract = IdNameParentSerializer()
     campaign = CampaignCodeSerializer()
 
 
-class OfferContractLeadAnalyticsSerializer(AnalyticsBaseSerializer):
+class OfferContractLeadAnalyticsSerializer(AncestorIncludeSelfSerializer):
     client = IdNameSlugSerializer()
     contract = IdNameParentSerializer()
     offer_contract = IdNameSerializer()
