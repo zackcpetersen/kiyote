@@ -56,12 +56,10 @@ class BuyerContractGroupSerializer(serializers.ModelSerializer):
         model = BuyerContract
         fields = ['contract', 'buyer_group', 'buyer_group_name']
 
-    @staticmethod
-    def contract_id(contract):
+    def contract_id(self, contract):
         return contract.id
 
-    @staticmethod
-    def group_name(contract):
+    def group_name(self, contract):
         return contract.buyer_group.name
 
 
@@ -86,18 +84,15 @@ class BuyerContractSerializer(serializers.ModelSerializer):
                   'revenue_method', 'status', 'scheduled_start', 'id',
                   'children', 'descendants', 'offer_contracts', 'ancestors']
 
-    @staticmethod
     def get_offer_contracts(self, buyer_contract):
         return OfferContract.objects.filter(
             parent=buyer_contract
         ).values_list('pk', flat=True)
 
-    @staticmethod
     def get_ancestors(self, contract):
         # Returns a DESCENDING list of contract ancestors
         return [IdNameSerializer(contr).data for contr in contract.get_ancestors()]
 
-    @staticmethod
     def get_client_data(self, contract):
         return IdNameSlugSerializer(contract.client).data
 
