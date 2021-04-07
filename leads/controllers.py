@@ -13,15 +13,17 @@ class LeadStageController:
 
     def execute_stages(self, task=False):
         for stage_name, stage_description, stage_class_name in self.stages:
-            stage = eval(stage_class_name)(self.lead.pk, self.transaction_group_uuid)
+            stage = eval(stage_class_name)
             print(stage)
-            success, transaction = stage.process()
+            success, transaction = stage.process(self.lead.pk, self.transaction_group_uuid)
             if success:
                 continue
             else:
                 for stage_name, stage_description, stage_class_name in self.stages:
-                    stage = eval(stage_class_name)(self.lead.pk, self.transaction_group_uuid)
-                    stage.process().delay()
+                    stage = eval(stage_class_name).process(self.lead.pk, self.transaction_group_uuid)
+
+    def execute_stage(self, lead, stage, task=False):
+        success, transaction = stage.process(self.lead.pk, self.transaction_group_uuid)
 
 # API Submit Case.  Syncrenously processes all stages other than delivery, post delivery, and ping back
     # If a pre delivery stage fails run all other pre delivery stages as group.
