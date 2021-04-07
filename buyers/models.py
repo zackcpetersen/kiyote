@@ -118,7 +118,7 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
             partner_contract)
         is_sister_brand, sister_brand_exceptions = self.is_sister_brand(data)
         is_below_minimum_rpl, minimum_rpl_exceptions = self.is_below_minimum_rpl(
-            data.get('minimum_rpl'), self.rpl)
+            partner_contract, self.rpl)
         is_form_valid, forms_exceptions = self.search_form_is_valid(
             data, check_ancestors=False)
         has_location, geos_exceptions = self.has_location(

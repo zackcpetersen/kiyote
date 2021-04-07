@@ -17,7 +17,6 @@ class SearchForm(forms.Form):
     vertical = forms.ChoiceField(choices=products_constants.VERTICAL_CHOICES)
     exclude_sister_brands_by_offer_id = forms.ModelMultipleChoiceField(
         queryset=Offer.objects.all(), required=False)
-    minimum_rpl = forms.FloatField()
 
     def __init__(self, *args, **kwargs):
         super(SearchForm, self).__init__(*args, **kwargs)

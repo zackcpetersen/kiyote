@@ -626,7 +626,7 @@ class SisterBrandMixin:
 
 
 class MinimumRplMixin:
-    def is_below_minimum_rpl(self, minimum_rpl, contract_rpl):
-        if contract_rpl < float(minimum_rpl):
+    def is_below_minimum_rpl(self, partner_contract, contract_rpl):
+        if contract_rpl < partner_contract.minimum_rpl:
             return True, [buyer_exceptions.ContractIsBelowMinimumRpl(self)]
         return False, []
