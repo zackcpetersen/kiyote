@@ -31,7 +31,7 @@ class CampaignSerializer(serializers.ModelSerializer):
         return IdNameSerializer(campaign.contract).data
 
     def get_partner_ancestors(self, campaign):
-        return [IdNameSerializer(contract).data for contract in campaign.contract.get_ancestors()]
+        return IdNameSerializer(campaign.contract.get_ancestors(include_self=True), many=True).data
 
 
 class PricingTierSerializer(serializers.ModelSerializer):
