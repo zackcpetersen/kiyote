@@ -137,7 +137,7 @@ class SearchFilteringTests(TenantTestCase):
         self.channel = Channel.objects.create(name='my channel')
 
         self.buyer_contract = BuyerContract.objects.create(
-            client=self.client, name='Utah Gyms')
+            client=self.client, name='Utah Gyms', rpl=10.00)
         self.buyer_contract.geo.locations.add(self.location)
         self.buyer_contract.geo.save()
         self.buyer_contract.channels.add(self.channel)
@@ -353,6 +353,28 @@ class SearchFilteringTests(TenantTestCase):
         # Assert that exclude sister brands by offer id excludes correct brand
         self.assertEqual(
             sister_brands_filtered_response.json(),
+            {'brands': [],
+             'num_brands': 0,
+             'num_offers': 0}
+        )
+
+    def test_minimum_rpl(self):
+        partner_contract = PartnerContract.objects.create(
+            client=self.client, name='Testing Corp', channel=self.channel,
+            minimum_rpl=12.50)
+        campaign = Campaign.objects.create(
+            contract=partner_contract, name='testing-corp-web',
+            code='123_testing_corp')
+
+        data = {'campaign': campaign.code,
+                'postal_code': self.location.code,
+                'vertical': self.vertical}
+
+        minimum_rpl_filtered_response = self.c.get('/api/search/', data)
+
+        # Assert that minimum_rpl check excludes correct buyer_contract
+        self.assertEqual(
+            minimum_rpl_filtered_response.json(),
             {'brands': [],
              'num_brands': 0,
              'num_offers': 0}
