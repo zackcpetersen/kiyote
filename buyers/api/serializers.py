@@ -48,10 +48,21 @@ class OfferContractSerializer(serializers.ModelSerializer):
         return IdNameSerializer(offercontract.parent.get_ancestors(include_self=True), many=True).data
 
 
-class BuyerGroupSerializer(serializers.ModelSerializer):
+class BuyerContractGroupSerializer(serializers.ModelSerializer):
+    contract = serializers.SerializerMethodField('contract_id')
+    buyer_group_name = serializers.SerializerMethodField('group_name')
+
     class Meta:
-        model = BuyerGroup
-        fields = ['id', 'name']
+        model = BuyerContract
+        fields = ['contract', 'buyer_group', 'buyer_group_name']
+
+    @staticmethod
+    def contract_id(contract):
+        return contract.id
+
+    @staticmethod
+    def group_name(contract):
+        return contract.buyer_group.name
 
 
 class BuyerContractSerializer(serializers.ModelSerializer):
@@ -61,13 +72,17 @@ class BuyerContractSerializer(serializers.ModelSerializer):
     deliveries = BuyerDeliverySerializer(many=True, read_only=True)
     children = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
     offer_contracts = serializers.SerializerMethodField()
-    buyer_group = BuyerGroupSerializer(many=False, read_only=True)
+    ancestor_buyer_group = BuyerContractGroupSerializer(many=False,
+                                                        read_only=True)
+    descendant_buyer_groups = BuyerContractGroupSerializer(many=True,
+                                                           read_only=True)
     ancestors = serializers.SerializerMethodField()
 
     class Meta:
         model = BuyerContract
         fields = ['name', 'rpl', 'client', 'client_data', 'form', 'parent',
                   'caps', 'geo', 'deliveries', 'channels', 'buyer_group',
+                  'ancestor_buyer_group', 'descendant_buyer_groups',
                   'revenue_method', 'status', 'scheduled_start', 'id',
                   'children', 'descendants', 'offer_contracts', 'ancestors']
 
@@ -85,6 +100,12 @@ class BuyerContractSerializer(serializers.ModelSerializer):
     @staticmethod
     def get_client_data(self, contract):
         return IdNameSlugSerializer(contract.client).data
+
+
+class BuyerGroupSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BuyerGroup
+        fields = ['id', 'name']
 
 
 class BuyerContractStatusSerializer(serializers.ModelSerializer):

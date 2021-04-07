@@ -107,6 +107,27 @@ def check_buyer_contract_family_channels(sender, instance, **kwargs):
 pre_save.connect(check_buyer_contract_family_channels, sender='buyers.BuyerContract')
 
 
+@receiver(pre_save, sender='buyers.BuyerContract')
+def check_ancestor_buyer_group(sender, instance, **kwargs):
+    if instance.buyer_group:
+        ancestor = instance.get_bg_ancestor_contract
+        if ancestor and ancestor != instance:
+            raise buyer_exceptions.NoChildBuyerGroupAllowedException(ancestor)
+
+
+pre_save.connect(check_ancestor_buyer_group, sender='buyers.BuyerContract')
+
+
+@receiver(post_save, sender='buyers.BuyerContract')
+def remove_descendant_buyer_groups(sender, instance, **kwargs):
+    if instance.buyer_group:
+        descendants = instance.get_descendants().filter(buyer_group__isnull=False)
+        descendants.update(buyer_group=None)
+
+
+post_save.connect(remove_descendant_buyer_groups, sender='buyers.BuyerContract')
+
+
 class ContractFormMixin(models.Model):
     form = models.OneToOneField(Form,
                                 on_delete=models.SET_NULL,
