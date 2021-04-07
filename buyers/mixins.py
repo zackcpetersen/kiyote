@@ -600,18 +600,29 @@ class SisterBrandMixin:
         return False, []
 
     def sister_brands(self, data):
-        exclude_sister_brands = [o.pk for o in data.get(
-            'exclude_sister_brands_by_offer_id')]
+        # grab list of offer ids passed in exclude_sister_brands_by_offer_id
+        exclude_sister_brands_by_offer_id = data.get(
+            'exclude_sister_brands_by_offer_id')
 
+        # check for previously submitted leads by user
         if data.get('email'):
             submitted_leads = Lead.objects.filter(
                 data__email=data.get('email'))
-            exclude_sister_brands.extend(
-                [lead.offer.pk for lead in submitted_leads])
 
-            sister_brand_contract = self.get(
-                offer_contracts__offer__pk__in=exclude_sister_brands)
-            return sister_brand_contract
+            # extend list of offer ids with any previously submitted lead offer
+            exclude_sister_brands_by_offer_id.extend(
+                submitted_leads.values_list('offer__pk', flat=True))
+
+        # determine if self is sister contract from
+        # exclude_sister_brands_by_offer_id list
+        if hasattr(self, 'offer_contracts'):
+            if self in self.__class__.objects.filter(
+                    offer_contracts__offer__pk__in=exclude_sister_brands_by_offer_id):
+                return self
+        else:
+            if self in self.__class__.objects.filter(
+                    offer__pk__in=exclude_sister_brands_by_offer_id):
+                return self
 
 
 class MinimumRplMixin:

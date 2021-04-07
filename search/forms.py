@@ -5,7 +5,8 @@ from forms.models import BaseField
 from locations.models import Location
 from partners.models import Campaign
 from products import constants as products_constants
-from products.models.education_models import AreaOfInterest
+from products.models.education_models import AreaOfInterest, \
+    EducationDegreeLevel
 
 
 class SearchForm(forms.Form):
@@ -38,4 +39,9 @@ class SearchForm(forms.Form):
 class SearchEducationForm(SearchForm):
     area_of_interest = forms.ModelChoiceField(
         queryset=AreaOfInterest.objects.all(), to_field_name='pk',
+        required=False)
+
+    degree_level = forms.ModelChoiceField(
+        queryset=EducationDegreeLevel.objects.all(),
+        to_field_name='pk',
         required=False)
