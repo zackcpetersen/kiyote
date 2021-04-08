@@ -9,7 +9,7 @@ from deliveries.models import BuyerDelivery
 from forms import constants as form_constants
 from forms.models import BaseOptionField, BaseOption, \
     OptionField, Option, BaseTextField, TextField, Form
-from locations import constants as loc_constants
+from locations import constants as location_constants
 from locations.models import Location
 from partners.models import Campaign, Channel, PartnerContract, \
     PricingTierGroup, PricingTier
@@ -21,9 +21,9 @@ class SearchAPITest(TenantTestCase):
     def setUp(self):
         self.maxDiff = None
         self.world = Location.objects.create(name='Earth', code='earth',
-                                             scope=loc_constants.SCOPE_PLANET)
+                                             scope=location_constants.SCOPE_PLANET)
         self.location = Location.objects.create(
-            name='84105', code='84105', scope=loc_constants.SCOPE_POSTAL_CODE,
+            name='84105', code='84105', scope=location_constants.SCOPE_POSTAL_CODE,
             world=self.world)
 
         self.client = ClientModel.objects.create(
@@ -126,9 +126,9 @@ class SearchFilteringTests(TenantTestCase):
     def setUp(self):
         self.maxDiff = None
         self.world = Location.objects.create(name='Earth', code='earth',
-                                             scope=loc_constants.SCOPE_PLANET)
+                                             scope=location_constants.SCOPE_PLANET)
         self.location = Location.objects.create(
-            name='84105', code='84105', scope=loc_constants.SCOPE_POSTAL_CODE,
+            name='84105', code='84105', scope=location_constants.SCOPE_POSTAL_CODE,
             world=self.world)
 
         self.client = ClientModel.objects.create(
@@ -347,9 +347,9 @@ class SearchFullTest(TenantTestCase):
     def setUp(self):
         self.maxDiff = None
         self.world = Location.objects.create(name='Earth', code='earth',
-                                             scope=loc_constants.SCOPE_PLANET)
+                                             scope=location_constants.SCOPE_PLANET)
         self.location = Location.objects.create(
-            name='84105', code='84105', scope=loc_constants.SCOPE_POSTAL_CODE,
+            name='84105', code='84105', scope=location_constants.SCOPE_POSTAL_CODE,
             world=self.world)
 
         # create client

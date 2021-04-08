@@ -17,13 +17,12 @@ class ContractCapsMixin:
             exceptions = []
 
             if lead_stage:
-                oc_is_vendable, oc_exceptions = self.is_capped(
+                is_vendable, exceptions_list = self.is_capped(
                     check_ancestors=False, date=date)
-                vendability.append(oc_is_vendable)
-                exceptions.append(oc_exceptions)
+                vendability.append(is_vendable)
+                exceptions.append(exceptions_list)
 
-                bc_parent = self.parent
-                self.check_ancestors(bc_parent, vendability, exceptions, date)
+                self.check_ancestors(self.parent, vendability, exceptions, date)
                 return any(vendability), exceptions
             else:
                 self.check_ancestors(self, vendability, exceptions, date)
