@@ -618,7 +618,7 @@ class SisterBrandMixin:
             if self in self.__class__.objects.filter(
                     offer_contracts__offer__pk__in=exclude_sister_brands_by_offer_id):
                 return self
-        else:
-            if self in self.__class__.objects.filter(
-                    offer__pk__in=exclude_sister_brands_by_offer_id):
-                return self
+
+        if self in self.__class__.objects.filter(
+                offer__pk__in=exclude_sister_brands_by_offer_id):
+            return self
