@@ -1,38 +1,26 @@
 from rest_framework.exceptions import APIException
 
 
-class PartnerContractException(Exception):
-    pass
+class PartnerContractIsCappedException(APIException):
+    status_code = 409
 
-
-class PartnerContractIsCappedException(PartnerContractException):
     def __init__(self, contract, leads_count, cap):
-        self.contract = contract
-        self.leads_count = leads_count
-        self.cap = cap
-
-    def __str__(self):
-        return '{} - Leads Count: {} - {}'.format(self.contract,
-                                                  self.leads_count,
-                                                  self.cap)
+        self.detail = '{} - Leads Count: {} - {}'.format(
+            contract, leads_count, cap)
 
 
-class PartnerContractIsSuppressedException(PartnerContractException):
+class PartnerContractIsSuppressedException(APIException):
+    status_code = 409
+
     def __init__(self, partner_contract, buyer_contract):
-        self.partner_contract = partner_contract
-        self.buyer_contract = buyer_contract
-
-    def __str__(self):
-        return '{} - {}'.format(self.partner_contract, self.buyer_contract)
+        self.detail = '{} - {}'.format(partner_contract, buyer_contract)
 
 
-class PartnerExceptionPingBackNotFound(PartnerContractException):
+class PartnerExceptionPingBackNotFound(APIException):
+    status_code = 409
+
     def __init__(self, campaign):
-        self.partner_contract = campaign.partner_contract
-        self.campaign = campaign
-
-    def __str__(self):
-        return '{} - {}'.format(self.partner_contract, self.campaign)
+        self.detail = '{} - {}'.format(campaign.partner_contract, campaign)
 
 
 class PartnerChannelNotAllowedException(APIException):
