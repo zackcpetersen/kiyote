@@ -43,6 +43,15 @@ class ContractGeoNotAllowedException(ContractException):
             self.geo, self.contract)
 
 
+class ContractIsSisterBrand(APIException):
+    status_code = 409
+
+    def __init__(self, contract):
+        self.detail = 'Contract {} is sister brand of offer id passed in ' \
+                      'search or previously submitted lead by ' \
+                      'user email'.format(contract)
+
+
 class BuyerGroupDuplicateLeadException(ContractException):
     def __init__(self, buyer_group, buyer_contract, email, matching_leads):
         self.buyer_group = buyer_group

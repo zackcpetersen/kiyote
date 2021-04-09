@@ -7,6 +7,7 @@ from rest_framework import views
 from rest_framework.response import Response
 
 from buyers.models import BuyerContract, Offer, OfferContract
+from leads.models import Lead
 from products import constants as products_constants
 from products.models.core_models import Brand
 from search.api.serializers import SearchBrandSerializer, \
@@ -34,15 +35,16 @@ class SearchView(views.APIView):
                     parent__isnull=True)
                 vendable_buyer_contracts_pks = set()
                 self.find_vendable_buyer_contracts(
-                    request.GET, parent_buyer_contracts, partner_contract,
+                    form.cleaned_data, parent_buyer_contracts, partner_contract,
                     postal_code, vendable_buyer_contracts_pks)
                 vendable_buyer_contracts = BuyerContract.objects.filter(
                     pk__in=vendable_buyer_contracts_pks).distinct()
                 # get vendable_offer_contracts
                 vendable_offer_contracts_pks = set()
                 self.find_vendable_offer_contracts(
-                    request.GET, vendable_buyer_contracts, partner_contract,
-                    postal_code, vendable_offer_contracts_pks)
+                    form.cleaned_data, vendable_buyer_contracts,
+                    partner_contract, postal_code,
+                    vendable_offer_contracts_pks)
                 vendable_offer_contracts = OfferContract.objects.filter(
                     pk__in=vendable_offer_contracts_pks)
 
@@ -50,7 +52,7 @@ class SearchView(views.APIView):
                 vendable_offers_pks = set()
                 vendable_offer_contract_offers = Offer.objects.filter(
                     contract__in=vendable_offer_contracts).distinct()
-                self.find_vendable_offers(request.GET,
+                self.find_vendable_offers(form.cleaned_data,
                                           vertical,
                                           vendable_offer_contract_offers,
                                           vendable_offers_pks)
