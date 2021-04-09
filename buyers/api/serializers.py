@@ -88,7 +88,7 @@ class BuyerContractSerializer(serializers.ModelSerializer):
 
     def get_ancestors(self, contract):
         # Returns a DESCENDING list of contract ancestors
-        return [IdNameSerializer(contr).data for contr in contract.get_ancestors()]
+        return IdNameSerializer(contract.get_ancestors(), many=True).data
 
     def get_client_data(self, contract):
         return IdNameSlugSerializer(contract.client).data
