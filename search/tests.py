@@ -193,11 +193,11 @@ class SearchFilteringTests(TenantTestCase):
                 'vertical': self.vertical,
                 'area_of_interest': self.area_of_interest.pk}
 
-        aoi_filtered_response = self.c.get('/api/search/', data)
+        area_of_interest_filtered_response = self.c.get('/api/search/', data)
 
         # Assert that AOI match returns correct offers
         self.assertEqual(
-            aoi_filtered_response.json(),
+            area_of_interest_filtered_response.json(),
             {'brands': [{
                 'brand_id': self.brand.pk,
                 'brand_name': self.brand.name,
@@ -254,11 +254,11 @@ class SearchFilteringTests(TenantTestCase):
                 'vertical': self.vertical,
                 'area_of_interest': self.area_of_interest2.pk}
 
-        aoi_not_match_response = self.c.get('/api/search/', data)
+        area_of_interest_not_match_response = self.c.get('/api/search/', data)
 
         # Assert that non-matching AOI returns nothing
         self.assertEqual(
-            aoi_not_match_response.json(),
+            area_of_interest_not_match_response.json(),
             {'brands': [],
              'num_brands': 0,
              'num_offers': 0}
