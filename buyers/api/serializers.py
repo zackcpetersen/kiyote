@@ -70,10 +70,8 @@ class BuyerContractSerializer(serializers.ModelSerializer):
     deliveries = BuyerDeliverySerializer(many=True, read_only=True)
     children = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
     offer_contracts = serializers.SerializerMethodField()
-    ancestor_buyer_group = BuyerContractGroupSerializer(many=False,
-                                                        read_only=True)
-    descendant_buyer_groups = BuyerContractGroupSerializer(many=True,
-                                                           read_only=True)
+    ancestor_buyer_group = BuyerContractGroupSerializer(read_only=True)
+    descendant_buyer_groups = BuyerContractGroupSerializer(read_only=True)
     ancestors = serializers.SerializerMethodField()
 
     class Meta:

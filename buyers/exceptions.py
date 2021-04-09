@@ -43,13 +43,13 @@ class ContractGeoNotAllowedException(ContractException):
             self.geo, self.contract)
 
 
-class ContractIsSisterBrand(ContractException):
-    def __init__(self, contract):
-        self.contract = contract
+class ContractIsSisterBrand(APIException):
+    status_code = 409
 
-    def __str__(self):
-        return 'Contract {} is sister brand of offer id passed in search or ' \
-               'previously submitted lead by user email'.format(self.contract)
+    def __init__(self, contract):
+        self.detail = 'Contract {} is sister brand of offer id passed in ' \
+                      'search or previously submitted lead by ' \
+                      'user email'.format(contract)
 
 
 class ContractIsBelowMinimumRpl(ContractException):
