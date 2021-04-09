@@ -64,13 +64,13 @@ class BuyerContractGroupSerializer(serializers.ModelSerializer):
 
 
 class BuyerContractSerializer(serializers.ModelSerializer):
-    form = FormSerializer(many=False, read_only=True)
-    caps = CapsSerializer(many=False, read_only=True)
+    form = FormSerializer(read_only=True)
+    caps = CapsSerializer(read_only=True)
     client_data = serializers.SerializerMethodField()
     deliveries = BuyerDeliverySerializer(many=True, read_only=True)
     children = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
     offer_contracts = serializers.SerializerMethodField()
-    ancestor_buyer_group = BuyerContractGroupSerializer(many=False, read_only=True)
+    ancestor_buyer_group = BuyerContractGroupSerializer(read_only=True)
     descendant_buyer_groups = BuyerContractGroupSerializer(many=True, read_only=True)
     ancestors = serializers.SerializerMethodField()
 
