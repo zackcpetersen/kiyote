@@ -52,13 +52,12 @@ class ContractIsSisterBrand(APIException):
                       'user email'.format(contract)
 
 
-class ContractIsBelowMinimumRpl(ContractException):
-    def __init__(self, contract):
-        self.contract = contract
+class ContractIsBelowMinimumRpl(APIException):
+    status_code = 409
 
-    def __str__(self):
-        return 'Contract {} is below minimum rpl set in search'.format(
-            self.contract)
+    def __init__(self, contract):
+        self.detail = 'Contract {} is below minimum rpl set in search'.format(
+            contract)
 
 
 class BuyerGroupDuplicateLeadException(ContractException):
