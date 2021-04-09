@@ -142,7 +142,7 @@ class ContractFormMixin(models.Model):
             self.check_inherited_form_rules()
 
     def check_inherited_form_rules(self):
-        ancestors = self.get_ancestors(include_self=False)
+        ancestors = self.get_ancestors()
         base_form_fields = [field.get_type_field.base_field
                             for field in self.form.fields.all()]
         for ancestor in ancestors:
