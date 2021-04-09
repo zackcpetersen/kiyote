@@ -76,10 +76,11 @@ class BuyerContractSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = BuyerContract
-        fields = ['name', 'rpl', 'client', 'client_data', 'form', 'parent', 'caps', 'geo',
-                  'deliveries', 'channels', 'buyer_group', 'ancestor_buyer_group',
-                  'descendant_buyer_groups', 'revenue_method', 'status', 'scheduled_start',
-                  'id', 'children', 'descendants', 'offer_contracts', 'ancestors']
+        fields = ['name', 'rpl', 'client', 'client_data', 'form', 'parent',
+                  'caps', 'geo', 'deliveries', 'channels', 'buyer_group',
+                  'ancestor_buyer_group', 'descendant_buyer_groups',
+                  'revenue_method', 'status', 'scheduled_start', 'id',
+                  'children', 'descendants', 'offer_contracts', 'ancestors']
 
     def get_offer_contracts(self, buyer_contract):
         return OfferContract.objects.filter(

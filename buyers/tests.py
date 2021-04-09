@@ -569,7 +569,8 @@ class BuyerContractTests(TenantTestCase):
         child_contract = BuyerContract.objects.create(client=self.client,
                                                       name='Child Contract',
                                                       parent=self.buyer_contract)
-        self.assertEqual(child_contract.ancestor_buyer_group.buyer_group, self.buyer_group)
+        self.assertEqual(child_contract.ancestor_buyer_group.buyer_group,
+                         self.buyer_group)
 
     def test_ancestor_buyer_group_serializer(self):
         child_contract = BuyerContract.objects.create(client=self.client,
