@@ -614,11 +614,13 @@ class SisterBrandMixin:
 
         # determine if self is sister contract from
         # exclude_sister_brands_by_offer_id list
+        # buyer_contracts
         if hasattr(self, 'offer_contracts'):
             if self in self.__class__.objects.filter(
                     offer_contracts__offer__pk__in=exclude_sister_brands_by_offer_id):
                 return self
-        else:
+        # offer_contracts
+        elif hasattr(self, 'offer'):
             if self in self.__class__.objects.filter(
                     offer__pk__in=exclude_sister_brands_by_offer_id):
                 return self
