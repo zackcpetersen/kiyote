@@ -1,34 +1,31 @@
-class BrandNotFoundException(Exception):
+from rest_framework.exceptions import APIException
+
+
+class BrandNotFoundException(APIException):
+    status_code = 409
+
     def __init__(self, brand):
-        self.brand = brand
-
-    def __str__(self):
-        return 'Brand with pk {} not found.'.format(self.brand)
+        self.detail = 'Brand with pk {} not found.'.format(brand)
 
 
-class CampusNotFoundException(Exception):
+class CampusNotFoundException(APIException):
+    status_code = 409
+
     def __init__(self, campus):
-        self.campus = campus
-
-    def __str__(self):
-        return 'Campus with pk {} not found.'.format(self.campus)
+        self.detail = 'Campus with pk {} not found.'.format(campus)
 
 
-class EducationProductAreaOfInterestException(Exception):
+class EducationProductAreaOfInterestException(APIException):
+    status_code = 409
+
     def __init__(self, product, area_of_interest):
-        self.product = product
-        self.area_of_interest = area_of_interest
-
-    def __str__(self):
-        return 'Product {} does not have Area of Interest {}'.format(
-            self.product, self.area_of_interest)
+        self.detail = 'Product {} does not have Area of Interest {}'.format(
+            product, area_of_interest)
 
 
-class EducationProductDegreeLevelException(Exception):
+class EducationProductDegreeLevelException(APIException):
+    status_code = 409
+
     def __init__(self, product, degree_level):
-        self.product = product
-        self.degree_level = degree_level
-
-    def __str__(self):
-        return 'Product {} does not have Degree Level {}'.format(
-            self.product, self.degree_level)
+        self.detail = 'Product {} does not have Degree Level {}'.format(
+            product, degree_level)

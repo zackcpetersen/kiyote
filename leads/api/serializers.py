@@ -16,7 +16,7 @@ class IdNameCodeSerializer(IdNameSerializer):
     code = serializers.CharField(max_length=255)
 
 
-class LeadModelSerializer(serializers.ModelSerializer):
+class LeadSerializer(serializers.ModelSerializer):
     buyer_client_data = serializers.SerializerMethodField()
     buyer_contract_data = serializers.SerializerMethodField()
     offer_contract_data = serializers.SerializerMethodField()
@@ -63,7 +63,7 @@ class LeadModelSerializer(serializers.ModelSerializer):
             return IdNameCodeSerializer(lead.campaign).data
 
 
-class LeadPageSerializer(LeadModelSerializer):
+class LeadPageSerializer(LeadSerializer):
     vertical_data = serializers.SerializerMethodField()
     pricing_tier_group_data = serializers.SerializerMethodField()
     channel_data = serializers.SerializerMethodField()

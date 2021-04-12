@@ -178,7 +178,6 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/3.0/howto/static-files/
 
 REST_FRAMEWORK = {
-    'EXCEPTION_HANDLER': 'neutron.exception_handler.neutron_exception_handler',
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework.authentication.SessionAuthentication',
         'rest_framework.authentication.TokenAuthentication',

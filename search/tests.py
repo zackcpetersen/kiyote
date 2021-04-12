@@ -9,7 +9,7 @@ from deliveries.models import BuyerDelivery
 from forms import constants as form_constants
 from forms.models import BaseOptionField, BaseOption, \
     OptionField, Option, BaseTextField, TextField, Form
-from locations import constants as loc_constants
+from locations import constants as location_constants
 from locations.models import Location
 from partners.models import Campaign, Channel, PartnerContract, \
     PricingTierGroup, PricingTier
@@ -21,9 +21,9 @@ class SearchAPITest(TenantTestCase):
     def setUp(self):
         self.maxDiff = None
         self.world = Location.objects.create(name='Earth', code='earth',
-                                             scope=loc_constants.SCOPE_PLANET)
+                                             scope=location_constants.SCOPE_PLANET)
         self.location = Location.objects.create(
-            name='84105', code='84105', scope=loc_constants.SCOPE_POSTAL_CODE,
+            name='84105', code='84105', scope=location_constants.SCOPE_POSTAL_CODE,
             world=self.world)
 
         self.client = ClientModel.objects.create(
@@ -126,9 +126,9 @@ class SearchFilteringTests(TenantTestCase):
     def setUp(self):
         self.maxDiff = None
         self.world = Location.objects.create(name='Earth', code='earth',
-                                             scope=loc_constants.SCOPE_PLANET)
+                                             scope=location_constants.SCOPE_PLANET)
         self.location = Location.objects.create(
-            name='84105', code='84105', scope=loc_constants.SCOPE_POSTAL_CODE,
+            name='84105', code='84105', scope=location_constants.SCOPE_POSTAL_CODE,
             world=self.world)
 
         self.client = ClientModel.objects.create(
@@ -193,11 +193,11 @@ class SearchFilteringTests(TenantTestCase):
                 'vertical': self.vertical,
                 'area_of_interest': self.area_of_interest.pk}
 
-        aoi_filtered_response = self.c.get('/api/search/', data)
+        area_of_interest_filtered_response = self.c.get('/api/search/', data)
 
         # Assert that AOI match returns correct offers
         self.assertEqual(
-            aoi_filtered_response.json(),
+            area_of_interest_filtered_response.json(),
             {'brands': [{
                 'brand_id': self.brand.pk,
                 'brand_name': self.brand.name,
@@ -254,11 +254,11 @@ class SearchFilteringTests(TenantTestCase):
                 'vertical': self.vertical,
                 'area_of_interest': self.area_of_interest2.pk}
 
-        aoi_not_match_response = self.c.get('/api/search/', data)
+        area_of_interest_not_match_response = self.c.get('/api/search/', data)
 
         # Assert that non-matching AOI returns nothing
         self.assertEqual(
-            aoi_not_match_response.json(),
+            area_of_interest_not_match_response.json(),
             {'brands': [],
              'num_brands': 0,
              'num_offers': 0}
@@ -363,9 +363,9 @@ class SearchFullTest(TenantTestCase):
     def setUp(self):
         self.maxDiff = None
         self.world = Location.objects.create(name='Earth', code='earth',
-                                             scope=loc_constants.SCOPE_PLANET)
+                                             scope=location_constants.SCOPE_PLANET)
         self.location = Location.objects.create(
-            name='84105', code='84105', scope=loc_constants.SCOPE_POSTAL_CODE,
+            name='84105', code='84105', scope=location_constants.SCOPE_POSTAL_CODE,
             world=self.world)
 
         # create client
