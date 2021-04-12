@@ -15,9 +15,9 @@ from clients.models import Client
 from geos import constants as geos_constants
 from geos.elastic.elasticsearch_wrapper import ElasticSearchWrapper
 from geos.models import Geo
-from geos.utils import chunk
 from locations import constants as locations_constants
 from locations.models import Location, LocationSetHash
+from neutron.utils import chunk
 from partners.models import Campaign, Channel, PartnerContract, \
     PricingTierGroup, PricingTier
 from products.models.core_models import Brand

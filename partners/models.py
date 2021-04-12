@@ -43,6 +43,8 @@ class PartnerContract(PartnerContractCapsMixin,
     pricing_tier_group = models.ForeignKey('partners.PricingTierGroup',
                                            on_delete=models.SET_NULL,
                                            null=True, blank=True)
+    campaign_code_prefix = models.CharField(max_length=3, unique=True,
+                                            null=True, blank=True)
 
     def __str__(self):
         return '{} ({})'.format(self.name, self.pk)
@@ -52,7 +54,8 @@ class Campaign(TimestampMixin, models.Model):
     contract = models.ForeignKey(PartnerContract, on_delete=models.PROTECT)
 
     name = models.CharField(max_length=255, verbose_name='Campaign Name')
-    code = models.CharField(max_length=255, verbose_name='Campaign Code')
+    code = models.CharField(max_length=14, verbose_name='Campaign Code',
+                            db_index=True, unique=True)
 
     @property
     def client(self):
