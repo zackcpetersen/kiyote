@@ -1,21 +1,15 @@
 from django.db import models
 from django.db.models import Q
-from django.db.models.signals import pre_save
+from django.db.models.signals import pre_save, post_save
 from django.dispatch import receiver
 
 from contracts.models import Contract
+from contracts.utils import generate_campaign_code_util
 from neutron.mixins import TimestampMixin
 from partners.exceptions import PricingTierLowerBoundException, \
     UniquePricingTierException, PricingTierDoesNotExist
 from partners.mixins import PartnerContractPingBackMixin, \
     PartnerContractSuppressionMixin, PartnerContractCapsMixin
-
-
-class Channel(models.Model):
-    name = models.CharField(max_length=255, blank=True, null=True)
-
-    def __str__(self):
-        return '{}'.format(self.name)
 
 
 @receiver(pre_save, sender='partners.PricingTier')
@@ -32,6 +26,21 @@ def check_unique_pricing_tier(sender, instance, **kwargs):
 
 
 pre_save.connect(check_unique_pricing_tier, sender='partners.PricingTier')
+
+
+@receiver(post_save, sender='partners.Campaign')
+def generate_campaign_code(sender, instance, **kwargs):
+    generate_campaign_code_util(instance)
+
+
+post_save.connect(generate_campaign_code, sender='partners.Campaign')
+
+
+class Channel(models.Model):
+    name = models.CharField(max_length=255, blank=True, null=True)
+
+    def __str__(self):
+        return '{}'.format(self.name)
 
 
 class PartnerContract(PartnerContractCapsMixin,
