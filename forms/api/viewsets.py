@@ -12,7 +12,8 @@ class FormViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows Forms to be viewed.
     """
-    queryset = Form.objects.all()
+    queryset = Form.objects.all().select_related('buyercontract', 'offercontract').prefetch_related(
+        'fields', 'injected_fields', 'additional_form_content_tcpa')
     serializer_class = form_serializers.FormSerializer
 
 
