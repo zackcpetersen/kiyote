@@ -4,8 +4,10 @@ from django.db.models.signals import pre_save, post_save
 from django.dispatch import receiver
 
 from contracts.models import Contract
-from contracts.utils import generate_campaign_code_util
+from contracts import utils as contracts_utils
 from neutron.mixins import TimestampMixin
+from neutron import utils as neutron_utils
+from partners import constants as partners_constants
 from partners.exceptions import PricingTierLowerBoundException, \
     UniquePricingTierException, PricingTierDoesNotExist
 from partners.mixins import PartnerContractPingBackMixin, \
@@ -30,7 +32,7 @@ pre_save.connect(check_unique_pricing_tier, sender='partners.PricingTier')
 
 @receiver(post_save, sender='partners.Campaign')
 def generate_campaign_code(sender, instance, **kwargs):
-    generate_campaign_code_util(instance)
+    contracts_utils.generate_campaign_code_util(instance)
 
 
 post_save.connect(generate_campaign_code, sender='partners.Campaign')
@@ -57,6 +59,16 @@ class PartnerContract(PartnerContractCapsMixin,
 
     def __str__(self):
         return '{} ({})'.format(self.name, self.pk)
+
+    def generate_mfbsids(self, size=partners_constants.DEFAULT_ALTERNATE_IDS_FOR_CONTRACT):
+        for i in range(size):
+            CampaignCodeAlternateId.create_with_random(self)
+
+    def select_ccai_random_id(self):
+        q = self.campaigncodealternateid_set.filter(enabled=True)
+        if q.count() == 0:
+            return None
+        return q.order_by('?')[0].random_id
 
 
 class Campaign(TimestampMixin, models.Model):
@@ -109,3 +121,25 @@ class PricingTier(models.Model):
                                          self.upper_bound,
                                          self.payout,
                                          self.pricing_tier_group)
+
+
+class CampaignCodeAlternateId(TimestampMixin, models.Model):
+    contract = models.ForeignKey(PartnerContract, on_delete=models.PROTECT)
+    random_id = models.CharField(max_length=12, unique=True)
+    enabled = models.BooleanField(default=True)
+
+    @classmethod
+    def create_with_random(cls, contract):
+        return cls.objects.create(
+            contract=contract, random_id=cls.generate_random_id())
+
+    @classmethod
+    def generate_random_id(cls):
+        while True:
+            random_id = neutron_utils.generate_random_value(
+                partners_constants.ALTERNATE_ID_RANDOM_ID_LENGTH)
+            if cls.objects.filter(random_id=random_id).count() == 0:
+                return random_id
+
+    class Meta:
+        ordering = ['id']
