@@ -18,6 +18,8 @@ class BaseField(TimestampMixin, models.Model):
             return self.basetextfield
         elif hasattr(self, 'baseoptionfield'):
             return self.baseoptionfield
+        elif hasattr(self, 'basebooleanfield'):
+            return self.basebooleanfield
         else:
             return None
 
@@ -63,6 +65,16 @@ class BaseOption(models.Model):
 
     def __str__(self):
         return 'BaseOption: {} for {}'.format(self.value, self.field)
+
+
+class BaseBooleanField(BaseField):
+    def generate(self):
+        return django_forms.BooleanField(label=self.label,
+                                         help_text=self.description,
+                                         required=False)
+
+    def __str__(self):
+        return 'BaseBooleanField: {}'.format(self.name)
 
 
 # Form and Fields
@@ -126,7 +138,7 @@ class Field(models.Model):
 
     def __str__(self):
         return 'Field: {} Mapping: {} for {}'.format(self.label, self.mapping,
-                                                   self.form.pk)
+                                                     self.form.pk)
 
     @property
     def get_type_field(self):
@@ -152,6 +164,9 @@ class Field(models.Model):
 
     def generate_delivery_field(self, value):
         return self.get_type_field.generate_delivery_field(value)
+
+    def generate_double_optin_field(self):
+        return self.get_type_field.generate_double_optin_field()
 
 
 class TextField(Field):
@@ -314,6 +329,29 @@ class Option(models.Model):
                                     mapping=base_option.value)
 
         return option
+
+
+class BooleanField(Field):
+    base_field = models.ForeignKey('forms.BaseBooleanField',
+                                   on_delete=models.PROTECT)
+
+    def __str__(self):
+        return 'BooleanField: {} Mapping: {} for {}'.format(self.label,
+                                                            self.mapping,
+                                                            self.form.pk)
+
+    def generate(self):
+        return django_forms.BooleanField(label=self.label,
+                                         help_text=self.base_field.description,
+                                         required=True)
+
+    def generate_double_optin_field(self):
+        return django_forms.BooleanField(label=self.label,
+                                         help_text=self.base_field.description,
+                                         required=False,
+                                         widget=django_forms.CheckboxInput(
+                                             attrs={
+                                                 'data-type': 'double-optin'}))
 
 
 class InjectedFieldType(models.Model):
