@@ -28,12 +28,12 @@ def check_unique_pricing_tier(sender, instance, **kwargs):
 pre_save.connect(check_unique_pricing_tier, sender='partners.PricingTier')
 
 
-@receiver(post_save, sender='partners.Campaign')
+@receiver(pre_save, sender='partners.Campaign')
 def generate_campaign_code(sender, instance, **kwargs):
     generate_campaign_code_util(instance)
 
 
-post_save.connect(generate_campaign_code, sender='partners.Campaign')
+pre_save.connect(generate_campaign_code, sender='partners.Campaign')
 
 
 class Channel(models.Model):
@@ -52,8 +52,6 @@ class PartnerContract(PartnerContractCapsMixin,
     pricing_tier_group = models.ForeignKey('partners.PricingTierGroup',
                                            on_delete=models.SET_NULL,
                                            null=True, blank=True)
-    campaign_code_prefix = models.CharField(max_length=3, unique=True,
-                                            null=True, blank=True)
 
     def __str__(self):
         return '{} ({})'.format(self.name, self.pk)
@@ -63,15 +61,15 @@ class Campaign(TimestampMixin, models.Model):
     contract = models.ForeignKey(PartnerContract, on_delete=models.PROTECT)
 
     name = models.CharField(max_length=255, verbose_name='Campaign Name')
-    code = models.CharField(max_length=14, verbose_name='Campaign Code',
-                            db_index=True, unique=True)
+    code = models.CharField(max_length=14, db_index=True, unique=True)
+    code_prefix = models.CharField(max_length=3, unique=True)
+
+    def __str__(self):
+        return 'Campaign {}'.format(self.name)
 
     @property
     def client(self):
         return self.contract.client.pk
-
-    def __str__(self):
-        return 'Campaign {}'.format(self.name)
 
 
 class PricingTierGroup(models.Model):
