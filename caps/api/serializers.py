@@ -34,6 +34,7 @@ class DayCapBulkCreateSerializer(serializers.Serializer):
 class DayCapBulkDeleteSerializer(serializers.Serializer):
     caps = serializers.CharField()
 
+
 class CapGenericSerializer(serializers.Serializer):
     date = serializers.DateField()
     limit = serializers.IntegerField()
