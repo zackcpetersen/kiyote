@@ -1,7 +1,10 @@
-from rest_framework import viewsets
+import copy
 
-from caps.api.serializers import CapsSerializer, DayCapSerializer, \
-    MonthCapSerializer
+from rest_framework import views, viewsets
+from rest_framework.response import Response
+
+from caps.api import serializers
+from caps import forms
 from caps.models import Caps, DayCap, MonthCap
 
 
@@ -10,7 +13,7 @@ class CapsViewSet(viewsets.ModelViewSet):
     API Endpoint to create and view new caps
     """
     queryset = Caps.objects.all().prefetch_related('monthcap_set', 'daycap_set')
-    serializer_class = CapsSerializer
+    serializer_class = serializers.CapsSerializer
 
 
 class DayCapViewSet(viewsets.ModelViewSet):
@@ -18,7 +21,7 @@ class DayCapViewSet(viewsets.ModelViewSet):
     API Endpoint to create and view new day caps
     """
     queryset = DayCap.objects.all()
-    serializer_class = DayCapSerializer
+    serializer_class = serializers.DayCapSerializer
 
 
 class MonthCapViewSet(viewsets.ModelViewSet):
@@ -26,4 +29,28 @@ class MonthCapViewSet(viewsets.ModelViewSet):
     API Endpoint to create and view new month caps
     """
     queryset = MonthCap.objects.all()
-    serializer_class = MonthCapSerializer
+    serializer_class = serializers.MonthCapSerializer
+
+
+class DayCapBulkUpdateView(views.APIView):
+    def post(self, request):
+        form = forms.DayCapBulkForm(request.data)
+        if form.is_valid():
+            existing_caps = form.cleaned_data['existing_caps']
+            existing_caps.update(limit=form.cleaned_data['limit'])
+
+            bulk_caps = [DayCap(parent=form.cleaned_data['parent'],
+                                limit=form.cleaned_data['limit'],
+                                date=cap_date) for cap_date in form.cleaned_data['new_dates']]
+            new_caps = DayCap.objects.bulk_create(bulk_caps)
+            new_cap_pks = [cap.pk for cap in new_caps]
+
+            all_pks = form.cleaned_data['existing_cap_pks'] + new_cap_pks
+            all_caps = DayCap.objects.filter(pk__in=all_pks).distinct()
+
+            form.cleaned_data['caps'] = all_caps
+            form.cleaned_data['parent'] = form.cleaned_data['parent'].pk
+
+            serializer = serializers.DayCapBulkSerializer(form.cleaned_data)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
