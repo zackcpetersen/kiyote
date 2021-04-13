@@ -83,6 +83,13 @@ class InjectedFieldFormSet(viewsets.ModelViewSet):
     queryset = InjectedField.objects.all()
     serializer_class = form_serializers.InjectedFieldSerializer
 
+class AdditionalFormContentFormSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows InjectedFields to be viewed.
+    """
+    queryset = AdditionalFormContentTcpa.objects.all()
+    serializer_class = form_serializers.AdditionalFormContentTcpaSerializer
+
 
 class AdditionalFormContentFormSet(viewsets.ModelViewSet):
     """

@@ -608,6 +608,7 @@ class SisterBrandMixin:
         if data.get('email'):
             submitted_leads = Lead.objects.filter(
                 data__email=data.get('email'))
+
             # extend list of offer ids with any previously submitted lead offer
             exclude_sister_brands_by_offer_id.extend(
                 submitted_leads.values_list('offer__pk', flat=True))
@@ -624,3 +625,10 @@ class SisterBrandMixin:
             if self in self.__class__.objects.filter(
                     offer__pk__in=exclude_sister_brands_by_offer_id):
                 return self
+
+
+class MinimumRplMixin:
+    def is_below_minimum_rpl(self, partner_contract, contract_rpl):
+        if contract_rpl < partner_contract.minimum_rpl:
+            return True, [buyer_exceptions.ContractIsBelowMinimumRpl(self)]
+        return False, []
