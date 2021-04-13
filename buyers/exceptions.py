@@ -30,7 +30,7 @@ class ContractGeoNotAllowedException(APIException):
             geo, contract)
 
 
-class ContractIsSisterBrand(ContractException):
+class ContractIsSisterBrand(Exception):
     def __init__(self, contract):
         self.contract = contract
 
@@ -39,7 +39,7 @@ class ContractIsSisterBrand(ContractException):
                'previously submitted lead by user email'.format(self.contract)
 
 
-class ContractIsBelowMinimumRpl(ContractException):
+class ContractIsBelowMinimumRpl(Exception):
     def __init__(self, contract):
         self.contract = contract
 
