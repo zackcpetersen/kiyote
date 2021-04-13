@@ -34,7 +34,7 @@ class MonthCapViewSet(viewsets.ModelViewSet):
 
 class DayCapBulkUpdateView(views.APIView):
     def post(self, request):
-        form = forms.DayCapBulkForm(request.data)
+        form = forms.DayCapBulkCreateForm(request.data)
         if form.is_valid():
             existing_caps = form.cleaned_data['existing_caps']
             existing_caps.update(limit=form.cleaned_data['limit'])
@@ -51,6 +51,15 @@ class DayCapBulkUpdateView(views.APIView):
             form.cleaned_data['caps'] = all_caps
             form.cleaned_data['parent'] = form.cleaned_data['parent'].pk
 
-            serializer = serializers.DayCapBulkSerializer(form.cleaned_data)
+            serializer = serializers.DayCapBulkCreateSerializer(form.cleaned_data)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+    def delete(self, request):
+        form = forms.DayCapBulkDeleteForm(request.data)
+        if form.is_valid():
+            deleted_pks = list(form.cleaned_data['caps'].values_list('pk', flat=True))
+            form.cleaned_data['caps'].delete()
+            serializer = serializers.DayCapBulkDeleteSerializer({'caps': deleted_pks})
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)

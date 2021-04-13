@@ -10,7 +10,7 @@ class CapsForm(forms.Form):
     months = forms.IntegerField(required=False, min_value=1)
 
 
-class DayCapBulkForm(forms.Form):
+class DayCapBulkCreateForm(forms.Form):
     parent = forms.ModelChoiceField(queryset=Caps.objects.all())
     dates = forms.CharField()
     limit = forms.IntegerField(min_value=1)
@@ -30,3 +30,22 @@ class DayCapBulkForm(forms.Form):
         existing_dates = self.cleaned_data['existing_caps'].values_list('date', flat=True)
         self.cleaned_data['new_dates'] = set(self.cleaned_data['dates']) - set(existing_dates)
         self.cleaned_data['existing_cap_pks'] = list(self.cleaned_data['existing_caps'].values_list('pk', flat=True))
+
+
+class DayCapBulkDeleteForm(forms.Form):
+    caps = forms.CharField()
+
+    def clean_caps(self):
+        if not isinstance(self.data['caps'], list):
+            return self.add_error('caps', 'Must pass a list of day cap pks')
+        existing_caps = DayCap.objects.none()
+        try:
+            existing_caps = DayCap.objects.filter(pk__in=self.data['caps'])
+        except ValueError as e:
+            self.add_error('caps', e)
+        if len(self.data['caps']) > len(existing_caps):
+            cleaned_pks = existing_caps.values_list('pk', flat=True)
+            invalid = set(self.data['caps']) - set(cleaned_pks)
+            msg = '{} are invalid daycap ids'.format(invalid)
+            return self.add_error('caps', msg)
+        return existing_caps
