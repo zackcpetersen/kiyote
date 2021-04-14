@@ -7,12 +7,7 @@ def generate_campaign_code_util(campaign=None):
         contracts_constants.CAMPAIGN_CODE_LENGTH)
     contract = campaign.contract
 
-    if contract and contract.campaign_code_prefix:
-        campaign_code = '{0}-{1}'.format(contract.campaign_code_prefix,
-                                         campaign_code)
-
-    try:
-        campaign.code = campaign_code
-        campaign.save()
-    except campaign.DoesNotExist:
-        return ''
+    if contract and campaign.code_prefix:
+        campaign_code_complete = '{}-{}'.format(campaign.code_prefix,
+                                                campaign_code)
+        campaign.code = campaign_code_complete
