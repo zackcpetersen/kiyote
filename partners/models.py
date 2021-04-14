@@ -6,6 +6,7 @@ from django.dispatch import receiver
 from contracts.models import Contract
 from contracts.utils import generate_campaign_code_util
 from neutron.mixins import TimestampMixin
+from neutron.utils import generate_random_value
 from partners.exceptions import PricingTierLowerBoundException, \
     UniquePricingTierException, PricingTierDoesNotExist
 from partners.mixins import PartnerContractPingBackMixin, \
@@ -64,7 +65,8 @@ class Campaign(TimestampMixin, models.Model):
 
     name = models.CharField(max_length=255, verbose_name='Campaign Name')
     code = models.CharField(max_length=14, db_index=True, unique=True)
-    code_prefix = models.CharField(max_length=3, unique=True)
+    code_prefix = models.CharField(max_length=3, unique=True,
+                                   default=generate_random_value(3))
 
     def __str__(self):
         return 'Campaign {}'.format(self.name)
