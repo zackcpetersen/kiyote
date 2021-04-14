@@ -54,8 +54,8 @@ class PartnerContract(PartnerContractCapsMixin,
     pricing_tier_group = models.ForeignKey('partners.PricingTierGroup',
                                            on_delete=models.SET_NULL,
                                            null=True, blank=True)
-    campaign_code_prefix = models.CharField(max_length=3, unique=True,
-                                            null=True, blank=True)
+    minimum_rpl = models.DecimalField(max_digits=20, decimal_places=2,
+                                      blank=True, null=True)
 
     def __str__(self):
         return '{} ({})'.format(self.name, self.pk)
