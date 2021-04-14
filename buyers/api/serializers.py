@@ -64,8 +64,8 @@ class BuyerContractGroupSerializer(serializers.ModelSerializer):
 
 
 class BuyerContractSerializer(serializers.ModelSerializer):
-    form = FormSerializer(many=False, read_only=True)
-    caps = CapsSerializer(many=False, read_only=True)
+    form = FormSerializer(read_only=True)
+    caps = CapsSerializer(read_only=True)
     client_data = serializers.SerializerMethodField()
     deliveries = BuyerDeliverySerializer(many=True, read_only=True)
     children = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
@@ -89,7 +89,7 @@ class BuyerContractSerializer(serializers.ModelSerializer):
 
     def get_ancestors(self, contract):
         # Returns a DESCENDING list of contract ancestors
-        return [IdNameSerializer(contr).data for contr in contract.get_ancestors()]
+        return IdNameSerializer(contract.get_ancestors(), many=True).data
 
     def get_client_data(self, contract):
         return IdNameSlugSerializer(contract.client).data

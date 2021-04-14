@@ -9,7 +9,7 @@ class CapsViewSet(viewsets.ModelViewSet):
     """
     API Endpoint to create and view new caps
     """
-    queryset = Caps.objects.all()
+    queryset = Caps.objects.all().prefetch_related('monthcap_set', 'daycap_set')
     serializer_class = CapsSerializer
 
 

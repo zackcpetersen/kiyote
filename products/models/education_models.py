@@ -73,7 +73,7 @@ class EducationProduct(Product):
                                      verbose_name='Degree Level')
     description = models.CharField(max_length=9999, null=True, blank=True)
 
-    def has_aoi(self, area_of_interest):
+    def has_area_of_interest(self, area_of_interest):
         if area_of_interest:
             if self.area_of_interest.pk == area_of_interest.pk:
                 return True, []
@@ -90,11 +90,11 @@ class EducationProduct(Product):
         return True, []
 
     def is_vendable(self, data):
-        has_aoi, aoi_exceptions = self.has_aoi(data.get(
+        has_area_of_interest, area_of_interest_exceptions = self.has_area_of_interest(data.get(
             'area_of_interest'))
         has_degree_level, degreelvl_exceptions = self.has_degree_level(
             data.get('degree_level'))
-        vendability = all([has_aoi, has_degree_level])
-        exceptions = aoi_exceptions + degreelvl_exceptions
+        vendability = all([has_area_of_interest, has_degree_level])
+        exceptions = area_of_interest_exceptions + degreelvl_exceptions
 
         return vendability, exceptions

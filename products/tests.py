@@ -145,8 +145,8 @@ class BrandApiTests(TenantTestCase):
             ]
         )
 
-        with self.assertRaises(BrandNotFoundException):
-            self.c.get('/api/brand-logos/brand/9999999/')
+        response = self.c.get('/api/brand-logos/brand/9999999/')
+        self.assertEqual(response.status_code, 409)
 
 
 class CampusApiTests(TenantTestCase):
@@ -310,8 +310,8 @@ class CampusApiTests(TenantTestCase):
             ]
         )
 
-        with self.assertRaises(CampusNotFoundException):
-            self.c.get('/api/campus-logos/campus/999999999/')
+        response = self.c.get('/api/campus-logos/campus/999999999/')
+        self.assertEqual(response.status_code, 409)
 
 
 class ProductApiTests(TenantTestCase):
