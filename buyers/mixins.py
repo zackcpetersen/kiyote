@@ -7,6 +7,7 @@ from django.dispatch import receiver
 
 from buyers import exceptions as buyer_exceptions
 from caps.mixins import ContractCapsMixin
+from caps.models import Caps
 from deliveries.types import HttpPostDelivery, MockHttpPostDelivery
 from forms.models import Form, OptionField, TextField
 from geos import constants as geos_constants
@@ -14,13 +15,6 @@ from geos.elastic.elasticsearch_wrapper import ElasticSearchWrapper
 from geos.exceptions import GeoLocationNotFoundException
 from geos.models import Geo
 from leads.models import Lead
-
-import datetime
-import pytz
-
-from dateutil.relativedelta import relativedelta
-from caps.models import Caps
-from caps import exceptions as caps_exceptions
 
 
 @receiver(pre_save, sender=OptionField)
@@ -110,7 +104,7 @@ pre_save.connect(check_buyer_contract_family_channels, sender='buyers.BuyerContr
 @receiver(pre_save, sender='buyers.BuyerContract')
 def check_ancestor_buyer_group(sender, instance, **kwargs):
     if instance.buyer_group:
-        ancestor = instance.get_bg_ancestor_contract
+        ancestor = instance.get_buyer_group_ancestor_contract
         if ancestor and ancestor != instance:
             raise buyer_exceptions.NoChildBuyerGroupAllowedException(ancestor)
 
@@ -148,7 +142,7 @@ class ContractFormMixin(models.Model):
             self.check_inherited_form_rules()
 
     def check_inherited_form_rules(self):
-        ancestors = self.get_ancestors(include_self=False)
+        ancestors = self.get_ancestors()
         base_form_fields = [field.get_type_field.base_field
                             for field in self.form.fields.all()]
         for ancestor in ancestors:
@@ -186,13 +180,12 @@ class ContractFormMixin(models.Model):
             vendability = []
             exceptions = []
 
-            oc_is_vendable, oc_exceptions = self.scrub_form_is_valid(data, False)
-            vendability.append(oc_is_vendable)
-            exceptions.append(oc_exceptions)
+            is_vendable, exceptions_list = self.scrub_form_is_valid(data, False)
+            vendability.append(is_vendable)
+            exceptions.append(exceptions_list)
 
-            bc_parent = self.parent
             the_ansc = [ancestor.scrub_form_is_valid(data, False)
-                        for ancestor in bc_parent.get_ancestors(
+                        for ancestor in self.parent.get_ancestors(
                     ascending=True, include_self=True)]
             for is_vendable, exceptions in the_ansc:
                 vendability.append(is_vendable)
@@ -230,13 +223,12 @@ class ContractSuppressionMixin:
             vendability = []
             exceptions = []
             if lead_stage:
-                oc_is_vendable, oc_exceptions = self.is_suppressed(
+                is_vendable, exceptions_list = self.is_suppressed(
                     partner_contract, False)
-                vendability.append(oc_is_vendable)
-                exceptions.append(oc_exceptions)
+                vendability.append(is_vendable)
+                exceptions.append(exceptions_list)
 
-                bc_parent = self.parent
-                self.check_suppressions_ancestors(partner_contract, bc_parent,
+                self.check_suppressions_ancestors(partner_contract, self.parent,
                                                   vendability, exceptions)
                 return any(vendability), exceptions
             else:
@@ -480,9 +472,8 @@ class ContractGeosMixin(models.Model):
                     vendability.append(False)
                     exceptions.append(GeoLocationNotFoundException(self, location))
 
-                bc_parent = self.parent
                 self.check_geo_database_ancestors(
-                    location, bc_parent, vendability, exceptions)
+                    location, self.parent, vendability, exceptions)
                 return any(vendability), exceptions
             else:
                 self.check_geo_database_ancestors(
@@ -510,8 +501,7 @@ class ContractGeosMixin(models.Model):
                     vendability.append(False)
                     exceptions.append(GeoLocationNotFoundException(self, location))
 
-                bc_parent = self.parent
-                self.check_geo_elastic_ancestors(location, elastic, bc_parent,
+                self.check_geo_elastic_ancestors(location, elastic, self.parent,
                                                  vendability, exceptions)
                 return any(vendability), exceptions
             else:

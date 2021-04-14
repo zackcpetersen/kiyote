@@ -355,8 +355,8 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
 
     def test_buyer_contract_form_field_add_delete(self):
         # Assert no form fields exist
-        bc_response = self.c.get('{}{}/'.format(self.buyer_url, self.buyer_contract.pk))
-        self.assertFalse(bc_response.json()['form']['fields'])
+        buyer_contract_response = self.c.get('{}{}/'.format(self.buyer_url, self.buyer_contract.pk))
+        self.assertFalse(buyer_contract_response.json()['form']['fields'])
 
         # Create base form fields
         self.base_text_first_name = BaseTextField.objects.create(

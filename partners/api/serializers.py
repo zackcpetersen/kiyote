@@ -56,7 +56,7 @@ class ChannelSerializer(serializers.ModelSerializer):
 
 class PartnerContractSerializer(serializers.ModelSerializer):
     client_data = serializers.SerializerMethodField()
-    caps = CapsSerializer(many=False, read_only=True)
+    caps = CapsSerializer(read_only=True)
     children = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
     campaigns = serializers.SerializerMethodField()
     ancestors = serializers.SerializerMethodField()
