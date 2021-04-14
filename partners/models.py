@@ -44,7 +44,7 @@ class PartnerContract(PartnerContractCapsMixin,
                                            on_delete=models.SET_NULL,
                                            null=True, blank=True)
     minimum_rpl = models.DecimalField(max_digits=20, decimal_places=2,
-                                      default=0.00)
+                                      blank=True, null=True)
 
     def __str__(self):
         return '{} ({})'.format(self.name, self.pk)
