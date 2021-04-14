@@ -76,9 +76,8 @@ class Campaign(TimestampMixin, models.Model):
 
     name = models.CharField(max_length=255, verbose_name='Campaign Name')
     code = models.CharField(max_length=14, db_index=True, unique=True)
-    code_prefix = models.CharField(
-        max_length=3, unique=True,
-        default=neutron_utils.generate_random_value(3))
+    code_prefix = models.CharField(max_length=3,
+                                   default=generate_random_value(3))
 
     def __str__(self):
         return 'Campaign {}'.format(self.name)
