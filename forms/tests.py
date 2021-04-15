@@ -10,7 +10,7 @@ from clients.models import Client
 from forms import constants
 from forms.models import BaseOption, BaseOptionField, BaseTextField, \
     BaseBooleanField, Option, OptionField, TextField, BooleanField, \
-    InjectedFieldType, InjectedField
+    InjectedFieldType, InjectedField, AdditionalFormContentTcpa
 
 
 class CreateFormApiTest(TenantTestCase):
@@ -196,16 +196,21 @@ class CreateAdditionalFormContentTcpaTest(TenantTestCase):
                 'additional_content_type': 'tcpa',
                 'additional_content_block': 'This is a test of TCPA content.',
                 'leadid_toggle': True,
-                'double_optin': False
+                'leadid_toggle_field_name': 'leadid_tcpa_disclosure',
+                'double_optin': False,
+                'double_optin_field_name': ''
             }, content_type='application/json')
+        additional_form_content_tcpa = AdditionalFormContentTcpa.objects.last()
         self.assertEqual(
             additional_form_content_create_response.json(),
-            {"id": 1,
-             "leadid_toggle": True,
-             "double_optin": False,
-             "additional_content_type": "tcpa",
-             "additional_content_block": "This is a test of TCPA content.",
-             "form": 1}
+            {"id": additional_form_content_tcpa.id,
+             "leadid_toggle": additional_form_content_tcpa.leadid_toggle,
+             "leadid_toggle_field_name": additional_form_content_tcpa.leadid_toggle_field_name,
+             "double_optin": additional_form_content_tcpa.double_optin,
+             "double_optin_field_name": additional_form_content_tcpa.double_optin_field_name,
+             "additional_content_type": additional_form_content_tcpa.additional_content_type,
+             "additional_content_block": additional_form_content_tcpa.additional_content_block,
+             "form": additional_form_content_tcpa.form.pk}
         )
 
 
