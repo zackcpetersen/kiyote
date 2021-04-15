@@ -344,10 +344,6 @@ class BooleanField(Field):
 
     @classmethod
     def clone_base_field(cls, form, order, base_field):
-        if not isinstance(base_field, BaseBooleanField):
-            raise ValueError('base_field parameter must be an instance of '
-                             'BaseBooleanField')
-
         return cls.objects.create(base_field=base_field, form=form,
                                   label=base_field.label, mapping=None,
                                   type=base_field.type, order=order)
