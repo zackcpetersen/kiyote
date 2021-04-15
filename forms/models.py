@@ -68,6 +68,9 @@ class BaseOption(models.Model):
 
 
 class BaseBooleanField(BaseField):
+    type = models.CharField(
+        max_length=255, choices=constants.BOOLEAN_FIELD_TYPE_CHOICES)
+
     def generate(self):
         return django_forms.BooleanField(label=self.label,
                                          help_text=self.description,
@@ -146,6 +149,8 @@ class Field(models.Model):
             return self.textfield
         elif hasattr(self, 'optionfield'):
             return self.optionfield
+        elif hasattr(self, 'booleanfield'):
+            return self.booleanfield
         else:
             return None
 
@@ -164,9 +169,6 @@ class Field(models.Model):
 
     def generate_delivery_field(self, value):
         return self.get_type_field.generate_delivery_field(value)
-
-    def generate_double_optin_field(self):
-        return self.get_type_field.generate_double_optin_field()
 
 
 class TextField(Field):
@@ -340,18 +342,20 @@ class BooleanField(Field):
                                                             self.mapping,
                                                             self.form.pk)
 
+    @classmethod
+    def clone_base_field(cls, form, order, base_field):
+        if not isinstance(base_field, BaseBooleanField):
+            raise ValueError('base_field parameter must be an instance of '
+                             'BaseBooleanField')
+
+        return cls.objects.create(base_field=base_field, form=form,
+                                  label=base_field.label, mapping=None,
+                                  type=base_field.type, order=order)
+
     def generate(self):
         return django_forms.BooleanField(label=self.label,
                                          help_text=self.base_field.description,
-                                         required=True)
-
-    def generate_double_optin_field(self):
-        return django_forms.BooleanField(label=self.label,
-                                         help_text=self.base_field.description,
-                                         required=False,
-                                         widget=django_forms.CheckboxInput(
-                                             attrs={
-                                                 'data-type': 'double-optin'}))
+                                         required=False)
 
 
 class InjectedFieldType(models.Model):

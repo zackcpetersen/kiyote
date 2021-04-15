@@ -9,7 +9,8 @@ from buyers.models import BuyerContract
 from clients.models import Client
 from forms import constants
 from forms.models import BaseOption, BaseOptionField, BaseTextField, \
-    Option, OptionField, TextField, InjectedFieldType, InjectedField
+    BaseBooleanField, Option, OptionField, TextField, BooleanField, \
+    InjectedFieldType, InjectedField
 
 
 class CreateFormApiTest(TenantTestCase):
@@ -79,6 +80,58 @@ class CreateTextFieldApiTest(TenantTestCase):
              "form": 1,
              "base_field": 1}
         )
+
+
+class CreateBooleanFieldApiTest(TenantTestCase):
+    def setUp(self):
+        self.maxDiff = None
+
+        User.objects.create_user(email='test@gmail.com', first_name='test',
+                                 last_name='test', password='test')
+        self.c = TenantClient(self.tenant)
+        self.c.login(username='test@gmail.com', password='test')
+        self.client = Client.objects.create(name='test_client')
+        self.buyer_contract = BuyerContract.objects.create(
+            client=self.client, name='buyer contract 1')
+        self.base_boolean_field = BaseBooleanField.objects.create(
+            name='base-boolean-field-1',
+            label='Base Boolean Field 1',
+            description='This is a base boolean field.',
+            type=constants.FIELD_TYPE_CHECKBOX)
+
+    def test_api_boolean_field_create(self):
+        base_boolean_field_clone_response = self.c.post(
+            '/api/boolean-fields/', {
+                'label': self.base_boolean_field.label,
+                'mapping': '',
+                'form': self.buyer_contract.form.pk,
+                'type': 'checkbox',
+                'order': 0,
+                'base_field': self.base_boolean_field.pk
+            })
+        boolean_field_create_response = self.c.put(
+            '/api/boolean-fields/1/', {
+                'label': 'Test Boolean Field 1',
+                'mapping': 'test-boolean-field-1',
+                'deliver': True,
+                'form': self.buyer_contract.form.pk,
+                'base_field': self.base_boolean_field.pk
+            }, content_type='application/json')
+
+        boolean_field = BooleanField.objects.last()
+        self.assertEqual(
+            boolean_field_create_response.json(),
+            {
+                "id": boolean_field.id,
+                "contract": boolean_field.contract,
+                "label": boolean_field.label,
+                "mapping": boolean_field.mapping,
+                "order": boolean_field.order,
+                "type": boolean_field.type,
+                "deliver": boolean_field.deliver,
+                "form": boolean_field.form.pk,
+                "base_field": boolean_field.base_field.pk
+            })
 
 
 class CreateInjectedFieldApiTest(TenantTestCase):
