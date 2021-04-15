@@ -3,7 +3,7 @@ from rest_framework import serializers
 from analytics.aggregations import AggregationController
 from buyers.models import BuyerContract, OfferContract
 from contracts.models import Contract
-from leads.api.serializers import LeadModelSerializer
+from leads.api.serializers import LeadSerializer
 from leads.models import Lead
 from partners.models import PartnerContract
 
@@ -70,7 +70,7 @@ class AnalyticsContractSerializer(AnalyticsDetailSerializer):
     contract = IdNameSerializer(required=False)
 
 
-class LeadAnalyticsSerializer(LeadModelSerializer):
+class LeadAnalyticsSerializer(LeadSerializer):
     buyer_client = IdNameSlugSerializer(required=False)
     buyer_contract = IdNameSerializer(required=False)
     offer_contract = IdNameSerializer(required=False)

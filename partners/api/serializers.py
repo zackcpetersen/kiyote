@@ -56,7 +56,7 @@ class ChannelSerializer(serializers.ModelSerializer):
 
 class PartnerContractSerializer(serializers.ModelSerializer):
     client_data = serializers.SerializerMethodField()
-    caps = CapsSerializer(many=False, read_only=True)
+    caps = CapsSerializer(read_only=True)
     children = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
     campaigns = serializers.SerializerMethodField()
     ancestors = serializers.SerializerMethodField()
@@ -72,7 +72,7 @@ class PartnerContractSerializer(serializers.ModelSerializer):
 
     def get_ancestors(self, contract):
         # Returns a DESCENDING list of contract ancestors
-        return [IdNameSerializer(contr).data for contr in contract.get_ancestors()]
+        return IdNameSerializer(contract.get_ancestors(), many=True).data
 
     def get_client_data(self, contract):
         return IdNameSlugSerializer(contract.client).data

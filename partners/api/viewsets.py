@@ -26,7 +26,7 @@ class CampaignViewSet(viewsets.ModelViewSet):
     authentication_classes = [SessionAuthentication, TokenAuthentication]
     permission_classes = [IsAuthenticated]
 
-    queryset = Campaign.objects.all().order_by('-created_at')
+    queryset = Campaign.objects.all().order_by('-created_at').select_related('contract__client')
     serializer_class = CampaignSerializer
 
 
@@ -37,7 +37,7 @@ class PartnerContractViewSet(viewsets.ModelViewSet):
     authentication_classes = [SessionAuthentication, TokenAuthentication]
     permission_classes = [IsAuthenticated]
 
-    queryset = PartnerContract.objects.all()
+    queryset = PartnerContract.objects.all().select_related('client', 'caps').prefetch_related('caps__daycap_set', 'caps__monthcap_set')
     serializer_class = PartnerContractSerializer
 
 

@@ -10,7 +10,8 @@ from buyers.exceptions import BuyerGroupDuplicateLeadException, OfferDataRequire
     ValidProductRequiredException
 from buyers.mixins import BuyerContractChannelMixin, ContractFormMixin, \
     BuyerContractCapsMixin, ContractSuppressionMixin, ContractGeosMixin, \
-    BuyerContractDeliveriesMixin, OfferContractCapsMixin, SisterBrandMixin
+    BuyerContractDeliveriesMixin, OfferContractCapsMixin, SisterBrandMixin, \
+    MinimumRplMixin
 from contracts.models import Contract
 from leads.models import Lead
 from neutron.mixins import TimestampMixin
@@ -55,7 +56,7 @@ class BuyerGroup(TimestampMixin, models.Model):
 class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
                     ContractFormMixin, BuyerContractCapsMixin,
                     ContractSuppressionMixin, ContractGeosMixin,
-                    SisterBrandMixin, Contract):
+                    SisterBrandMixin, MinimumRplMixin, Contract):
     buyer_group = models.ForeignKey(BuyerGroup, null=True,
                                     blank=True, on_delete=models.PROTECT)
     revenue_method = models.ForeignKey('deliveries.BuyerDelivery', null=True,
@@ -101,7 +102,7 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
         return self.inherited_form
 
     @property
-    def get_bg_ancestor_contract(self):
+    def get_buyer_group_ancestor_contract(self):
         # Start at the top of MPTT tree and return 
         # first contract with a buyer group found
         if self.parent:
@@ -111,11 +112,13 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
     def is_vendable(self, data, postal_code, partner_contract):
         is_suppressed, suppression_exceptions = self.is_suppressed(
             partner_contract, check_ancestors=False)
-        bc_is_capped, bc_caps_exceptions = self.is_capped(
+        buyer_contract_is_capped, buyer_contract_caps_exceptions = self.is_capped(
             check_ancestors=False)
-        cr_is_capped, cr_caps_exceptions = self.get_contract_relation_caps(
+        contract_relation_is_capped, contract_relation_caps_exceptions = self.get_contract_relation_caps(
             partner_contract)
         is_sister_brand, sister_brand_exceptions = self.is_sister_brand(data)
+        is_below_minimum_rpl, minimum_rpl_exceptions = self.is_below_minimum_rpl(
+            partner_contract, self.rpl)
         is_form_valid, forms_exceptions = self.search_form_is_valid(
             data, check_ancestors=False)
         has_location, geos_exceptions = self.has_location(
@@ -126,16 +129,17 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
             partner_contract)
         vendability = all([is_form_valid,
                            not is_suppressed,
-                           not bc_is_capped,
-                           not cr_is_capped,
+                           not buyer_contract_is_capped,
+                           not contract_relation_is_capped,
                            not is_sister_brand,
+                           not is_below_minimum_rpl,
                            not buyer_group_dupe,
                            has_location,
                            channel_allowed])
         exceptions = forms_exceptions + suppression_exceptions + \
-            bc_caps_exceptions + cr_caps_exceptions + \
-            sister_brand_exceptions + geos_exceptions + \
-            buyer_group_exceptions + channel_exceptions
+            buyer_contract_caps_exceptions + contract_relation_caps_exceptions + \
+            sister_brand_exceptions + minimum_rpl_exceptions + geos_exceptions + buyer_group_exceptions + \
+            channel_exceptions
         return vendability, exceptions
 
     def get_contract_relation_caps(self, partner_contract):
@@ -151,7 +155,7 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
     def check_leads_in_buyer_group(self, email):
         #  returns queryset of leads matching a given email in the last x days
         #  in the BuyerGroup that BuyerContract belongs to
-        parent_bg_contract = self.get_bg_ancestor_contract
+        parent_bg_contract = self.get_buyer_group_ancestor_contract
         if parent_bg_contract and parent_bg_contract.buyer_group:
             matching_leads = Lead.objects.filter(
                 data__email=email,
@@ -187,7 +191,7 @@ class OfferContract(ContractFormMixin, OfferContractCapsMixin,
     def is_vendable(self, data, postal_code, partner_contract):
         is_suppressed, suppression_exceptions = self.is_suppressed(
             partner_contract, check_ancestors=False)
-        oc_is_capped, oc_caps_exceptions = self.is_capped(
+        is_capped, caps_exceptions = self.is_capped(
             check_ancestors=False)
         is_sister_brand, sister_brand_exceptions = self.is_sister_brand(data)
         is_form_valid, forms_exceptions = self.search_form_is_valid(
@@ -196,11 +200,11 @@ class OfferContract(ContractFormMixin, OfferContractCapsMixin,
             postal_code, check_ancestors=False)
         vendability = all([is_form_valid,
                            not is_suppressed,
-                           not oc_is_capped,
+                           not is_capped,
                            not is_sister_brand,
                            has_location])
         exceptions = forms_exceptions + suppression_exceptions + \
-            oc_caps_exceptions + sister_brand_exceptions + geos_exceptions
+            caps_exceptions + sister_brand_exceptions + geos_exceptions
         return vendability, exceptions
 
 

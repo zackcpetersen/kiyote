@@ -65,43 +65,43 @@ class AnalyticsTests(TenantTestCase):
 
     def test_partner_client_endpoint(self):
         partner_client_data = {'start_date': self.date_start}
-        pc_response = self.analytics_endpoint(self.partner_client_url, partner_client_data)
+        partner_contract_response = self.analytics_endpoint(self.partner_client_url, partner_client_data)
 
         traversal = 'campaign__contract__client'
         lead_count, sold_count = self.lead_counts(traversal, self.partner_client)
 
-        self.assertEqual(pc_response.json()['totals']['lead_count'], lead_count)
-        self.assertEqual(pc_response.json()['totals']['sold_count'], sold_count)
-        self.assertEqual(pc_response.json()['clients'][0]['id'], self.partner_client.id)
+        self.assertEqual(partner_contract_response.json()['totals']['lead_count'], lead_count)
+        self.assertEqual(partner_contract_response.json()['totals']['sold_count'], sold_count)
+        self.assertEqual(partner_contract_response.json()['clients'][0]['id'], self.partner_client.id)
 
     def test_buyer_client_endpoint(self):
         buyer_client_data = {'start_date': self.date_start}
-        bc_response = self.analytics_endpoint(self.buyer_client_url, buyer_client_data)
+        buyer_contract_response = self.analytics_endpoint(self.buyer_client_url, buyer_client_data)
 
         traversal = 'offer__contract__parent__client'
         lead_count, sold_count = self.lead_counts(traversal, self.buyer_client)
 
-        self.assertEqual(bc_response.json()['totals']['lead_count'], lead_count)
-        self.assertEqual(bc_response.json()['totals']['sold_count'], sold_count)
-        self.assertEqual(bc_response.json()['clients'][0]['id'], self.buyer_client.id)
+        self.assertEqual(buyer_contract_response.json()['totals']['lead_count'], lead_count)
+        self.assertEqual(buyer_contract_response.json()['totals']['sold_count'], sold_count)
+        self.assertEqual(buyer_contract_response.json()['clients'][0]['id'], self.buyer_client.id)
 
     def test_partner_contract_endpoint(self):
         partner_data = {'start_date': self.date_start, 'client': self.partner_client.id}
-        pc_response = self.analytics_endpoint(self.partner_contract_url, partner_data)
+        partner_contract_response = self.analytics_endpoint(self.partner_contract_url, partner_data)
 
         traversal = 'campaign__contract__client'
         lead_count, sold_count = self.lead_counts(traversal, self.partner_client)
 
-        self.assertEqual(pc_response.json()['totals']['lead_count'], lead_count)
-        self.assertEqual(pc_response.json()['totals']['sold_count'], sold_count)
+        self.assertEqual(partner_contract_response.json()['totals']['lead_count'], lead_count)
+        self.assertEqual(partner_contract_response.json()['totals']['sold_count'], sold_count)
 
         client_data = analytics_serializers.IdNameSlugSerializer(self.partner_client).data
-        self.assertEqual(pc_response.json()['client'], client_data)
+        self.assertEqual(partner_contract_response.json()['client'], client_data)
 
         contracts_count = PartnerContract.objects.filter(client=self.partner_client).count()
-        self.assertEqual(len(pc_response.json()['contracts']), contracts_count)
+        self.assertEqual(len(partner_contract_response.json()['contracts']), contracts_count)
 
-        for contract in pc_response.json()['contracts']:
+        for contract in partner_contract_response.json()['contracts']:
             lead_count = contract['lead_count']
             leads = Lead.objects.filter(campaign__contract=contract['id']).count()
             leads = leads if leads else None
@@ -109,21 +109,21 @@ class AnalyticsTests(TenantTestCase):
 
     def test_buyer_contract_endpoint(self):
         buyer_data = {'start_date': self.date_start, 'client': self.buyer_client.id}
-        bc_response = self.analytics_endpoint(self.buyer_contract_url, buyer_data)
+        buyer_contract_response = self.analytics_endpoint(self.buyer_contract_url, buyer_data)
 
         traversal = 'offer__contract__parent__client'
         lead_count, sold_count = self.lead_counts(traversal, self.buyer_client)
 
-        self.assertEqual(bc_response.json()['totals']['lead_count'], lead_count)
-        self.assertEqual(bc_response.json()['totals']['sold_count'], sold_count)
+        self.assertEqual(buyer_contract_response.json()['totals']['lead_count'], lead_count)
+        self.assertEqual(buyer_contract_response.json()['totals']['sold_count'], sold_count)
 
         client_data = analytics_serializers.IdNameSlugSerializer(self.buyer_client).data
-        self.assertEqual(bc_response.json()['client'], client_data)
+        self.assertEqual(buyer_contract_response.json()['client'], client_data)
 
         contracts_count = BuyerContract.objects.filter(client=self.buyer_client).count()
-        self.assertEqual(len(bc_response.json()['contracts']), contracts_count)
+        self.assertEqual(len(buyer_contract_response.json()['contracts']), contracts_count)
 
-        for contract in bc_response.json()['contracts']:
+        for contract in buyer_contract_response.json()['contracts']:
             lead_count = contract['lead_count']
             leads = Lead.objects.filter(offer__contract__parent=contract['id']).count()
             leads = leads if leads else None

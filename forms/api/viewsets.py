@@ -12,7 +12,8 @@ class FormViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows Forms to be viewed.
     """
-    queryset = Form.objects.all()
+    queryset = Form.objects.all().select_related('buyercontract', 'offercontract').prefetch_related(
+        'fields', 'injected_fields', 'additional_form_content_tcpa')
     serializer_class = form_serializers.FormSerializer
 
 
@@ -82,6 +83,13 @@ class InjectedFieldFormSet(viewsets.ModelViewSet):
     """
     queryset = InjectedField.objects.all()
     serializer_class = form_serializers.InjectedFieldSerializer
+
+class AdditionalFormContentFormSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows InjectedFields to be viewed.
+    """
+    queryset = AdditionalFormContentTcpa.objects.all()
+    serializer_class = form_serializers.AdditionalFormContentTcpaSerializer
 
 
 class AdditionalFormContentFormSet(viewsets.ModelViewSet):

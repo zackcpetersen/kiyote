@@ -1,97 +1,84 @@
 from rest_framework.exceptions import APIException
 
 
-class ContractException(Exception):
-    pass
+class ContractIsSuppressedException(APIException):
+    status_code = 409
 
-
-class ContractIsSuppressedException(ContractException):
     def __init__(self, contract, partner_contract):
-        self.contract = contract
-        self.partner_contract = partner_contract
-
-    def __str__(self):
-        return '{} - {}'.format(self.contract, self.partner_contract)
+        self.detail = '{} - {}'.format(contract, partner_contract)
 
 
-class ContractFormException(ContractException):
+class ContractFormException(APIException):
+    status_code = 409
+
     def __init__(self, contract, form_errors):
-        self.contract = contract
-        self.form_errors = form_errors
-
-    def __str__(self):
-        return '{} - {}'.format(self.contract, self.form_errors)
+        self.detail = '{} - {}'.format(contract, form_errors)
 
 
-class ContractDuplicateFieldException(ContractFormException):
+class ContractDuplicateFieldException(APIException):
+    status_code = 409
+
     def __init__(self, contract, ancestor, field):
-        self.contract = contract
-        self.ancestor = ancestor
-        self.field = field
-
-    def __str__(self):
-        return '{} - {} - {}'.format(self.contract, self.ancestor, self.field)
+        self.detail = '{} - {} - {}'.format(contract, ancestor, field)
 
 
-class ContractGeoNotAllowedException(ContractException):
+class ContractGeoNotAllowedException(APIException):
+    status_code = 409
+
     def __init__(self, contract, geo):
-        self.geo = geo
+        self.detail = 'No locations allowed for {}. Contract {} has locations'.format(
+            geo, contract)
+
+
+class ContractIsSisterBrand(Exception):
+    def __init__(self, contract):
         self.contract = contract
 
     def __str__(self):
-        return 'No locations allowed for {}. Contract {} has locations'.format(
-            self.geo, self.contract)
+        return 'Contract {} is sister brand of offer id passed in search or ' \
+               'previously submitted lead by user email'.format(self.contract)
 
 
-class ContractIsSisterBrand(APIException):
+class ContractIsBelowMinimumRpl(Exception):
+    def __init__(self, contract):
+        self.contract = contract
+
+    def __str__(self):
+        return 'Contract {} is below minimum rpl set in search'.format(
+            self.contract)
+
+
+class BuyerGroupDuplicateLeadException(APIException):
+    status_code = 409
+
+    def __init__(self, buyer_group, buyer_contract, email, matching_leads):
+        self.detail = 'Lead \'{}\' already exists in Buyer Group {}. Buyer Contract: {}. ' \
+                      'All Matching Leads: {}'.format(email,
+                                                      buyer_group,
+                                                      buyer_contract,
+                                                      matching_leads)
+
+
+class BuyerChannelRestrictedException(APIException):
+    status_code = 409
+
+    def __init__(self, partner_contract, buyer_contract):
+        self.detail = '{} - {}'.format(partner_contract, buyer_contract)
+
+
+class BuyerChannelNotAllowedException(APIException):
+    status_code = 409
+
+    def __init__(self, buyer_contract, channel):
+        self.detail = 'No channels allowed for {}. {} has channels'.format(
+            channel, buyer_contract)
+
+
+class NoChildBuyerGroupAllowedException(APIException):
     status_code = 409
 
     def __init__(self, contract):
-        self.detail = 'Contract {} is sister brand of offer id passed in ' \
-                      'search or previously submitted lead by ' \
-                      'user email'.format(contract)
-
-
-class BuyerGroupDuplicateLeadException(ContractException):
-    def __init__(self, buyer_group, buyer_contract, email, matching_leads):
-        self.buyer_group = buyer_group
-        self.buyer_contract = buyer_contract
-        self.email = email
-        self.matching_leads = matching_leads
-
-    def __str__(self):
-        return 'Lead \'{}\' already exists in Buyer Group {}. Buyer Contract: {}. All ' \
-               'Matching Leads: {}'.format(self.email,
-                                           self.buyer_group,
-                                           self.buyer_contract,
-                                           self.matching_leads)
-
-
-class BuyerChannelRestrictedException(ContractException):
-    def __init__(self, partner_contract, buyer_contract):
-        self.partner_contract = partner_contract
-        self.buyer_contract = buyer_contract
-
-    def __str__(self):
-        return '{} - {}'.format(self.partner_contract, self.buyer_contract)
-
-
-class BuyerChannelNotAllowedException(ContractException):
-    def __init__(self, buyer_contract, channel):
-        self.buyer_contract = buyer_contract
-        self.channel = channel
-
-    def __str__(self):
-        return 'No channels allowed for {}. {} has channels'.format(self.channel,
-                                                                    self.buyer_contract)
-
-
-class NoChildBuyerGroupAllowedException(ContractException):
-    def __init__(self, contract):
-        self.contract = contract
-
-    def __str__(self):
-        return 'Parent contract {} already has a buyer group'.format(self.contract)
+        self.detail = 'Parent contract {} already has a buyer group'.format(contract)
 
 
 class OfferDataRequiredException(APIException):
