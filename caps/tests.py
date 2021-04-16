@@ -24,6 +24,7 @@ class CapsTests(TenantTestCase):
         # Misc
         self.month_date = datetime(2020, 3, 1, 0, 0, 0, 0, tzinfo=pytz.UTC)
         self.day_date = datetime(2020, 3, 31, 20, 26, 0, 0, tzinfo=pytz.UTC)
+        self.cap_date = date(2021, 4, 13)
         self.caps_url = '/api/caps/'
         self.day_cap_url = '/api/day-cap/'
         self.month_cap_url = '/api/month-cap/'
@@ -70,8 +71,7 @@ class CapsTests(TenantTestCase):
         parent = Caps.objects.create()
         daycap = DayCap.objects.create(parent=parent,
                                        limit=5,
-                                       date=datetime(
-                                           2021, 4, 13, 0, 0, 0, 0, tzinfo=pytz.UTC).date())
+                                       date=self.cap_date)
         data = {'parent': parent.pk, 'limit': 10, 'dates': '2021-04-13, 2021-04-14'}
         response = self.c.post(self.day_cap_bulk_url, data)
         self.assertEqual(len(response.json()['caps']), 2)
@@ -80,12 +80,10 @@ class CapsTests(TenantTestCase):
         parent = Caps.objects.create()
         daycap_1 = DayCap.objects.create(parent=parent,
                                          limit=5,
-                                         date=datetime(
-                                             2021, 4, 13, 0, 0, 0, 0, tzinfo=pytz.UTC).date())
+                                         date=self.cap_date)
         daycap_2 = DayCap.objects.create(parent=parent,
                                          limit=5,
-                                         date=datetime(
-                                             2021, 4, 14, 0, 0, 0, 0, tzinfo=pytz.UTC).date())
+                                         date=self.cap_date.replace(day=14))
 
         data = {'caps': [daycap_1.pk, daycap_2.pk]}
         response = self.c.delete(self.day_cap_bulk_url, data, content_type='application/json')
