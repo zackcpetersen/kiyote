@@ -30,13 +30,22 @@ class ContractGeoNotAllowedException(APIException):
             geo, contract)
 
 
-class ContractIsSisterBrand(APIException):
-    status_code = 409
-
+class ContractIsSisterBrand(Exception):
     def __init__(self, contract):
-        self.detail = 'Contract {} is sister brand of offer id passed in ' \
-                      'search or previously submitted lead by ' \
-                      'user email'.format(contract)
+        self.contract = contract
+
+    def __str__(self):
+        return 'Contract {} is sister brand of offer id passed in search or ' \
+               'previously submitted lead by user email'.format(self.contract)
+
+
+class ContractIsBelowMinimumRpl(Exception):
+    def __init__(self, contract):
+        self.contract = contract
+
+    def __str__(self):
+        return 'Contract {} is below minimum rpl set in search'.format(
+            self.contract)
 
 
 class BuyerGroupDuplicateLeadException(APIException):

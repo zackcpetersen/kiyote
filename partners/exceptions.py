@@ -20,7 +20,7 @@ class PartnerExceptionPingBackNotFound(APIException):
     status_code = 409
 
     def __init__(self, campaign):
-        self.detail = '{} - {}'.format(campaign.partner_contract, campaign)
+        self.detail = '{} - {}'.format(campaign.contract, campaign)
 
 
 class PartnerChannelNotAllowedException(APIException):

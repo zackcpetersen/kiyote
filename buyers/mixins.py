@@ -8,6 +8,7 @@ from django.dispatch import receiver
 from buyers import exceptions as buyer_exceptions
 from caps.mixins import ContractCapsMixin
 from caps.models import Caps
+from contracts import constants as contract_constants
 from deliveries.types import HttpPostDelivery, MockHttpPostDelivery
 from forms.models import Form, OptionField, TextField
 from geos import constants as geos_constants
@@ -556,7 +557,8 @@ class BuyerContractDeliveriesMixin:
         for ancestor in self.get_ancestors(ascending=True, include_self=True):
             if ancestor.deliveries.exists():
                 for delivery in ancestor.deliveries.all():
-                    delivery_type = eval(delivery.type)(lead_data, delivery)
+                    testing = True if ancestor.status == contract_constants.STATUS_TESTING else False
+                    delivery_type = eval(delivery.type)(lead_data, delivery, testing=testing)
                     deliveries.append(delivery_type.deliver())
         return deliveries
 
@@ -598,6 +600,7 @@ class SisterBrandMixin:
         if data.get('email'):
             submitted_leads = Lead.objects.filter(
                 data__email=data.get('email'))
+
             # extend list of offer ids with any previously submitted lead offer
             exclude_sister_brands_by_offer_id.extend(
                 submitted_leads.values_list('offer__pk', flat=True))
@@ -614,3 +617,11 @@ class SisterBrandMixin:
             if self in self.__class__.objects.filter(
                     offer__pk__in=exclude_sister_brands_by_offer_id):
                 return self
+
+
+class MinimumRplMixin:
+    def is_below_minimum_rpl(self, partner_contract, contract_rpl):
+        if partner_contract.minimum_rpl:
+            if contract_rpl < partner_contract.minimum_rpl:
+                return True, [buyer_exceptions.ContractIsBelowMinimumRpl(self)]
+        return False, []
