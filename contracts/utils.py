@@ -3,8 +3,7 @@ from neutron import utils as neutron_utils
 
 
 def generate_campaign_code_util(campaign):
-    campaign_code = neutron_utils.generate_random_value(
-        contracts_constants.CAMPAIGN_CODE_LENGTH)
+    campaign_code = neutron_utils.generate_random_value(campaign.code_length)
     code_prefix = campaign.code_prefix
     contract = campaign.contract
 
