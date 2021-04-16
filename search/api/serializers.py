@@ -51,22 +51,22 @@ class SearchOfferSerializer(serializers.ModelSerializer):
             if hasattr(obj.product.educationproduct.product_group, 'campus'):
                 obj_campus = Campus.objects.get(
                     pk=obj.product.educationproduct.product_group.campus.pk)
-                return SearchCampusSerializer(obj_campus, many=False,
+                return SearchCampusSerializer(obj_campus,
                                               read_only=True).data
         else:
             obj_product_group = ProductGroup.objects.get(
                 pk=obj.product.product_group.pk)
-            return SearchProductGroupSerializer(obj_product_group, many=False,
+            return SearchProductGroupSerializer(obj_product_group,
                                                 read_only=True).data
 
     def get_product(self, obj):
         if hasattr(obj.product, 'educationproduct'):
             obj_product = EducationProduct.objects.get(pk=obj.product.pk)
-            return SearchEducationProductSerialzer(obj_product, many=False,
+            return SearchEducationProductSerialzer(obj_product,
                                                    read_only=True).data
         else:
             obj_product = Product.objects.get(pk=obj.product.pk)
-            return SearchProductSerializer(obj_product, many=False,
+            return SearchProductSerializer(obj_product,
                                            read_only=True).data
 
 

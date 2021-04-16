@@ -1,7 +1,8 @@
 from django import forms
 
 from forms import constants as form_constants
-from forms.models import BaseOptionField, BaseTextField, Field, Form
+from forms.models import BaseOptionField, BaseTextField, BaseBooleanField, \
+    Field, Form
 
 
 class BuyerContractCreateFieldsForm(forms.Form):
@@ -16,6 +17,12 @@ class BuyerContractCreateFieldsForm(forms.Form):
 class BuyerContractCreateTextFieldForm(BuyerContractCreateFieldsForm):
     base_field = forms.ModelChoiceField(queryset=BaseTextField.objects.all())
     type = forms.ChoiceField(choices=form_constants.TEXT_FIELD_TYPE_CHOICES)
+
+
+class BuyerContractCreateBooleanFieldForm(BuyerContractCreateFieldsForm):
+    base_field = forms.ModelChoiceField(
+        queryset=BaseBooleanField.objects.all())
+    type = forms.ChoiceField(choices=form_constants.BOOLEAN_FIELD_TYPE_CHOICES)
 
 
 class BuyerContractCreateOptionFieldForm(BuyerContractCreateFieldsForm):

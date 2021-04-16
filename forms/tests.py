@@ -9,7 +9,8 @@ from buyers.models import BuyerContract
 from clients.models import Client
 from forms import constants
 from forms.models import BaseOption, BaseOptionField, BaseTextField, \
-    Option, OptionField, TextField, InjectedFieldType, InjectedField
+    BaseBooleanField, Option, OptionField, TextField, BooleanField, \
+    InjectedFieldType, InjectedField, AdditionalFormContentTcpa
 
 
 class CreateFormApiTest(TenantTestCase):
@@ -81,6 +82,58 @@ class CreateTextFieldApiTest(TenantTestCase):
         )
 
 
+class CreateBooleanFieldApiTest(TenantTestCase):
+    def setUp(self):
+        self.maxDiff = None
+
+        User.objects.create_user(email='test@gmail.com', first_name='test',
+                                 last_name='test', password='test')
+        self.c = TenantClient(self.tenant)
+        self.c.login(username='test@gmail.com', password='test')
+        self.client = Client.objects.create(name='test_client')
+        self.buyer_contract = BuyerContract.objects.create(
+            client=self.client, name='buyer contract 1')
+        self.base_boolean_field = BaseBooleanField.objects.create(
+            name='base-boolean-field-1',
+            label='Base Boolean Field 1',
+            description='This is a base boolean field.',
+            type=constants.FIELD_TYPE_CHECKBOX)
+
+    def test_api_boolean_field_create(self):
+        base_boolean_field_clone_response = self.c.post(
+            '/api/boolean-fields/', {
+                'label': self.base_boolean_field.label,
+                'mapping': '',
+                'form': self.buyer_contract.form.pk,
+                'type': 'checkbox',
+                'order': 0,
+                'base_field': self.base_boolean_field.pk
+            })
+        boolean_field_create_response = self.c.put(
+            '/api/boolean-fields/1/', {
+                'label': 'Test Boolean Field 1',
+                'mapping': 'test-boolean-field-1',
+                'deliver': True,
+                'form': self.buyer_contract.form.pk,
+                'base_field': self.base_boolean_field.pk
+            }, content_type='application/json')
+
+        boolean_field = BooleanField.objects.last()
+        self.assertEqual(
+            boolean_field_create_response.json(),
+            {
+                "id": boolean_field.id,
+                "contract": boolean_field.contract,
+                "label": boolean_field.label,
+                "mapping": boolean_field.mapping,
+                "order": boolean_field.order,
+                "type": boolean_field.type,
+                "deliver": boolean_field.deliver,
+                "form": boolean_field.form.pk,
+                "base_field": boolean_field.base_field.pk
+            })
+
+
 class CreateInjectedFieldApiTest(TenantTestCase):
     def setUp(self):
         User.objects.create_user(email='test@gmail.com', first_name='test',
@@ -143,16 +196,21 @@ class CreateAdditionalFormContentTcpaTest(TenantTestCase):
                 'additional_content_type': 'tcpa',
                 'additional_content_block': 'This is a test of TCPA content.',
                 'leadid_toggle': True,
-                'double_optin': False
+                'leadid_toggle_field_name': 'leadid_tcpa_disclosure',
+                'double_optin': False,
+                'double_optin_field_name': ''
             }, content_type='application/json')
+        additional_form_content_tcpa = AdditionalFormContentTcpa.objects.last()
         self.assertEqual(
             additional_form_content_create_response.json(),
-            {"id": 1,
-             "leadid_toggle": True,
-             "double_optin": False,
-             "additional_content_type": "tcpa",
-             "additional_content_block": "This is a test of TCPA content.",
-             "form": 1}
+            {"id": additional_form_content_tcpa.id,
+             "leadid_toggle": additional_form_content_tcpa.leadid_toggle,
+             "leadid_toggle_field_name": additional_form_content_tcpa.leadid_toggle_field_name,
+             "double_optin": additional_form_content_tcpa.double_optin,
+             "double_optin_field_name": additional_form_content_tcpa.double_optin_field_name,
+             "additional_content_type": additional_form_content_tcpa.additional_content_type,
+             "additional_content_block": additional_form_content_tcpa.additional_content_block,
+             "form": additional_form_content_tcpa.form.pk}
         )
 
 
@@ -355,8 +413,8 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
 
     def test_buyer_contract_form_field_add_delete(self):
         # Assert no form fields exist
-        bc_response = self.c.get('{}{}/'.format(self.buyer_url, self.buyer_contract.pk))
-        self.assertFalse(bc_response.json()['form']['fields'])
+        buyer_contract_response = self.c.get('{}{}/'.format(self.buyer_url, self.buyer_contract.pk))
+        self.assertFalse(buyer_contract_response.json()['form']['fields'])
 
         # Create base form fields
         self.base_text_first_name = BaseTextField.objects.create(

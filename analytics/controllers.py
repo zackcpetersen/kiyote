@@ -1,7 +1,7 @@
 from django.db.models import Count, Sum, Q
 from django.db.models.functions.comparison import NullIf
 
-from analytics.api.serializers import LeadAnalyticsExportSerializer
+from analytics.api.serializers import LeadExportSerializer
 from analytics.aggregations import AggregationController
 from analytics.csv_controller import GenerateCSVController
 from analytics.exceptions import NoLeadsException
@@ -40,7 +40,7 @@ class AnalyticsBaseController:
 
     def generate_csv(self):
         if self.leads:
-            leads = LeadAnalyticsExportSerializer(self.leads, many=True).data
+            leads = LeadExportSerializer(self.leads, many=True).data
             headers = leads[0].keys()
             rows = [lead.values() for lead in leads]
             csv_controller = GenerateCSVController(headers=headers, rows=rows)

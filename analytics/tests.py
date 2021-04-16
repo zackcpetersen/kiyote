@@ -65,43 +65,43 @@ class AnalyticsTests(TenantTestCase):
 
     def test_partner_client_endpoint(self):
         partner_client_data = {'start_date': self.date_start}
-        pc_response = self.analytics_endpoint(self.partner_client_url, partner_client_data)
+        partner_contract_response = self.analytics_endpoint(self.partner_client_url, partner_client_data)
 
         traversal = 'campaign__contract__client'
         lead_count, sold_count = self.lead_counts(traversal, self.partner_client)
 
-        self.assertEqual(pc_response.json()['totals']['lead_count'], lead_count)
-        self.assertEqual(pc_response.json()['totals']['sold_count'], sold_count)
-        self.assertEqual(pc_response.json()['clients'][0]['id'], self.partner_client.id)
+        self.assertEqual(partner_contract_response.json()['totals']['lead_count'], lead_count)
+        self.assertEqual(partner_contract_response.json()['totals']['sold_count'], sold_count)
+        self.assertEqual(partner_contract_response.json()['clients'][0]['id'], self.partner_client.id)
 
     def test_buyer_client_endpoint(self):
         buyer_client_data = {'start_date': self.date_start}
-        bc_response = self.analytics_endpoint(self.buyer_client_url, buyer_client_data)
+        buyer_contract_response = self.analytics_endpoint(self.buyer_client_url, buyer_client_data)
 
         traversal = 'offer__contract__parent__client'
         lead_count, sold_count = self.lead_counts(traversal, self.buyer_client)
 
-        self.assertEqual(bc_response.json()['totals']['lead_count'], lead_count)
-        self.assertEqual(bc_response.json()['totals']['sold_count'], sold_count)
-        self.assertEqual(bc_response.json()['clients'][0]['id'], self.buyer_client.id)
+        self.assertEqual(buyer_contract_response.json()['totals']['lead_count'], lead_count)
+        self.assertEqual(buyer_contract_response.json()['totals']['sold_count'], sold_count)
+        self.assertEqual(buyer_contract_response.json()['clients'][0]['id'], self.buyer_client.id)
 
     def test_partner_contract_endpoint(self):
         partner_data = {'start_date': self.date_start, 'client': self.partner_client.id}
-        pc_response = self.analytics_endpoint(self.partner_contract_url, partner_data)
+        partner_contract_response = self.analytics_endpoint(self.partner_contract_url, partner_data)
 
         traversal = 'campaign__contract__client'
         lead_count, sold_count = self.lead_counts(traversal, self.partner_client)
 
-        self.assertEqual(pc_response.json()['totals']['lead_count'], lead_count)
-        self.assertEqual(pc_response.json()['totals']['sold_count'], sold_count)
+        self.assertEqual(partner_contract_response.json()['totals']['lead_count'], lead_count)
+        self.assertEqual(partner_contract_response.json()['totals']['sold_count'], sold_count)
 
-        client_data = analytics_serializers.IdNameSlugSerializer(self.partner_client).data
-        self.assertEqual(pc_response.json()['client'], client_data)
+        client_data = analytics_serializers.AnalyticsIdNameSlugSerializer(self.partner_client).data
+        self.assertEqual(partner_contract_response.json()['client'], client_data)
 
         contracts_count = PartnerContract.objects.filter(client=self.partner_client).count()
-        self.assertEqual(len(pc_response.json()['contracts']), contracts_count)
+        self.assertEqual(len(partner_contract_response.json()['contracts']), contracts_count)
 
-        for contract in pc_response.json()['contracts']:
+        for contract in partner_contract_response.json()['contracts']:
             lead_count = contract['lead_count']
             leads = Lead.objects.filter(campaign__contract=contract['id']).count()
             leads = leads if leads else None
@@ -109,21 +109,21 @@ class AnalyticsTests(TenantTestCase):
 
     def test_buyer_contract_endpoint(self):
         buyer_data = {'start_date': self.date_start, 'client': self.buyer_client.id}
-        bc_response = self.analytics_endpoint(self.buyer_contract_url, buyer_data)
+        buyer_contract_response = self.analytics_endpoint(self.buyer_contract_url, buyer_data)
 
         traversal = 'offer__contract__parent__client'
         lead_count, sold_count = self.lead_counts(traversal, self.buyer_client)
 
-        self.assertEqual(bc_response.json()['totals']['lead_count'], lead_count)
-        self.assertEqual(bc_response.json()['totals']['sold_count'], sold_count)
+        self.assertEqual(buyer_contract_response.json()['totals']['lead_count'], lead_count)
+        self.assertEqual(buyer_contract_response.json()['totals']['sold_count'], sold_count)
 
-        client_data = analytics_serializers.IdNameSlugSerializer(self.buyer_client).data
-        self.assertEqual(bc_response.json()['client'], client_data)
+        client_data = analytics_serializers.AnalyticsIdNameSlugSerializer(self.buyer_client).data
+        self.assertEqual(buyer_contract_response.json()['client'], client_data)
 
         contracts_count = BuyerContract.objects.filter(client=self.buyer_client).count()
-        self.assertEqual(len(bc_response.json()['contracts']), contracts_count)
+        self.assertEqual(len(buyer_contract_response.json()['contracts']), contracts_count)
 
-        for contract in bc_response.json()['contracts']:
+        for contract in buyer_contract_response.json()['contracts']:
             lead_count = contract['lead_count']
             leads = Lead.objects.filter(offer__contract__parent=contract['id']).count()
             leads = leads if leads else None
@@ -140,7 +140,7 @@ class AnalyticsTests(TenantTestCase):
         self.assertEqual(campaign_response.json()['totals']['lead_count'], lead_count)
         self.assertEqual(campaign_response.json()['totals']['sold_count'], sold_count)
 
-        contract_data = analytics_serializers.IdNameParentSerializer(self.partner_contract).data
+        contract_data = analytics_serializers.AnalyticsIdNameParentSerializer(self.partner_contract).data
         self.assertEqual(campaign_response.json()['contract'], contract_data)
 
         descendant_count = desc_contracts.count()
@@ -163,7 +163,7 @@ class AnalyticsTests(TenantTestCase):
         self.assertEqual(offer_contract_response.json()['totals']['lead_count'], lead_count)
         self.assertEqual(offer_contract_response.json()['totals']['sold_count'], sold_count)
 
-        contract_data = analytics_serializers.IdNameParentSerializer(self.buyer_contract).data
+        contract_data = analytics_serializers.AnalyticsIdNameParentSerializer(self.buyer_contract).data
         self.assertEqual(offer_contract_response.json()['contract'], contract_data)
 
         descendant_count = desc_contracts.count()
@@ -185,13 +185,13 @@ class AnalyticsTests(TenantTestCase):
         self.assertEqual(lead_resp.json()['totals']['lead_count'], lead_count)
         self.assertEqual(lead_resp.json()['totals']['sold_count'], sold_count)
 
-        campaign_data = analytics_serializers.CampaignCodeSerializer(self.campaign_contract).data
+        campaign_data = analytics_serializers.AnalyticsCampaignCodeSerializer(self.campaign_contract).data
         self.assertEqual(lead_resp.json()['campaign'], campaign_data)
 
-        contract_data = analytics_serializers.IdNameParentSerializer(self.campaign_contract.contract).data
+        contract_data = analytics_serializers.AnalyticsIdNameParentSerializer(self.campaign_contract.contract).data
         self.assertEqual(lead_resp.json()['contract'], contract_data)
 
-        ancestor_data = analytics_serializers.IdNameSerializer(
+        ancestor_data = analytics_serializers.AnalyticsIdNameSerializer(
             self.campaign_contract.contract.get_ancestors(include_self=True), many=True).data
         self.assertEqual(lead_resp.json()['ancestors'], ancestor_data)
 
@@ -205,13 +205,13 @@ class AnalyticsTests(TenantTestCase):
         self.assertEqual(lead_resp.json()['totals']['lead_count'], lead_count)
         self.assertEqual(lead_resp.json()['totals']['sold_count'], sold_count)
 
-        offer_contract = analytics_serializers.IdNameSerializer(self.offer_contract_main).data
+        offer_contract = analytics_serializers.AnalyticsIdNameSerializer(self.offer_contract_main).data
         self.assertEqual(lead_resp.json()['offer_contract'], offer_contract)
 
-        contract_data = analytics_serializers.IdNameParentSerializer(self.offer_contract_main.parent).data
+        contract_data = analytics_serializers.AnalyticsIdNameParentSerializer(self.offer_contract_main.parent).data
         self.assertEqual(lead_resp.json()['contract'], contract_data)
 
-        ancestor_data = analytics_serializers.IdNameSerializer(
+        ancestor_data = analytics_serializers.AnalyticsIdNameSerializer(
             self.offer_contract_main.parent.get_ancestors(include_self=True), many=True).data
         self.assertEqual(lead_resp.json()['ancestors'], ancestor_data)
 
