@@ -8,6 +8,7 @@ from django.dispatch import receiver
 from buyers import exceptions as buyer_exceptions
 from caps.mixins import ContractCapsMixin
 from caps.models import Caps
+from contracts import constants as contract_constants
 from deliveries.types import HttpPostDelivery, MockHttpPostDelivery
 from forms.models import Form, OptionField, TextField
 from geos import constants as geos_constants
@@ -556,7 +557,8 @@ class BuyerContractDeliveriesMixin:
         for ancestor in self.get_ancestors(ascending=True, include_self=True):
             if ancestor.deliveries.exists():
                 for delivery in ancestor.deliveries.all():
-                    delivery_type = eval(delivery.type)(lead_data, delivery)
+                    testing = True if ancestor.status == contract_constants.STATUS_TESTING else False
+                    delivery_type = eval(delivery.type)(lead_data, delivery, testing=testing)
                     deliveries.append(delivery_type.deliver())
         return deliveries
 

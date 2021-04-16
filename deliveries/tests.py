@@ -96,6 +96,15 @@ class DeliveryTests(TenantTestCase):
         self.assertEqual(delivery.response, delivery_constants.mock_response)
         self.assertEqual(delivery.request, delivery_constants.mock_request)
 
+    def test_http_post_test_delivery(self):
+        test_target = 'https://www.google.com'
+        self.delivery_main.test_target = test_target
+        self.delivery_main.save()
+        delivery_type = eval(self.delivery_main.type)(self.lead, self.delivery_main)
+        delivery = delivery_type.deliver()
+
+        self.assertEqual(delivery.delivery.test_target, test_target)
+
     def test_delivery_stage(self):
         for stage in leads_constants.INTERNAL_SCRUB_ORDER:
             if stage[0] == leads_constants.TRANSACTION_DELIVERIES:
