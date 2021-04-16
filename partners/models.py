@@ -31,7 +31,7 @@ pre_save.connect(check_unique_pricing_tier, sender='partners.PricingTier')
 
 @receiver(pre_save, sender='partners.Campaign')
 def generate_campaign_code(sender, instance, **kwargs):
-    generate_campaign_code_util(instance)
+    instance.code = generate_campaign_code_util(instance)
 
 
 pre_save.connect(generate_campaign_code, sender='partners.Campaign')

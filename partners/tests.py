@@ -91,7 +91,7 @@ class PartnerContractTests(TenantTestCase):
         self.campaign = Campaign.objects.create(
             contract=self.partner_contract,
             name='Operation Quarantine Get-Swole',
-            code='get-swole')
+            code_prefix='OQG')
 
         # Create Product
         self.brand = Brand.objects.create(
@@ -145,11 +145,27 @@ class PartnerContractTests(TenantTestCase):
         self.partner_url = '/api/partners/'
         self.contract_relation_url = '/api/contract-relations/'
         self.channel_url = '/api/channels/'
+        self.campaign_url = '/api/campaigns/'
         self.caps_calendar_url = '/api/caps-calendar/'
         self.group_api_url = '/api/pricing-tier-groups/'
         self.tier_api_url = '/api/pricing-tiers/'
         self.update_partner_contract_status_url = '/api/update-status/partners/'
         self.archived_contracts_url = '/api/archived-contracts/partners/'
+
+    def test_campaign_code_generation(self):
+        """
+        Test generation of campaign code
+        """
+        campaign_create_response = self.c.post(self.campaign_url, {
+            'contract': self.partner_contract.pk,
+            'name': 'Operation Quarantine Cooking',
+            'code_prefix': 'OQC'
+        })
+        campaign = Campaign.objects.last()
+        self.assertEqual(
+            campaign_create_response.json().get('code'),
+            campaign.code
+        )
 
     def test_is_suppressed(self):
         """
