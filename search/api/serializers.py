@@ -38,6 +38,7 @@ class SearchOfferSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Offer
+        ordering = ['-parent__priority']
         fields = ['offer_id', 'offer_name', 'product_group', 'product']
 
     def get_offer_id(self, obj):
