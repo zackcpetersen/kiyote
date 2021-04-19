@@ -43,9 +43,6 @@ def check_duplicate_option_field(sender, instance, **kwargs):
                     duplicate_field.base_field.name)
 
 
-pre_save.connect(check_duplicate_option_field, sender=OptionField)
-
-
 @receiver(pre_save, sender=TextField)
 def check_duplicate_text_field(sender, instance, **kwargs):
     if hasattr(instance, 'form'):
@@ -71,9 +68,6 @@ def check_duplicate_text_field(sender, instance, **kwargs):
                     duplicate_field.base_field.name)
 
 
-pre_save.connect(check_duplicate_text_field, sender=TextField)
-
-
 @receiver(pre_save, sender=Geo)
 def check_contract_family_locations(sender, instance, **kwargs):
     # need to check for instance buyer_contract due to issue with running db fixtures
@@ -86,9 +80,6 @@ def check_contract_family_locations(sender, instance, **kwargs):
                 contract_with_locations, instance)
 
 
-pre_save.connect(check_contract_family_locations, sender=Geo)
-
-
 @receiver(pre_save, sender='buyers.BuyerContract')
 def check_buyer_contract_family_channels(sender, instance, **kwargs):
     if instance.pk and hasattr(instance, 'channel'):
@@ -99,18 +90,12 @@ def check_buyer_contract_family_channels(sender, instance, **kwargs):
                 contract_with_channels, instance)
 
 
-pre_save.connect(check_buyer_contract_family_channels, sender='buyers.BuyerContract')
-
-
 @receiver(pre_save, sender='buyers.BuyerContract')
 def check_ancestor_buyer_group(sender, instance, **kwargs):
     if instance.buyer_group:
         ancestor = instance.get_buyer_group_ancestor_contract
         if ancestor and ancestor != instance:
             raise buyer_exceptions.NoChildBuyerGroupAllowedException(ancestor)
-
-
-pre_save.connect(check_ancestor_buyer_group, sender='buyers.BuyerContract')
 
 
 @receiver(post_save, sender='buyers.BuyerContract')
@@ -120,6 +105,11 @@ def remove_descendant_buyer_groups(sender, instance, **kwargs):
         descendants.update(buyer_group=None)
 
 
+pre_save.connect(check_duplicate_option_field, sender=OptionField)
+pre_save.connect(check_duplicate_text_field, sender=TextField)
+pre_save.connect(check_contract_family_locations, sender=Geo)
+pre_save.connect(check_buyer_contract_family_channels, sender='buyers.BuyerContract')
+pre_save.connect(check_ancestor_buyer_group, sender='buyers.BuyerContract')
 post_save.connect(remove_descendant_buyer_groups, sender='buyers.BuyerContract')
 
 

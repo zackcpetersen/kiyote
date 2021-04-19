@@ -8,6 +8,7 @@ from forms.models import TextField, OptionField, BooleanField, Form, Option, \
 
 class TextFieldSerializer(serializers.ModelSerializer):
     contract = serializers.ReadOnlyField()
+    type = serializers.ReadOnlyField()
 
     class Meta:
         model = TextField
