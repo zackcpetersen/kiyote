@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from buyers.models import OfferContract
 from forms.models import TextField, OptionField, BooleanField, Form, Option, \
     BaseTextField, BaseOptionField, BaseOption, BaseBooleanField, \
     InjectedField, InjectedFieldType, AdditionalFormContentTcpa
@@ -135,3 +136,26 @@ class BooleanFieldSerializer(serializers.ModelSerializer):
         return BooleanField.clone_base_field(validated_data.get('form'),
                                              validated_data.get('order'),
                                              validated_data.get('base_field'))
+
+
+class ContractParentIdNameSerializer(serializers.Serializer):
+    parent = serializers.SerializerMethodField()
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    # todo current type will always be buyercontract - check UsedBaseFieldForm clean() method
+    # type = serializers.SerializerMethodField()
+
+    def get_parent(self, contract):
+        if isinstance(contract, OfferContract):
+            return contract.parent.pk
+
+    # def get_type(self, contract):
+    #     return contract.__class__.__name__
+
+
+class UsedBaseFieldSerializer(serializers.Serializer):
+    # form = serializers.IntegerField()
+    # contract = ContractParentIdNameSerializer(read_only=True)
+    # used_base_fields =
+    contract = ContractParentIdNameSerializer(read_only=True)
+    used_fields = FieldRelatedField(many=True, read_only=True)
