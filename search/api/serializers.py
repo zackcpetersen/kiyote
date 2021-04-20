@@ -81,12 +81,12 @@ class SearchOfferContractSerializer(serializers.ModelSerializer):
         fields = ['contract_id', 'contract_name', 'parent']
 
     @staticmethod
-    def get_contract_id(obj):
-        return obj.id
+    def get_contract_id(offer_contract):
+        return offer_contract.id
 
     @staticmethod
-    def get_contract_name(obj):
-        return obj.name
+    def get_contract_name(offer_contract):
+        return offer_contract.name
 
 
 class SearchBuyerContractSerializer(serializers.ModelSerializer):
@@ -101,12 +101,12 @@ class SearchBuyerContractSerializer(serializers.ModelSerializer):
                   'buyer_group', 'revenue_method', 'fields', 'is_capped']
 
     @staticmethod
-    def get_contract_id(obj):
-        return obj.id
+    def get_contract_id(buyer_contract):
+        return buyer_contract.id
 
     @staticmethod
-    def get_contract_name(obj):
-        return obj.name
+    def get_contract_name(buyer_contract):
+        return buyer_contract.name
 
 
 class SearchBrandSerializer(serializers.ModelSerializer):
@@ -117,8 +117,10 @@ class SearchBrandSerializer(serializers.ModelSerializer):
         model = Brand
         fields = ['brand_id', 'brand_name']
 
-    def get_brand_id(self, obj):
-        return obj.id
+    @staticmethod
+    def get_brand_id(brand):
+        return brand.id
 
-    def get_brand_name(self, obj):
-        return obj.name
+    @staticmethod
+    def get_brand_name(brand):
+        return brand.name
