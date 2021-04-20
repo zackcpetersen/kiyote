@@ -192,38 +192,38 @@ class ContractTests(TenantTestCase):
         """
         Test Contract Relation API to update suppressions
         """
-        cr_url = '{}{}/'.format(self.contract_relation_url, self.contract_relation.pk)
-        cr_response = self.c.get(cr_url)
-        self.assertFalse(cr_response.json().get('suppressed'))
+        contract_relation_url = '{}{}/'.format(self.contract_relation_url, self.contract_relation.pk)
+        contract_relation_response = self.c.get(contract_relation_url)
+        self.assertFalse(contract_relation_response.json().get('suppressed'))
 
         update_data = {'suppressed': True}
-        cr_update_response = self.c.patch(
-            cr_url,
+        contract_relation_update_response = self.c.patch(
+            contract_relation_url,
             content_type='application/json',
             data=update_data
         )
 
-        self.assertTrue(cr_update_response.json().get('suppressed'))
+        self.assertTrue(contract_relation_update_response.json().get('suppressed'))
 
     def test_custom_pricing_tier(self):
         # Test that contract relation has no pricing tier group
-        cr_url = '{}{}/'.format(self.contract_relation_url, self.contract_relation.pk)
-        cr_response = self.c.get(cr_url)
-        self.assertFalse(cr_response.json().get('pricing_tier_group'))
+        contract_relation_url = '{}{}/'.format(self.contract_relation_url, self.contract_relation.pk)
+        contract_relation_response = self.c.get(contract_relation_url)
+        self.assertFalse(contract_relation_response.json().get('pricing_tier_group'))
 
         update_data = {'pricing_tier_group': self.custom_tier.pk}
-        cr_update_response = self.c.patch(
-            cr_url,
+        contract_relation_update_response = self.c.patch(
+            contract_relation_url,
             content_type='application/json',
             data=update_data
         )
 
-        self.assertEqual(cr_update_response.json().get('pricing_tier_group'),
+        self.assertEqual(contract_relation_update_response.json().get('pricing_tier_group'),
                          self.custom_tier.pk)
 
     def test_caps_before_limit(self):
-        cr_url = '{}{}/'.format(self.contract_relation_url, self.contract_relation.pk)
-        response = self.c.get(cr_url)
+        contract_relation_url = '{}{}/'.format(self.contract_relation_url, self.contract_relation.pk)
+        response = self.c.get(contract_relation_url)
         self.assertFalse(response.json()['caps']['month_caps'])
         self.assertFalse(response.json()['caps']['day_caps'])
 
@@ -423,10 +423,10 @@ class ContractTests(TenantTestCase):
         self.assertEqual(copy_request.json(), response_data)
         # Copy partner contract suppression to other buyer contract
         new_pc = PartnerContract.objects.create(client=self.client, name='PC Main')
-        cr_caps = Caps.objects.create()
+        contract_relation_caps = Caps.objects.create()
         new_cr = ContractRelation.objects.create(partner_contract=new_pc,
                                                  buyer_contract=self.buyer_contract,
-                                                 caps=cr_caps,
+                                                 caps=contract_relation_caps,
                                                  suppressed=True)
         post_data = {
             'source_contract': new_pc.pk,

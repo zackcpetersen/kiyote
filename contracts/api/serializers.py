@@ -6,7 +6,7 @@ from contracts.models import ContractRelation
 
 
 class ContractRelationSerializer(serializers.ModelSerializer):
-    caps = CapsSerializer(many=False, read_only=True)
+    caps = CapsSerializer(read_only=True)
 
     class Meta:
         model = ContractRelation

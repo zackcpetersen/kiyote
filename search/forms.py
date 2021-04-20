@@ -1,17 +1,22 @@
-from django.forms import Form, ModelChoiceField, ChoiceField
+from django import forms
+
+from buyers.models import Offer
 from forms.models import BaseField
 from locations.models import Location
 from partners.models import Campaign
 from products import constants as products_constants
-from products.models.education_models import AreaOfInterest
+from products.models.education_models import AreaOfInterest, \
+    EducationDegreeLevel
 
 
-class SearchForm(Form):
-    campaign = ModelChoiceField(queryset=Campaign.objects.all(),
-                                to_field_name='code')
-    postal_code = ModelChoiceField(queryset=Location.objects.all(),
-                                   to_field_name='code')
-    vertical = ChoiceField(choices=products_constants.VERTICAL_CHOICES)
+class SearchForm(forms.Form):
+    campaign = forms.ModelChoiceField(queryset=Campaign.objects.all(),
+                                      to_field_name='code')
+    postal_code = forms.ModelChoiceField(queryset=Location.objects.all(),
+                                         to_field_name='code')
+    vertical = forms.ChoiceField(choices=products_constants.VERTICAL_CHOICES)
+    exclude_sister_brands_by_offer_id = forms.ModelMultipleChoiceField(
+        queryset=Offer.objects.all(), required=False)
 
     def __init__(self, *args, **kwargs):
         super(SearchForm, self).__init__(*args, **kwargs)
@@ -31,5 +36,11 @@ class SearchForm(Form):
 
 
 class SearchEducationForm(SearchForm):
-    area_of_interest = ModelChoiceField(queryset=AreaOfInterest.objects.all(),
-                                        to_field_name='pk', required=False)
+    area_of_interest = forms.ModelChoiceField(
+        queryset=AreaOfInterest.objects.all(), to_field_name='pk',
+        required=False)
+
+    degree_level = forms.ModelChoiceField(
+        queryset=EducationDegreeLevel.objects.all(),
+        to_field_name='pk',
+        required=False)

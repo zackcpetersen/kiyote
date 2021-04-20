@@ -18,6 +18,8 @@ class BaseField(TimestampMixin, models.Model):
             return self.basetextfield
         elif hasattr(self, 'baseoptionfield'):
             return self.baseoptionfield
+        elif hasattr(self, 'basebooleanfield'):
+            return self.basebooleanfield
         else:
             return None
 
@@ -63,6 +65,19 @@ class BaseOption(models.Model):
 
     def __str__(self):
         return 'BaseOption: {} for {}'.format(self.value, self.field)
+
+
+class BaseBooleanField(BaseField):
+    type = models.CharField(
+        max_length=255, choices=constants.BOOLEAN_FIELD_TYPE_CHOICES)
+
+    def generate(self):
+        return django_forms.BooleanField(label=self.label,
+                                         help_text=self.description,
+                                         required=False)
+
+    def __str__(self):
+        return 'BaseBooleanField: {}'.format(self.name)
 
 
 # Form and Fields
@@ -126,7 +141,7 @@ class Field(models.Model):
 
     def __str__(self):
         return 'Field: {} Mapping: {} for {}'.format(self.label, self.mapping,
-                                                   self.form.pk)
+                                                     self.form.pk)
 
     @property
     def get_type_field(self):
@@ -134,6 +149,8 @@ class Field(models.Model):
             return self.textfield
         elif hasattr(self, 'optionfield'):
             return self.optionfield
+        elif hasattr(self, 'booleanfield'):
+            return self.booleanfield
         else:
             return None
 
@@ -316,6 +333,27 @@ class Option(models.Model):
         return option
 
 
+class BooleanField(Field):
+    base_field = models.ForeignKey('forms.BaseBooleanField',
+                                   on_delete=models.PROTECT)
+
+    def __str__(self):
+        return 'BooleanField: {} Mapping: {} for {}'.format(self.label,
+                                                            self.mapping,
+                                                            self.form.pk)
+
+    @classmethod
+    def clone_base_field(cls, form, order, base_field):
+        return cls.objects.create(base_field=base_field, form=form,
+                                  label=base_field.label, mapping=None,
+                                  type=base_field.type, order=order)
+
+    def generate(self):
+        return django_forms.BooleanField(label=self.label,
+                                         help_text=self.base_field.description,
+                                         required=False)
+
+
 class InjectedFieldType(models.Model):
     field_type = models.CharField(max_length=255)
 
@@ -344,7 +382,11 @@ class AdditionalFormContentTcpa(models.Model):
         choices=constants.ADDITIONAL_FORM_CONTENT_TYPE_CHOICES, max_length=255)
     additional_content_block = models.CharField(max_length=10000)
     leadid_toggle = models.BooleanField()
+    leadid_toggle_field_name = models.CharField(max_length=255, blank=True,
+                                                null=True)
     double_optin = models.BooleanField()
+    double_optin_field_name = models.CharField(max_length=255, blank=True,
+                                               null=True)
 
     def __str__(self):
         return 'Additional Form Content Type: {} Form: {}'.format(

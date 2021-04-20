@@ -219,18 +219,18 @@ class BuyerContractTests(TenantTestCase):
         Test ContractSuppressionMixin.is_suppressed
         """
         self.assertFalse(self.buyer_contract.is_suppressed(self.partner_contract)[0])
-        cr_url = '{}{}/'.format(self.contract_relation_url, self.contract_relation.pk)
-        response = self.c.get(cr_url, content_type='application/json')
+        contract_relation_url = '{}{}/'.format(self.contract_relation_url, self.contract_relation.pk)
+        response = self.c.get(contract_relation_url, content_type='application/json')
         update_data = response.json()
         update_data.update({'suppressed': True})
-        self.c.put(cr_url, content_type='application/json', data=update_data)
+        self.c.put(contract_relation_url, content_type='application/json', data=update_data)
 
         self.assertTrue(self.buyer_contract.is_suppressed(
             self.partner_contract))
 
     def test_caps_before_limit(self):
-        bc_url = '{}{}/'.format(self.buyer_url, self.buyer_contract.pk)
-        response = self.c.get(bc_url)
+        buyer_contract_url = '{}{}/'.format(self.buyer_url, self.buyer_contract.pk)
+        response = self.c.get(buyer_contract_url)
         self.assertFalse(response.json()['caps']['month_caps'])
         self.assertFalse(response.json()['caps']['day_caps'])
 
@@ -300,8 +300,8 @@ class BuyerContractTests(TenantTestCase):
         self.assertTrue(self.buyer_contract.is_capped(date=self.day_date)[0])
 
         # Test api endpoint
-        bc_url = '{}{}/'.format(self.buyer_url, self.buyer_contract.pk)
-        response = self.c.get(bc_url)
+        buyer_contract_url = '{}{}/'.format(self.buyer_url, self.buyer_contract.pk)
+        response = self.c.get(buyer_contract_url)
         self.assertTrue(response.json()['caps']['month_caps'])
         self.assertTrue(response.json()['caps']['day_caps'])
 
@@ -433,19 +433,19 @@ class BuyerContractTests(TenantTestCase):
         # Create Channels
         channel = Channel.objects.create(name="My Channel")
 
-        bc_url = '{}{}/'.format(self.buyer_url, self.buyer_contract_secondary.pk)
-        buyer_response_before_update = self.c.get(bc_url)
+        buyer_contract_url = '{}{}/'.format(self.buyer_url, self.buyer_contract_secondary.pk)
+        buyer_response_before_update = self.c.get(buyer_contract_url)
 
         # Test that no channels exist yet
         self.assertEqual(buyer_response_before_update.json().get('channels'), [])
 
         # Add channels via api
         self.c.patch(
-            bc_url,
+            buyer_contract_url,
             content_type='application/json',
             data={'channels': [channel.pk]}
         )
-        buyer_response_after_update = self.c.get(bc_url)
+        buyer_response_after_update = self.c.get(buyer_contract_url)
 
         # Test that channels exist
         self.assertEqual(buyer_response_after_update.json().get('channels'), [channel.pk])
@@ -457,22 +457,22 @@ class BuyerContractTests(TenantTestCase):
         self.partner_contract.save()
 
         # Testing Check channels from is_vendable
-        bc_channel_pc_channel = self.buyer_contract.check_channels(
+        buyer_contract_channel_partner_contract_channel = self.buyer_contract.check_channels(
             self.partner_contract)[0]
 
-        bc_channel_pc_no_channel = self.buyer_contract.check_channels(
+        buyer_contract_channel_partner_contract_no_channel = self.buyer_contract.check_channels(
             self.partner_contract_secondary)[0]
 
-        bc_no_channel_pc_channel = self.buyer_contract_secondary.check_channels(
+        buyer_contract_no_channel_partner_contract_channel = self.buyer_contract_secondary.check_channels(
             self.partner_contract)[0]
 
-        bc_no_channel_pc_no_channel = self.buyer_contract_secondary.check_channels(
+        buyer_contract_no_channel_partner_contract_no_channel = self.buyer_contract_secondary.check_channels(
             self.partner_contract_secondary)[0]
 
-        self.assertTrue(bc_channel_pc_channel)
-        self.assertFalse(bc_channel_pc_no_channel)
-        self.assertFalse(bc_no_channel_pc_channel)
-        self.assertFalse(bc_no_channel_pc_no_channel)
+        self.assertTrue(buyer_contract_channel_partner_contract_channel)
+        self.assertFalse(buyer_contract_channel_partner_contract_no_channel)
+        self.assertFalse(buyer_contract_no_channel_partner_contract_channel)
+        self.assertFalse(buyer_contract_no_channel_partner_contract_no_channel)
 
         # check receiver in buyers/mixins to make sure we can't create dupe channel in contract family
         self.buyer_contract_child = BuyerContract.objects.create(
@@ -526,10 +526,10 @@ class BuyerContractTests(TenantTestCase):
             'contracts': [self.buyer_contract.pk, self.buyer_contract_secondary.pk],
             'status': status
         }
-        bc_status_response = self.c.post(self.update_buyer_contract_status_url, data=status_data)
+        buyer_contract_status_response = self.c.post(self.update_buyer_contract_status_url, data=status_data)
 
         archived_contracts = self.c.get(self.archived_contracts_url)
-        self.assertEqual(bc_status_response.json(), archived_contracts.json())
+        self.assertEqual(buyer_contract_status_response.json(), archived_contracts.json())
 
     def test_no_child_buyer_groups(self):
         # Create child buyer contract
@@ -569,7 +569,8 @@ class BuyerContractTests(TenantTestCase):
         child_contract = BuyerContract.objects.create(client=self.client,
                                                       name='Child Contract',
                                                       parent=self.buyer_contract)
-        self.assertEqual(child_contract.ancestor_buyer_group.buyer_group, self.buyer_group)
+        self.assertEqual(child_contract.ancestor_buyer_group.buyer_group,
+                         self.buyer_group)
 
     def test_ancestor_buyer_group_serializer(self):
         child_contract = BuyerContract.objects.create(client=self.client,

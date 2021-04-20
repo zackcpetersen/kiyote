@@ -5,12 +5,12 @@ from partners.models import Campaign, Channel, PartnerContract, PricingTier, \
     PricingTierGroup
 
 
-class IdNameSerializer(serializers.Serializer):
+class PartnerIdNameSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField(max_length=255)
 
 
-class IdNameSlugSerializer(IdNameSerializer):
+class PartnerIdNameSlugSerializer(PartnerIdNameSerializer):
     slug = serializers.CharField(max_length=255)
 
 
@@ -25,13 +25,13 @@ class CampaignSerializer(serializers.ModelSerializer):
                   'updated_at', 'client', 'client_data', 'id', 'partner_ancestors']
 
     def get_client_data(self, campaign):
-        return IdNameSlugSerializer(campaign.contract.client).data
+        return PartnerIdNameSlugSerializer(campaign.contract.client).data
 
     def get_contract_data(self, campaign):
-        return IdNameSerializer(campaign.contract).data
+        return PartnerIdNameSerializer(campaign.contract).data
 
     def get_partner_ancestors(self, campaign):
-        return [IdNameSerializer(contract).data for contract in campaign.contract.get_ancestors()]
+        return PartnerIdNameSerializer(campaign.contract.get_ancestors(include_self=True), many=True).data
 
 
 class PricingTierSerializer(serializers.ModelSerializer):
@@ -56,7 +56,7 @@ class ChannelSerializer(serializers.ModelSerializer):
 
 class PartnerContractSerializer(serializers.ModelSerializer):
     client_data = serializers.SerializerMethodField()
-    caps = CapsSerializer(many=False, read_only=True)
+    caps = CapsSerializer(read_only=True)
     children = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
     campaigns = serializers.SerializerMethodField()
     ancestors = serializers.SerializerMethodField()
@@ -72,10 +72,10 @@ class PartnerContractSerializer(serializers.ModelSerializer):
 
     def get_ancestors(self, contract):
         # Returns a DESCENDING list of contract ancestors
-        return [IdNameSerializer(contr).data for contr in contract.get_ancestors()]
+        return PartnerIdNameSerializer(contract.get_ancestors(), many=True).data
 
     def get_client_data(self, contract):
-        return IdNameSlugSerializer(contract.client).data
+        return PartnerIdNameSlugSerializer(contract.client).data
 
 
 class PartnerContractStatusSerializer(serializers.ModelSerializer):

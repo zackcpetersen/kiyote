@@ -7,6 +7,8 @@ from django.dispatch import receiver
 
 from buyers import exceptions as buyer_exceptions
 from caps.mixins import ContractCapsMixin
+from caps.models import Caps
+from contracts import constants as contract_constants
 from deliveries.types import HttpPostDelivery, MockHttpPostDelivery
 from forms.models import Form, OptionField, TextField
 from geos import constants as geos_constants
@@ -14,13 +16,6 @@ from geos.elastic.elasticsearch_wrapper import ElasticSearchWrapper
 from geos.exceptions import GeoLocationNotFoundException
 from geos.models import Geo
 from leads.models import Lead
-
-import datetime
-import pytz
-
-from dateutil.relativedelta import relativedelta
-from caps.models import Caps
-from caps import exceptions as caps_exceptions
 
 
 @receiver(pre_save, sender=OptionField)
@@ -110,7 +105,7 @@ pre_save.connect(check_buyer_contract_family_channels, sender='buyers.BuyerContr
 @receiver(pre_save, sender='buyers.BuyerContract')
 def check_ancestor_buyer_group(sender, instance, **kwargs):
     if instance.buyer_group:
-        ancestor = instance.get_bg_ancestor_contract
+        ancestor = instance.get_buyer_group_ancestor_contract
         if ancestor and ancestor != instance:
             raise buyer_exceptions.NoChildBuyerGroupAllowedException(ancestor)
 
@@ -148,7 +143,7 @@ class ContractFormMixin(models.Model):
             self.check_inherited_form_rules()
 
     def check_inherited_form_rules(self):
-        ancestors = self.get_ancestors(include_self=False)
+        ancestors = self.get_ancestors()
         base_form_fields = [field.get_type_field.base_field
                             for field in self.form.fields.all()]
         for ancestor in ancestors:
@@ -186,13 +181,12 @@ class ContractFormMixin(models.Model):
             vendability = []
             exceptions = []
 
-            oc_is_vendable, oc_exceptions = self.scrub_form_is_valid(data, False)
-            vendability.append(oc_is_vendable)
-            exceptions.append(oc_exceptions)
+            is_vendable, exceptions_list = self.scrub_form_is_valid(data, False)
+            vendability.append(is_vendable)
+            exceptions.append(exceptions_list)
 
-            bc_parent = self.parent
             the_ansc = [ancestor.scrub_form_is_valid(data, False)
-                        for ancestor in bc_parent.get_ancestors(
+                        for ancestor in self.parent.get_ancestors(
                     ascending=True, include_self=True)]
             for is_vendable, exceptions in the_ansc:
                 vendability.append(is_vendable)
@@ -230,13 +224,12 @@ class ContractSuppressionMixin:
             vendability = []
             exceptions = []
             if lead_stage:
-                oc_is_vendable, oc_exceptions = self.is_suppressed(
+                is_vendable, exceptions_list = self.is_suppressed(
                     partner_contract, False)
-                vendability.append(oc_is_vendable)
-                exceptions.append(oc_exceptions)
+                vendability.append(is_vendable)
+                exceptions.append(exceptions_list)
 
-                bc_parent = self.parent
-                self.check_suppressions_ancestors(partner_contract, bc_parent,
+                self.check_suppressions_ancestors(partner_contract, self.parent,
                                                   vendability, exceptions)
                 return any(vendability), exceptions
             else:
@@ -480,9 +473,8 @@ class ContractGeosMixin(models.Model):
                     vendability.append(False)
                     exceptions.append(GeoLocationNotFoundException(self, location))
 
-                bc_parent = self.parent
                 self.check_geo_database_ancestors(
-                    location, bc_parent, vendability, exceptions)
+                    location, self.parent, vendability, exceptions)
                 return any(vendability), exceptions
             else:
                 self.check_geo_database_ancestors(
@@ -510,8 +502,7 @@ class ContractGeosMixin(models.Model):
                     vendability.append(False)
                     exceptions.append(GeoLocationNotFoundException(self, location))
 
-                bc_parent = self.parent
-                self.check_geo_elastic_ancestors(location, elastic, bc_parent,
+                self.check_geo_elastic_ancestors(location, elastic, self.parent,
                                                  vendability, exceptions)
                 return any(vendability), exceptions
             else:
@@ -566,7 +557,8 @@ class BuyerContractDeliveriesMixin:
         for ancestor in self.get_ancestors(ascending=True, include_self=True):
             if ancestor.deliveries.exists():
                 for delivery in ancestor.deliveries.all():
-                    delivery_type = eval(delivery.type)(lead_data, delivery)
+                    testing = True if ancestor.status == contract_constants.STATUS_TESTING else False
+                    delivery_type = eval(delivery.type)(lead_data, delivery, testing=testing)
                     deliveries.append(delivery_type.deliver())
         return deliveries
 
@@ -588,3 +580,48 @@ class BuyerContractChannelMixin:
             return True, []
         return False, [buyer_exceptions.BuyerChannelRestrictedException(
             partner_contract, self)]
+
+
+class SisterBrandMixin:
+    def is_sister_brand(self, data):
+        # exclude sister brands by offer id and previous lead submit
+        sister_brand_contract = self.sister_brands(data)
+        if sister_brand_contract:
+            return True, [buyer_exceptions.ContractIsSisterBrand(
+                sister_brand_contract)]
+        return False, []
+
+    def sister_brands(self, data):
+        # grab list of offer ids passed in exclude_sister_brands_by_offer_id
+        exclude_sister_brands_by_offer_id = data.get(
+            'exclude_sister_brands_by_offer_id')
+
+        # check for previously submitted leads by user
+        if data.get('email'):
+            submitted_leads = Lead.objects.filter(
+                data__email=data.get('email'))
+
+            # extend list of offer ids with any previously submitted lead offer
+            exclude_sister_brands_by_offer_id.extend(
+                submitted_leads.values_list('offer__pk', flat=True))
+
+        # determine if self is sister contract from
+        # exclude_sister_brands_by_offer_id list
+        # buyer_contracts
+        if hasattr(self, 'offer_contracts'):
+            if self in self.__class__.objects.filter(
+                    offer_contracts__offer__pk__in=exclude_sister_brands_by_offer_id):
+                return self
+        # offer_contracts
+        elif hasattr(self, 'offer'):
+            if self in self.__class__.objects.filter(
+                    offer__pk__in=exclude_sister_brands_by_offer_id):
+                return self
+
+
+class MinimumRplMixin:
+    def is_below_minimum_rpl(self, partner_contract, contract_rpl):
+        if partner_contract.minimum_rpl:
+            if contract_rpl < partner_contract.minimum_rpl:
+                return True, [buyer_exceptions.ContractIsBelowMinimumRpl(self)]
+        return False, []
