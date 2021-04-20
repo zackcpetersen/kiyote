@@ -155,8 +155,5 @@ class ContractParentIdNameSerializer(serializers.Serializer):
 
 
 class UsedBaseFieldSerializer(serializers.Serializer):
-    # form = serializers.IntegerField()
-    # contract = ContractParentIdNameSerializer(read_only=True)
-    # used_base_fields =
     contract = ContractParentIdNameSerializer(read_only=True)
     used_fields = FieldRelatedField(many=True, read_only=True)

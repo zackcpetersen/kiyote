@@ -18,6 +18,7 @@ from geos.models import Geo
 from leads.models import Lead
 
 
+# todo optimize these signals and add one for boolean field
 @receiver(pre_save, sender=OptionField)
 def check_duplicate_option_field(sender, instance, **kwargs):
     if hasattr(instance, 'form'):
