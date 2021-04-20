@@ -32,7 +32,7 @@ class DayCapBulkCreateSerializer(serializers.Serializer):
 
 
 class DayCapBulkDeleteSerializer(serializers.Serializer):
-    caps = serializers.CharField()
+    caps = serializers.ListField()
 
 
 class CapGenericSerializer(serializers.Serializer):
