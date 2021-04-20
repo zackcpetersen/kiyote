@@ -55,20 +55,24 @@ class UsedBaseFieldForm(forms.Form):
 
     def clean(self):
         form = self.cleaned_data.get('form')
-        used_fields = []
-        if form:
+        self.cleaned_data['used_fields'] = []
+        if hasattr(form, 'pk'):
             if hasattr(form, 'buyercontract'):
                 contracts = self.cleaned_data['form'].buyercontract.get_family()
             elif hasattr(form, 'offercontract'):
-                # todo get anscestors or get family?
                 contracts = form.offercontract.parent.get_ancestors(include_self=True)
+                fields = [field.get_type_field.base_field.pk for field in form.fields.all()]
+                self.append_fields(form.offercontract, fields)
             else:
                 raise form_exceptions.BuyerOrOfferContractRequiredException(form)
 
             for contract in contracts:
                 if contract.form.fields.exists():
-                    used_fields.append({
-                        'contract': contract,
-                        'used_fields': contract.form.fields.all()
-                    })
-        self.cleaned_data['used_fields'] = used_fields
+                    fields = [field.get_type_field.base_field.pk for field in contract.form.fields.all()]
+                    self.append_fields(contract, fields)
+
+    def append_fields(self, contract, fields):
+        self.cleaned_data['used_fields'].append({
+            'contract': contract,
+            'used_fields': fields
+        })

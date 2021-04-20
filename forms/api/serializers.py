@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from buyers.models import OfferContract
+from buyers.models import BuyerContract, OfferContract
 from forms.models import TextField, OptionField, BooleanField, Form, Option, \
     BaseTextField, BaseOptionField, BaseOption, BaseBooleanField, \
     InjectedField, InjectedFieldType, AdditionalFormContentTcpa
@@ -140,20 +140,24 @@ class BooleanFieldSerializer(serializers.ModelSerializer):
 
 
 class ContractParentIdNameSerializer(serializers.Serializer):
-    parent = serializers.SerializerMethodField()
+    parent = serializers.SerializerMethodField(required=False)
     id = serializers.IntegerField()
     name = serializers.CharField()
-    # todo current type will always be buyercontract - check UsedBaseFieldForm clean() method
-    # type = serializers.SerializerMethodField()
 
     def get_parent(self, contract):
-        if isinstance(contract, OfferContract):
+        if hasattr(contract.parent, 'pk'):
             return contract.parent.pk
-
-    # def get_type(self, contract):
-    #     return contract.__class__.__name__
 
 
 class UsedBaseFieldSerializer(serializers.Serializer):
-    contract = ContractParentIdNameSerializer(read_only=True)
-    used_fields = FieldRelatedField(many=True, read_only=True)
+    buyer_contract = serializers.SerializerMethodField()
+    offer_contract = serializers.SerializerMethodField()
+    used_fields = serializers.ListField(read_only=True)
+
+    def get_buyer_contract(self, data):
+        if isinstance(data.get('contract'), BuyerContract):
+            return ContractParentIdNameSerializer(data['contract']).data
+
+    def get_offer_contract(self, data):
+        if isinstance(data.get('contract'), OfferContract):
+            return ContractParentIdNameSerializer(data['contract']).data
