@@ -28,7 +28,7 @@ class PartnerClientAnalyticsView(AuthenticatedAPIView):
         form = analytics_forms.AnalyticsDateForm(request.GET)
         if form.is_valid():
             controller = controllers.PartnerClientAnalyticsController
-            serializer = serializers.PartnerClientAnalyticsSerializer
+            serializer = serializers.ClientSerializer
             return self.run_analytics(form.cleaned_data, controller, serializer)
         return Response(status=400, data=form.errors)
 
@@ -38,7 +38,7 @@ class BuyerClientAnalyticsView(AuthenticatedAPIView):
         form = analytics_forms.AnalyticsDateForm(request.GET)
         if form.is_valid():
             controller = controllers.BuyerClientAnalyticsController
-            serializer = serializers.BuyerClientAnalyticsSerializer
+            serializer = serializers.ClientSerializer
             return self.run_analytics(form.cleaned_data, controller, serializer)
         return Response(status=400, data=form.errors)
 
@@ -48,7 +48,7 @@ class PartnerContractAnalyticsView(AuthenticatedAPIView):
         form = analytics_forms.ClientAnalyticsForm(request.GET)
         if form.is_valid():
             controller = controllers.PartnerContractAnalyticsController
-            serializer = serializers.PartnerContractAnalyticsSerializer
+            serializer = serializers.ContractSerializer
             return self.run_analytics(form.cleaned_data, controller, serializer)
         return Response(status=400, data=form.errors)
 
@@ -58,7 +58,7 @@ class BuyerContractAnalyticsView(AuthenticatedAPIView):
         form = analytics_forms.ClientAnalyticsForm(request.GET)
         if form.is_valid():
             controller = controllers.BuyerContractAnalyticsController
-            serializer = serializers.BuyerContractAnalyticsSerializer
+            serializer = serializers.ContractSerializer
             return self.run_analytics(form.cleaned_data, controller, serializer)
         return Response(status=400, data=form.errors)
 
@@ -68,7 +68,7 @@ class CampaignAnalyticsView(AuthenticatedAPIView):
         form = analytics_forms.PartnerContractAnalyticsForm(request.GET)
         if form.is_valid():
             controller = controllers.CampaignAnalyticsController
-            serializer = serializers.CampaignAnalyticsSerializer
+            serializer = serializers.CampaignSerializer
             return self.run_analytics(form.cleaned_data, controller, serializer)
         return Response(status=400, data=form.errors)
 
@@ -78,7 +78,7 @@ class OfferContractAnalyticsView(AuthenticatedAPIView):
         form = analytics_forms.BuyerContractAnalyticsForm(request.GET)
         if form.is_valid():
             controller = controllers.OfferContractAnalyticsController
-            serializer = serializers.OfferContractAnalyticsSerializer
+            serializer = serializers.OfferContractSerializer
             return self.run_analytics(form.cleaned_data, controller, serializer)
         return Response(status=400, data=form.errors)
 
@@ -89,9 +89,9 @@ class LeadAnalyticsView(AuthenticatedAPIView):
         if form.is_valid():
             controller = controllers.LeadAnalyticsController
             if form.cleaned_data.get('campaign'):
-                serializer = serializers.CampaignLeadAnalyticsSerializer
+                serializer = serializers.CampaignLeadSerializerizer
             if form.cleaned_data.get('offer_contract'):
-                serializer = serializers.OfferContractLeadAnalyticsSerializer
+                serializer = serializers.OfferContractLeadSerializer
             return self.run_analytics(form.cleaned_data, controller, serializer)
         return Response(status=400, data=form.errors)
 
