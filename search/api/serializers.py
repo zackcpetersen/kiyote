@@ -98,8 +98,7 @@ class SearchBuyerContractSerializer(serializers.ModelSerializer):
         model = BuyerContract
         ordering = ['-priority', '-rpl']
         fields = ['contract_id', 'contract_name', 'client', 'parent',
-                  'buyer_group', 'revenue_method', 'fields', 'is_capped',
-                  'priority', 'rpl']
+                  'buyer_group', 'revenue_method', 'fields', 'is_capped']
 
     @staticmethod
     def get_contract_id(obj):
