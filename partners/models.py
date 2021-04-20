@@ -31,7 +31,12 @@ pre_save.connect(check_unique_pricing_tier, sender='partners.PricingTier')
 @receiver(pre_save, sender='partners.Campaign')
 def generate_campaign_code(sender, instance, **kwargs):
     campaign_code = neutron_utils.generate_random_value(instance.code_length)
-    instance.code = '{}-{}'.format(instance.code_prefix, campaign_code)
+    campaign_code_complete = '{}-{}'.format(instance.code_prefix,
+                                            campaign_code)
+    fail_unique_check = Campaign.objects.filter(code=campaign_code_complete)
+    if fail_unique_check:
+        return generate_campaign_code(sender, instance, **kwargs)
+    instance.code = campaign_code_complete
 
 
 pre_save.connect(generate_campaign_code, sender='partners.Campaign')
