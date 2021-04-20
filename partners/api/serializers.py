@@ -23,7 +23,7 @@ class CampaignSerializer(serializers.ModelSerializer):
         model = Campaign
         fields = ['contract', 'contract_data', 'code', 'name', 'created_at',
                   'updated_at', 'client', 'client_data', 'id',
-                  'partner_ancestors']
+                  'partner_ancestors', 'code_length', 'code_prefix']
         read_only_fields = ['code']
 
     def get_client_data(self, campaign):

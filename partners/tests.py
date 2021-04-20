@@ -156,12 +156,14 @@ class PartnerContractTests(TenantTestCase):
         """
         Test generation of campaign code
         """
-        campaign_create_response = self.c.post(self.campaign_url, {
+        campaign_data = {
             'contract': self.partner_contract.pk,
             'name': 'Operation Quarantine Cooking',
             'code_prefix': 'OQC',
             'code_length': 10
-        })
+        }
+        campaign_create_response = self.c.post(self.campaign_url,
+                                               data=campaign_data)
         campaign = Campaign.objects.last()
         self.assertEqual(
             campaign_create_response.json().get('code'),

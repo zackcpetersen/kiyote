@@ -64,11 +64,10 @@ class Campaign(TimestampMixin, models.Model):
     contract = models.ForeignKey(PartnerContract, on_delete=models.PROTECT)
 
     name = models.CharField(max_length=255, verbose_name='Campaign Name')
-    code = models.CharField(max_length=255, db_index=True, unique=True)
+    code = models.CharField(max_length=255, unique=True)
     code_length = models.PositiveIntegerField(
         default=10, verbose_name='Campaign Code Length')
-    code_prefix = models.CharField(
-        default=neutron_utils.generate_random_value(3), max_length=3)
+    code_prefix = models.CharField(max_length=3)
 
     def __str__(self):
         return 'Campaign {}'.format(self.name)
