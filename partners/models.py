@@ -4,9 +4,8 @@ from django.db.models.signals import pre_save, post_save
 from django.dispatch import receiver
 
 from contracts.models import Contract
-from contracts.utils import generate_campaign_code_util
+from neutron import utils as neutron_utils
 from neutron.mixins import TimestampMixin
-from neutron.utils import generate_random_value
 from partners.exceptions import PricingTierLowerBoundException, \
     UniquePricingTierException, PricingTierDoesNotExist
 from partners.mixins import PartnerContractPingBackMixin, \
@@ -31,7 +30,8 @@ pre_save.connect(check_unique_pricing_tier, sender='partners.PricingTier')
 
 @receiver(pre_save, sender='partners.Campaign')
 def generate_campaign_code(sender, instance, **kwargs):
-    instance.code = generate_campaign_code_util(instance)
+    campaign_code = neutron_utils.generate_random_value(instance.code_length)
+    instance.code = '{}-{}'.format(instance.code_prefix, campaign_code)
 
 
 pre_save.connect(generate_campaign_code, sender='partners.Campaign')
@@ -67,8 +67,8 @@ class Campaign(TimestampMixin, models.Model):
     code = models.CharField(max_length=255, db_index=True, unique=True)
     code_length = models.PositiveIntegerField(
         default=10, verbose_name='Campaign Code Length')
-    code_prefix = models.CharField(default=generate_random_value(3),
-                                   max_length=3)
+    code_prefix = models.CharField(
+        default=neutron_utils.generate_random_value(3), max_length=3)
 
     def __str__(self):
         return 'Campaign {}'.format(self.name)
