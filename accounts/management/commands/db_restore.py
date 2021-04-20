@@ -19,7 +19,8 @@ class Command(BaseCommand):
 
     def __init__(self, *args, **kwargs):
         super(Command, self).__init__(*args, **kwargs)
-        self.start_date = datetime.datetime.now(tz=pytz.UTC) - datetime.timedelta(days=30)
+        self.start_date = datetime.datetime.now(
+            tz=pytz.UTC) - datetime.timedelta(days=30)
         self.end_date = datetime.datetime.now(tz=pytz.UTC)
         seed(1)
 
@@ -34,14 +35,17 @@ class Command(BaseCommand):
             'Successfully repopulated database for local environment'))
 
     def create_partner(self):
-        self.partner_client = Client.objects.create(name='Education Dynamics', slug='education_dynamics')
-        self.partner_contract = PartnerContract.objects.create(client=self.partner_client,
-                                                               name='Education Dynamics',
-                                                               status='active')
-        self.partner_contract_child1 = PartnerContract.objects.create(client=self.partner_client,
-                                                                      name='Education Dynamics Web',
-                                                                      status='active',
-                                                                      parent=self.partner_contract)
+        self.partner_client = Client.objects.create(name='Education Dynamics',
+                                                    slug='education_dynamics')
+        self.partner_contract = PartnerContract.objects.create(
+            client=self.partner_client,
+            name='Education Dynamics',
+            status='active')
+        self.partner_contract_child1 = PartnerContract.objects.create(
+            client=self.partner_client,
+            name='Education Dynamics Web',
+            status='active',
+            parent=self.partner_contract)
         self.partner_contract_child2 = PartnerContract.objects.create(
             client=self.partner_client,
             name='Education Dynamics Call',
@@ -64,31 +68,31 @@ class Command(BaseCommand):
             parent=self.partner_contract_descendant1)
         self.campaign_contract = Campaign.objects.create(
             contract=self.partner_contract,
-            code='EDY-1ATQT7ZUF7',
+            code_prefix='ED',
             name='Web - Primary')
         self.campaign_child1 = Campaign.objects.create(
             contract=self.partner_contract_child1,
-            code='EDY-2ERADPO82E',
+            code_prefix='EDW',
             name='Web - Secondary')
         self.campaign_child2 = Campaign.objects.create(
             contract=self.partner_contract_child2,
-            code='EDY-1ATQT7ZUF7',
+            code_prefix='EDC',
             name='Call')
         self.campaign_descendant1 = Campaign.objects.create(
             contract=self.partner_contract_descendant1,
-            code='EDY-2ERADPO82E',
+            code_prefix='EDW',
             name='Web - Capped')
         self.campaign_descendant2 = Campaign.objects.create(
             contract=self.partner_contract_descendant2,
-            code='EDY-2ERADPO82E',
+            code_prefix='EDW',
             name='Web - Uncapped')
         self.campaign_deep_descendant1 = Campaign.objects.create(
             contract=self.partner_contract_deep_descendant1,
-            code='EDY-2ERADPO82E',
+            code_prefix='EDW',
             name='Web - Capped Nested 1')
         self.campaign_deep_descendant1b = Campaign.objects.create(
             contract=self.partner_contract_deep_descendant1,
-            code='EDY-2ERADPO82E',
+            code_prefix='EDW',
             name='Web - Capped Nested 2')
 
     def create_buyer(self):
@@ -129,28 +133,42 @@ class Command(BaseCommand):
             status='active',
             parent=self.buyer_contract_child2)
         self.brand_main = Brand.objects.create(name='UEI College')
-        self.campus_main = Campus.objects.create(name='Bakersfield', vertical='education', phone_number='4804206969',
-                                                 brand=self.brand_main)
-        self.brand_secondary = Brand.objects.create(name='Florida Career College')
-        self.campus_secondary = Campus.objects.create(name='Boynton Beach', vertical='education',
-                                                      phone_number='4804206969', brand=self.brand_secondary)
-        self.product_main = Product.objects.create(name='Medical Assistant', product_group=self.campus_main)
-        self.product_secondary = Product.objects.create(name='Automotive Technician', product_group=self.campus_main)
+        self.campus_main = Campus.objects.create(
+            name='Bakersfield', vertical='education',
+            phone_number='4804206969', brand=self.brand_main)
+        self.brand_secondary = Brand.objects.create(
+            name='Florida Career College')
+        self.campus_secondary = Campus.objects.create(
+            name='Boynton Beach', vertical='education',
+            phone_number='4804206969', brand=self.brand_secondary)
+        self.product_main = Product.objects.create(
+            name='Medical Assistant', product_group=self.campus_main)
+        self.product_secondary = Product.objects.create(
+            name='Automotive Technician', product_group=self.campus_main)
         self.offer_contract_main = OfferContract.objects.create(
-            client=self.buyer_client, name='Medical Assistant', status='active',
-            offer_data={'product_id': self.product_main.pk}, parent=self.buyer_contract)
+            client=self.buyer_client, name='Medical Assistant',
+            status='active', offer_data={'product_id': self.product_main.pk},
+            parent=self.buyer_contract)
         self.offer_contract_child1a = OfferContract.objects.create(
-            client=self.buyer_client, name='Automotive Technician', status='active',
-            offer_data={'product_id': self.product_secondary.pk}, parent=self.buyer_contract_child1)
+            client=self.buyer_client, name='Automotive Technician',
+            status='active', offer_data={
+                'product_id': self.product_secondary.pk},
+            parent=self.buyer_contract_child1)
         self.offer_contract_child1b = OfferContract.objects.create(
-            client=self.buyer_client, name='Automotive Repair', status='active',
-            offer_data={'product_id': self.product_secondary.pk}, parent=self.buyer_contract_child1)
+            client=self.buyer_client, name='Automotive Repair',
+            status='active', offer_data={
+                'product_id': self.product_secondary.pk},
+            parent=self.buyer_contract_child1)
         self.offer_contract_descendant1a = OfferContract.objects.create(
-            client=self.buyer_client, name='Motorcycle Repair', status='active',
-            offer_data={'product_id': self.product_secondary.pk}, parent=self.buyer_contract_descendant1)
+            client=self.buyer_client, name='Motorcycle Repair',
+            status='active', offer_data={
+                'product_id': self.product_secondary.pk},
+            parent=self.buyer_contract_descendant1)
         self.offer_contract_descendant1b = OfferContract.objects.create(
-            client=self.buyer_client, name='Motorcycle Engineer', status='active',
-            offer_data={'product_id': self.product_secondary.pk}, parent=self.buyer_contract_descendant1)
+            client=self.buyer_client, name='Motorcycle Engineer',
+            status='active', offer_data={
+                'product_id': self.product_secondary.pk},
+            parent=self.buyer_contract_descendant1)
         self.offer_contract_descendant2 = OfferContract.objects.create(
             client=self.buyer_client, name='Masters in Medical Assistanting', status='active',
             offer_data={'product_id': self.product_main.pk}, parent=self.buyer_contract_descendant2)
