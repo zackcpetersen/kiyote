@@ -10,7 +10,7 @@ from caps.mixins import ContractCapsMixin
 from caps.models import Caps
 from contracts import constants as contract_constants
 from deliveries.types import HttpPostDelivery, MockHttpPostDelivery
-from forms.models import Form, OptionField, TextField
+from forms.models import BooleanField, Form, OptionField, TextField
 from geos import constants as geos_constants
 from geos.elastic.elasticsearch_wrapper import ElasticSearchWrapper
 from geos.exceptions import GeoLocationNotFoundException
@@ -18,55 +18,55 @@ from geos.models import Geo
 from leads.models import Lead
 
 
-# todo optimize these signals and add one for boolean field
+def check_buyer_contract_dupe(instance, field_type):
+    family = instance.form.buyercontract.get_family()
+    duplicate_field = field_type.objects.filter(
+        base_field=instance.base_field,
+        form__buyercontract__in=family).first()
+    if duplicate_field and duplicate_field != instance:
+        raise buyer_exceptions.ContractDuplicateFieldException(
+            instance.form.buyercontract,
+            duplicate_field.form.buyercontract,
+            duplicate_field.base_field.name)
+
+
+def check_offer_contract_dupe(instance, field_type):
+    family = instance.form.offercontract.get_family()
+    duplicate_field = OptionField.objects.filter(
+        base_field=instance.base_field,
+        form__offercontract__in=family).first()
+    if duplicate_field and duplicate_field != instance:
+        raise buyer_exceptions.ContractDuplicateFieldException(
+            instance.form.offercontract,
+            duplicate_field.form.offercontract,
+            duplicate_field.base_field.name)
+
+
+@receiver(pre_save, sender=BooleanField)
+def check_duplicate_boolean_field(sender, instance, **kwargs):
+    if hasattr(instance, 'form'):
+        if hasattr(instance.form, 'buyercontract'):
+            check_buyer_contract_dupe(instance, BooleanField)
+        elif hasattr(instance.form, 'offercontract'):
+            check_offer_contract_dupe(instance, BooleanField)
+
+
 @receiver(pre_save, sender=OptionField)
 def check_duplicate_option_field(sender, instance, **kwargs):
     if hasattr(instance, 'form'):
         if hasattr(instance.form, 'buyercontract'):
-            family = instance.form.buyercontract.get_family()
-            duplicate_field = OptionField.objects.filter(
-                base_field=instance.base_field,
-                form__buyercontract__in=family).first()
-            if duplicate_field and duplicate_field != instance:
-                raise buyer_exceptions.ContractDuplicateFieldException(
-                    instance.form.buyercontract,
-                    duplicate_field.form.buyercontract,
-                    duplicate_field.base_field.name)
+            check_buyer_contract_dupe(instance, OptionField)
         elif hasattr(instance.form, 'offercontract'):
-            family = instance.form.offercontract.get_family()
-            duplicate_field = OptionField.objects.filter(
-                base_field=instance.base_field,
-                form__offercontract__in=family).first()
-            if duplicate_field and duplicate_field != instance:
-                raise buyer_exceptions.ContractDuplicateFieldException(
-                    instance.form.offercontract,
-                    duplicate_field.form.offercontract,
-                    duplicate_field.base_field.name)
+            check_offer_contract_dupe(instance, OptionField)
 
 
 @receiver(pre_save, sender=TextField)
 def check_duplicate_text_field(sender, instance, **kwargs):
     if hasattr(instance, 'form'):
         if hasattr(instance.form, 'buyercontract'):
-            family = instance.form.buyercontract.get_family()
-            duplicate_field = TextField.objects.filter(
-                base_field=instance.base_field,
-                form__buyercontract__in=family).first()
-            if duplicate_field and duplicate_field != instance:
-                raise buyer_exceptions.ContractDuplicateFieldException(
-                    instance.form.buyercontract,
-                    duplicate_field.form.buyercontract,
-                    duplicate_field.base_field.name)
+            check_buyer_contract_dupe(instance, TextField)
         elif hasattr(instance.form, 'offercontract'):
-            family = instance.form.offercontract.parent.get_family()
-            duplicate_field = TextField.objects.filter(
-                base_field=instance.base_field,
-                form__offercontract__parent__in=family).first()
-            if duplicate_field and duplicate_field != instance:
-                raise buyer_exceptions.ContractDuplicateFieldException(
-                    instance.form.offercontract,
-                    duplicate_field.form.offercontract,
-                    duplicate_field.base_field.name)
+            check_offer_contract_dupe(instance, TextField)
 
 
 @receiver(pre_save, sender=Geo)
