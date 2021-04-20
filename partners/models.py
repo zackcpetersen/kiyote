@@ -1,21 +1,15 @@
 from django.db import models
 from django.db.models import Q
-from django.db.models.signals import pre_save
+from django.db.models.signals import pre_save, post_save
 from django.dispatch import receiver
 
 from contracts.models import Contract
+from neutron import utils as neutron_utils
 from neutron.mixins import TimestampMixin
 from partners.exceptions import PricingTierLowerBoundException, \
     UniquePricingTierException, PricingTierDoesNotExist
 from partners.mixins import PartnerContractPingBackMixin, \
     PartnerContractSuppressionMixin, PartnerContractCapsMixin
-
-
-class Channel(models.Model):
-    name = models.CharField(max_length=255, blank=True, null=True)
-
-    def __str__(self):
-        return '{}'.format(self.name)
 
 
 @receiver(pre_save, sender='partners.PricingTier')
@@ -32,6 +26,27 @@ def check_unique_pricing_tier(sender, instance, **kwargs):
 
 
 pre_save.connect(check_unique_pricing_tier, sender='partners.PricingTier')
+
+
+@receiver(pre_save, sender='partners.Campaign')
+def generate_campaign_code(sender, instance, **kwargs):
+    campaign_code = neutron_utils.generate_random_value(instance.code_length)
+    campaign_code_complete = '{}-{}'.format(instance.code_prefix,
+                                            campaign_code)
+    fail_unique_check = Campaign.objects.filter(code=campaign_code_complete)
+    if fail_unique_check:
+        return generate_campaign_code(sender, instance, **kwargs)
+    instance.code = campaign_code_complete
+
+
+pre_save.connect(generate_campaign_code, sender='partners.Campaign')
+
+
+class Channel(models.Model):
+    name = models.CharField(max_length=255, blank=True, null=True)
+
+    def __str__(self):
+        return '{}'.format(self.name)
 
 
 class PartnerContract(PartnerContractCapsMixin,
@@ -54,14 +69,17 @@ class Campaign(TimestampMixin, models.Model):
     contract = models.ForeignKey(PartnerContract, on_delete=models.PROTECT)
 
     name = models.CharField(max_length=255, verbose_name='Campaign Name')
-    code = models.CharField(max_length=255, verbose_name='Campaign Code')
+    code = models.CharField(max_length=255, unique=True)
+    code_length = models.PositiveIntegerField(
+        default=10, verbose_name='Campaign Code Length')
+    code_prefix = models.CharField(max_length=3)
+
+    def __str__(self):
+        return 'Campaign {}'.format(self.name)
 
     @property
     def client(self):
         return self.contract.client.pk
-
-    def __str__(self):
-        return 'Campaign {}'.format(self.name)
 
 
 class PricingTierGroup(models.Model):
