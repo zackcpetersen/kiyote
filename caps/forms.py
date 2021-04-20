@@ -22,6 +22,8 @@ class DayCapBulkCreateForm(forms.Form):
             return dates
         except ValueError as e:
             return self.add_error('dates', e)
+        except Exception as e:
+            return self.add_error('dates', e)
 
     def clean(self):
         self.cleaned_data['existing_caps'] = DayCap.objects.filter(
