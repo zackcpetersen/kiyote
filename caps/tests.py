@@ -87,4 +87,4 @@ class CapsTests(TenantTestCase):
 
         data = {'caps': [daycap_1.pk, daycap_2.pk]}
         response = self.c.delete(self.day_cap_bulk_url, data, content_type='application/json')
-        self.assertEqual(response.json(), {'caps': str([daycap_1.pk, daycap_2.pk])})
+        self.assertEqual(response.json(), {'caps': [daycap_1.pk, daycap_2.pk]})
