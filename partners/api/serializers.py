@@ -21,8 +21,10 @@ class CampaignSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Campaign
-        fields = ['contract', 'contract_data', 'name', 'code', 'created_at',
-                  'updated_at', 'client', 'client_data', 'id', 'partner_ancestors']
+        fields = ['contract', 'contract_data', 'code', 'name', 'created_at',
+                  'updated_at', 'client', 'client_data', 'id',
+                  'partner_ancestors', 'code_length', 'code_prefix']
+        read_only_fields = ['code']
 
     def get_client_data(self, campaign):
         return PartnerIdNameSlugSerializer(campaign.contract.client).data
