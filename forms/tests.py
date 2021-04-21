@@ -5,12 +5,14 @@ from django_tenants.test.client import TenantClient
 
 from accounts.models import User
 from buyers.exceptions import ContractDuplicateFieldException
-from buyers.models import BuyerContract
+from buyers.models import BuyerContract, OfferContract
 from clients.models import Client
 from forms import constants
 from forms.models import BaseOption, BaseOptionField, BaseTextField, \
     BaseBooleanField, Option, OptionField, TextField, BooleanField, \
     InjectedFieldType, InjectedField, AdditionalFormContentTcpa
+from products import constants as product_constants
+from products.models.core_models import Brand, Product, ProductGroup
 
 
 class CreateFormApiTest(TenantTestCase):
@@ -394,6 +396,16 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
             client=self.client,
             name='Home Workouts',
         )
+        self.brand = Brand.objects.create(name='test brand')
+        self.prod_group = ProductGroup.objects.create(
+            name='test prod group', brand=self.brand, vertical=product_constants.VERTICAL_EDUCATION)
+        self.product = Product.objects.create(name='test product', product_group=self.prod_group)
+        offer_data = {'product_id': self.product.pk}
+        self.offer_contract = OfferContract.objects.create(
+            client=self.client,
+            name='Test offercontract',
+            parent=self.buyer_contract,
+            offer_data=offer_data)
 
         # Create User
         self.user = User.objects.create_user(email='test_admin@gmail.com',
@@ -511,3 +523,26 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
         for form in response.json():
             ordered_fields = sorted(form['fields'], key=lambda x: x['id'])
             self.assertEqual(ordered_fields[-1]['label'], label)
+
+    def test_used_base_fields(self):
+        used_base_field_endpoint = '/api/used-base-fields/'
+
+        form = self.buyer_contract.form
+        base_text_field_first = BaseTextField.objects.create(
+            type=constants.FIELD_TYPE_TEXT, name='first', label='First')
+        base_text_field_last = BaseTextField.objects.create(
+            type=constants.FIELD_TYPE_TEXT, name='last', label='Last')
+
+        TextField.objects.create(form=form, base_field=base_text_field_first)
+        TextField.objects.create(form=form, base_field=base_text_field_last)
+
+        offercontract_form_pk = self.offer_contract.form.pk
+
+        response = self.c.get(used_base_field_endpoint, {'form': offercontract_form_pk})
+        expected_offercontract_data = {'parent': self.offer_contract.parent.pk,
+                                       'id': self.offer_contract.pk,
+                                       'name': self.offer_contract.name}
+        expected_used_fields = [base_text_field_first.pk, base_text_field_last.pk]
+
+        self.assertEqual(response.json()[0].get('offer_contract'), expected_offercontract_data)
+        self.assertEqual(response.json()[1].get('used_fields'), expected_used_fields)
