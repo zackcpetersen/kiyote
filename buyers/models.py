@@ -63,6 +63,9 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
                                        blank=True, on_delete=models.SET_NULL)
     channels = models.ManyToManyField('partners.Channel', blank=True)
     rpl = models.DecimalField(max_digits=20, decimal_places=2, default=0.00)
+    priority = models.IntegerField(
+        default=buyer_constants.CONTRACT_PRIORITY_DEFAULT,
+        choices=buyer_constants.CONTRACT_PRIORITY_CHOICES)
     locations_hash = models.ForeignKey('locations.LocationSetHash',
                                        null=True, blank=True,
                                        on_delete=models.PROTECT)
@@ -178,6 +181,9 @@ class OfferContract(ContractFormMixin, OfferContractCapsMixin,
                             related_name='offer_contracts')
     # product_id is currently REQUIRED in the offer_data - see OfferContract Signal above
     offer_data = models.JSONField(blank=True, null=True)
+    priority = models.IntegerField(
+        default=buyer_constants.CONTRACT_PRIORITY_DEFAULT,
+        choices=buyer_constants.CONTRACT_PRIORITY_CHOICES)
 
     @property
     def inherited_form(self):
