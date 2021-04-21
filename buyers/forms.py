@@ -1,4 +1,4 @@
-from django.forms import ModelChoiceField, ModelMultipleChoiceField
+from django.forms import Form, ModelChoiceField, ModelMultipleChoiceField
 from buyers.models import BuyerContract, OfferContract
 from caps.forms import CapsForm
 from contracts.forms import ContractUpdateStatusForm, ScheduleStartForm
@@ -26,3 +26,14 @@ class OfferContractStatusForm(ContractUpdateStatusForm):
 
 class ScheduleOfferContractForm(ScheduleStartForm):
     contracts = ModelMultipleChoiceField(queryset=OfferContract.objects.all())
+
+
+class BuyerContractForm(Form):
+    contract = ModelChoiceField(queryset=BuyerContract.objects.all())
+
+    def clean_contract(self):
+        if not self.cleaned_data['contract'].offers:
+            msg = '{} must have at least one offer contract to generate ' \
+                  'an FPI'.format(self.cleaned_data['contract'])
+            self.add_error('contract', msg)
+        return self.cleaned_data['contract']
