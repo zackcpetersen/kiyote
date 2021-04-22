@@ -222,3 +222,8 @@ class Offer(TimestampMixin, models.Model):
 
     def __str__(self):
         return 'Offer: {}'.format(self.name)
+
+    @property
+    def default_offer_url(self, campaign_code=buyer_constants.COMPLIANCE_ADID):
+        return buyer_constants.POSITRON_OFFER_URI_COMPLIANCE.format(
+            buyer_constants.POSITRON_URL, self.id, campaign_code)
