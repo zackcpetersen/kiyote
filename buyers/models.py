@@ -230,5 +230,5 @@ class OfferUrl(models.Model):
     website_url = models.CharField(help_text='Website for offer pages',
                                    max_length=255)
     offer_uri = models.CharField(
-        help_text='Available parameters to pass: {offer_id} {campaign_code}',
+        help_text='Available parameters to pass: {offer_id}, {campaign_code}',
         max_length=255)
