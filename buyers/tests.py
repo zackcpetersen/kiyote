@@ -7,7 +7,8 @@ from django_tenants.test.client import TenantClient
 
 from accounts.models import User
 from buyers import exceptions as buyer_exceptions
-from buyers.models import BuyerContract, Offer, BuyerGroup, OfferContract
+from buyers.models import BuyerContract, BuyerGroup, Offer, OfferUrl, \
+    OfferContract
 from caps.models import MonthCap, DayCap, Caps
 from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
@@ -154,6 +155,14 @@ class BuyerContractTests(TenantTestCase):
 
         self.offer = Offer.objects.get(name=self.offer_contract.name)
         self.offer_secondary = Offer.objects.get(name=self.offer_contract_secondary.name)
+
+        # Create Offer URLs
+        self.offer_url = OfferUrl.objects.create(
+            contract=self.buyer_contract, website_url='www.google.com',
+            offer_uri='/offer/{}/?campaign_code={}')
+        self.offer_url_secondary = OfferUrl.objects.create(
+            contract=self.buyer_contract_secondary,
+            website_url='www.facebook.com', offer_uri='/offer-page/{}/')
 
         # Create Leads
         self.lead = Lead.objects.create(
