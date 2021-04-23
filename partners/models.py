@@ -31,12 +31,15 @@ pre_save.connect(check_unique_pricing_tier, sender='partners.PricingTier')
 
 @receiver(pre_save, sender='partners.Campaign')
 def generate_campaign_code(sender, instance, **kwargs):
+    # generate prefix from first character of each word in contract name
     split_name = instance.contract.name.split()
     characters = [word[0] for word in split_name]
     code_prefix = ''.join(characters)[:3]
+    # combine prefix with campaign_code
     campaign_code = neutron_utils.generate_random_value(
         partners_constants.CAMPAIGN_CODE_LENGTH)
     campaign_code_complete = '{}-{}'.format(code_prefix, campaign_code)
+    # check if campaign code is unique & generate new one if not
     fail_unique_check = Campaign.objects.filter(code=campaign_code_complete)
     if fail_unique_check:
         return generate_campaign_code(sender, instance, **kwargs)
