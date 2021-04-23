@@ -8,7 +8,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from buyers.api.serializers import BuyerContractSerializer, \
-    BuyerContractStatusSerializer, BuyerGroupSerializer, OfferSerializer, \
+    BuyerContractStatusSerializer, BuyerGroupSerializer, FpiBuyerSerializer, OfferSerializer, \
     OfferContractSerializer, OfferContractStatusSerializer
 from buyers import forms as buyer_forms
 from buyers.models import Offer, BuyerContract, BuyerGroup, OfferContract
@@ -197,38 +197,60 @@ class FpiDownloadView(views.APIView):
         if form.is_valid():
             contract = form.cleaned_data['contract']
 
-            offer_contract_fields = form_models.Field.objects.none()
-            for offer_contract in contract.offer_contracts.all():
-                if offer_contract.form:
-                    offer_contract_fields = offer_contract_fields.union(
-                        offer_contract.form.fields.all())
-
             all_fields = {
                 'buyer_contract_fields': self.format_fields(
                     contract.fields,
                     offers=contract.offer_contracts.values_list('pk', flat=True)),
-                'offer_contract_fields': self.format_fields(offer_contract_fields)}
+                'offer_contract_fields': self.format_fields(self.offer_contract_fields(contract)),
+                'buyer_contract_locations': contract.geo.locations.values_list('code', flat=True),
+                'offer_contracts': self.offer_values(contract),
+            }
+            serializer = FpiBuyerSerializer(all_fields)
 
-            return Response(status=200, data=all_fields)
+            return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
+
+    def offer_values(self, contract):
+        offers = []
+        for offer_contract in contract.offer_contracts.all():
+            offer = offer_contract.offer
+            offer_values = {
+                'offer_contract_id': offer_contract.id,
+                'product': offer.product.name,
+                'brand': offer.product.product_group.brand.name,
+                'vertical': offer.product.product_group.vertical,
+                'status': offer.contract.inherited_status
+            }
+            locations = offer_contract.geo.locations
+            if locations.exists():
+                offer_values['locations'] = locations.values_list('code', flat=True)
+            offers.append(offer_values)
+        return offers
+
+    def offer_contract_fields(self, contract):
+        offer_contract_fields = form_models.Field.objects.none()
+        for offer_contract in contract.offer_contracts.all():
+            if offer_contract.form:
+                offer_contract_fields = offer_contract_fields.union(
+                    offer_contract.form.fields.all())
+        return offer_contract_fields
 
     def format_fields(self, fields, offers=None):
         formatted_fields = []
         for field in fields:
-            if hasattr(field.form, 'offercontract'):
-                offers = field.form.offercontract.pk
+            offers = [field.form.offercontract.pk] if hasattr(
+                field.form, 'offercontract') else offers
             type_field = field.get_type_field
             field_values = {
                 'id': type_field.id,
                 'name': type_field.base_field_name,
                 'label': type_field.label,
                 'type': type_field.type,
-                'offers': offers,
-                'options': None
+                'offer_contract_ids': offers,
             }
             if isinstance(type_field, form_models.OptionField):
-                field_values.update({'options': type_field.options.values_list('label', 'mapping')})
+                field_values['options'] = type_field.options.values_list('label', 'mapping')
             elif isinstance(type_field, form_models.BooleanField):
-                field_values.update({'options': [('true', True), ('false', False)]})
+                field_values['options'] = [('true', True), ('false', False)]
             formatted_fields.append(field_values)
         return formatted_fields
