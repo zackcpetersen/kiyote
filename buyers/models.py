@@ -92,6 +92,10 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
         return len(self.offer_set.all())
 
     @property
+    def offer_url_template(self):
+        return self.offerurl.full_offer_url
+
+    @property
     def inherited_form(self):
         ancestors = self.get_ancestors(include_self=True)
         form_fields = []
@@ -225,10 +229,15 @@ class Offer(TimestampMixin, models.Model):
 
 
 class OfferUrl(models.Model):
-    contract = models.OneToOneField('buyers.BuyerContract',
-                                    on_delete=models.PROTECT)
+    buyer_contract = models.OneToOneField('buyers.BuyerContract',
+                                          on_delete=models.PROTECT)
     website_url = models.CharField(help_text='Website for offer pages',
                                    max_length=255)
     offer_uri = models.CharField(
-        help_text='Available parameters to pass: {offer_id}, {campaign_code}',
+        help_text='Available parameters to pass: {offer_id}, {campaign_code}. '
+                  'Ex: /offer/{offer_id}/?campaign_code={campaign_code}',
         max_length=255)
+
+    @property
+    def full_offer_url(self):
+        return '{}{}'.format(self.website_url, self.offer_uri)

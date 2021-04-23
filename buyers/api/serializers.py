@@ -25,7 +25,7 @@ class OfferSerializer(serializers.ModelSerializer):
 class OfferUrlSerializer(serializers.ModelSerializer):
     class Meta:
         model = OfferUrl
-        fields = ['id', 'contract', 'website_url', 'offer_uri']
+        fields = ['id', 'buyer_contract', 'website_url', 'offer_uri']
 
 
 class OfferContractSerializer(serializers.ModelSerializer):
@@ -79,7 +79,6 @@ class BuyerContractSerializer(serializers.ModelSerializer):
     deliveries = BuyerDeliverySerializer(many=True, read_only=True)
     children = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
     offer_contracts = serializers.SerializerMethodField()
-    offer_url = OfferUrlSerializer(read_only=True)
     ancestor_buyer_group = BuyerContractGroupSerializer(read_only=True)
     descendant_buyer_groups = BuyerContractGroupSerializer(many=True,
                                                            read_only=True)
@@ -92,7 +91,7 @@ class BuyerContractSerializer(serializers.ModelSerializer):
                   'ancestor_buyer_group', 'descendant_buyer_groups',
                   'revenue_method', 'status', 'scheduled_start', 'id',
                   'children', 'descendants', 'offer_contracts', 'ancestors',
-                  'offer_url']
+                  'offer_url_template']
 
     def get_offer_contracts(self, buyer_contract):
         return OfferContract.objects.filter(
