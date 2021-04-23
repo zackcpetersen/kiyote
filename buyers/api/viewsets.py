@@ -196,43 +196,47 @@ class FpiDownloadView(views.APIView):
         form = buyer_forms.BuyerContractForm(request.GET)
         if form.is_valid():
             contract = form.cleaned_data['contract']
+            active_offer_contracts = [offer_contract.pk for offer_contract in
+                                      contract.offer_contracts.all() if offer_contract.active]
 
-            all_fields = {
+            fields_and_locations = {
                 'buyer_contract_fields': self.format_fields(
                     contract.fields,
-                    offers=contract.offer_contracts.values_list('pk', flat=True)),
-                'offer_contract_fields': self.format_fields(self.offer_contract_fields(contract)),
+                    offers=active_offer_contracts),
                 'buyer_contract_locations': contract.geo.locations.values_list('code', flat=True),
+                'offer_contract_fields': self.format_fields(self.offer_contract_fields(contract)),
                 'offer_contracts': self.offer_values(contract),
             }
-            serializer = FpiBuyerSerializer(all_fields)
 
+            serializer = FpiBuyerSerializer(fields_and_locations)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 
     def offer_values(self, contract):
         offers = []
         for offer_contract in contract.offer_contracts.all():
-            offer = offer_contract.offer
-            offer_values = {
-                'offer_contract_id': offer_contract.id,
-                'product': offer.product.name,
-                'brand': offer.product.product_group.brand.name,
-                'vertical': offer.product.product_group.vertical,
-                'status': offer.contract.inherited_status
-            }
-            locations = offer_contract.geo.locations
-            if locations.exists():
-                offer_values['locations'] = locations.values_list('code', flat=True)
-            offers.append(offer_values)
+            if offer_contract.active:
+                offer = offer_contract.offer
+                offer_values = {
+                    'offer_contract_id': offer_contract.id,
+                    'product': offer.product.name,
+                    'brand': offer.product.product_group.brand.name,
+                    'vertical': offer.product.product_group.vertical,
+                    'status': offer.contract.inherited_status
+                }
+                locations = offer_contract.geo.locations
+                if locations.exists():
+                    offer_values['locations'] = locations.values_list('code', flat=True)
+                offers.append(offer_values)
         return offers
 
     def offer_contract_fields(self, contract):
         offer_contract_fields = form_models.Field.objects.none()
         for offer_contract in contract.offer_contracts.all():
-            if offer_contract.form:
-                offer_contract_fields = offer_contract_fields.union(
-                    offer_contract.form.fields.all())
+            if offer_contract.active:
+                if offer_contract.form:
+                    offer_contract_fields = offer_contract_fields.union(
+                        offer_contract.form.fields.all())
         return offer_contract_fields
 
     def format_fields(self, fields, offers=None):
