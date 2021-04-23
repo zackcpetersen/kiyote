@@ -9,11 +9,12 @@ from rest_framework.response import Response
 
 from buyers.api.serializers import BuyerContractSerializer, \
     BuyerContractStatusSerializer, BuyerGroupSerializer, OfferSerializer, \
-    OfferContractSerializer, OfferContractStatusSerializer
+    OfferContractSerializer, OfferContractStatusSerializer, OfferUrlSerializer
 from buyers.forms import BuyerContractCapsForm, ScheduleBuyerContractForm, \
     BuyerContractStatusForm, OfferContractCapsForm, OfferContractStatusForm, \
     ScheduleOfferContractForm
-from buyers.models import Offer, BuyerContract, BuyerGroup, OfferContract
+from buyers.models import BuyerContract, BuyerGroup, Offer, OfferUrl, \
+    OfferContract
 from caps.controllers import ContractCapsCalendarController
 from contracts import constants as contract_constants
 
@@ -27,6 +28,17 @@ class OfferViewSet(viewsets.ModelViewSet):
 
     queryset = Offer.objects.all()
     serializer_class = OfferSerializer
+
+
+class OfferUrlViewSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows offer urls to be viewed
+    """
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    queryset = OfferUrl.objects.all()
+    serializer_class = OfferUrlSerializer
 
 
 class OfferContractViewSet(viewsets.ModelViewSet):
