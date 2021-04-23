@@ -227,5 +227,8 @@ class Offer(TimestampMixin, models.Model):
 class OfferUrl(models.Model):
     contract = models.OneToOneField('buyers.BuyerContract',
                                     on_delete=models.PROTECT)
-    website_url = models.CharField(max_length=255)
-    offer_uri = models.CharField(max_length=255)
+    website_url = models.CharField(help_text='Website for offer pages',
+                                   max_length=255)
+    offer_uri = models.CharField(
+        help_text='Available parameters to pass: {offer_id} {campaign_code}',
+        max_length=255)
