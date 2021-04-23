@@ -545,4 +545,5 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
         expected_used_fields = [base_text_field_first.pk, base_text_field_last.pk]
 
         self.assertEqual(response.json()[0].get('offer_contract'), expected_offercontract_data)
-        self.assertEqual(response.json()[1].get('used_fields'), expected_used_fields)
+        self.assertEqual(sorted(response.json()[1].get('used_fields')),
+                         sorted(expected_used_fields))
