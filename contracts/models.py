@@ -18,6 +18,48 @@ class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
     class Meta:
         abstract = True
 
+    def get_contract_type(self):
+        class_name = self.__class__.__name__
+        if class_name == 'OfferContract':
+            # isinstance(self, OfferContract) would require circular import
+            contract = self.parent
+        elif class_name == 'BuyerContract' or class_name == 'PartnerContract':
+            contract = self
+        else:
+            raise contract_exceptions.OfferBuyerPartnerContractRequiredException(self)
+        return contract
+
+    @property
+    def inherited_status(self):
+        """
+        Returns highest level inherited status if not active and if it differs from self.status
+        """
+        contract = self.get_contract_type()
+        inherited = contract.get_ancestors(include_self=True).exclude(
+            status=self.status).exclude(status=contract_constants.STATUS_ACTIVE)
+        if inherited:
+            return inherited.first().status
+        return self.status
+
+    @property
+    def active(self):
+        return self.inherited_status == contract_constants.STATUS_ACTIVE
+
+    @property
+    def inherited_locations(self):
+        """
+        If self is an OfferContract, this WILL NOT return
+        self.geo.locations - only parent/ancestor locations
+
+        Returns queryset of Location objects
+        """
+        contract = self.get_contract_type()
+        contracts = contract.get_ancestors(include_self=True).filter(geo__locations__isnull=False)
+        inherited_locations = Location.objects.none()
+        for contract in contracts:
+            inherited_locations = inherited_locations.union(contract.geo.locations.all())
+        return inherited_locations
+
 
 class ContractRelation(ContractRelationCapsMixin):
     buyer_contract = models.ForeignKey('buyers.BuyerContract',
