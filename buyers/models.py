@@ -21,6 +21,8 @@ from products.models.core_models import Product
 
 @receiver(pre_save, sender='buyers.OfferContract')
 def sync_offer_offercontract(sender, instance, **kwargs):
+    if not instance.offer_data:
+        raise OfferDataRequiredException(instance)
     product_id = instance.offer_data.get('product_id')
     if not product_id or not isinstance(product_id, int):
         raise OfferDataRequiredException(instance)

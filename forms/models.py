@@ -82,20 +82,21 @@ class BaseBooleanField(BaseField):
 
 # Form and Fields
 class Form(models.Model):
-
     def __str__(self):
-        return 'Form: {} ({})'.format(self.pk, len(self.fields.all()))
+        return 'Form: {} ({})'.format(self.pk, self.fields.count())
 
     def __bool__(self):
         return self.fields.exists()
 
     @property
     def buyer_contract(self):
-        return self.buyercontract.pk
+        if hasattr(self, 'buyercontract'):
+            return self.buyercontract.pk
 
     @property
     def offer_contract(self):
-        return self.offercontract.pk
+        if hasattr(self, 'offercontract'):
+            return self.offercontract.pk
 
     def generate(self, data=None):
         django_form = django_forms.Form(data=data)

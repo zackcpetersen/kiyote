@@ -179,3 +179,13 @@ class DeleteBuyerContractFormFields(views.APIView):
 
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
+
+
+class UsedBaseFieldView(views.APIView):
+    def get(self, request):
+        form = form_forms.UsedBaseFieldForm(request.GET)
+        if form.is_valid():
+            serializer = form_serializers.UsedBaseFieldSerializer(
+                form.cleaned_data['used_fields'], many=True)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
