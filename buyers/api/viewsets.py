@@ -214,7 +214,8 @@ class FpiDownloadView(views.APIView):
 
     def offer_values(self, contract):
         offers = []
-        for offer_contract in contract.offer_contracts.all():
+        for offer_contract in contract.offer_contracts.all().select_related('offer__product__product_group__brand'):
+            # Cannot call values() here because of 'active' and inherited_status custom properties
             if offer_contract.active:
                 offer = offer_contract.offer
                 offer_values = {
@@ -232,7 +233,7 @@ class FpiDownloadView(views.APIView):
 
     def offer_contract_fields(self, contract):
         offer_contract_fields = form_models.Field.objects.none()
-        for offer_contract in contract.offer_contracts.all():
+        for offer_contract in contract.offer_contracts.all().prefetch_related('form__fields'):
             if offer_contract.active:
                 if offer_contract.form:
                     offer_contract_fields = offer_contract_fields.union(

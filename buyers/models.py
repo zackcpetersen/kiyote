@@ -93,19 +93,6 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
         return self.offer_contracts.count()
 
     @property
-    def inherited_form(self):
-        ancestors = self.get_ancestors(include_self=True)
-        form_fields = Field.objects.none()
-        for ancestor in ancestors:
-            if ancestor.form:
-                form_fields = form_fields.union(ancestor.form.fields.all())
-        return form_fields
-
-    @property
-    def fields(self):
-        return self.inherited_form
-
-    @property
     def get_buyer_group_ancestor_contract(self):
         # Start at the top of MPTT tree and return 
         # first contract with a buyer group found
@@ -185,21 +172,6 @@ class OfferContract(ContractFormMixin, OfferContractCapsMixin,
     priority = models.IntegerField(
         default=buyer_constants.CONTRACT_PRIORITY_DEFAULT,
         choices=buyer_constants.CONTRACT_PRIORITY_CHOICES)
-
-    @property
-    def inherited_form(self):
-        ancestors = self.parent.get_ancestors(include_self=True)
-        form_fields = []
-        for ancestor in ancestors:
-            if ancestor.form:
-                form_fields.extend(ancestor.form.fields.all())
-        if self.form:
-            form_fields.extend(self.form.fields.all())
-        return form_fields
-
-    @property
-    def fields(self):
-        return self.inherited_form
 
     def is_vendable(self, data, postal_code, partner_contract):
         is_suppressed, suppression_exceptions = self.is_suppressed(
