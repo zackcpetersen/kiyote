@@ -7,7 +7,8 @@ from django_tenants.test.client import TenantClient
 
 from accounts.models import User
 from buyers import exceptions as buyer_exceptions
-from buyers.models import BuyerContract, Offer, BuyerGroup, OfferContract
+from buyers.models import BuyerContract, BuyerGroup, Offer, OfferUrl, \
+    OfferContract
 from caps.models import MonthCap, DayCap, Caps
 from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
@@ -192,6 +193,7 @@ class BuyerContractTests(TenantTestCase):
         self.update_buyer_contract_status_url = '/api/update-status/buyers/'
         self.archived_contracts_url = '/api/archived-contracts/buyers/'
         self.fpi_url = '/api/fpi-download/'
+        self.offer_url_url = '/api/offer-urls/'
 
     def test_buyer_group_api(self):
         group_name = 'My First Buyer Group'
@@ -505,6 +507,17 @@ class BuyerContractTests(TenantTestCase):
         with self.assertRaises(buyer_exceptions.BuyerChannelNotAllowedException):
             self.buyer_contract_child.channel = channel
             self.buyer_contract_child.save()
+
+    def test_offer_url_create(self):
+        data = {
+            'buyer_contract': self.buyer_contract.pk,
+            'website_url': 'www.google.com',
+            'offer_uri': '/offer/{offer_id}/?campaign_code={campaign_code}'
+        }
+        self.c.post(self.offer_url_url, data)
+        offer_url = OfferUrl.objects.last()
+        self.assertEqual(offer_url.full_offer_url,
+                         self.buyer_contract.offer_url_template)
 
     def test_buyer_contract_form(self):
         base_field = BaseTextField.objects.create(

@@ -95,6 +95,12 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
         return self.offer_contracts.count()
 
     @property
+    def offer_url_template(self):
+        if self.offerurl:
+            return self.offerurl.full_offer_url
+        return ''
+
+    @property
     def get_buyer_group_ancestor_contract(self):
         # Start at the top of MPTT tree and return 
         # first contract with a buyer group found
@@ -203,3 +209,18 @@ class Offer(TimestampMixin, models.Model):
 
     def __str__(self):
         return 'Offer: {}'.format(self.name)
+
+
+class OfferUrl(models.Model):
+    buyer_contract = models.OneToOneField('buyers.BuyerContract',
+                                          on_delete=models.PROTECT)
+    website_url = models.CharField(help_text='Website for offer pages',
+                                   max_length=255)
+    offer_uri = models.CharField(
+        help_text='Available parameters to pass: {offer_id}, {campaign_code}. '
+                  'Ex: /offer/{offer_id}/?campaign_code={campaign_code}',
+        max_length=255)
+
+    @property
+    def full_offer_url(self):
+        return '{}{}'.format(self.website_url, self.offer_uri)

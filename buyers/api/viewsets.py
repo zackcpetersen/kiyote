@@ -7,11 +7,13 @@ from rest_framework.authentication import SessionAuthentication, \
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from buyers.api.serializers import BuyerContractSerializer, \
-    BuyerContractStatusSerializer, BuyerGroupSerializer, FpiBuyerSerializer, OfferSerializer, \
-    OfferContractSerializer, OfferContractStatusSerializer
 from buyers import forms as buyer_forms
-from buyers.models import Offer, BuyerContract, BuyerGroup, OfferContract
+from buyers.api.serializers import BuyerContractSerializer, \
+    BuyerContractStatusSerializer, BuyerGroupSerializer, OfferSerializer, \
+    OfferContractSerializer, OfferContractStatusSerializer, \
+    OfferUrlSerializer, FpiBuyerSerializer
+from buyers.models import BuyerContract, BuyerGroup, Offer, OfferUrl, \
+    OfferContract
 from caps.controllers import ContractCapsCalendarController
 from contracts import constants as contract_constants
 from forms import models as form_models
@@ -26,6 +28,17 @@ class OfferViewSet(viewsets.ModelViewSet):
 
     queryset = Offer.objects.all()
     serializer_class = OfferSerializer
+
+
+class OfferUrlViewSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows offer urls to be viewed
+    """
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    queryset = OfferUrl.objects.all()
+    serializer_class = OfferUrlSerializer
 
 
 class OfferContractViewSet(viewsets.ModelViewSet):
