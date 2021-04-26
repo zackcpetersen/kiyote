@@ -111,3 +111,28 @@ class OfferContractStatusSerializer(serializers.ModelSerializer):
     class Meta:
         model = OfferContract
         fields = ['id', 'name', 'status', 'scheduled_start']
+
+
+class FpiFieldSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    label = serializers.CharField()
+    type = serializers.CharField()
+    offer_contract_ids = serializers.ListField()
+    options = serializers.ListField(required=False)
+
+
+class FpiOfferContractSerializer(serializers.Serializer):
+    offer_contract_id = serializers.IntegerField()
+    product = serializers.CharField()
+    brand = serializers.CharField()
+    vertical = serializers.CharField()
+    status = serializers.CharField()
+    locations = serializers.ListField(required=False)
+
+
+class FpiBuyerSerializer(serializers.Serializer):
+    buyer_contract_fields = FpiFieldSerializer(many=True)
+    buyer_contract_locations = serializers.ListField(required=False)
+    offer_contract_fields = FpiFieldSerializer(many=True)
+    offer_contracts = FpiOfferContractSerializer(many=True)
