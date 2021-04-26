@@ -4,6 +4,7 @@ import re
 from django.db import models
 
 from leads import constants as leads_constants
+from leads import exceptions as leads_exceptions
 
 
 class Lead(models.Model):
@@ -96,6 +97,11 @@ class Lead(models.Model):
         self.margin = self.calculate_margin()
         self.save()
 
+    def check_test_email(self):
+        if any(test_email in self.data.get('email') for test_email in leads_constants.TEST_EMAIL_STRINGS):
+            return True, leads_exceptions.LeadEmailIsTestException(self.data.get('email'))
+        return False, []
+
 
 class Transaction(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
@@ -108,6 +114,10 @@ class Transaction(models.Model):
 
     lead = models.ForeignKey(Lead, null=True, blank=True,
                              on_delete=models.PROTECT)
+
+
+class TestEmailTransaction(Transaction):
+    response = models.TextField(null=True, blank=True)
 
 
 class ChannelTransaction(Transaction):
