@@ -210,7 +210,7 @@ class TextField(Field):
     def generate_search_field(self, required=False):
         return self.generate(required=required)
 
-    def generate_delivery_field(self, value, required):
+    def generate_delivery_field(self, value, required=True):
         return self.generate(required=required, initial=value)
 
 
