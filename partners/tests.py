@@ -90,8 +90,7 @@ class PartnerContractTests(TenantTestCase):
         # Create Campaigns
         self.campaign = Campaign.objects.create(
             contract=self.partner_contract,
-            name='Operation Quarantine Get-Swole',
-            code_prefix='OQG')
+            name='Operation Quarantine Get-Swole')
 
         # Create Product
         self.brand = Brand.objects.create(
@@ -158,9 +157,7 @@ class PartnerContractTests(TenantTestCase):
         """
         campaign_data = {
             'contract': self.partner_contract.pk,
-            'name': 'Operation Quarantine Cooking',
-            'code_prefix': 'OQC',
-            'code_length': 10
+            'name': 'Operation Quarantine Cooking'
         }
         campaign_create_response = self.c.post(self.campaign_url,
                                                data=campaign_data)

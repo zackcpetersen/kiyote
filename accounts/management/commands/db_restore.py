@@ -68,31 +68,24 @@ class Command(BaseCommand):
             parent=self.partner_contract_descendant1)
         self.campaign_contract = Campaign.objects.create(
             contract=self.partner_contract,
-            code_prefix='ED',
             name='Web - Primary')
         self.campaign_child1 = Campaign.objects.create(
             contract=self.partner_contract_child1,
-            code_prefix='EDW',
             name='Web - Secondary')
         self.campaign_child2 = Campaign.objects.create(
             contract=self.partner_contract_child2,
-            code_prefix='EDC',
             name='Call')
         self.campaign_descendant1 = Campaign.objects.create(
             contract=self.partner_contract_descendant1,
-            code_prefix='EDW',
             name='Web - Capped')
         self.campaign_descendant2 = Campaign.objects.create(
             contract=self.partner_contract_descendant2,
-            code_prefix='EDW',
             name='Web - Uncapped')
         self.campaign_deep_descendant1 = Campaign.objects.create(
             contract=self.partner_contract_deep_descendant1,
-            code_prefix='EDW',
             name='Web - Capped Nested 1')
         self.campaign_deep_descendant1b = Campaign.objects.create(
             contract=self.partner_contract_deep_descendant1,
-            code_prefix='EDW',
             name='Web - Capped Nested 2')
 
     def create_buyer(self):

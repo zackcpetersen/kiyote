@@ -32,7 +32,7 @@ def check_buyer_contract_dupe(instance, field_type):
 
 def check_offer_contract_dupe(instance, field_type):
     family = instance.form.offercontract.get_family()
-    duplicate_field = OptionField.objects.filter(
+    duplicate_field = field_type.objects.filter(
         base_field=instance.base_field,
         form__offercontract__in=family).first()
     if duplicate_field and duplicate_field != instance:
