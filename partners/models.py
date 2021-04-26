@@ -6,6 +6,7 @@ from django.dispatch import receiver
 from contracts.models import Contract
 from neutron import utils as neutron_utils
 from neutron.mixins import TimestampMixin
+from partners import constants as partners_constants
 from partners.exceptions import PricingTierLowerBoundException, \
     UniquePricingTierException, PricingTierDoesNotExist
 from partners.mixins import PartnerContractPingBackMixin, \
@@ -30,9 +31,15 @@ pre_save.connect(check_unique_pricing_tier, sender='partners.PricingTier')
 
 @receiver(pre_save, sender='partners.Campaign')
 def generate_campaign_code(sender, instance, **kwargs):
-    campaign_code = neutron_utils.generate_random_value(instance.code_length)
-    campaign_code_complete = '{}-{}'.format(instance.code_prefix,
-                                            campaign_code)
+    # generate prefix from first character of each word in contract name
+    split_name = instance.contract.name.split()
+    characters = [word[0] for word in split_name]
+    code_prefix = ''.join(characters)[:3]
+    # combine prefix with campaign_code
+    campaign_code = neutron_utils.generate_random_value(
+        partners_constants.CAMPAIGN_CODE_LENGTH)
+    campaign_code_complete = '{}-{}'.format(code_prefix, campaign_code)
+    # check if campaign code is unique & generate new one if not
     fail_unique_check = Campaign.objects.filter(code=campaign_code_complete)
     if fail_unique_check:
         return generate_campaign_code(sender, instance, **kwargs)
@@ -70,9 +77,6 @@ class Campaign(TimestampMixin, models.Model):
 
     name = models.CharField(max_length=255, verbose_name='Campaign Name')
     code = models.CharField(max_length=255, unique=True)
-    code_length = models.PositiveIntegerField(
-        default=10, verbose_name='Campaign Code Length')
-    code_prefix = models.CharField(max_length=3)
 
     def __str__(self):
         return 'Campaign {}'.format(self.name)

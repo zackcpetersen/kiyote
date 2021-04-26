@@ -13,6 +13,7 @@ from buyers.mixins import BuyerContractChannelMixin, ContractFormMixin, \
     BuyerContractDeliveriesMixin, OfferContractCapsMixin, SisterBrandMixin, \
     MinimumRplMixin
 from contracts.models import Contract
+from forms.models import Field
 from leads.models import Lead
 from neutron.mixins import TimestampMixin
 from products.models.core_models import Product
@@ -77,7 +78,7 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
 
     @property
     def ancestor_buyer_group(self):
-        # Returns inherited CONTRACT that contains a buyer group
+        # Returns ancestor CONTRACT that contains a buyer group
         return self.get_ancestors().filter(buyer_group__isnull=False).first()
 
     @property
@@ -91,20 +92,13 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
 
     @property
     def offers(self):
-        return len(self.offer_set.all())
+        return self.offer_contracts.count()
 
     @property
-    def inherited_form(self):
-        ancestors = self.get_ancestors(include_self=True)
-        form_fields = []
-        for ancestor in ancestors:
-            if ancestor.form:
-                form_fields.extend(ancestor.form.fields.all())
-        return form_fields
-
-    @property
-    def fields(self):
-        return self.inherited_form
+    def offer_url_template(self):
+        if hasattr(self, 'offerurl'):
+            return self.offerurl.full_offer_url
+        return None
 
     @property
     def get_buyer_group_ancestor_contract(self):
@@ -187,15 +181,6 @@ class OfferContract(ContractFormMixin, OfferContractCapsMixin,
         default=buyer_constants.CONTRACT_PRIORITY_DEFAULT,
         choices=buyer_constants.CONTRACT_PRIORITY_CHOICES)
 
-    @property
-    def inherited_form(self):
-        ancestors = self.get_ancestors(include_self=True)
-        form_fields = []
-        for ancestor in ancestors:
-            if ancestor.form:
-                form_fields.extend(ancestor.form.fields.all())
-        return form_fields
-
     def is_vendable(self, data, postal_code, partner_contract):
         is_suppressed, suppression_exceptions = self.is_suppressed(
             partner_contract, check_ancestors=False)
@@ -224,3 +209,18 @@ class Offer(TimestampMixin, models.Model):
 
     def __str__(self):
         return 'Offer: {}'.format(self.name)
+
+
+class OfferUrl(models.Model):
+    buyer_contract = models.OneToOneField('buyers.BuyerContract',
+                                          on_delete=models.PROTECT)
+    website_url = models.CharField(help_text='Website for offer pages',
+                                   max_length=255)
+    offer_uri = models.CharField(
+        help_text='Available parameters to pass: {offer_id}, {campaign_code}. '
+                  'Ex: /offer/{offer_id}/?campaign_code={campaign_code}',
+        max_length=255)
+
+    @property
+    def full_offer_url(self):
+        return '{}{}'.format(self.website_url, self.offer_uri)

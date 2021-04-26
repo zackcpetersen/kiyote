@@ -7,14 +7,18 @@ from django_tenants.test.client import TenantClient
 
 from accounts.models import User
 from buyers import exceptions as buyer_exceptions
-from buyers.models import BuyerContract, Offer, BuyerGroup, OfferContract
+from buyers.models import BuyerContract, BuyerGroup, Offer, OfferUrl, \
+    OfferContract
 from caps.models import MonthCap, DayCap, Caps
 from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
 from contracts.models import ContractRelation
 from deliveries.models import BuyerDelivery
-from forms.models import BaseTextField, TextField
+from forms import constants as form_constants
+from forms.models import BaseOption, BaseOptionField, BaseTextField, Option, OptionField, TextField
 from leads.models import Lead
+from locations import constants as location_constants
+from locations.models import Location
 from partners.models import Campaign, Channel, PartnerContract, PricingTier, \
     PricingTierGroup
 from products import constants as product_constants
@@ -188,6 +192,8 @@ class BuyerContractTests(TenantTestCase):
         self.tier_api_url = '/api/pricing-tiers/'
         self.update_buyer_contract_status_url = '/api/update-status/buyers/'
         self.archived_contracts_url = '/api/archived-contracts/buyers/'
+        self.fpi_url = '/api/fpi-download/'
+        self.offer_url_url = '/api/offer-urls/'
 
     def test_buyer_group_api(self):
         group_name = 'My First Buyer Group'
@@ -429,6 +435,23 @@ class BuyerContractTests(TenantTestCase):
         self.assertEqual(self.offer_contract.caps.daycap_set.get(
             date=day_date).limit, day_limit)
 
+    def create_leads(self, date):
+        for i in range(1, 5):
+            Lead.objects.create(
+                campaign=self.campaign,
+                offer=self.offer,
+                data={'email': 'test_lead_secondary_{}@gmail.com'.format(i)})
+            Lead.objects.create(
+                campaign=self.campaign,
+                offer=self.offer_secondary,
+                data={'email': 'test_lead_{}@gmail.com'.format(i)}
+            )
+
+        for lead in Lead.objects.filter(campaign=self.campaign):
+            lead.created_at = date
+            lead.sold_at = date
+            lead.save()
+
     def test_partner_channel_api(self):
         # Create Channels
         channel = Channel.objects.create(name="My Channel")
@@ -484,6 +507,17 @@ class BuyerContractTests(TenantTestCase):
         with self.assertRaises(buyer_exceptions.BuyerChannelNotAllowedException):
             self.buyer_contract_child.channel = channel
             self.buyer_contract_child.save()
+
+    def test_offer_url_create(self):
+        data = {
+            'buyer_contract': self.buyer_contract.pk,
+            'website_url': 'www.google.com',
+            'offer_uri': '/offer/{offer_id}/?campaign_code={campaign_code}'
+        }
+        self.c.post(self.offer_url_url, data)
+        offer_url = OfferUrl.objects.last()
+        self.assertEqual(offer_url.full_offer_url,
+                         self.buyer_contract.offer_url_template)
 
     def test_buyer_contract_form(self):
         base_field = BaseTextField.objects.create(
@@ -634,19 +668,75 @@ class BuyerContractTests(TenantTestCase):
 
         self.assertEqual(list(grandparent_contract.descendants), pk_list)
 
-    def create_leads(self, date):
-        for i in range(1, 5):
-            Lead.objects.create(
-                campaign=self.campaign,
-                offer=self.offer,
-                data={'email': 'test_lead_secondary_{}@gmail.com'.format(i)})
-            Lead.objects.create(
-                campaign=self.campaign,
-                offer=self.offer_secondary,
-                data={'email': 'test_lead_{}@gmail.com'.format(i)}
-            )
+    def test_fpi(self):
+        offer_contract = self.buyer_contract.offer_contracts.first()
+        self.update_contract_status(self.buyer_contract, contract_constants.STATUS_ACTIVE)
+        self.update_contract_status(offer_contract, contract_constants.STATUS_ACTIVE)
 
-        for lead in Lead.objects.filter(campaign=self.campaign):
-            lead.created_at = date
-            lead.sold_at = date
-            lead.save()
+        # Add form fields to buyer and offer contracts
+        buyer_contract_form = self.buyer_contract.form
+        offer_contract_form = offer_contract.form
+        base_text_first_name = BaseTextField.objects.create(
+            name='first', label='first', type=form_constants.FIELD_TYPE_TEXT)
+        TextField.clone_base_field(
+            form=buyer_contract_form, order=1, base_field=base_text_first_name)
+        base_text_last_name = BaseTextField.objects.create(
+            name='first', label='first', type=form_constants.FIELD_TYPE_TEXT)
+        TextField.clone_base_field(
+            form=buyer_contract_form, order=2, base_field=base_text_last_name)
+        base_text_bio = BaseTextField.objects.create(
+            name='first', label='first', type=form_constants.FIELD_TYPE_TEXT)
+        TextField.clone_base_field(
+            form=offer_contract_form, order=3, base_field=base_text_bio)
+        base_option_hs_grad_year = BaseOptionField.objects.create(
+            name='hs_grad_year', label='HS Grad Year', type=form_constants.FIELD_TYPE_SELECT)
+        option_filed_hs_grad_year = OptionField.clone_base_field(
+            form=buyer_contract_form, order=4, base_field=base_option_hs_grad_year)
+        base_option_2000 = BaseOption.objects.create(
+            field=base_option_hs_grad_year, label='2000', value='2000')
+        base_option_2001 = BaseOption.objects.create(
+            field=base_option_hs_grad_year, label='2001', value='2001')
+        Option.clone_base_option(
+            field=option_filed_hs_grad_year, order=3, base_option=base_option_2000)
+        Option.clone_base_option(
+            field=option_filed_hs_grad_year, order=3, base_option=base_option_2001)
+
+        # add locations to buyer and offer contract
+        location_ut = Location.objects.create(
+            name='Utah', code='ut', scope=location_constants.SCOPE_REGION)
+        location_90210 = Location.objects.create(
+            name='90210', code='90210', scope=location_constants.SCOPE_POSTAL_CODE)
+        self.buyer_contract.geo.locations.add(location_ut)
+        offer_contract.geo.locations.add(location_90210)
+
+        response = self.c.get(self.fpi_url, data={'contract': self.buyer_contract.id})
+
+        buyer_contract_field_count = self.buyer_contract.form.fields.count()
+        offer_contract_field_count = offer_contract.form.fields.count()
+        self.assertEqual(len(response.json()['buyer_contract_fields']), buyer_contract_field_count)
+        self.assertEqual(len(response.json()['offer_contract_fields']), offer_contract_field_count)
+
+        active_offer_contracts = self.count_active_offer_contracts(self.buyer_contract)
+        self.assertEqual(len(response.json()['offer_contracts']), active_offer_contracts)
+
+        self.assertEqual(response.json()['buyer_contract_locations'][0], location_ut.code)
+        self.assertEqual(response.json()['offer_contracts'][0]['locations'][0], location_90210.code)
+
+        # Mess with contract statuses, should change what offer contracts show
+        self.update_contract_status(self.buyer_contract, contract_constants.STATUS_PAUSED)
+
+        response = self.c.get(self.fpi_url, data={'contract': self.buyer_contract.id})
+        active_offer_contracts = self.count_active_offer_contracts(self.buyer_contract)
+        self.assertEqual(len(response.json()['offer_contracts']), active_offer_contracts)
+
+    def update_contract_status(self, contract, status):
+        contract.status = status
+        contract.save()
+
+    def count_active_offer_contracts(self, buyer_contract):
+        active_offer_contracts = 0
+        for contract in buyer_contract.offer_contracts.all():
+            # contract.active is a custom property to check inherited status
+            if contract.active:
+                active_offer_contracts += 1
+        return active_offer_contracts

@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
-from buyers.models import BuyerContract, BuyerGroup, OfferContract,  Offer
+from buyers.models import BuyerContract, BuyerGroup, OfferContract, \
+    Offer, OfferUrl
 from caps.api.serializers import CapsSerializer
 from deliveries.api.serializers import BuyerDeliverySerializer
 from forms.api.serializers import FormSerializer
@@ -21,6 +22,12 @@ class OfferSerializer(serializers.ModelSerializer):
         fields = ['name', 'pk', 'contract', 'product', 'id']
 
 
+class OfferUrlSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = OfferUrl
+        fields = ['id', 'buyer_contract', 'website_url', 'offer_uri']
+
+
 class OfferContractSerializer(serializers.ModelSerializer):
     client_data = serializers.SerializerMethodField(read_only=True)
     form = FormSerializer(read_only=True)
@@ -31,8 +38,9 @@ class OfferContractSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = OfferContract
-        fields = ['id', 'name', 'client', 'client_data', 'offer', 'form', 'parent_data', 'parent', 'buyer_ancestors',
-                  'caps', 'geo', 'status', 'scheduled_start', 'offer_data']
+        fields = ['id', 'name', 'client', 'client_data', 'offer', 'form',
+                  'parent_data', 'parent', 'buyer_ancestors', 'caps', 'geo',
+                  'status', 'scheduled_start', 'offer_data']
 
     def get_offer(self, offercontract):
         if hasattr(offercontract, 'offer'):
@@ -45,7 +53,8 @@ class OfferContractSerializer(serializers.ModelSerializer):
         return BuyerIdNameSlugSerializer(offercontract.parent.client).data
 
     def get_buyer_ancestors(self, offercontract):
-        return BuyerIdNameSerializer(offercontract.parent.get_ancestors(include_self=True), many=True).data
+        return BuyerIdNameSerializer(offercontract.parent.get_ancestors(
+            include_self=True), many=True).data
 
 
 class BuyerContractGroupSerializer(serializers.ModelSerializer):
@@ -71,7 +80,8 @@ class BuyerContractSerializer(serializers.ModelSerializer):
     children = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
     offer_contracts = serializers.SerializerMethodField()
     ancestor_buyer_group = BuyerContractGroupSerializer(read_only=True)
-    descendant_buyer_groups = BuyerContractGroupSerializer(many=True, read_only=True)
+    descendant_buyer_groups = BuyerContractGroupSerializer(many=True,
+                                                           read_only=True)
     ancestors = serializers.SerializerMethodField()
 
     class Meta:
@@ -80,7 +90,8 @@ class BuyerContractSerializer(serializers.ModelSerializer):
                   'caps', 'geo', 'deliveries', 'channels', 'buyer_group',
                   'ancestor_buyer_group', 'descendant_buyer_groups',
                   'revenue_method', 'status', 'scheduled_start', 'id',
-                  'children', 'descendants', 'offer_contracts', 'ancestors']
+                  'children', 'descendants', 'offer_contracts', 'ancestors',
+                  'offer_url_template']
 
     def get_offer_contracts(self, buyer_contract):
         return OfferContract.objects.filter(
@@ -111,3 +122,28 @@ class OfferContractStatusSerializer(serializers.ModelSerializer):
     class Meta:
         model = OfferContract
         fields = ['id', 'name', 'status', 'scheduled_start']
+
+
+class FpiFieldSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    label = serializers.CharField()
+    type = serializers.CharField()
+    offer_contract_ids = serializers.ListField()
+    options = serializers.ListField(required=False)
+
+
+class FpiOfferContractSerializer(serializers.Serializer):
+    offer_contract_id = serializers.IntegerField()
+    product = serializers.CharField()
+    brand = serializers.CharField()
+    vertical = serializers.CharField()
+    status = serializers.CharField()
+    locations = serializers.ListField(required=False)
+
+
+class FpiBuyerSerializer(serializers.Serializer):
+    buyer_contract_fields = FpiFieldSerializer(many=True)
+    buyer_contract_locations = serializers.ListField(required=False)
+    offer_contract_fields = FpiFieldSerializer(many=True)
+    offer_contracts = FpiOfferContractSerializer(many=True)
