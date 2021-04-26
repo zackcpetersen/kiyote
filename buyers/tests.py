@@ -161,10 +161,10 @@ class BuyerContractTests(TenantTestCase):
 
         # Create Offer URLs
         self.offer_url = OfferUrl.objects.create(
-            contract=self.buyer_contract, website_url='www.google.com',
+            buyer_contract=self.buyer_contract, website_url='www.google.com',
             offer_uri='/offer/{offer_id}/?campaign_code={campaign_code}')
         self.offer_url_secondary = OfferUrl.objects.create(
-            contract=self.buyer_contract_secondary,
+            buyer_contract=self.buyer_contract_secondary,
             website_url='www.facebook.com',
             offer_uri='/offer-page/{offer_id}/')
 
