@@ -1,7 +1,8 @@
 from rest_framework import serializers
 
-from leads.models import Lead, Reason, RegexPiece, ReasonMapping
+from leads.models import Lead, Reason, RegexPiece, ReasonMapping, Transaction
 
+from django.db.models import Count
 
 class LeadIdNameSerializer(serializers.Serializer):
     id = serializers.IntegerField()
@@ -15,6 +16,10 @@ class LeadIdNameSlugSerializer(LeadIdNameSerializer):
 class LeadIdNameCodeSerializer(LeadIdNameSerializer):
     code = serializers.CharField(max_length=255)
 
+class TransactionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Transaction
+        fields = '__all__'
 
 class LeadSerializer(serializers.ModelSerializer):
     buyer_client_data = serializers.SerializerMethodField()
@@ -25,6 +30,7 @@ class LeadSerializer(serializers.ModelSerializer):
     partner_contract_data = serializers.SerializerMethodField()
     campus_data = serializers.SerializerMethodField()
     campaign_data = serializers.SerializerMethodField()
+    transactions = serializers.SerializerMethodField()
 
     class Meta:
         model = Lead
@@ -61,6 +67,11 @@ class LeadSerializer(serializers.ModelSerializer):
     def get_campaign_data(self, lead):
         if hasattr(lead, 'campaign'):
             return LeadIdNameCodeSerializer(lead.campaign).data
+
+    def get_transactions(self, lead):
+        group_uuids = lead.transaction_set.all().distinct('group_uuid').values_list('group_uuid', flat=True)
+        return [TransactionSerializer(lead.transaction_set.filter(group_uuid=group_uuid), many=True).data
+                for group_uuid in group_uuids]
 
 
 class LeadPageSerializer(LeadSerializer):
@@ -102,3 +113,7 @@ class RegexPieceSerializer(serializers.ModelSerializer):
     class Meta:
         model = RegexPiece
         fields = '__all__'
+
+
+
+

@@ -7,8 +7,9 @@ from rest_framework.response import Response
 from leads.constants import INTERNAL_SCRUB_ORDER
 from leads.controllers import LeadStageController
 from leads.forms import LeadSubmitForm
-from leads.models import Lead, Reason, RegexPiece, ReasonMapping
-from leads.api.serializers import LeadPageSerializer, ReasonSerializer, RegexPieceSerializer, ReasonMappingSerializer
+from leads.models import Lead, Reason, RegexPiece, ReasonMapping, Transaction
+from leads.api.serializers import LeadPageSerializer, ReasonSerializer, RegexPieceSerializer, ReasonMappingSerializer, \
+    TransactionSerializer, LeadModelSerializer
 
 
 class LeadRetrieveUpdateViewSet(viewsets.GenericViewSet,
@@ -76,3 +77,23 @@ class ReasonMappingViewSet(viewsets.ModelViewSet):
 
     queryset = ReasonMapping.objects.all()
     serializer_class = ReasonMappingSerializer
+
+
+class TransactionViewSet(viewsets.ModelViewSet):
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    queryset = Transaction.objects.all()
+    serializer_class = TransactionSerializer
+
+    def list(self, request, *args, **kwargs):
+        queryset = Transaction.objects.filter(group_uuid=request.GET.get('group_uuid'))
+        serializer = TransactionSerializer(queryset, many=True)
+        return Response(serializer.data)
+
+class LeadViewSet(viewsets.ModelViewSet):
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    queryset = Lead.objects.all()
+    serializer_class = LeadModelSerializer
