@@ -1,1 +1,4 @@
 BUYER_GROUP_DAYS = 60
+
+CONTRACT_PRIORITY_CHOICES = [(i, i) for i in reversed(range(-5, 6))]
+CONTRACT_PRIORITY_DEFAULT = 0
