@@ -99,19 +99,6 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
         return self.offerurl.full_offer_url
 
     @property
-    def inherited_form(self):
-        ancestors = self.get_ancestors(include_self=True)
-        form_fields = []
-        for ancestor in ancestors:
-            if ancestor.form:
-                form_fields.extend(ancestor.form.fields.all())
-        return form_fields
-
-    @property
-    def fields(self):
-        return self.inherited_form
-
-    @property
     def get_buyer_group_ancestor_contract(self):
         # Start at the top of MPTT tree and return 
         # first contract with a buyer group found
