@@ -10,7 +10,8 @@ from rest_framework.response import Response
 from buyers import forms as buyer_forms
 from buyers.api.serializers import BuyerContractSerializer, \
     BuyerContractStatusSerializer, BuyerGroupSerializer, OfferSerializer, \
-    OfferContractSerializer, OfferContractStatusSerializer, OfferUrlSerializer
+    OfferContractSerializer, OfferContractStatusSerializer, \
+    OfferUrlSerializer, FpiBuyerSerializer
 from buyers.models import BuyerContract, BuyerGroup, Offer, OfferUrl, \
     OfferContract
 from caps.controllers import ContractCapsCalendarController
