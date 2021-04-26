@@ -18,31 +18,6 @@ class StageInterface:
         raise NotImplementedError
 
 
-class TestEmailStage(StageInterface):
-    def __init__(self, lead, transaction_group_uuid):
-        super(TestEmailStage, self).__init__(lead)
-        self.transaction = TestEmailTransaction(
-            lead=self.lead, status=TRANSACTION_STATUS_INITIALIZED,
-            group_uuid=transaction_group_uuid)
-
-    def process(self):
-        email = self.lead.data.get('email')
-        is_test, exceptions = self.lead.check_test_email()
-
-        if is_test:
-            self.transaction.response = str(exceptions)
-            self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
-            self.transaction.status = TRANSACTION_STATUS_FAILED
-            self.transaction.save()
-            return False, self.transaction
-
-        self.transaction.response = "Lead with email: {} is not test".format(email)
-        self.transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
-        self.transaction.status = TRANSACTION_STATUS_SUCCESS
-        self.transaction.save()
-        return True, self.transaction
-
-
 class ChannelStage(StageInterface):
     def __init__(self, lead, transaction_group_uuid):
         super(ChannelStage, self).__init__(lead)
