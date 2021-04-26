@@ -28,4 +28,6 @@ urlpatterns = [
          buyer_views.ArchivedOfferContracts.as_view()),
     path('schedule-start/offers/',
          buyer_views.ScheduleOfferContract.as_view()),
+    path('fpi-download/',
+         buyer_views.FpiDownloadView.as_view())
 ]

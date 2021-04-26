@@ -13,6 +13,7 @@ from buyers.mixins import BuyerContractChannelMixin, ContractFormMixin, \
     BuyerContractDeliveriesMixin, OfferContractCapsMixin, SisterBrandMixin, \
     MinimumRplMixin
 from contracts.models import Contract
+from forms.models import Field
 from leads.models import Lead
 from neutron.mixins import TimestampMixin
 from products.models.core_models import Product
@@ -20,6 +21,8 @@ from products.models.core_models import Product
 
 @receiver(pre_save, sender='buyers.OfferContract')
 def sync_offer_offercontract(sender, instance, **kwargs):
+    if not instance.offer_data:
+        raise OfferDataRequiredException(instance)
     product_id = instance.offer_data.get('product_id')
     if not product_id or not isinstance(product_id, int):
         raise OfferDataRequiredException(instance)
@@ -75,7 +78,7 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
 
     @property
     def ancestor_buyer_group(self):
-        # Returns inherited CONTRACT that contains a buyer group
+        # Returns ancestor CONTRACT that contains a buyer group
         return self.get_ancestors().filter(buyer_group__isnull=False).first()
 
     @property
@@ -89,7 +92,7 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
 
     @property
     def offers(self):
-        return len(self.offer_set.all())
+        return self.offer_contracts.count()
 
     @property
     def offer_url_template(self):
@@ -188,15 +191,6 @@ class OfferContract(ContractFormMixin, OfferContractCapsMixin,
     priority = models.IntegerField(
         default=buyer_constants.CONTRACT_PRIORITY_DEFAULT,
         choices=buyer_constants.CONTRACT_PRIORITY_CHOICES)
-
-    @property
-    def inherited_form(self):
-        ancestors = self.get_ancestors(include_self=True)
-        form_fields = []
-        for ancestor in ancestors:
-            if ancestor.form:
-                form_fields.extend(ancestor.form.fields.all())
-        return form_fields
 
     def is_vendable(self, data, postal_code, partner_contract):
         is_suppressed, suppression_exceptions = self.is_suppressed(
