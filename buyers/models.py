@@ -96,9 +96,9 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
 
     @property
     def offer_url_template(self):
-        if self.offerurl:
+        if hasattr(self, 'offerurl'):
             return self.offerurl.full_offer_url
-        return ''
+        return None
 
     @property
     def get_buyer_group_ancestor_contract(self):
