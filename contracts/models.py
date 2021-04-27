@@ -74,7 +74,7 @@ class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
             form_fields = form_fields.order_by('form__buyercontract__level', 'order')
         elif 'Partner' in class_name:
             form_fields = form_fields.order_by('form__partnercontract__level', 'order')
-        if class_name == 'OfferContract' and self.form:
+        elif 'Offer' in class_name and self.form:
             form_fields = form_fields.union(self.form.fields.all().order_by(
                 'order').select_related('form__offercontract', 'form__buyercontract'))
         return form_fields
