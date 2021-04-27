@@ -238,7 +238,6 @@ class FpiDownloadView(views.APIView):
                 offer = offer_contract.offer
                 offer_values = {
                     'offer_contract_id': offer_contract.id,
-                    'offer': offer.name,
                     'product': offer.product.name,
                     'brand': offer.product.product_group.brand.name,
                     'vertical': offer.product.product_group.vertical,
