@@ -286,10 +286,7 @@ class FpiDownloadView(views.APIView):
         for header, items in fields_and_locations.items():
             if items:
                 rows.append([header])
-                if isinstance(items[0], dict):
-                    row = list(items[0].keys())
-                else:
-                    row = [items]
+                row = list(items[0].keys()) if isinstance(items[0], dict) else [items]
                 rows.append(row)
                 for item in items:
                     if isinstance(item, dict):
