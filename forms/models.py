@@ -156,6 +156,16 @@ class Field(models.Model):
             return None
 
     @property
+    def base_field_type(self):
+        if hasattr(self, 'base_field'):
+            return self.base_field.type
+
+    @property
+    def base_field_name(self):
+        if hasattr(self, 'base_field'):
+            return self.base_field.name
+
+    @property
     def contract(self):
         return self.form.buyercontract.pk if self.form.buyercontract else self.form.offercontract.pk
 
@@ -191,14 +201,6 @@ class TextField(Field):
                                   label=base_field.label, mapping=None,
                                   type=base_field.type, order=order)
 
-    @property
-    def base_field_type(self):
-        return self.base_field.type
-
-    @property
-    def base_field_name(self):
-        return self.base_field.name
-
     def generate(self, required=True, initial=None):
         return django_forms.CharField(label=self.label,
                                       help_text=self.base_field.description,
@@ -223,14 +225,6 @@ class OptionField(Field):
                                                                 self.label,
                                                                 self.mapping,
                                                                 self.form.pk)
-
-    @property
-    def base_field_type(self):
-        return self.base_field.type
-
-    @property
-    def base_field_name(self):
-        return self.base_field.name
 
     @property
     def inactive_options(self):
