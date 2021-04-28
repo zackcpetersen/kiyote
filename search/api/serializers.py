@@ -38,6 +38,7 @@ class SearchOfferSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Offer
+        ordering = ['-parent__priority']
         fields = ['offer_id', 'offer_name', 'product_group', 'product']
 
     def get_offer_id(self, obj):
@@ -51,22 +52,22 @@ class SearchOfferSerializer(serializers.ModelSerializer):
             if hasattr(obj.product.educationproduct.product_group, 'campus'):
                 obj_campus = Campus.objects.get(
                     pk=obj.product.educationproduct.product_group.campus.pk)
-                return SearchCampusSerializer(obj_campus, many=False,
+                return SearchCampusSerializer(obj_campus,
                                               read_only=True).data
         else:
             obj_product_group = ProductGroup.objects.get(
                 pk=obj.product.product_group.pk)
-            return SearchProductGroupSerializer(obj_product_group, many=False,
+            return SearchProductGroupSerializer(obj_product_group,
                                                 read_only=True).data
 
     def get_product(self, obj):
         if hasattr(obj.product, 'educationproduct'):
             obj_product = EducationProduct.objects.get(pk=obj.product.pk)
-            return SearchEducationProductSerialzer(obj_product, many=False,
+            return SearchEducationProductSerialzer(obj_product,
                                                    read_only=True).data
         else:
             obj_product = Product.objects.get(pk=obj.product.pk)
-            return SearchProductSerializer(obj_product, many=False,
+            return SearchProductSerializer(obj_product,
                                            read_only=True).data
 
 
@@ -76,15 +77,16 @@ class SearchOfferContractSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = OfferContract
+        ordering = ['-priority']
         fields = ['contract_id', 'contract_name', 'parent']
 
     @staticmethod
-    def get_contract_id(obj):
-        return obj.id
+    def get_contract_id(offer_contract):
+        return offer_contract.id
 
     @staticmethod
-    def get_contract_name(obj):
-        return obj.name
+    def get_contract_name(offer_contract):
+        return offer_contract.name
 
 
 class SearchBuyerContractSerializer(serializers.ModelSerializer):
@@ -94,16 +96,17 @@ class SearchBuyerContractSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = BuyerContract
+        ordering = ['-priority', '-rpl']
         fields = ['contract_id', 'contract_name', 'client', 'parent',
                   'buyer_group', 'revenue_method', 'fields', 'is_capped']
 
     @staticmethod
-    def get_contract_id(obj):
-        return obj.id
+    def get_contract_id(buyer_contract):
+        return buyer_contract.id
 
     @staticmethod
-    def get_contract_name(obj):
-        return obj.name
+    def get_contract_name(buyer_contract):
+        return buyer_contract.name
 
 
 class SearchBrandSerializer(serializers.ModelSerializer):
@@ -114,8 +117,10 @@ class SearchBrandSerializer(serializers.ModelSerializer):
         model = Brand
         fields = ['brand_id', 'brand_name']
 
-    def get_brand_id(self, obj):
-        return obj.id
+    @staticmethod
+    def get_brand_id(brand):
+        return brand.id
 
-    def get_brand_name(self, obj):
-        return obj.name
+    @staticmethod
+    def get_brand_name(brand):
+        return brand.name

@@ -90,8 +90,7 @@ class PartnerContractTests(TenantTestCase):
         # Create Campaigns
         self.campaign = Campaign.objects.create(
             contract=self.partner_contract,
-            name='Operation Quarantine Get-Swole',
-            code='get-swole')
+            name='Operation Quarantine Get-Swole')
 
         # Create Product
         self.brand = Brand.objects.create(
@@ -145,29 +144,46 @@ class PartnerContractTests(TenantTestCase):
         self.partner_url = '/api/partners/'
         self.contract_relation_url = '/api/contract-relations/'
         self.channel_url = '/api/channels/'
+        self.campaign_url = '/api/campaigns/'
         self.caps_calendar_url = '/api/caps-calendar/'
         self.group_api_url = '/api/pricing-tier-groups/'
         self.tier_api_url = '/api/pricing-tiers/'
         self.update_partner_contract_status_url = '/api/update-status/partners/'
         self.archived_contracts_url = '/api/archived-contracts/partners/'
 
+    def test_campaign_code_generation(self):
+        """
+        Test generation of campaign code
+        """
+        campaign_data = {
+            'contract': self.partner_contract.pk,
+            'name': 'Operation Quarantine Cooking'
+        }
+        campaign_create_response = self.c.post(self.campaign_url,
+                                               data=campaign_data)
+        campaign = Campaign.objects.last()
+        self.assertEqual(
+            campaign_create_response.json().get('code'),
+            campaign.code
+        )
+
     def test_is_suppressed(self):
         """
         Test PartnerContractSuppressionMixin.is_suppressed
         """
         self.assertFalse(self.partner_contract.is_suppressed(self.buyer_contract)[0])
-        cr_url = '{}{}/'.format(self.contract_relation_url, self.contract_relation.pk)
-        response = self.c.get(cr_url, content_type='application/json')
+        contract_relation_url = '{}{}/'.format(self.contract_relation_url, self.contract_relation.pk)
+        response = self.c.get(contract_relation_url, content_type='application/json')
         update_data = response.json()
         update_data.update({'suppressed': True})
-        self.c.put(cr_url, content_type='application/json', data=update_data)
+        self.c.put(contract_relation_url, content_type='application/json', data=update_data)
 
         self.assertTrue(self.partner_contract.is_suppressed(
             self.buyer_contract))
 
     def test_caps_before_limit(self):
-        pc_url = '{}{}/'.format(self.partner_url, self.partner_contract.pk)
-        response = self.c.get(pc_url)
+        partner_contract_url = '{}{}/'.format(self.partner_url, self.partner_contract.pk)
+        response = self.c.get(partner_contract_url)
         self.assertFalse(response.json()['caps']['month_caps'])
         self.assertFalse(response.json()['caps']['day_caps'])
 
@@ -294,19 +310,19 @@ class PartnerContractTests(TenantTestCase):
         # Create Channels
         channel = Channel.objects.create(name="My Channel")
 
-        pc_url = '{}{}/'.format(self.partner_url, self.partner_contract.pk)
-        partner_response_before_update = self.c.get(pc_url)
+        partner_contract_url = '{}{}/'.format(self.partner_url, self.partner_contract.pk)
+        partner_response_before_update = self.c.get(partner_contract_url)
 
         # Test that no channels exist yet
         self.assertFalse(partner_response_before_update.json().get('channel'))
 
         # Add channels via api
         self.c.patch(
-            pc_url,
+            partner_contract_url,
             content_type='application/json',
             data={'channel': channel.pk}
         )
-        buyer_response_after_update = self.c.get(pc_url)
+        buyer_response_after_update = self.c.get(partner_contract_url)
 
         # Test that channels exist
         self.assertEqual(buyer_response_after_update.json().get('channel'), channel.pk)
@@ -317,31 +333,31 @@ class PartnerContractTests(TenantTestCase):
             client=self.client, name='child pc', parent=self.partner_contract)
 
         # get partner contract data for patch request
-        desc_pc_url = '{}{}/'.format(self.partner_url, desc_pc.pk)
+        desc_partner_contract_url = '{}{}/'.format(self.partner_url, desc_pc.pk)
 
-        desc_pc_get_response = self.c.get(desc_pc_url)
-        desc_pc_data = desc_pc_get_response.json()
-        desc_pc_data.update({
+        desc_partner_contract_get_response = self.c.get(desc_partner_contract_url)
+        desc_partner_contract_data = desc_partner_contract_get_response.json()
+        desc_partner_contract_data.update({
             'id': desc_pc.pk,
             'channel': channel.pk
         })
 
         # Patch partner contract with channel
-        desc_pc_patch_response = self.c.patch(
-            desc_pc_url, content_type='application/json', data=desc_pc_data)
+        desc_partner_contract_patch_response = self.c.patch(
+            desc_partner_contract_url, content_type='application/json', data=desc_partner_contract_data)
 
         # Assert that it isn't allowed
-        self.assertEqual(desc_pc_patch_response.status_code, 409)
+        self.assertEqual(desc_partner_contract_patch_response.status_code, 409)
 
     def test_partner_channel_api(self):
-        pc_url = '{}{}/'.format(self.partner_url, self.partner_contract.pk)
+        partner_contract_url = '{}{}/'.format(self.partner_url, self.partner_contract.pk)
         channel = Channel.objects.create(name="My Channel")
 
         self.c.patch(
-            pc_url,
+            partner_contract_url,
             content_type='application/json',
             data={'channel': channel.pk})
-        partner_response = self.c.get(pc_url)
+        partner_response = self.c.get(partner_contract_url)
 
         self.assertEqual(partner_response.json().get('channel'), channel.pk)
 
@@ -410,10 +426,10 @@ class PartnerContractTests(TenantTestCase):
             'contracts': [self.partner_contract.pk, self.partner_contract_secondary.pk],
             'status': status
         }
-        pc_status_response = self.c.post(self.update_partner_contract_status_url, data=status_data)
+        partner_contract_status_response = self.c.post(self.update_partner_contract_status_url, data=status_data)
 
         archived_contracts = self.c.get(self.archived_contracts_url)
-        self.assertEqual(pc_status_response.json(), archived_contracts.json())
+        self.assertEqual(partner_contract_status_response.json(), archived_contracts.json())
 
     def create_leads(self):
         for i in range(1, 5):

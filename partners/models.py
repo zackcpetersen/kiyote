@@ -4,9 +4,8 @@ from django.db.models.signals import pre_save, post_save
 from django.dispatch import receiver
 
 from contracts.models import Contract
-from contracts import utils as contracts_utils
-from neutron.mixins import TimestampMixin
 from neutron import utils as neutron_utils
+from neutron.mixins import TimestampMixin
 from partners import constants as partners_constants
 from partners.exceptions import PricingTierLowerBoundException, \
     UniquePricingTierException, PricingTierDoesNotExist
@@ -32,7 +31,19 @@ pre_save.connect(check_unique_pricing_tier, sender='partners.PricingTier')
 
 @receiver(pre_save, sender='partners.Campaign')
 def generate_campaign_code(sender, instance, **kwargs):
-    contracts_utils.generate_campaign_code_util(instance)
+    # generate prefix from first character of each word in contract name
+    split_name = instance.contract.name.split()
+    characters = [word[0] for word in split_name]
+    code_prefix = ''.join(characters)[:3]
+    # combine prefix with campaign_code
+    campaign_code = neutron_utils.generate_random_value(
+        partners_constants.CAMPAIGN_CODE_LENGTH)
+    campaign_code_complete = '{}-{}'.format(code_prefix, campaign_code)
+    # check if campaign code is unique & generate new one if not
+    fail_unique_check = Campaign.objects.filter(code=campaign_code_complete)
+    if fail_unique_check:
+        return generate_campaign_code(sender, instance, **kwargs)
+    instance.code = campaign_code_complete
 
 
 pre_save.connect(generate_campaign_code, sender='partners.Campaign')
@@ -75,9 +86,7 @@ class Campaign(TimestampMixin, models.Model):
     contract = models.ForeignKey(PartnerContract, on_delete=models.PROTECT)
 
     name = models.CharField(max_length=255, verbose_name='Campaign Name')
-    code = models.CharField(max_length=14, db_index=True, unique=True)
-    code_prefix = models.CharField(max_length=3,
-                                   default=generate_random_value(3))
+    code = models.CharField(max_length=255, unique=True)
 
     def __str__(self):
         return 'Campaign {}'.format(self.name)

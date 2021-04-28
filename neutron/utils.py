@@ -9,12 +9,8 @@ def chunk(iterable, chunksize):
         yield [x for x in segment if x is not None]
 
 
-def generate_random_value(length=8):
+def generate_random_value(length):
     char_set = string.ascii_uppercase + string.digits
-    return generate_random_value_from_set(length, char_set)
-
-
-def generate_random_value_from_set(length, char_set):
     char_string = ''
     for index in range(length):
         char_string += random.choice(char_set)

@@ -9,7 +9,7 @@ from deliveries.models import BuyerDelivery
 from forms import constants as form_constants
 from forms.models import BaseOptionField, BaseOption, \
     OptionField, Option, BaseTextField, TextField, Form
-from locations import constants as loc_constants
+from locations import constants as location_constants
 from locations.models import Location
 from partners.models import Campaign, Channel, PartnerContract, \
     PricingTierGroup, PricingTier
@@ -21,9 +21,9 @@ class SearchAPITest(TenantTestCase):
     def setUp(self):
         self.maxDiff = None
         self.world = Location.objects.create(name='Earth', code='earth',
-                                             scope=loc_constants.SCOPE_PLANET)
+                                             scope=location_constants.SCOPE_PLANET)
         self.location = Location.objects.create(
-            name='84105', code='84105', scope=loc_constants.SCOPE_POSTAL_CODE,
+            name='84105', code='84105', scope=location_constants.SCOPE_POSTAL_CODE,
             world=self.world)
 
         self.client = ClientModel.objects.create(
@@ -126,9 +126,9 @@ class SearchFilteringTests(TenantTestCase):
     def setUp(self):
         self.maxDiff = None
         self.world = Location.objects.create(name='Earth', code='earth',
-                                             scope=loc_constants.SCOPE_PLANET)
+                                             scope=location_constants.SCOPE_PLANET)
         self.location = Location.objects.create(
-            name='84105', code='84105', scope=loc_constants.SCOPE_POSTAL_CODE,
+            name='84105', code='84105', scope=location_constants.SCOPE_POSTAL_CODE,
             world=self.world)
 
         self.client = ClientModel.objects.create(
@@ -137,7 +137,7 @@ class SearchFilteringTests(TenantTestCase):
         self.channel = Channel.objects.create(name='my channel')
 
         self.buyer_contract = BuyerContract.objects.create(
-            client=self.client, name='Utah Gyms', rpl=10.00)
+            client=self.client, name='Utah Gyms', priority=3, rpl=10.00)
         self.buyer_contract.geo.locations.add(self.location)
         self.buyer_contract.geo.save()
         self.buyer_contract.channels.add(self.channel)
@@ -193,11 +193,11 @@ class SearchFilteringTests(TenantTestCase):
                 'vertical': self.vertical,
                 'area_of_interest': self.area_of_interest.pk}
 
-        aoi_filtered_response = self.c.get('/api/search/', data)
+        area_of_interest_filtered_response = self.c.get('/api/search/', data)
 
         # Assert that AOI match returns correct offers
         self.assertEqual(
-            aoi_filtered_response.json(),
+            area_of_interest_filtered_response.json(),
             {'brands': [{
                 'brand_id': self.brand.pk,
                 'brand_name': self.brand.name,
@@ -254,11 +254,11 @@ class SearchFilteringTests(TenantTestCase):
                 'vertical': self.vertical,
                 'area_of_interest': self.area_of_interest2.pk}
 
-        aoi_not_match_response = self.c.get('/api/search/', data)
+        area_of_interest_not_match_response = self.c.get('/api/search/', data)
 
         # Assert that non-matching AOI returns nothing
         self.assertEqual(
-            aoi_not_match_response.json(),
+            area_of_interest_not_match_response.json(),
             {'brands': [],
              'num_brands': 0,
              'num_offers': 0}
@@ -380,14 +380,189 @@ class SearchFilteringTests(TenantTestCase):
              'num_offers': 0}
         )
 
+    def test_priority_ordering(self):
+        client2 = ClientModel.objects.create(name='Cleaning Worldwide',
+                                             slug='cleaning-worldwide')
+        buyer_contract2 = BuyerContract.objects.create(
+            client=client2, name='Shamwow Inc', priority=1, rpl=15.00)
+        buyer_contract2.geo.locations.add(self.location)
+        buyer_contract2.geo.save()
+        buyer_contract2.channels.add(self.channel)
+        brand2 = Brand.objects.create(name='Test Brand 2', alias='TB2',
+                                      short_description='testing2',
+                                      website='www.testbrand2.com')
+        product_group2 = Campus.objects.create(
+            name='Test Product Group2', short_description='testing2',
+            brand=brand2, vertical=self.vertical, address1='456 test ln',
+            address2='Ste 100', city='Salt Lake City', state='UT',
+            postal_code='84103', phone_type='work', phone_number='8015555678',
+            phone_extension='1234', description='testing2',
+            is_online=False)
+        product2 = EducationProduct.objects.create(
+            name='Test Product2', short_description='testing2',
+            product_group=product_group2, degree_level=self.degree_level,
+            area_of_interest=self.area_of_interest, description='testing2')
+        offer_contract2 = OfferContract.objects.create(
+            client=client2,
+            name='test offer2',
+            parent=buyer_contract2,
+            offer_data={'product_id': product2.id})
+        offer2 = Offer.objects.get(name=offer_contract2.name)
+
+        # Test Buyer Contract Priority Ordering
+        data = {'campaign': self.campaign.code,
+                'postal_code': self.location.code,
+                'vertical': self.vertical,
+                'degree_level': self.degree_level.pk}
+
+        degree_level_filtered_response = self.c.get('/api/search/', data)
+
+        # Assert that Degree Level match returns correct offers
+        self.assertEqual(
+            degree_level_filtered_response.json(),
+            {'brands': [{
+                'brand_id': self.brand.pk,
+                'brand_name': self.brand.name,
+                'buyer_contracts': [{
+                    'contract_id': self.buyer_contract.pk,
+                    'contract_name': self.buyer_contract.name,
+                    'client': self.buyer_contract.client.pk,
+                    'parent': self.buyer_contract.parent,
+                    'buyer_group': self.buyer_contract.buyer_group,
+                    'revenue_method': self.buyer_contract.revenue_method,
+                    'fields': [],
+                    'is_capped': [False, []],
+                    'offer_contracts': [{
+                        'contract_id': self.offer_contract.pk,
+                        'contract_name': self.offer_contract.name,
+                        'parent': self.offer_contract.parent.pk,
+                        'offers': [{
+                            'offer_id': self.offer.pk,
+                            'offer_name': self.offer.name,
+                            'product_group': {
+                                'id': self.offer.product.product_group.pk,
+                                'name': self.offer.product.product_group.name,
+                                'short_description':
+                                    self.offer.product.product_group.short_description,
+                                'vertical':
+                                    self.offer.product.product_group.vertical,
+                                'is_online':
+                                    self.offer.product.product_group.campus.is_online,
+                                'address1':
+                                    self.offer.product.product_group.campus.address1,
+                                'address2':
+                                    self.offer.product.product_group.campus.address2,
+                                'city':
+                                    self.offer.product.product_group.campus.city,
+                                'state':
+                                    self.offer.product.product_group.campus.state,
+                                'postal_code':
+                                    self.offer.product.product_group.campus.postal_code,
+                                'phone_type':
+                                    self.offer.product.product_group.campus.phone_type,
+                                'phone_number':
+                                    self.offer.product.product_group.campus.phone_number,
+                                'phone_extension':
+                                    self.offer.product.product_group.campus.phone_extension,
+                                'description':
+                                    self.offer.product.product_group.campus.description,
+                                'brand':
+                                    self.offer.product.product_group.brand.pk
+                            },
+                            'product': {
+                                'id': self.offer.product.pk,
+                                'name': self.offer.product.name,
+                                'short_description':
+                                    self.offer.product.short_description,
+                                'description':
+                                    self.offer.product.educationproduct.description,
+                                'product_group':
+                                    self.offer.product.product_group.pk,
+                                'area_of_interest':
+                                    self.offer.product.educationproduct.area_of_interest.pk,
+                                'degree_level':
+                                    self.offer.product.educationproduct.degree_level.pk
+                            }
+                        }]
+                    }]
+                }]
+            }, {
+                'brand_id': brand2.pk,
+                'brand_name': brand2.name,
+                'buyer_contracts': [{
+                    'contract_id': buyer_contract2.pk,
+                    'contract_name': buyer_contract2.name,
+                    'client': buyer_contract2.client.pk,
+                    'parent': buyer_contract2.parent,
+                    'buyer_group': buyer_contract2.buyer_group,
+                    'revenue_method': buyer_contract2.revenue_method,
+                    'fields': [],
+                    'is_capped': [False, []],
+                    'offer_contracts': [{
+                        'contract_id': offer_contract2.pk,
+                        'contract_name': offer_contract2.name,
+                        'parent': offer_contract2.parent.pk,
+                        'offers': [{
+                            'offer_id': offer2.pk,
+                            'offer_name': offer2.name,
+                            'product_group': {
+                                'id': offer2.product.product_group.pk,
+                                'name': offer2.product.product_group.name,
+                                'short_description':
+                                    offer2.product.product_group.short_description,
+                                'vertical':
+                                    offer2.product.product_group.vertical,
+                                'is_online':
+                                    offer2.product.product_group.campus.is_online,
+                                'address1':
+                                    offer2.product.product_group.campus.address1,
+                                'address2':
+                                    offer2.product.product_group.campus.address2,
+                                'city':
+                                    offer2.product.product_group.campus.city,
+                                'state':
+                                    offer2.product.product_group.campus.state,
+                                'postal_code':
+                                    offer2.product.product_group.campus.postal_code,
+                                'phone_type':
+                                    offer2.product.product_group.campus.phone_type,
+                                'phone_number':
+                                    offer2.product.product_group.campus.phone_number,
+                                'phone_extension':
+                                    offer2.product.product_group.campus.phone_extension,
+                                'description':
+                                    offer2.product.product_group.campus.description,
+                                'brand':
+                                    offer2.product.product_group.brand.pk
+                            },
+                            'product': {
+                                'id': offer2.product.pk,
+                                'name': offer2.product.name,
+                                'short_description':
+                                    offer2.product.short_description,
+                                'description':
+                                    offer2.product.educationproduct.description,
+                                'product_group':
+                                    offer2.product.product_group.pk,
+                                'area_of_interest':
+                                    offer2.product.educationproduct.area_of_interest.pk,
+                                'degree_level':
+                                    offer2.product.educationproduct.degree_level.pk
+                            }
+                        }]
+                    }]
+                }]
+            }], 'num_brands': 2, 'num_offers': 2}
+        )
+
 
 class SearchFullTest(TenantTestCase):
     def setUp(self):
         self.maxDiff = None
         self.world = Location.objects.create(name='Earth', code='earth',
-                                             scope=loc_constants.SCOPE_PLANET)
+                                             scope=location_constants.SCOPE_PLANET)
         self.location = Location.objects.create(
-            name='84105', code='84105', scope=loc_constants.SCOPE_POSTAL_CODE,
+            name='84105', code='84105', scope=location_constants.SCOPE_POSTAL_CODE,
             world=self.world)
 
         # create client

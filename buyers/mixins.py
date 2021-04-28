@@ -7,76 +7,66 @@ from django.dispatch import receiver
 
 from buyers import exceptions as buyer_exceptions
 from caps.mixins import ContractCapsMixin
+from caps.models import Caps
+from contracts import constants as contract_constants
 from deliveries.types import HttpPostDelivery, MockHttpPostDelivery
-from forms.models import Form, OptionField, TextField
+from forms.models import BooleanField, Form, OptionField, TextField
 from geos import constants as geos_constants
 from geos.elastic.elasticsearch_wrapper import ElasticSearchWrapper
 from geos.exceptions import GeoLocationNotFoundException
 from geos.models import Geo
 from leads.models import Lead
 
-import datetime
-import pytz
 
-from dateutil.relativedelta import relativedelta
-from caps.models import Caps
-from caps import exceptions as caps_exceptions
+def check_buyer_contract_dupe(instance, field_type):
+    family = instance.form.buyercontract.get_family()
+    duplicate_field = field_type.objects.filter(
+        base_field=instance.base_field,
+        form__buyercontract__in=family).first()
+    if duplicate_field and duplicate_field != instance:
+        raise buyer_exceptions.ContractDuplicateFieldException(
+            instance.form.buyercontract,
+            duplicate_field.form.buyercontract,
+            duplicate_field.base_field.name)
+
+
+def check_offer_contract_dupe(instance, field_type):
+    family = instance.form.offercontract.get_family()
+    duplicate_field = field_type.objects.filter(
+        base_field=instance.base_field,
+        form__offercontract__in=family).first()
+    if duplicate_field and duplicate_field != instance:
+        raise buyer_exceptions.ContractDuplicateFieldException(
+            instance.form.offercontract,
+            duplicate_field.form.offercontract,
+            duplicate_field.base_field.name)
+
+
+@receiver(pre_save, sender=BooleanField)
+def check_duplicate_boolean_field(sender, instance, **kwargs):
+    if hasattr(instance, 'form'):
+        if hasattr(instance.form, 'buyercontract'):
+            check_buyer_contract_dupe(instance, BooleanField)
+        elif hasattr(instance.form, 'offercontract'):
+            check_offer_contract_dupe(instance, BooleanField)
 
 
 @receiver(pre_save, sender=OptionField)
 def check_duplicate_option_field(sender, instance, **kwargs):
     if hasattr(instance, 'form'):
         if hasattr(instance.form, 'buyercontract'):
-            family = instance.form.buyercontract.get_family()
-            duplicate_field = OptionField.objects.filter(
-                base_field=instance.base_field,
-                form__buyercontract__in=family).first()
-            if duplicate_field and duplicate_field != instance:
-                raise buyer_exceptions.ContractDuplicateFieldException(
-                    instance.form.buyercontract,
-                    duplicate_field.form.buyercontract,
-                    duplicate_field.base_field.name)
+            check_buyer_contract_dupe(instance, OptionField)
         elif hasattr(instance.form, 'offercontract'):
-            family = instance.form.offercontract.get_family()
-            duplicate_field = OptionField.objects.filter(
-                base_field=instance.base_field,
-                form__offercontract__in=family).first()
-            if duplicate_field and duplicate_field != instance:
-                raise buyer_exceptions.ContractDuplicateFieldException(
-                    instance.form.offercontract,
-                    duplicate_field.form.offercontract,
-                    duplicate_field.base_field.name)
-
-
-pre_save.connect(check_duplicate_option_field, sender=OptionField)
+            check_offer_contract_dupe(instance, OptionField)
 
 
 @receiver(pre_save, sender=TextField)
 def check_duplicate_text_field(sender, instance, **kwargs):
     if hasattr(instance, 'form'):
         if hasattr(instance.form, 'buyercontract'):
-            family = instance.form.buyercontract.get_family()
-            duplicate_field = TextField.objects.filter(
-                base_field=instance.base_field,
-                form__buyercontract__in=family).first()
-            if duplicate_field and duplicate_field != instance:
-                raise buyer_exceptions.ContractDuplicateFieldException(
-                    instance.form.buyercontract,
-                    duplicate_field.form.buyercontract,
-                    duplicate_field.base_field.name)
+            check_buyer_contract_dupe(instance, TextField)
         elif hasattr(instance.form, 'offercontract'):
-            family = instance.form.offercontract.parent.get_family()
-            duplicate_field = TextField.objects.filter(
-                base_field=instance.base_field,
-                form__offercontract__parent__in=family).first()
-            if duplicate_field and duplicate_field != instance:
-                raise buyer_exceptions.ContractDuplicateFieldException(
-                    instance.form.offercontract,
-                    duplicate_field.form.offercontract,
-                    duplicate_field.base_field.name)
-
-
-pre_save.connect(check_duplicate_text_field, sender=TextField)
+            check_offer_contract_dupe(instance, TextField)
 
 
 @receiver(pre_save, sender=Geo)
@@ -91,9 +81,6 @@ def check_contract_family_locations(sender, instance, **kwargs):
                 contract_with_locations, instance)
 
 
-pre_save.connect(check_contract_family_locations, sender=Geo)
-
-
 @receiver(pre_save, sender='buyers.BuyerContract')
 def check_buyer_contract_family_channels(sender, instance, **kwargs):
     if instance.pk and hasattr(instance, 'channel'):
@@ -104,18 +91,12 @@ def check_buyer_contract_family_channels(sender, instance, **kwargs):
                 contract_with_channels, instance)
 
 
-pre_save.connect(check_buyer_contract_family_channels, sender='buyers.BuyerContract')
-
-
 @receiver(pre_save, sender='buyers.BuyerContract')
 def check_ancestor_buyer_group(sender, instance, **kwargs):
     if instance.buyer_group:
-        ancestor = instance.get_bg_ancestor_contract
+        ancestor = instance.get_buyer_group_ancestor_contract
         if ancestor and ancestor != instance:
             raise buyer_exceptions.NoChildBuyerGroupAllowedException(ancestor)
-
-
-pre_save.connect(check_ancestor_buyer_group, sender='buyers.BuyerContract')
 
 
 @receiver(post_save, sender='buyers.BuyerContract')
@@ -125,6 +106,11 @@ def remove_descendant_buyer_groups(sender, instance, **kwargs):
         descendants.update(buyer_group=None)
 
 
+pre_save.connect(check_duplicate_option_field, sender=OptionField)
+pre_save.connect(check_duplicate_text_field, sender=TextField)
+pre_save.connect(check_contract_family_locations, sender=Geo)
+pre_save.connect(check_buyer_contract_family_channels, sender='buyers.BuyerContract')
+pre_save.connect(check_ancestor_buyer_group, sender='buyers.BuyerContract')
 post_save.connect(remove_descendant_buyer_groups, sender='buyers.BuyerContract')
 
 
@@ -148,7 +134,7 @@ class ContractFormMixin(models.Model):
             self.check_inherited_form_rules()
 
     def check_inherited_form_rules(self):
-        ancestors = self.get_ancestors(include_self=False)
+        ancestors = self.get_ancestors()
         base_form_fields = [field.get_type_field.base_field
                             for field in self.form.fields.all()]
         for ancestor in ancestors:
@@ -186,13 +172,12 @@ class ContractFormMixin(models.Model):
             vendability = []
             exceptions = []
 
-            oc_is_vendable, oc_exceptions = self.scrub_form_is_valid(data, False)
-            vendability.append(oc_is_vendable)
-            exceptions.append(oc_exceptions)
+            is_vendable, exceptions_list = self.scrub_form_is_valid(data, False)
+            vendability.append(is_vendable)
+            exceptions.append(exceptions_list)
 
-            bc_parent = self.parent
             the_ansc = [ancestor.scrub_form_is_valid(data, False)
-                        for ancestor in bc_parent.get_ancestors(
+                        for ancestor in self.parent.get_ancestors(
                     ascending=True, include_self=True)]
             for is_vendable, exceptions in the_ansc:
                 vendability.append(is_vendable)
@@ -230,13 +215,12 @@ class ContractSuppressionMixin:
             vendability = []
             exceptions = []
             if lead_stage:
-                oc_is_vendable, oc_exceptions = self.is_suppressed(
+                is_vendable, exceptions_list = self.is_suppressed(
                     partner_contract, False)
-                vendability.append(oc_is_vendable)
-                exceptions.append(oc_exceptions)
+                vendability.append(is_vendable)
+                exceptions.append(exceptions_list)
 
-                bc_parent = self.parent
-                self.check_suppressions_ancestors(partner_contract, bc_parent,
+                self.check_suppressions_ancestors(partner_contract, self.parent,
                                                   vendability, exceptions)
                 return any(vendability), exceptions
             else:
@@ -480,9 +464,8 @@ class ContractGeosMixin(models.Model):
                     vendability.append(False)
                     exceptions.append(GeoLocationNotFoundException(self, location))
 
-                bc_parent = self.parent
                 self.check_geo_database_ancestors(
-                    location, bc_parent, vendability, exceptions)
+                    location, self.parent, vendability, exceptions)
                 return any(vendability), exceptions
             else:
                 self.check_geo_database_ancestors(
@@ -510,8 +493,7 @@ class ContractGeosMixin(models.Model):
                     vendability.append(False)
                     exceptions.append(GeoLocationNotFoundException(self, location))
 
-                bc_parent = self.parent
-                self.check_geo_elastic_ancestors(location, elastic, bc_parent,
+                self.check_geo_elastic_ancestors(location, elastic, self.parent,
                                                  vendability, exceptions)
                 return any(vendability), exceptions
             else:
@@ -566,7 +548,8 @@ class BuyerContractDeliveriesMixin:
         for ancestor in self.get_ancestors(ascending=True, include_self=True):
             if ancestor.deliveries.exists():
                 for delivery in ancestor.deliveries.all():
-                    delivery_type = eval(delivery.type)(lead_data, delivery)
+                    testing = True if ancestor.status == contract_constants.STATUS_TESTING else False
+                    delivery_type = eval(delivery.type)(lead_data, delivery, testing=testing)
                     deliveries.append(delivery_type.deliver())
         return deliveries
 

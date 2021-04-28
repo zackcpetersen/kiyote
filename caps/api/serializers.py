@@ -24,6 +24,17 @@ class CapsSerializer(serializers.ModelSerializer):
         fields = ['id', 'month_caps', 'day_caps']
 
 
+class DayCapBulkCreateSerializer(serializers.Serializer):
+    parent = serializers.IntegerField()
+    limit = serializers.IntegerField(write_only=True)
+    dates = serializers.CharField(write_only=True)
+    caps = DayCapSerializer(many=True, read_only=True, required=False)
+
+
+class DayCapBulkDeleteSerializer(serializers.Serializer):
+    caps = serializers.ListField()
+
+
 class CapGenericSerializer(serializers.Serializer):
     date = serializers.DateField()
     limit = serializers.IntegerField()

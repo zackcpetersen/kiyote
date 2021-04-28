@@ -1,7 +1,9 @@
 from django import forms
 
 from forms import constants as form_constants
-from forms.models import BaseOptionField, BaseTextField, Field, Form
+from forms import exceptions as form_exceptions
+from forms.models import BaseOptionField, BaseTextField, BaseBooleanField, \
+    Field, Form
 
 
 class BuyerContractCreateFieldsForm(forms.Form):
@@ -16,6 +18,12 @@ class BuyerContractCreateFieldsForm(forms.Form):
 class BuyerContractCreateTextFieldForm(BuyerContractCreateFieldsForm):
     base_field = forms.ModelChoiceField(queryset=BaseTextField.objects.all())
     type = forms.ChoiceField(choices=form_constants.TEXT_FIELD_TYPE_CHOICES)
+
+
+class BuyerContractCreateBooleanFieldForm(BuyerContractCreateFieldsForm):
+    base_field = forms.ModelChoiceField(
+        queryset=BaseBooleanField.objects.all())
+    type = forms.ChoiceField(choices=form_constants.BOOLEAN_FIELD_TYPE_CHOICES)
 
 
 class BuyerContractCreateOptionFieldForm(BuyerContractCreateFieldsForm):
@@ -40,3 +48,31 @@ class BuyerContractDeleteFieldsForm(forms.Form):
                     '{} does not have the selected field(s): {}'.format(
                         self.cleaned_data['form'], invalid_fields))
                 self.add_error('fields', err)
+
+
+class UsedBaseFieldForm(forms.Form):
+    form = forms.ModelChoiceField(queryset=Form.objects.all())
+
+    def clean(self):
+        form = self.cleaned_data.get('form')
+        self.cleaned_data['used_fields'] = []
+        if hasattr(form, 'pk'):
+            if hasattr(form, 'buyercontract'):
+                contracts = self.cleaned_data['form'].buyercontract.get_family()
+            elif hasattr(form, 'offercontract'):
+                contracts = form.offercontract.parent.get_ancestors(include_self=True)
+                fields = [field.get_type_field.base_field.pk for field in form.fields.all()]
+                self.append_fields(form.offercontract, fields)
+            else:
+                raise form_exceptions.BuyerOrOfferContractRequiredException(form)
+
+            for contract in contracts:
+                if contract.form.fields.exists():
+                    fields = [field.get_type_field.base_field.pk for field in contract.form.fields.all()]
+                    self.append_fields(contract, fields)
+
+    def append_fields(self, contract, fields):
+        self.cleaned_data['used_fields'].append({
+            'contract': contract,
+            'used_fields': fields
+        })
