@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from caps.api.serializers import CapsSerializer
 from partners.models import Campaign, Channel, PartnerContract, PricingTier, \
-    PricingTierGroup
+    PricingTierGroup, CampaignCodeAlternateId
 
 
 class PartnerIdNameSerializer(serializers.Serializer):
@@ -53,6 +53,12 @@ class PricingTierGroupSerializer(serializers.ModelSerializer):
 class ChannelSerializer(serializers.ModelSerializer):
     class Meta:
         model = Channel
+        fields = '__all__'
+
+
+class CampaignCodeAlternateIdSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CampaignCodeAlternateId
         fields = '__all__'
 
 

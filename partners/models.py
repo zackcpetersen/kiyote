@@ -49,6 +49,15 @@ def generate_campaign_code(sender, instance, **kwargs):
 pre_save.connect(generate_campaign_code, sender='partners.Campaign')
 
 
+@receiver(post_save, sender='partners.PartnerContract')
+def generate_alternate_ids(sender, instance, **kwargs):
+    instance.generate_alternate_ids(
+        size=partners_constants.DEFAULT_ALTERNATE_IDS_FOR_CONTRACT)
+
+
+post_save.connect(generate_alternate_ids, sender='partners.PartnerContract')
+
+
 class Channel(models.Model):
     name = models.CharField(max_length=255, blank=True, null=True)
 
@@ -71,11 +80,11 @@ class PartnerContract(PartnerContractCapsMixin,
     def __str__(self):
         return '{} ({})'.format(self.name, self.pk)
 
-    def generate_alternate_ids(self, size=partners_constants.DEFAULT_ALTERNATE_IDS_FOR_CONTRACT):
+    def generate_alternate_ids(self, size):
         for i in range(size):
             CampaignCodeAlternateId.create_with_random(self)
 
-    def select_ccai_random_id(self):
+    def select_random_alternate_id(self):
         q = self.campaigncodealternateid_set.filter(enabled=True)
         if q.count() == 0:
             return None

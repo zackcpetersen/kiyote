@@ -150,6 +150,7 @@ class PartnerContractTests(TenantTestCase):
         self.tier_api_url = '/api/pricing-tiers/'
         self.update_partner_contract_status_url = '/api/update-status/partners/'
         self.archived_contracts_url = '/api/archived-contracts/partners/'
+        self.update_alternate_id_status_url = '/api/update-alternate-id-status/'
 
     def test_campaign_code_generation(self):
         """
@@ -166,6 +167,32 @@ class PartnerContractTests(TenantTestCase):
             campaign_create_response.json().get('code'),
             campaign.code
         )
+
+    def test_partner_contract_alternate_ids(self):
+        """
+        Test Creation of Partner Contract post_save Alternate ID creation
+        """
+        data = {
+            'client': self.client.pk,
+            'name': 'Tertiary Partner Contract'
+        }
+        partner_contract_response = self.c.post(self.partner_url, data=data)
+        partner_contract = PartnerContract.objects.last()
+        self.assertEqual(
+            len(partner_contract.campaigncodealternateid_set.all()),
+            20
+        )
+
+        alternate_id = partner_contract.campaigncodealternateid_set.last()
+        self.assertTrue(alternate_id.enabled)
+        data = {
+            'alternate_id': alternate_id.pk,
+            'enabled': False
+        }
+        alternate_id_update_response = self.c.post(
+            self.update_alternate_id_status_url, data)
+        alternate_id.refresh_from_db()
+        self.assertFalse(alternate_id.enabled)
 
     def test_is_suppressed(self):
         """
