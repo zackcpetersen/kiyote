@@ -383,11 +383,13 @@ class AdditionalFormContentTcpa(models.Model):
         choices=constants.ADDITIONAL_FORM_CONTENT_TYPE_CHOICES, max_length=255)
     additional_content_block = models.CharField(max_length=10000)
     leadid_toggle = models.BooleanField()
-    leadid_toggle_field_name = models.CharField(max_length=255, blank=True,
-                                                null=True)
+    leadid_toggle_field = models.ForeignKey(InjectedField,
+                                            on_delete=models.CASCADE,
+                                            related_name='leadid_toggle_field')
     double_optin = models.BooleanField()
-    double_optin_field_name = models.CharField(max_length=255, blank=True,
-                                               null=True)
+    double_optin_field = models.ForeignKey(BooleanField,
+                                           on_delete=models.CASCADE,
+                                           related_name='double_optin_field')
 
     def __str__(self):
         return 'Additional Form Content Type: {} Form: {}'.format(
