@@ -211,7 +211,8 @@ class FpiDownloadView(views.APIView):
         if form.is_valid():
             contract = form.cleaned_data['contract']
             active_offer_contracts = [offer_contract.pk for offer_contract in
-                                      contract.offer_contracts.all() if offer_contract.active]
+                                      contract.offer_contracts.all() if
+                                      offer_contract.active or offer_contract.paused]
 
             fields_and_locations = {
                 'buyer_contract_fields': self.format_fields(

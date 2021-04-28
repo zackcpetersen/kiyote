@@ -47,6 +47,10 @@ class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
         return self.inherited_status == contract_constants.STATUS_ACTIVE
 
     @property
+    def paused(self):
+        return self.inherited_status == contract_constants.STATUS_PAUSED
+
+    @property
     def inherited_locations(self):
         """
         If self is an OfferContract, this WILL NOT return
