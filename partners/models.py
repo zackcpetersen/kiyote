@@ -71,7 +71,7 @@ class PartnerContract(PartnerContractCapsMixin,
     def __str__(self):
         return '{} ({})'.format(self.name, self.pk)
 
-    def generate_mfbsids(self, size=partners_constants.DEFAULT_ALTERNATE_IDS_FOR_CONTRACT):
+    def generate_alternate_ids(self, size=partners_constants.DEFAULT_ALTERNATE_IDS_FOR_CONTRACT):
         for i in range(size):
             CampaignCodeAlternateId.create_with_random(self)
 
