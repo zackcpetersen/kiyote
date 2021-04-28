@@ -25,6 +25,19 @@ TRANSACTION_PING_BACK = 'ping_back'
 TRANSACTION_DELIVERIES = 'deliveries'
 TRANSACTION_REVENUE = 'revenue'
 
+TRANSACTION_TYPE_CHOICES = [
+    (TRANSACTION_CHANNELS, 'ChannelTransaction'),
+    (TRANSACTION_DUPES, 'DuplicateTransaction'),
+    (TRANSACTION_BUYER_GROUP, 'BuyerGroupTransaction'),
+    (TRANSACTION_FORMS, 'FormTransaction'),
+    (TRANSACTION_CAPS, 'CapTransaction'),
+    (TRANSACTION_SUPPRESSIONS, 'SuppressionTransaction'),
+    (TRANSACTION_GEOS, 'GeoTransaction'),
+    (TRANSACTION_PING_BACK, 'PingBackTransaction'),
+    (TRANSACTION_DELIVERIES, 'DeliveryTransaction'),
+    (TRANSACTION_REVENUE, 'RevenueTransaction'),
+]
+
 INTERNAL_SCRUB_ORDER = (
     # (TRANSACTION_CHANNELS, 'Channels Check', 'ChannelStage'),
     (TRANSACTION_DUPES, 'Duplicates Check', 'DuplicateStage'),
