@@ -80,6 +80,9 @@ class PartnerContract(PartnerContractCapsMixin,
     def __str__(self):
         return '{} ({})'.format(self.name, self.pk)
 
+    def get_alternate_ids(self):
+        return CampaignCodeAlternateId.objects.filter(contract=self)
+
     def generate_alternate_ids(self, size):
         for i in range(size):
             CampaignCodeAlternateId.create_with_random(self)
@@ -142,7 +145,7 @@ class PricingTier(models.Model):
                                          self.pricing_tier_group)
 
 
-class CampaignCodeAlternateId(TimestampMixin, models.Model):
+class CampaignCodeAlternateId(models.Model):
     contract = models.ForeignKey(PartnerContract, on_delete=models.PROTECT)
     random_id = models.CharField(max_length=12, unique=True)
     enabled = models.BooleanField(default=True)
