@@ -51,8 +51,9 @@ pre_save.connect(generate_campaign_code, sender='partners.Campaign')
 
 @receiver(post_save, sender='partners.PartnerContract')
 def generate_alternate_ids(sender, instance, **kwargs):
-    instance.generate_alternate_ids(
-        size=partners_constants.DEFAULT_ALTERNATE_IDS_FOR_CONTRACT)
+    if not instance.campaigncodealternateid_set.all():
+        instance.generate_alternate_ids(
+            size=partners_constants.DEFAULT_ALTERNATE_IDS_FOR_CONTRACT)
 
 
 post_save.connect(generate_alternate_ids, sender='partners.PartnerContract')
