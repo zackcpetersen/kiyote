@@ -190,6 +190,23 @@ class CreateAdditionalFormContentTcpaTest(TenantTestCase):
         self.client = Client.objects.create(name='test_client')
         self.buyer_contract = BuyerContract.objects.create(
             client=self.client, name='buyer contract 1')
+        self.injected_field_type = InjectedFieldType.objects.create(
+            field_type='hidden')
+        self.leadid_toggle_field = InjectedField.objects.create(
+            form=self.buyer_contract.form, field_type=self.injected_field_type,
+            field_key='leadid_toggle', field_value='', posting_params='')
+        self.base_boolean_field = BaseBooleanField.objects.create(
+            name='double_optin', label='Base Double Opt-In',
+            description='testing', type=constants.FIELD_TYPE_CHECKBOX)
+        self.double_optin_field = BooleanField.objects.create(
+            form=self.buyer_contract.form,
+            label=self.base_boolean_field.label,
+            type=self.base_boolean_field.type,
+            base_field=self.base_boolean_field)
+        self.double_optin_field.label = 'TCPA Double Opt-In'
+        self.double_optin_field.mapping = 'tcpa-double-optin'
+        self.double_optin_field.deliver = True
+        self.double_optin_field.save()
 
     def test_create_additional_form_content_tcpa(self):
         additional_form_content_create_response = self.c.post(
@@ -198,18 +215,18 @@ class CreateAdditionalFormContentTcpaTest(TenantTestCase):
                 'additional_content_type': 'tcpa',
                 'additional_content_block': 'This is a test of TCPA content.',
                 'leadid_toggle': True,
-                'leadid_toggle_field_name': 'leadid_tcpa_disclosure',
-                'double_optin': False,
-                'double_optin_field_name': ''
+                'leadid_toggle_field': self.leadid_toggle_field.pk,
+                'double_optin': True,
+                'double_optin_field': self.double_optin_field.pk
             }, content_type='application/json')
         additional_form_content_tcpa = AdditionalFormContentTcpa.objects.last()
         self.assertEqual(
             additional_form_content_create_response.json(),
             {"id": additional_form_content_tcpa.id,
              "leadid_toggle": additional_form_content_tcpa.leadid_toggle,
-             "leadid_toggle_field_name": additional_form_content_tcpa.leadid_toggle_field_name,
+             "leadid_toggle_field": additional_form_content_tcpa.leadid_toggle_field.pk,
              "double_optin": additional_form_content_tcpa.double_optin,
-             "double_optin_field_name": additional_form_content_tcpa.double_optin_field_name,
+             "double_optin_field": additional_form_content_tcpa.double_optin_field.pk,
              "additional_content_type": additional_form_content_tcpa.additional_content_type,
              "additional_content_block": additional_form_content_tcpa.additional_content_block,
              "form": additional_form_content_tcpa.form.pk}
