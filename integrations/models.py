@@ -6,18 +6,27 @@ from integrations.mixins import ApiIntegrationContractCapsMixin
 from neutron.mixins import TimestampMixin
 
 
+class ApiIntegrationContract(ApiIntegrationContractCapsMixin,
+                             ContractSuppressionMixin, ContractGeosMixin,
+                             Contract):
+    order = models.PositiveIntegerField()
+
+    def is_vendable(self):
+        pass
+
+
 class ApiIntegration(TimestampMixin, models.Model):
     name = models.CharField(max_length=255,
                             verbose_name='Api Integration Name')
+    contract = models.OneToOneField(ApiIntegrationContract, on_delete=models.CASCADE)
     timeout = models.PositiveSmallIntegerField(
         default=10,
         help_text='The longest you are willing to wait for an API to respond')
 
 
-class ApiIntegrationContract(ApiIntegrationContractCapsMixin,
-                             ContractSuppressionMixin, ContractGeosMixin,
-                             Contract):
-    contract = models.OneToOneField(ApiIntegration, on_delete=models.CASCADE)
-
-    def is_vendable(self):
-        pass
+class LeadHoopApiIntegration(ApiIntegration):
+    search_url = models.URLField()
+    submit_url = models.URLField()
+    api_partner_code = models.CharField(max_length=255)
+    api_username = models.CharField(max_length=255)
+    api_password = models.CharField(max_length=255)
