@@ -29,9 +29,9 @@ class Command(BaseCommand):
         tenant = get_tenant_model().objects.get(schema_name='neutron')
         with tenant_context(tenant):
             if not Client.objects.exists():
-                User.objects.create_user(email='admin@neutroninteractive.com',
-                                         first_name='admin', last_name='neutron',
-                                         password='sw33tc4ndy')
+                User.objects.create_superuser(email='admin@neutroninteractive.com',
+                                              first_name='admin', last_name='neutron',
+                                              password='sw33tc4ndy')
                 self.create_partner()
                 self.create_buyer()
                 self.create_leads()
