@@ -6,13 +6,14 @@ class Command(BaseCommand):
     help = 'Creates Organization for Django Tenant'
 
     def handle(self, *args, **kwargs):
-        org = Organization.objects.create(
-            name='neutron', slug='neutron', schema_name='neutron')
-        # Domain.objects.create(
-        # domain='production-neutron-1978561163.us-west-2.elb.amazonaws.com',
-        # tenant=org, is_primary=True)
-        Domain.objects.create(
-            domain='127.0.0.1', tenant=org, is_primary=True)
+        if not Organization.objects.exists():
+            org = Organization.objects.create(
+                name='neutron', slug='neutron', schema_name='neutron')
+            Domain.objects.create(
+            domain='protonv2backend.neutroninteractive.com',
+            tenant=org, is_primary=True)
+            # Domain.objects.create(
+            #     domain='127.0.0.1', tenant=org, is_primary=True)
 
-        self.stdout.write(self.style.SUCCESS(
-            'Successfully created new Org and Domain for tenant neutron'))
+            self.stdout.write(self.style.SUCCESS(
+                'Successfully created new Org and Domain for tenant neutron'))
