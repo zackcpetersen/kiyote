@@ -27,9 +27,10 @@ class Command(BaseCommand):
     def handle(self, *args, **kwargs):
         tenant = get_tenant_model().objects.get(schema_name='neutron')
         with tenant_context(tenant):
-            self.create_partner()
-            self.create_buyer()
-            self.create_leads()
+            if not Client.objects.exists():
+                self.create_partner()
+                self.create_buyer()
+                self.create_leads()
 
         self.stdout.write(self.style.SUCCESS(
             'Successfully repopulated database for local environment'))
