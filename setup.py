@@ -109,7 +109,7 @@ setup(
         "asgiref==3.2.10; python_version >= '3.5'",
         "billiard==3.6.3.0",
         "boto3==1.16.0",
-        "celery==5.0.1",
+        "celery==5.0.5",
         "certifi==2020.6.20",
         "chardet==3.0.4",
         "distlib==0.3.1",
