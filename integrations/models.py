@@ -22,11 +22,18 @@ class ApiIntegration(TimestampMixin, models.Model):
     timeout = models.PositiveSmallIntegerField(
         default=10,
         help_text='The longest you are willing to wait for an API to respond')
+    search_url = models.URLField()
+    submit_url = models.URLField()
+
+    @property
+    def api_name(self):
+        if hasattr(self, 'leadhoopapiintegration'):
+            return self.leadhoopapiintegration
 
 
 class LeadHoopApiIntegration(ApiIntegration):
-    search_url = models.URLField()
-    submit_url = models.URLField()
     api_partner_code = models.CharField(max_length=255)
     api_username = models.CharField(max_length=255)
     api_password = models.CharField(max_length=255)
+    controller = models.CharField(max_length=255, editable=False,
+                                  default='LeadHoopController')

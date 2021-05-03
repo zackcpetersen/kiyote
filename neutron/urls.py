@@ -36,6 +36,7 @@ from forms.api.urls import router as forms_router
 from forms.api.urls import urlpatterns as forms_url_patterns
 from geos.api.urls import urlpatterns as geos_url_patterns
 from integrations.api.urls import router as integrations_router
+from integrations.api.urls import urlpatterns as integrations_url_patterns
 from leads.api.urls import router as leads_router
 from leads.api.urls import urlpatterns as leads_url_patterns
 from neutron.views import HealthCheckView
@@ -67,6 +68,7 @@ api_url_patterns = accounts_url_patterns + \
                    contract_relation_url_patterns + \
                    forms_url_patterns + \
                    geos_url_patterns + \
+                   integrations_url_patterns + \
                    leads_url_patterns + \
                    partner_url_patterns + \
                    product_url_patterns + \

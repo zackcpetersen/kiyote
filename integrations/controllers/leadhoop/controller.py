@@ -1,0 +1,41 @@
+import requests
+
+from integrations.controllers.base_controller import BaseIntegrationController
+
+
+class LeadHoopController(BaseIntegrationController):
+    def get_field_mappings(self):
+        # TODO needs to be updated
+        return {'first_name': 'first_name', 'last_name': 'last_name'}
+
+    def static_params(self):
+        # TODO make this happen on the frontend
+        return self.fields.update({
+            'call_center_dba': 'Grand Edu',
+            'outbound_company': '2Grand Media',
+            'partner_code': self.api_integration.api_partner_code,
+            # 'lead[age]': self.convert_age(mapped_search_fields.get('dob'))})
+        })
+
+    def create_headers(self):
+        username = self.api_integration.api_username
+        password = self.api_integration.api_password
+        encoded = self.base64_encode('{}:{}'.format(username, password))
+        return {'Authorization': 'Basic {}'.format(encoded)}
+
+    def search(self):
+        self.request_post(
+            url=self.api_integration.search_url,
+            data=self.fields,
+            headers=self.create_headers(),
+            timeout=self.api_integration.timeout)
+
+    def parse_search_results(self):
+        try:
+            self.parsed_response = self.results_to_json(self.response)
+        except (ValueError, AttributeError) as e:
+            self.errors.append({
+                'parse_search_results': {
+                    'exception': str(e), 'raw_response': self.response
+                }
+            })
