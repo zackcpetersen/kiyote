@@ -185,7 +185,7 @@ class Command(BaseCommand):
             name='DayPacer',
             order=2)
         self.api_integration_provide = LeadHoopApiIntegration.objects.create(
-            api_integration_name='ProvideMediaWeb',
+            name='ProvideMediaWeb',
             contract=self.api_contract_provide,
             search_url='http://providemedia-api.leadhoop.com/v1/searches',
             submit_url='http://providemedia-api.leadhoop.com/v1/lead_requests',
@@ -193,7 +193,7 @@ class Command(BaseCommand):
             api_username='RyanK1',
             api_password='WebNeu#@!')
         self.api_integration_daypacer = LeadHoopApiIntegration.objects.create(
-            api_integration_name='DayPacerWeb',
+            name='DayPacerWeb',
             contract=self.api_contract_daypacer,
             search_url='http://daypacer-api.leadhoop.com/v1/searches',
             submit_url='http://daypacer-api.leadhoop.com/v1/lead_requests',

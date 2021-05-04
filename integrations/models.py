@@ -11,9 +11,16 @@ class ApiIntegrationContract(ApiIntegrationContractCapsMixin,
                              ContractSuppressionMixin, ContractGeosMixin,
                              Contract):
     order = models.PositiveIntegerField()
+    vertical = models.CharField(max_length=255,
+                                choices=neutron_constants.VERTICAL_CHOICES)
 
-    def is_vendable(self):
-        pass
+    def is_vendable(self, data, partner_contract):
+        # is_active? - also for other is_vendable checks?
+        is_suppressed, suppression_exceptions = self.is_suppressed(
+            partner_contract, check_ancestors=False)
+        is_capped, caps_exceptions = self.is_capped(
+            check_ancestors=False)
+        # channels? contract relations?
 
 
 class ApiIntegration(TimestampMixin, models.Model):

@@ -58,14 +58,14 @@ class BaseIntegrationController:
         if settings.DEBUG:
             self.fields['test'] = True
 
-    def request_post(self, url, data, headers, timeout):
+    def post_request(self, url, data, headers, timeout):
         try:
             self.response = requests.post(
                 url, data=data, headers=headers, timeout=timeout)
         except requests.exceptions.Timeout as e:
-            self.errors.append({'request_post_timeout': str(e)})
+            self.errors.append({'post_request_timeout': str(e)})
         except Exception as e:
-            self.errors.append({'request_post': str(e)})
+            self.errors.append({'post_request': str(e)})
 
     def base64_encode(self, raw_str):
         byte_str = raw_str.encode('ascii')

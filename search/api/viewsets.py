@@ -1,5 +1,3 @@
-from django.conf import settings
-
 from rest_framework.authentication import SessionAuthentication, \
     BasicAuthentication
 from rest_framework.permissions import IsAuthenticated
