@@ -151,25 +151,25 @@ class SearchOfferContentBrandSerializer(serializers.ModelSerializer):
 class SearchOfferContentCampusSerializer(serializers.ModelSerializer):
     class Meta:
         model = Campus
-        fields = '__all__'
+        exclude = ['created_at', 'updated_at']
 
 
 class SearchOfferContentProductGroupSerializer(serializers.ModelSerializer):
     class Meta:
         model = ProductGroup
-        fields = '__all__'
+        exclude = ['created_at', 'updated_at']
 
 
 class SearchOfferContentEducationProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = EducationProduct
-        fields = '__all__'
+        exclude = ['created_at', 'updated_at']
 
 
 class SearchOfferContentProductSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
-        fields = '__all__'
+        exclude = ['created_at', 'updated_at']
 
 
 class SearchOfferContentSerializer(serializers.ModelSerializer):
@@ -179,7 +179,7 @@ class SearchOfferContentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Offer
-        fields = '__all__'
+        exclude = ['created_at', 'updated_at']
 
     @staticmethod
     def get_brand(offer):
@@ -229,4 +229,20 @@ class CompleteOfferContentSerializer(serializers.Serializer):
 
     @staticmethod
     def get_offer_meta(offer):
-        return 'tom'
+        offer_meta = {
+            'brand_id': offer.product.product_group.brand.id,
+            'brand_name': offer.product.product_group.brand.name,
+            'contract_id': offer.contract.id,
+            'contract_priority': offer.contract.priority,
+            'display_name': offer.name,
+            'is_capped': offer.contract.is_capped(check_ancestors=True)[0],
+            'offer_id': offer.id,
+            'offer_name': offer.name,
+            'offer_url': offer.contract.parent.offer_url_template,
+            'ppl': offer.contract.parent.rpl,
+            'product_id': offer.product.id,
+            'revenue': 'null',
+            'status': offer.contract.status,
+            'vertical': offer.product.product_group.vertical
+        }
+        return offer_meta
