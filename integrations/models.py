@@ -16,11 +16,11 @@ class ApiIntegrationContract(ApiIntegrationContractCapsMixin,
 
     def is_vendable(self, data, partner_contract):
         # is_active? - also for other is_vendable checks?
+        # channels? contract relations? how do we control which partner see a given API?
         is_suppressed, suppression_exceptions = self.is_suppressed(
             partner_contract, check_ancestors=False)
         is_capped, caps_exceptions = self.is_capped(
             check_ancestors=False)
-        # channels? contract relations?
 
 
 class ApiIntegration(TimestampMixin, models.Model):
