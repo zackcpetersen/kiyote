@@ -161,9 +161,9 @@ class SearchView(views.APIView):
 class CompleteOfferContent(views.APIView):
     def get(self, request, offer_id):
         offer = Offer.objects.select_related(
-            'contract', 'contract__caps', 'contract__form', 'contract__parent',
-            'product', 'product__educationproduct', 'product__product_group',
-            'product__product_group__brand', 'product__product_group__campus'
+            'contract__caps', 'contract__form', 'contract__parent',
+            'product__educationproduct', 'product__product_group__brand',
+            'product__product_group__campus'
         ).get(pk=offer_id)
         if offer:
             serializer = CompleteOfferContentSerializer(offer)
