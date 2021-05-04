@@ -3,6 +3,7 @@ from django.db import models
 from buyers.mixins import ContractSuppressionMixin, ContractGeosMixin
 from contracts.models import Contract
 from integrations.mixins import ApiIntegrationContractCapsMixin
+from neutron import constants as neutron_constants
 from neutron.mixins import TimestampMixin
 
 

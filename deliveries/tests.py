@@ -15,9 +15,9 @@ from leads import constants as leads_constants
 from leads.models import DeliveryTransaction
 from leads.models import Lead
 from leads.stages import DeliveryStage
+from neutron import constants as neutron_constants
 from partners.models import Campaign
 from partners.models import PartnerContract
-from products import constants as product_constants
 from products.models.core_models import Brand, Product, ProductGroup
 
 
@@ -67,7 +67,7 @@ class DeliveryTests(TenantTestCase):
             created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
         self.product_group = ProductGroup.objects.create(
             name='Test Product Group', short_description='testing',
-            brand=self.brand, vertical=product_constants.VERTICAL_EDUCATION,
+            brand=self.brand, vertical=neutron_constants.VERTICAL_EDUCATION,
             created_at=datetime.now(), updated_at=datetime.now())
         self.product = Product.objects.create(name='Quarantine Muscle Egg',
                                               short_description='testing',

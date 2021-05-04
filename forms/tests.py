@@ -11,7 +11,7 @@ from forms import constants
 from forms.models import BaseOption, BaseOptionField, BaseTextField, \
     BaseBooleanField, Option, OptionField, TextField, BooleanField, \
     InjectedFieldType, InjectedField, AdditionalFormContentTcpa
-from products import constants as product_constants
+from neutron import constants as neutron_constants
 from products.models.core_models import Brand, Product, ProductGroup
 
 
@@ -415,7 +415,7 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
         )
         self.brand = Brand.objects.create(name='test brand')
         self.prod_group = ProductGroup.objects.create(
-            name='test prod group', brand=self.brand, vertical=product_constants.VERTICAL_EDUCATION)
+            name='test prod group', brand=self.brand, vertical=neutron_constants.VERTICAL_EDUCATION)
         self.product = Product.objects.create(name='test product', product_group=self.prod_group)
         offer_data = {'product_id': self.product.pk}
         self.offer_contract = OfferContract.objects.create(

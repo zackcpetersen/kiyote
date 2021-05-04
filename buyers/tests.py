@@ -19,9 +19,9 @@ from forms.models import BaseOption, BaseOptionField, BaseTextField, Option, Opt
 from leads.models import Lead
 from locations import constants as location_constants
 from locations.models import Location
+from neutron import constants as neutron_constants
 from partners.models import Campaign, Channel, PartnerContract, PricingTier, \
     PricingTierGroup
-from products import constants as product_constants
 from products.models.core_models import Brand, Product, ProductGroup
 
 
@@ -136,7 +136,7 @@ class BuyerContractTests(TenantTestCase):
             created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
         self.product_group = ProductGroup.objects.create(
             name='Test Product Group', short_description='testing',
-            brand=self.brand, vertical=product_constants.VERTICAL_EDUCATION,
+            brand=self.brand, vertical=neutron_constants.VERTICAL_EDUCATION,
             created_at=datetime.now(), updated_at=datetime.now())
         self.product = Product.objects.create(name='Quarantine Muscle Egg',
                                               short_description='testing',

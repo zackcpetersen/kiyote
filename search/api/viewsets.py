@@ -7,8 +7,8 @@ from rest_framework import views
 from rest_framework.response import Response
 
 from buyers.models import BuyerContract, Offer, OfferContract
-from leads.models import Lead
-from products import constants as products_constants
+from contracts import constants as contract_constants
+from integrations.models import ApiIntegrationContract
 from products.models.core_models import Brand
 from search.api.serializers import SearchBrandSerializer, \
     SearchBuyerContractSerializer, SearchOfferContractSerializer, \
