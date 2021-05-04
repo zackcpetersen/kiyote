@@ -15,59 +15,65 @@ from search.forms import SearchForm, SearchEducationForm
 
 
 class SearchView(views.APIView):
-    authentication_classes = [SessionAuthentication, BasicAuthentication]
-    permission_classes = [IsAuthenticated]
+    # authentication_classes = [SessionAuthentication, BasicAuthentication]
+    # permission_classes = [IsAuthenticated]
 
     def get(self, request):
         form = SearchForm(data=request.GET)
         if form.is_valid():
-            campaign = form.cleaned_data.get('campaign')
-            partner_contract = campaign.contract
-            postal_code = form.cleaned_data.get('postal_code')
-            vertical = form.cleaned_data.get('vertical')
+            brands_dict = {}
+            vertical_form = form.cleaned_data['vertical_form']
+            if vertical_form.is_valid():
+                internal_offers = self.find_internal_offers(form.cleaned_data, vertical_form.cleaned_data)
+                valid_api_contracts = self.find_api_contracts(form.cleaned_data, vertical_form.cleaned_data)
 
-            form = self.get_vertical_search_form(vertical, request)
-            if form.is_valid():
-                # get vendable_buyer_contracts
-                parent_buyer_contracts = BuyerContract.objects.filter(
-                    parent__isnull=True)
-                vendable_buyer_contracts_pks = set()
-                self.find_vendable_buyer_contracts(
-                    form.cleaned_data, parent_buyer_contracts, partner_contract,
-                    postal_code, vendable_buyer_contracts_pks)
-                vendable_buyer_contracts = BuyerContract.objects.filter(
-                    pk__in=vendable_buyer_contracts_pks).distinct()
-                # get vendable_offer_contracts
-                vendable_offer_contracts_pks = set()
-                self.find_vendable_offer_contracts(
-                    form.cleaned_data, vendable_buyer_contracts,
-                    partner_contract, postal_code,
-                    vendable_offer_contracts_pks)
-                vendable_offer_contracts = OfferContract.objects.filter(
-                    pk__in=vendable_offer_contracts_pks)
+                data = {**form.cleaned_data, **vertical_form.cleaned_data}
+                api_results = {'api_offers': []}
+                for api_contract in valid_api_contracts:
+                    integration = api_contract.apiintegration.api_name
+                    controller = eval(integration.controller)(data)
+                    results = controller.parsed_response if controller.parsed_response else controller.errors
+                    api_results['api_offers'].append(results)
 
-                # get vendable_offers from queryset of vendable_offer_contracts
-                vendable_offers_pks = set()
-                vendable_offer_contract_offers = Offer.objects.filter(
-                    contract__in=vendable_offer_contracts).distinct()
-                self.find_vendable_offers(form.cleaned_data,
-                                          vertical,
-                                          vendable_offer_contract_offers,
-                                          vendable_offers_pks)
-                vendable_offers = Offer.objects.filter(
-                    pk__in=vendable_offers_pks).distinct()
-
-                brands_dict = self._create_results(vendable_offers,
-                                                   vendable_buyer_contracts,
-                                                   vendable_offer_contracts)
+                # TODO maybe?
+                brands_dict.update(**internal_offers, **api_results)
 
                 return Response(brands_dict)
 
         return Response(status=400, data=form.errors)
 
+    def find_internal_offers(self, form_data, vertical_form_data):
+        vendable_buyer_contracts = self.find_buyer_contracts(
+            form_data=form_data)
+
+        vendable_offer_contracts = self.find_offer_contracts(
+            form_data=form_data,
+            vertical_form_data=vertical_form_data,
+            buyer_contracts=vendable_buyer_contracts)
+
+        vendable_offers = self.find_offers(
+            form_data=form_data,
+            vertical_form_data=vertical_form_data,
+            offer_contracts=vendable_offer_contracts)
+
+        return self.create_results(vendable_offers,
+                                   vendable_buyer_contracts,
+                                   vendable_offer_contracts)
+
     @staticmethod
-    def _create_results(vendable_offers, vendable_buyer_contracts,
-                        vendable_offer_contracts):
+    def find_api_contracts(form_data, vertical_form_data):
+        active_api_contracts = ApiIntegrationContract.objects.filter(status=contract_constants.STATUS_ACTIVE)
+        vendable_api_contracts = ApiIntegrationContract.objects.none()
+        for api_contract in active_api_contracts:
+            is_vendable, exceptions = api_contract.is_vendable(vertical_form_data, form_data['campaign'].contract)
+            if is_vendable:
+                vendable_api_contracts |= api_contract
+
+        return vendable_api_contracts
+
+    @staticmethod
+    def create_results(vendable_offers, vendable_buyer_contracts,
+                       vendable_offer_contracts):
         # get vendable_brands from vendable_offers
         vendable_offer_brand_pks = set()
         for offer in vendable_offers:
@@ -110,41 +116,58 @@ class SearchView(views.APIView):
                         vendable_contract_offers, many=True)
                     offer_contract.update(
                         {"offers": offer_serializer.data})
-
         return brands_dict
 
-    @staticmethod
-    def get_vertical_search_form(vertical, request):
-        form_name = products_constants.VERTICAL_SEARCH_FORMS.get(vertical)
-        form = eval(form_name)(data=request.GET)
-        return form
+    def find_buyer_contracts(self, form_data):
+        vendable_buyer_contracts = BuyerContract.objects.none()
+        parent_buyer_contracts = BuyerContract.objects.filter(parent__isnull=True)  # status='active'? or check in is_vendable on bc?
+        return self.buyer_contract_is_vendable(
+            data=form_data,
+            buyer_contracts=parent_buyer_contracts,
+            partner_contract=form_data['campaign'].contract,
+            postal_code=form_data['postal_code'],
+            vendable_buyer_contracts=vendable_buyer_contracts)
 
-    def find_vendable_buyer_contracts(self, data, buyer_contracts,
-                                      partner_contract, postal_code,
-                                      vendable_buyer_contracts_pks):
+    # This function is recursive so must stay separate
+    def buyer_contract_is_vendable(self, data,
+                                   buyer_contracts,
+                                   partner_contract, postal_code,
+                                   vendable_buyer_contracts):
         for buyer_contract in buyer_contracts:
             is_vendable, exceptions = buyer_contract.is_vendable(
                 data, postal_code, partner_contract)
             if is_vendable:
                 if buyer_contract.offer_contracts.exists():
-                    vendable_buyer_contracts_pks.add(buyer_contract.pk)
+                    # Calling filter so that the union (|=) returns a queryset instead of single instance
+                    vendable_buyer_contracts |= BuyerContract.objects.filter(pk=buyer_contract.pk)
                 children = buyer_contract.get_children()
-                self.find_vendable_buyer_contracts(
+                self.buyer_contract_is_vendable(
                     data, children, partner_contract, postal_code,
-                    vendable_buyer_contracts_pks)
+                    vendable_buyer_contracts)
+        return vendable_buyer_contracts.distinct()
 
     @staticmethod
-    def find_vendable_offer_contracts(data, buyer_contracts,
-                                      partner_contract, postal_code,
-                                      vendable_offer_contract_pks):
+    def find_offer_contracts(form_data, vertical_form_data, buyer_contracts):
+        vendable_offer_contracts = OfferContract.objects.none()
         for buyer_contract in buyer_contracts:
-            offer_contracts = buyer_contract.offer_contracts.all()
-            for offer_contract in offer_contracts:
+            for offer_contract in buyer_contract.offer_contracts.all():
                 is_vendable, exceptions = offer_contract.is_vendable(
-                    data, postal_code, partner_contract)
+                    vertical_form_data, form_data['postal_code'], form_data['campaign'].contract)
                 if is_vendable:
                     if offer_contract.offer:
-                        vendable_offer_contract_pks.add(offer_contract.pk)
+                        vendable_offer_contracts |= OfferContract.objects.filter(pk=offer_contract.pk)
+        return vendable_offer_contracts.distinct()
+
+    @staticmethod
+    def find_offers(form_data, vertical_form_data, offer_contracts):
+        vendable_offers = Offer.objects.none()
+        relevant_offers = Offer.objects.filter(contract__pk__in=offer_contracts.values_list('pk'))
+        for offer in relevant_offers:
+            if offer.product.product_group.vertical == form_data['vertical']:
+                is_vendable, exceptions = offer.product.is_vendable(vertical_form_data)
+                if is_vendable:
+                    vendable_offers |= Offer.objects.filter(pk=offer.pk)
+        return vendable_offers.distinct()
 
     @staticmethod
     def find_vendable_offers(data, vertical, vendable_offer_contract_offers,
