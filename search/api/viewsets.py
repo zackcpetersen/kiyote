@@ -12,7 +12,7 @@ from products import constants as products_constants
 from products.models.core_models import Brand
 from search.api.serializers import SearchBrandSerializer, \
     SearchBuyerContractSerializer, SearchOfferContractSerializer, \
-    SearchOfferSerializer
+    SearchOfferSerializer, CompleteOfferContentSerializer
 from search.forms import SearchForm, SearchEducationForm
 
 
@@ -156,3 +156,19 @@ class SearchView(views.APIView):
                 is_vendable, exceptions = offer.product.is_vendable(data)
                 if is_vendable:
                     vendable_offers_pks.add(offer.pk)
+
+
+class CompleteOfferContent(views.APIView):
+    def get(self, request, offer_id):
+        offer = Offer.objects.select_related(
+            'contract', 'contract__caps', 'contract__form', 'contract__parent',
+            'product', 'product__educationproduct', 'product__product_group',
+            'product__product_group__brand', 'product__product_group__campus'
+        ).get(pk=offer_id)
+        if offer:
+            serializer = CompleteOfferContentSerializer(offer)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data='Offer not found.')
+
+    def create_content_dict(self, offer):
+        return 'tom'
