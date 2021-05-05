@@ -169,6 +169,3 @@ class CompleteOfferContent(views.APIView):
             serializer = CompleteOfferContentSerializer(offer)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data='Offer not found.')
-
-    def create_content_dict(self, offer):
-        return 'tom'
