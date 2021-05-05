@@ -204,3 +204,4 @@ CELERY_TIMEZONE = 'America/Denver'
 # Elasticsearch
 USE_ELASTIC = True
 ELASTIC_SEARCH_URL = 'http://localhost:9200/'
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
