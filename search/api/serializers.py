@@ -3,10 +3,12 @@ from rest_framework import serializers
 from buyers.models import BuyerContract, Offer, OfferContract
 from forms.api.serializers import FieldRelatedField, FormSerializer
 from forms.models import Form
-from products.api.serializers import BrandBannerSerializer, BrandLogoSerializer
+from products.api.serializers import BrandBannerSerializer, \
+    BrandLogoSerializer, CampusBannerSerializer, CampusLogoSerializer
 from products.models.core_models import Brand, Product, ProductGroup, \
     BrandBanner, BrandLogo
-from products.models.education_models import Campus, EducationProduct
+from products.models.education_models import Campus, CampusBanner, \
+    CampusLogo, EducationProduct
 
 
 class SearchProductSerializer(serializers.ModelSerializer):
@@ -149,9 +151,22 @@ class SearchOfferContentBrandSerializer(serializers.ModelSerializer):
 
 
 class SearchOfferContentCampusSerializer(serializers.ModelSerializer):
+    banners = serializers.SerializerMethodField()
+    logos = serializers.SerializerMethodField()
+
     class Meta:
         model = Campus
         exclude = ['created_at', 'updated_at']
+
+    @staticmethod
+    def get_banners(campus):
+        banners = CampusBanner.objects.filter(campus=campus)
+        return CampusBannerSerializer(banners, many=True).data
+
+    @staticmethod
+    def get_logos(campus):
+        logos = CampusLogo.objects.filter(campus=campus)
+        return CampusLogoSerializer(logos, many=True).data
 
 
 class SearchOfferContentProductGroupSerializer(serializers.ModelSerializer):
@@ -241,7 +256,6 @@ class CompleteOfferContentSerializer(serializers.Serializer):
             'offer_url': offer.contract.parent.offer_url_template,
             'ppl': offer.contract.parent.rpl,
             'product_id': offer.product.id,
-            'revenue': 'null',
             'status': offer.contract.status,
             'vertical': offer.product.product_group.vertical
         }

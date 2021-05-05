@@ -792,3 +792,78 @@ class SearchFullTest(TenantTestCase):
                 }]
             }], 'num_brands': 1, 'num_offers': 1}
         )
+
+    def test_complete_offer_content_api(self):
+        offer = Offer.objects.last()
+        complete_offer_content_response = self.c.get(
+            '/api/search/complete-offer/{}/'.format(offer.pk))
+        self.assertEqual(
+            complete_offer_content_response.json(),
+            {
+                "offer_content": {
+                    "id": offer.pk,
+                    "brand": {
+                        "id": offer.product.product_group.brand.pk,
+                        "banners": [banner for banner in offer.product.product_group.brand.banners.all()],
+                        "logos": [logo for logo in offer.product.product_group.brand.logos.all()],
+                        "name": offer.product.product_group.brand.name,
+                        "short_description": offer.product.product_group.brand.short_description,
+                        "alias": offer.product.product_group.brand.alias,
+                        "website": offer.product.product_group.brand.website
+                    },
+                    "product_group": {
+                        "id": offer.product.product_group.campus.pk,
+                        "banners": [banner for banner in offer.product.product_group.campus.banners.all()],
+                        "logos": [logo for logo in offer.product.product_group.campus.logos.all()],
+                        "name": offer.product.product_group.campus.name,
+                        "short_description": offer.product.product_group.campus.short_description,
+                        "vertical": offer.product.product_group.campus.vertical,
+                        "is_online": offer.product.product_group.campus.is_online,
+                        "address1": offer.product.product_group.campus.address1,
+                        "address2": offer.product.product_group.campus.address2,
+                        "city": offer.product.product_group.campus.city,
+                        "state": offer.product.product_group.campus.state,
+                        "postal_code": offer.product.product_group.campus.postal_code,
+                        "phone_type": offer.product.product_group.campus.phone_type,
+                        "phone_number": offer.product.product_group.campus.phone_number,
+                        "phone_extension": offer.product.product_group.campus.phone_extension,
+                        "description": offer.product.product_group.campus.description,
+                        "brand": offer.product.product_group.brand.pk
+                    },
+                    "product": {
+                        "id": offer.product.educationproduct.pk,
+                        "name": offer.product.educationproduct.name,
+                        "short_description": offer.product.educationproduct.short_description,
+                        "description": offer.product.educationproduct.description,
+                        "product_group": offer.product.educationproduct.product_group.pk,
+                        "area_of_interest": offer.product.educationproduct.area_of_interest.pk,
+                        "degree_level": offer.product.educationproduct.degree_level.pk
+                    },
+                    "name": offer.name,
+                    "contract": offer.contract.pk
+                },
+                "offer_form": {
+                    "id": offer.contract.form.pk,
+                    "buyer_contract": None,
+                    "offer_contract": offer.contract.pk,
+                    "fields": [field for field in offer.contract.form.fields.all()],
+                    "injected_fields": [injected_field for injected_field in offer.contract.form.injected_fields.all()],
+                    "additional_form_content_tcpa": [additional_form_content for additional_form_content in offer.contract.form.additional_form_content_tcpa.all()]
+                },
+                "offer_meta": {
+                    "brand_id": offer.product.product_group.brand.pk,
+                    "brand_name": offer.product.product_group.brand.name,
+                    "contract_id": offer.contract.pk,
+                    "contract_priority": offer.contract.priority,
+                    "display_name": offer.contract.name,
+                    "is_capped": offer.contract.is_capped()[0],
+                    "offer_id": offer.pk,
+                    "offer_name": offer.name,
+                    "offer_url": offer.contract.parent.offer_url_template,
+                    "ppl": offer.contract.parent.rpl,
+                    "product_id": offer.product.pk,
+                    "status": offer.contract.status,
+                    "vertical": offer.product.product_group.campus.vertical
+                }
+            }
+        )
