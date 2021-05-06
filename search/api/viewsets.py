@@ -13,7 +13,8 @@ from products.models.core_models import Brand
 from search.api.serializers import SearchBrandSerializer, \
     SearchBuyerContractSerializer, SearchOfferContractSerializer, \
     SearchOfferSerializer, CompleteOfferContentSerializer
-from search.forms import SearchForm, SearchEducationForm
+from search.forms import SearchForm, SearchEducationForm, \
+    CompleteOfferContentForm
 
 
 class SearchView(views.APIView):
@@ -159,13 +160,16 @@ class SearchView(views.APIView):
 
 
 class CompleteOfferContent(views.APIView):
-    def get(self, request, offer_id):
-        offer = Offer.objects.select_related(
-            'contract__caps', 'contract__form', 'contract__parent',
-            'product__educationproduct', 'product__product_group__brand',
-            'product__product_group__campus'
-        ).get(pk=offer_id)
-        if offer:
-            serializer = CompleteOfferContentSerializer(offer)
-            return Response(status=200, data=serializer.data)
-        return Response(status=400, data='Offer not found.')
+    def get(self, request):
+        form = CompleteOfferContentForm(data=request.GET)
+        if form.is_valid():
+            offer_id = form.cleaned_data.get('offer_id')
+            offer = Offer.objects.select_related(
+                'contract__caps', 'contract__form', 'contract__parent',
+                'product__educationproduct', 'product__product_group__brand',
+                'product__product_group__campus'
+            ).get(pk=offer_id)
+            if offer:
+                serializer = CompleteOfferContentSerializer(offer)
+                return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
