@@ -6,6 +6,7 @@ from rest_framework.response import Response
 
 from buyers.models import BuyerContract, Offer, OfferContract
 from contracts import constants as contract_constants
+from integrations.controllers.leadhoop.controller import LeadHoopController
 from integrations.models import ApiIntegrationContract
 from products.models.core_models import Brand
 from search.api.serializers import SearchBrandSerializer, \
@@ -24,22 +25,16 @@ class SearchView(views.APIView):
             brands_dict = {}
             vertical_form = form.cleaned_data['vertical_form']
             if vertical_form.is_valid():
-                internal_offers = self.find_internal_offers(form.cleaned_data, vertical_form.cleaned_data)
-                valid_api_contracts = self.find_api_contracts(form.cleaned_data, vertical_form.cleaned_data)
+                # internal_offers = self.find_internal_offers(form.cleaned_data, vertical_form.cleaned_data)
+                external_results = self.find_api_offers(form.cleaned_data, vertical_form.cleaned_data)
 
-                data = {**form.cleaned_data, **vertical_form.cleaned_data}
-                api_results = {'api_offers': []}
-                for api_contract in valid_api_contracts:
-                    integration = api_contract.apiintegration.api_name
-                    controller = eval(integration.controller)(data)
-                    results = controller.parsed_response if controller.parsed_response else controller.errors
-                    api_results['api_offers'].append(results)
-
-                # TODO maybe?
-                brands_dict.update(**internal_offers, **api_results)
+                # TODO maybe this approach?
+                brands_dict.update(
+                    # **internal_offers,
+                    **external_results)
 
                 return Response(brands_dict)
-
+            return Response(status=400, data=vertical_form.errors)
         return Response(status=400, data=form.errors)
 
     def find_internal_offers(self, form_data, vertical_form_data):
@@ -60,16 +55,27 @@ class SearchView(views.APIView):
                                    vendable_buyer_contracts,
                                    vendable_offer_contracts)
 
-    @staticmethod
-    def find_api_contracts(form_data, vertical_form_data):
+    def find_api_offers(self, form_data, vertical_form_data):
         active_api_contracts = ApiIntegrationContract.objects.filter(status=contract_constants.STATUS_ACTIVE)
         vendable_api_contracts = ApiIntegrationContract.objects.none()
         for api_contract in active_api_contracts:
             is_vendable, exceptions = api_contract.is_vendable(vertical_form_data, form_data['campaign'].contract)
             if is_vendable:
-                vendable_api_contracts |= api_contract
+                vendable_api_contracts |= ApiIntegrationContract.objects.filter(pk=api_contract.pk)
 
-        return vendable_api_contracts
+        # return vendable_api_contracts
+        data = {**form_data, **vertical_form_data}
+        return self.api_search(vendable_api_contracts, data)
+
+    @staticmethod
+    def api_search(vendable_api_contracts, data):
+        external_results = {'external_results': []}
+        for api_contract in vendable_api_contracts:
+            integration = api_contract.apiintegration.api_name
+            controller = eval(integration.controller)(data, api_contract)
+            results = controller.parsed_response if controller.parsed_response else controller.errors
+            external_results['external_results'].append(results)
+        return external_results
 
     @staticmethod
     def create_results(vendable_offers, vendable_buyer_contracts,

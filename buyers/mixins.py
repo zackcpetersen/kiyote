@@ -554,7 +554,9 @@ class BuyerContractDeliveriesMixin:
         return deliveries
 
 
-class BuyerContractChannelMixin:
+class BuyerContractChannelMixin(models.Model):
+    channels = models.ManyToManyField('partners.Channel', blank=True)
+
     def check_channels(self, partner_contract, check_ancestors=True):
         if check_ancestors:
             vendability = []

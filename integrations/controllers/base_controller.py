@@ -6,9 +6,9 @@ from django.conf import settings
 
 
 class BaseIntegrationController:
-    def __init__(self, search_fields):
+    def __init__(self, search_fields, contract):
         self.errors = []
-        self.contract = search_fields['contract']
+        self.contract = contract
         self.api_integration = self.contract.apiintegration.api_name
         self.mapped_search_fields = self.map_search_fields(search_fields)
         self.fields = self.convert_fields(self.mapped_search_fields)

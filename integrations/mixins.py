@@ -2,6 +2,7 @@ from django.db import models
 
 from caps.mixins import ContractCapsMixin
 from caps.models import Caps
+from integrations import exceptions as integration_exceptions
 
 
 class ApiIntegrationContractCapsMixin(models.Model, ContractCapsMixin):
@@ -19,3 +20,13 @@ class ApiIntegrationContractCapsMixin(models.Model, ContractCapsMixin):
         if not self.caps:
             self.caps = Caps.objects.create()
         super(ApiIntegrationContractCapsMixin, self).save(*args, **kwargs)
+
+
+class ApiIntegrationContractChannelMixin(models.Model):
+    channels = models.ManyToManyField('partners.Channel', blank=True)
+
+    def check_channels(self, partner_contract):
+        if self.channels.filter(partnercontract=partner_contract).exists():
+            return True, []
+        return False, [integration_exceptions.ApiIntegrationChannelRestrictedException(
+            partner_contract, self)]

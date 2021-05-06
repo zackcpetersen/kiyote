@@ -2,25 +2,37 @@ from django.db import models
 
 from buyers.mixins import ContractSuppressionMixin, ContractGeosMixin
 from contracts.models import Contract
-from integrations.mixins import ApiIntegrationContractCapsMixin
+from integrations import mixins as integration_mixins
 from neutron import constants as neutron_constants
 from neutron.mixins import TimestampMixin
 
 
-class ApiIntegrationContract(ApiIntegrationContractCapsMixin,
+class ApiIntegrationContract(integration_mixins.ApiIntegrationContractCapsMixin,
+                             integration_mixins.ApiIntegrationContractChannelMixin,
                              ContractSuppressionMixin, ContractGeosMixin,
                              Contract):
     order = models.PositiveIntegerField()
     vertical = models.CharField(max_length=255,
                                 choices=neutron_constants.VERTICAL_CHOICES)
 
+    def __str__(self):
+        return 'API Contract - {}'.format(self.name)
+
     def is_vendable(self, data, partner_contract):
         # is_active? - also for other is_vendable checks?
-        # channels? contract relations? how do we control which partner see a given API?
+        channel_allowed, channel_exceptions = self.check_channels(partner_contract)
         is_suppressed, suppression_exceptions = self.is_suppressed(
             partner_contract, check_ancestors=False)
         is_capped, caps_exceptions = self.is_capped(
             check_ancestors=False)
+
+        vendability = all([channel_allowed,
+                           not is_suppressed,
+                           not is_capped])
+        exceptions = channel_exceptions + \
+            suppression_exceptions + \
+            caps_exceptions
+        return vendability, exceptions
 
 
 class ApiIntegration(TimestampMixin, models.Model):
