@@ -22,7 +22,7 @@ class StatusMixin(models.Model):
 
 
 class ScheduledStartMixin(models.Model):
-    scheduled_start = models.DateField(blank=True, null=True)
+    activate_at = models.DateTimeField(blank=True, null=True)
 
     class Meta:
         abstract = True
