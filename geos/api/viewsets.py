@@ -63,7 +63,7 @@ class GeoDownloadLocationsView(views.APIView):
     def export_to_csv(self, geo, locations):
         response = HttpResponse(
             content_type='text/csv',
-            headers={'Content-Disposition': 'attachment; filename={}_locations.csv'.format(geo.buyercontract.pk)})
+            headers={'Content-Disposition': 'attachment; filename="{}_locations.csv"'.format(geo.buyercontract.pk)})
         writer = csv.writer(response, delimiter=',')
         for loc in locations:
             writer.writerow([loc.code.upper()])
