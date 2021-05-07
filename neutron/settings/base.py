@@ -26,6 +26,18 @@ SECRET_KEY = '#qsb&(_m*q3rrir=h0ai)cop3)ux3t1!x_s5s!)%y+=+o8me5i'
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
 
+# For automatic server (5xx) error emails
+ADMINS = [
+    ('Zack', 'zack@neutroninteractive.com'),
+    ('Kevin', 'kevin@neutroninteractive.com'),
+    ('Emily', 'emily@neutroninteractive.com'),
+    ('Mickey', 'mickey@neutroninteractive.com'),
+    ('Felicia', 'felicia@neutroninteractive.com'),
+    ('Ryan', 'ryank@neutroninteractive.com'),
+    ('Adam', 'adamf@neutroninteractive.com'),
+]
+SERVER_EMAIL = 'dev@neutroninteractive.com'
+
 ALLOWED_HOSTS = ['*']
 
 # Django Tenants Database Settings
