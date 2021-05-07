@@ -1,6 +1,8 @@
 import datetime
+import pytz
+from pytz import timezone
 
-from django.forms import BooleanField, ChoiceField, DateField, CharField, \
+from django.forms import BooleanField, ChoiceField, DateTimeField, \
     Form, ModelChoiceField, ModelMultipleChoiceField, ValidationError
 
 from buyers.models import BuyerContract
@@ -43,10 +45,11 @@ class CopyPartnerContractSuppressionForm(ContractSuppressionForm):
 
 
 class ScheduleStartForm(Form):
-    start = DateField()
+    start = DateTimeField()
 
     def clean_start(self):
-        if self.cleaned_data['start'] >= datetime.date.today():
+        self.cleaned_data['start'] = self.cleaned_data['start'].replace(tzinfo=timezone('UTC'))
+        if self.cleaned_data['start'] >= datetime.datetime.now(tz=pytz.UTC):
             return self.cleaned_data['start']
 
         err = ValidationError('Start date must be in the future!')
