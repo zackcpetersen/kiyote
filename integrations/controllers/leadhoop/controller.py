@@ -5,7 +5,7 @@ from integrations.controllers.base_controller import BaseIntegrationController
 
 class LeadHoopController(BaseIntegrationController):
     def get_field_mappings(self):
-        # TODO needs to be updated to constants
+        # TODO needs to be updated to constants - must be dynamic based on vertical search form
         return {'first_name': 'first_name', 'last_name': 'last_name'}
 
     def static_params(self):

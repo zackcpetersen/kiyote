@@ -13,8 +13,8 @@ from products.models.education_models import AreaOfInterest, \
 class SearchForm(forms.Form):
     campaign = forms.ModelChoiceField(queryset=Campaign.objects.all(),
                                       to_field_name='code')
-    postal_code = forms.ModelChoiceField(queryset=Location.objects.all(),
-                                         to_field_name='code')
+    # postal_code = forms.ModelChoiceField(queryset=Location.objects.all(),
+    #                                      to_field_name='code')
     vertical = forms.ChoiceField(choices=neutron_constants.VERTICAL_CHOICES)
     exclude_sister_brands_by_offer_id = forms.ModelMultipleChoiceField(
         queryset=Offer.objects.all(), required=False)
@@ -36,7 +36,8 @@ class SearchForm(forms.Form):
                     pass
 
     def clean(self):
-        self.cleaned_data['vertical_form'] = self.get_vertical_search_form()
+        if self.cleaned_data.get('vertical'):
+            self.cleaned_data['vertical_form'] = self.get_vertical_search_form()
 
     def get_vertical_search_form(self):
         form_name = products_constants.VERTICAL_SEARCH_FORMS.get(self.cleaned_data['vertical'])
