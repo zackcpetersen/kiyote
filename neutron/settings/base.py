@@ -27,6 +27,7 @@ SECRET_KEY = '#qsb&(_m*q3rrir=h0ai)cop3)ux3t1!x_s5s!)%y+=+o8me5i'
 DEBUG = False
 
 # For automatic server (5xx) error emails
+# https://docs.djangoproject.com/en/3.2/howto/error-reporting/
 ADMINS = [
     ('Zack', 'zack@neutroninteractive.com'),
     ('Kevin', 'kevin@neutroninteractive.com'),
