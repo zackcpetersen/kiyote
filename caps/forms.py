@@ -13,7 +13,7 @@ class CapsForm(forms.Form):
 class DayCapBulkCreateForm(forms.Form):
     parent = forms.ModelChoiceField(queryset=Caps.objects.all())
     dates = forms.CharField()
-    limit = forms.IntegerField(min_value=1)
+    limit = forms.IntegerField(min_value=0)
 
     def clean_dates(self):
         raw_dates = self.cleaned_data['dates'].replace(' ', '').split(',')

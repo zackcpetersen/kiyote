@@ -5,6 +5,7 @@ import string
 from django.core.management.base import BaseCommand
 from django_tenants.utils import get_tenant_model, tenant_context
 
+from accounts.models import User
 from random import choices, choice, seed, randint
 from buyers.models import BuyerContract, OfferContract
 from clients.models import Client
@@ -29,13 +30,16 @@ class Command(BaseCommand):
     def handle(self, *args, **kwargs):
         tenant = get_tenant_model().objects.get(schema_name='neutron')
         with tenant_context(tenant):
-            self.create_partner()
-            self.create_buyer()
-            self.create_api_integrations()
-            self.create_leads()
+            if not Client.objects.exists():
+                User.objects.create_superuser(email='admin@neutroninteractive.com',
+                                              first_name='admin', last_name='neutron',
+                                              password='sw33tc4ndy')
+                self.create_partner()
+                self.create_buyer()
+                self.create_leads()
 
-        self.stdout.write(self.style.SUCCESS(
-            'Successfully repopulated database for local environment'))
+            self.stdout.write(self.style.SUCCESS(
+                'Successfully repopulated database for local environment'))
 
     def create_partner(self):
         self.partner_client = Client.objects.create(name='Education Dynamics',

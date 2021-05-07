@@ -15,5 +15,5 @@ class Command(BaseCommand):
             # Domain.objects.create(
             #     domain='127.0.0.1', tenant=org, is_primary=True)
 
-        self.stdout.write(self.style.SUCCESS(
-            'Successfully created new Org and Domain for tenant neutron'))
+            self.stdout.write(self.style.SUCCESS(
+                'Successfully created new Org and Domain for tenant neutron'))
