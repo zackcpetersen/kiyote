@@ -89,6 +89,7 @@ TENANT_APPS = [
     'deliveries',
     'forms',
     'geos',
+    'integrations',
     'leads',
     'partners',
     'products',

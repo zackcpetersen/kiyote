@@ -12,9 +12,9 @@ from clients.models import Client as ClientModel
 from contracts.models import ContractRelation
 from deliveries.models import BuyerDelivery
 from leads.models import Lead
+from neutron import constants as neutron_constants
 from partners.models import Campaign, PartnerContract, PricingTierGroup, \
     PricingTier
-from products import constants as product_constants
 from products.models.core_models import Brand, Product, ProductGroup
 
 
@@ -129,7 +129,7 @@ class ContractTests(TenantTestCase):
             created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
         self.product_group = ProductGroup.objects.create(
             name='Test Product Group', short_description='testing',
-            brand=self.brand, vertical=product_constants.VERTICAL_EDUCATION,
+            brand=self.brand, vertical=neutron_constants.VERTICAL_EDUCATION,
             created_at=datetime.now(), updated_at=datetime.now())
         self.product = Product.objects.create(name='Quarantine Muscle Egg',
                                               short_description='testing',

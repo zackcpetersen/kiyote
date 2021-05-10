@@ -9,6 +9,8 @@ from accounts.models import User
 from random import choices, choice, seed, randint
 from buyers.models import BuyerContract, OfferContract
 from clients.models import Client
+from contracts import constants as contract_constants
+from integrations.models import ApiIntegrationContract, LeadHoopApiIntegration
 from leads.models import Lead
 from partners.models import Campaign, PartnerContract
 from products.models.core_models import Brand, Product
@@ -36,8 +38,8 @@ class Command(BaseCommand):
                 self.create_buyer()
                 self.create_leads()
 
-        self.stdout.write(self.style.SUCCESS(
-            'Successfully repopulated database for local environment'))
+            self.stdout.write(self.style.SUCCESS(
+                'Successfully repopulated database for local environment'))
 
     def create_partner(self):
         self.partner_client = Client.objects.create(name='Education Dynamics',
@@ -45,31 +47,31 @@ class Command(BaseCommand):
         self.partner_contract = PartnerContract.objects.create(
             client=self.partner_client,
             name='Education Dynamics',
-            status='active')
+            status=contract_constants.STATUS_ACTIVE)
         self.partner_contract_child1 = PartnerContract.objects.create(
             client=self.partner_client,
             name='Education Dynamics Web',
-            status='active',
+            status=contract_constants.STATUS_ACTIVE,
             parent=self.partner_contract)
         self.partner_contract_child2 = PartnerContract.objects.create(
             client=self.partner_client,
             name='Education Dynamics Call',
-            status='active',
+            status=contract_constants.STATUS_ACTIVE,
             parent=self.partner_contract)
         self.partner_contract_descendant1 = PartnerContract.objects.create(
             client=self.partner_client,
             name='Education Dynamics Web Capped',
-            status='active',
+            status=contract_constants.STATUS_ACTIVE,
             parent=self.partner_contract_child1)
         self.partner_contract_descendant2 = PartnerContract.objects.create(
             client=self.partner_client,
             name='Education Dynamics Web Uncapped',
-            status='active',
+            status=contract_constants.STATUS_ACTIVE,
             parent=self.partner_contract_child1)
         self.partner_contract_deep_descendant1 = PartnerContract.objects.create(
             client=self.partner_client,
             name='Education Dynamics Web Capped Nested',
-            status='active',
+            status=contract_constants.STATUS_ACTIVE,
             parent=self.partner_contract_descendant1)
         self.campaign_contract = Campaign.objects.create(
             contract=self.partner_contract,
@@ -99,36 +101,36 @@ class Command(BaseCommand):
             client=self.buyer_client,
             name='UEI',
             rpl=10,
-            status='active')
+            status=contract_constants.STATUS_ACTIVE)
         self.buyer_contract_child1 = BuyerContract.objects.create(
             client=self.buyer_client,
             name='Capped',
             rpl=10,
-            status='active',
+            status=contract_constants.STATUS_ACTIVE,
             parent=self.buyer_contract)
         self.buyer_contract_child2 = BuyerContract.objects.create(
             client=self.buyer_client,
             name='Uncapped',
             rpl=10,
-            status='active',
+            status=contract_constants.STATUS_ACTIVE,
             parent=self.buyer_contract)
         self.buyer_contract_descendant1 = BuyerContract.objects.create(
             client=self.buyer_client,
             name='Bakersfield',
             rpl=10,
-            status='active',
+            status=contract_constants.STATUS_ACTIVE,
             parent=self.buyer_contract_child2)
         self.buyer_contract_descendant2 = BuyerContract.objects.create(
             client=self.buyer_client,
             name='Washington',
             rpl=10,
-            status='active',
+            status=contract_constants.STATUS_ACTIVE,
             parent=self.buyer_contract_child2)
         self.buyer_contract_deep_descendant1 = BuyerContract.objects.create(
             client=self.buyer_client,
             name='Bakersfield Military',
             rpl=10,
-            status='active',
+            status=contract_constants.STATUS_ACTIVE,
             parent=self.buyer_contract_child2)
         self.brand_main = Brand.objects.create(name='UEI College')
         self.campus_main = Campus.objects.create(
@@ -145,34 +147,63 @@ class Command(BaseCommand):
             name='Automotive Technician', product_group=self.campus_main)
         self.offer_contract_main = OfferContract.objects.create(
             client=self.buyer_client, name='Medical Assistant',
-            status='active', offer_data={'product_id': self.product_main.pk},
+            status=contract_constants.STATUS_ACTIVE, offer_data={'product_id': self.product_main.pk},
             parent=self.buyer_contract)
         self.offer_contract_child1a = OfferContract.objects.create(
             client=self.buyer_client, name='Automotive Technician',
-            status='active', offer_data={
+            status=contract_constants.STATUS_ACTIVE, offer_data={
                 'product_id': self.product_secondary.pk},
             parent=self.buyer_contract_child1)
         self.offer_contract_child1b = OfferContract.objects.create(
             client=self.buyer_client, name='Automotive Repair',
-            status='active', offer_data={
+            status=contract_constants.STATUS_ACTIVE, offer_data={
                 'product_id': self.product_secondary.pk},
             parent=self.buyer_contract_child1)
         self.offer_contract_descendant1a = OfferContract.objects.create(
             client=self.buyer_client, name='Motorcycle Repair',
-            status='active', offer_data={
+            status=contract_constants.STATUS_ACTIVE, offer_data={
                 'product_id': self.product_secondary.pk},
             parent=self.buyer_contract_descendant1)
         self.offer_contract_descendant1b = OfferContract.objects.create(
             client=self.buyer_client, name='Motorcycle Engineer',
-            status='active', offer_data={
+            status=contract_constants.STATUS_ACTIVE, offer_data={
                 'product_id': self.product_secondary.pk},
             parent=self.buyer_contract_descendant1)
         self.offer_contract_descendant2 = OfferContract.objects.create(
-            client=self.buyer_client, name='Masters in Medical Assistanting', status='active',
+            client=self.buyer_client, name='Masters in Medical Assistanting', status=contract_constants.STATUS_ACTIVE,
             offer_data={'product_id': self.product_main.pk}, parent=self.buyer_contract_descendant2)
         self.offer_contract_deep_descendant1 = OfferContract.objects.create(
-            client=self.buyer_client, name='Doctorate in Medical Assistanting', status='active',
+            client=self.buyer_client, name='Doctorate in Medical Assistanting', status=contract_constants.STATUS_ACTIVE,
             offer_data={'product_id': self.product_main.pk}, parent=self.buyer_contract_deep_descendant1)
+
+    def create_api_integrations(self):
+        self.api_client = Client.objects.create(name='LeadHoop', slug='leadhoop-api')
+        self.api_contract_provide = ApiIntegrationContract.objects.create(
+            status=contract_constants.STATUS_ACTIVE,
+            client=self.api_client,
+            name='Provide Media',
+            order=1)
+        self.api_contract_daypacer = ApiIntegrationContract.objects.create(
+            status=contract_constants.STATUS_ACTIVE,
+            client=self.api_client,
+            name='DayPacer',
+            order=2)
+        self.api_integration_provide = LeadHoopApiIntegration.objects.create(
+            name='ProvideMediaWeb',
+            contract=self.api_contract_provide,
+            search_url='http://providemedia-api.leadhoop.com/v1/searches',
+            submit_url='http://providemedia-api.leadhoop.com/v1/lead_requests',
+            api_partner_code='s0O5wBs6hmiRyf7cqp1Eqw',
+            api_username='RyanK1',
+            api_password='WebNeu#@!')
+        self.api_integration_daypacer = LeadHoopApiIntegration.objects.create(
+            name='DayPacerWeb',
+            contract=self.api_contract_daypacer,
+            search_url='http://daypacer-api.leadhoop.com/v1/searches',
+            submit_url='http://daypacer-api.leadhoop.com/v1/lead_requests',
+            api_partner_code='EWDT1xk_6yMu3g2AexlDew',
+            api_username='neutronweb1',
+            api_password='neutronweb1')
 
     def create_leads(self):
         first_names = [ 'Alexa', 'Kayden', 'Janiyah', 'Alden', 'Amara', 'Julianna', 'Teresa', 'Mark', 'Cason', 'Phoenix', 'August', 'Jocelynn', ]

@@ -15,14 +15,6 @@ class ContractFormException(APIException):
         self.detail = '{} - {}'.format(contract, form_errors)
 
 
-class ContractDuplicateFieldException(APIException):
-    status_code = 409
-
-    def __init__(self, contract, ancestor, field):
-        self.detail = '{} is already being used by {}, which is ' \
-                      'related to {}'.format(field, ancestor, contract)
-
-
 class ContractGeoNotAllowedException(APIException):
     status_code = 409
 

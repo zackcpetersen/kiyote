@@ -10,8 +10,8 @@ class Command(BaseCommand):
             org = Organization.objects.create(
                 name='neutron', slug='neutron', schema_name='neutron')
             Domain.objects.create(
-            domain='protonv2backend.neutroninteractive.com',
-            tenant=org, is_primary=True)
+                domain='protonv2backend.neutroninteractive.com',
+                tenant=org, is_primary=True)
             # Domain.objects.create(
             #     domain='127.0.0.1', tenant=org, is_primary=True)
 

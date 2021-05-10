@@ -12,6 +12,7 @@ from buyers.models import BuyerContract, BuyerGroup, Offer, OfferUrl, \
 from caps.models import MonthCap, DayCap, Caps
 from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
+from contracts import exceptions as contract_exceptions
 from contracts.models import ContractRelation
 from deliveries.models import BuyerDelivery
 from forms import constants as form_constants
@@ -19,9 +20,9 @@ from forms.models import BaseOption, BaseOptionField, BaseTextField, Option, Opt
 from leads.models import Lead
 from locations import constants as location_constants
 from locations.models import Location
+from neutron import constants as neutron_constants
 from partners.models import Campaign, Channel, PartnerContract, PricingTier, \
     PricingTierGroup
-from products import constants as product_constants
 from products.models.core_models import Brand, Product, ProductGroup
 
 
@@ -136,7 +137,7 @@ class BuyerContractTests(TenantTestCase):
             created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
         self.product_group = ProductGroup.objects.create(
             name='Test Product Group', short_description='testing',
-            brand=self.brand, vertical=product_constants.VERTICAL_EDUCATION,
+            brand=self.brand, vertical=neutron_constants.VERTICAL_EDUCATION,
             created_at=datetime.now(), updated_at=datetime.now())
         self.product = Product.objects.create(name='Quarantine Muscle Egg',
                                               short_description='testing',
@@ -529,7 +530,7 @@ class BuyerContractTests(TenantTestCase):
         self.buyer_contract.save()
 
         # assert duplicate field exception gets raised
-        with self.assertRaises(buyer_exceptions.ContractDuplicateFieldException):
+        with self.assertRaises(contract_exceptions.ContractDuplicateFieldException):
             TextField.objects.create(
                 form=self.buyer_contract.form, label='Phone', mapping='phone1', order=0, base_field=base_field)
 

@@ -4,9 +4,17 @@ from mptt.models import MPTTModel, TreeForeignKey
 from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
 from contracts.mixins import ContractRelationCapsMixin, ScheduledStartMixin, StatusMixin
-from forms.models import Field
+from forms.models import Field, Form
 from locations.models import Location
 from neutron.mixins import TimestampMixin
+
+
+class Vertical(models.Model):
+    name = models.CharField(max_length=255)
+    form = models.OneToOneField(Form,
+                                on_delete=models.SET_NULL,
+                                null=True,
+                                blank=True)
 
 
 class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
@@ -15,6 +23,7 @@ class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
 
     parent = TreeForeignKey('self', on_delete=models.CASCADE, null=True,
                             blank=True, related_name='children')
+    vertical = models.ForeignKey(Vertical, on_delete=models.PROTECT)
 
     class Meta:
         abstract = True
@@ -24,7 +33,9 @@ class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
         if class_name == 'OfferContract':
             # isinstance(self, OfferContract) would require circular import
             contract = self.parent
-        elif class_name == 'BuyerContract' or class_name == 'PartnerContract':
+        elif class_name == 'BuyerContract' or \
+                class_name == 'PartnerContract' or \
+                class_name == 'ApiIntegrationContract':
             contract = self
         else:
             raise contract_exceptions.OfferBuyerPartnerContractRequiredException(self)
