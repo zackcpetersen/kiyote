@@ -1,6 +1,14 @@
 from rest_framework.exceptions import APIException
 
 
+class ContractDuplicateFieldException(APIException):
+    status_code = 409
+
+    def __init__(self, contract, ancestor, field):
+        self.detail = '{} is already being used by {}, which is ' \
+                      'related to {}'.format(field, ancestor, contract)
+
+
 class ContractRelationIsCappedException(Exception):
     def __init__(self, leads_count, cap):
         self.leads_count = leads_count

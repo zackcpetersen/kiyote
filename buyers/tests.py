@@ -12,6 +12,7 @@ from buyers.models import BuyerContract, BuyerGroup, Offer, OfferUrl, \
 from caps.models import MonthCap, DayCap, Caps
 from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
+from contracts import exceptions as contract_exceptions
 from contracts.models import ContractRelation
 from deliveries.models import BuyerDelivery
 from forms import constants as form_constants
@@ -529,7 +530,7 @@ class BuyerContractTests(TenantTestCase):
         self.buyer_contract.save()
 
         # assert duplicate field exception gets raised
-        with self.assertRaises(buyer_exceptions.ContractDuplicateFieldException):
+        with self.assertRaises(contract_exceptions.ContractDuplicateFieldException):
             TextField.objects.create(
                 form=self.buyer_contract.form, label='Phone', mapping='phone1', order=0, base_field=base_field)
 

@@ -4,9 +4,9 @@ from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
-from buyers.exceptions import ContractDuplicateFieldException
 from buyers.models import BuyerContract, OfferContract
 from clients.models import Client
+from contracts import exceptions as contract_exceptions
 from forms import constants
 from forms.models import BaseOption, BaseOptionField, BaseTextField, \
     BaseBooleanField, Option, OptionField, TextField, BooleanField, \
@@ -260,7 +260,7 @@ class DuplicateFieldExceptionTest(TenantTestCase):
                                    form=self.buyer_contract.form,
                                    base_field=self.base_option_field)
 
-        with self.assertRaises(ContractDuplicateFieldException):
+        with self.assertRaises(contract_exceptions.ContractDuplicateFieldException):
             OptionField.objects.create(label='Option Test Field 1',
                                        mapping='option-test-field-1',
                                        deliver=True,
@@ -274,7 +274,7 @@ class DuplicateFieldExceptionTest(TenantTestCase):
                                  form=self.buyer_contract.form,
                                  base_field=self.base_text_field)
 
-        with self.assertRaises(ContractDuplicateFieldException):
+        with self.assertRaises(contract_exceptions.ContractDuplicateFieldException):
             TextField.objects.create(label='Text Test Field 1',
                                      mapping='text-test-field-1',
                                      deliver=True,
