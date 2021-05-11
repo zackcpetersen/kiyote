@@ -25,3 +25,10 @@ class OfferBuyerPartnerContractRequiredException(APIException):
     def __init__(self, contract):
         self.detail = '{} must be an Offer, Buyer, or Partner contract, not {}'.format(
             contract, contract.__class__.__name__)
+
+
+class VerticalRequiredException(APIException):
+    status_code = 409
+
+    def __init__(self, contract):
+        self.detail = 'Vertical is required for {}'.format(contract)

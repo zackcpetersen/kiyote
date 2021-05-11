@@ -10,6 +10,7 @@ from random import choices, choice, seed, randint
 from buyers.models import BuyerContract, OfferContract
 from clients.models import Client
 from contracts import constants as contract_constants
+from contracts.models import Vertical
 from integrations.models import ApiIntegrationContract, LeadHoopApiIntegration
 from leads.models import Lead
 from partners.models import Campaign, PartnerContract
@@ -36,10 +37,11 @@ class Command(BaseCommand):
                                               password='sw33tc4ndy')
                 self.create_partner()
                 self.create_buyer()
+                self.create_api_integrations()
                 self.create_leads()
 
-            self.stdout.write(self.style.SUCCESS(
-                'Successfully repopulated database for local environment'))
+                self.stdout.write(self.style.SUCCESS(
+                    'Successfully repopulated database for local environment'))
 
     def create_partner(self):
         self.partner_client = Client.objects.create(name='Education Dynamics',
@@ -97,41 +99,48 @@ class Command(BaseCommand):
 
     def create_buyer(self):
         self.buyer_client = Client.objects.create(name='IEC', slug='iec')
+        self.education_vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
             client=self.buyer_client,
             name='UEI',
             rpl=10,
-            status=contract_constants.STATUS_ACTIVE)
+            status=contract_constants.STATUS_ACTIVE,
+            vertical=self.education_vertical)
         self.buyer_contract_child1 = BuyerContract.objects.create(
             client=self.buyer_client,
             name='Capped',
             rpl=10,
             status=contract_constants.STATUS_ACTIVE,
-            parent=self.buyer_contract)
+            parent=self.buyer_contract,
+            vertical=self.education_vertical)
         self.buyer_contract_child2 = BuyerContract.objects.create(
             client=self.buyer_client,
             name='Uncapped',
             rpl=10,
             status=contract_constants.STATUS_ACTIVE,
-            parent=self.buyer_contract)
+            parent=self.buyer_contract,
+            vertical=self.education_vertical)
         self.buyer_contract_descendant1 = BuyerContract.objects.create(
             client=self.buyer_client,
             name='Bakersfield',
             rpl=10,
             status=contract_constants.STATUS_ACTIVE,
-            parent=self.buyer_contract_child2)
+            parent=self.buyer_contract_child2,
+            vertical=self.education_vertical)
         self.buyer_contract_descendant2 = BuyerContract.objects.create(
             client=self.buyer_client,
             name='Washington',
             rpl=10,
             status=contract_constants.STATUS_ACTIVE,
-            parent=self.buyer_contract_child2)
+            parent=self.buyer_contract_child2,
+            vertical=self.education_vertical)
         self.buyer_contract_deep_descendant1 = BuyerContract.objects.create(
             client=self.buyer_client,
             name='Bakersfield Military',
             rpl=10,
             status=contract_constants.STATUS_ACTIVE,
-            parent=self.buyer_contract_child2)
+            parent=self.buyer_contract_child2,
+            vertical=self.education_vertical)
         self.brand_main = Brand.objects.create(name='UEI College')
         self.campus_main = Campus.objects.create(
             name='Bakersfield', vertical='education',
@@ -182,12 +191,14 @@ class Command(BaseCommand):
             status=contract_constants.STATUS_ACTIVE,
             client=self.api_client,
             name='Provide Media',
-            order=1)
+            order=1,
+            vertical=self.education_vertical)
         self.api_contract_daypacer = ApiIntegrationContract.objects.create(
             status=contract_constants.STATUS_ACTIVE,
             client=self.api_client,
             name='DayPacer',
-            order=2)
+            order=2,
+            vertical=self.education_vertical)
         self.api_integration_provide = LeadHoopApiIntegration.objects.create(
             name='ProvideMediaWeb',
             contract=self.api_contract_provide,

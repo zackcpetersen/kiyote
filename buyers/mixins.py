@@ -115,98 +115,98 @@ pre_save.connect(check_ancestor_buyer_group, sender='buyers.BuyerContract')
 post_save.connect(remove_descendant_buyer_groups, sender='buyers.BuyerContract')
 
 
-# class ContractFormMixin(models.Model):
-#     form = models.OneToOneField(Form,
-#                                 on_delete=models.SET_NULL,
-#                                 null=True,
-#                                 default=None,
-#                                 blank=True,
-#                                 related_name='%(class)s')
-#
-#     class Meta:
-#         abstract = True
-#
-#     def save(self, *args, **kwargs):
-#         if not self.form:
-#             self.form = Form.objects.create()
-#             super(ContractFormMixin, self).save(*args, **kwargs)
-#         else:
-#             super(ContractFormMixin, self).save(*args, **kwargs)
-#             self.check_inherited_form_rules()
-#
-#     def check_inherited_form_rules(self):
-#         ancestors = self.get_ancestors()
-#         base_form_fields = [field.get_type_field.base_field
-#                             for field in self.form.fields.all()]
-#         for ancestor in ancestors:
-#             for ancestor_field in ancestor.form.fields.all():
-#                 if ancestor_field.get_type_field.base_field in base_form_fields:
-#                     raise buyer_exceptions.ContractDuplicateFieldException(
-#                         self, ancestor,
-#                         ancestor_field.get_type_field.base_field.name)
-#
-#     def search_form_is_valid(self, data, check_ancestors=True):
-#         if check_ancestors:
-#             vendability = []
-#             exceptions = []
-#             the_ansc = [ancestor.search_form_is_valid(data, False)
-#                         for ancestor in
-#                         self.get_ancestors(ascending=True, include_self=True)]
-#             for is_vendable, exceptions in the_ansc:
-#                 vendability.append(is_vendable)
-#                 exceptions.extend(exceptions)
-#
-#             return all(vendability), exceptions
-#
-#         if self.form:
-#             form = self.form.generate_search_form(data)
-#             if form.is_valid():
-#                 return True, []
-#             else:
-#                 return False, [buyer_exceptions.ContractFormException(
-#                     self, form.errors)]
-#         else:
-#             return True, []
-#
-#     def scrub_form_is_valid(self, data, check_ancestors=True):
-#         if check_ancestors:
-#             vendability = []
-#             exceptions = []
-#
-#             is_vendable, exceptions_list = self.scrub_form_is_valid(data, False)
-#             vendability.append(is_vendable)
-#             exceptions.append(exceptions_list)
-#
-#             the_ansc = [ancestor.scrub_form_is_valid(data, False)
-#                         for ancestor in self.parent.get_ancestors(
-#                     ascending=True, include_self=True)]
-#             for is_vendable, exceptions in the_ansc:
-#                 vendability.append(is_vendable)
-#                 exceptions.extend(exceptions)
-#
-#             return all(vendability), [exceptions]
-#
-#         if self.form:
-#             form = self.form.generate_scrub_form(data)
-#             if form.is_valid():
-#                 return True, []
-#             else:
-#                 return False, [buyer_exceptions.ContractFormException(
-#                     self, form.errors)]
-#         else:
-#             return True, []
-#
-#     def generate_delivery_form(self, data):
-#         mappings = {}
-#         ansc_forms = [ancestor.form.generate_delivery_data(data) for ancestor in
-#                       self.get_ancestors(ascending=True, include_self=True)]
-#
-#         for form in ansc_forms:
-#             if form:
-#                 mappings.update({field_name: field.initial for (
-#                     field_name, field) in form.fields.items()})
-#
-#         return mappings
+class ContractFormMixin(models.Model):
+    form = models.OneToOneField(Form,
+                                on_delete=models.SET_NULL,
+                                null=True,
+                                default=None,
+                                blank=True,
+                                related_name='%(class)s')
+
+    class Meta:
+        abstract = True
+
+    def save(self, *args, **kwargs):
+        if not self.form:
+            self.form = Form.objects.create()
+            super(ContractFormMixin, self).save(*args, **kwargs)
+        else:
+            super(ContractFormMixin, self).save(*args, **kwargs)
+            self.check_inherited_form_rules()
+
+    def check_inherited_form_rules(self):
+        ancestors = self.get_ancestors()
+        base_form_fields = [field.get_type_field.base_field
+                            for field in self.form.fields.all()]
+        for ancestor in ancestors:
+            for ancestor_field in ancestor.form.fields.all():
+                if ancestor_field.get_type_field.base_field in base_form_fields:
+                    raise buyer_exceptions.ContractDuplicateFieldException(
+                        self, ancestor,
+                        ancestor_field.get_type_field.base_field.name)
+
+    def search_form_is_valid(self, data, check_ancestors=True):
+        if check_ancestors:
+            vendability = []
+            exceptions = []
+            the_ansc = [ancestor.search_form_is_valid(data, False)
+                        for ancestor in
+                        self.get_ancestors(ascending=True, include_self=True)]
+            for is_vendable, exceptions in the_ansc:
+                vendability.append(is_vendable)
+                exceptions.extend(exceptions)
+
+            return all(vendability), exceptions
+
+        if self.form:
+            form = self.form.generate_search_form(data)
+            if form.is_valid():
+                return True, []
+            else:
+                return False, [buyer_exceptions.ContractFormException(
+                    self, form.errors)]
+        else:
+            return True, []
+
+    def scrub_form_is_valid(self, data, check_ancestors=True):
+        if check_ancestors:
+            vendability = []
+            exceptions = []
+
+            is_vendable, exceptions_list = self.scrub_form_is_valid(data, False)
+            vendability.append(is_vendable)
+            exceptions.append(exceptions_list)
+
+            the_ansc = [ancestor.scrub_form_is_valid(data, False)
+                        for ancestor in self.parent.get_ancestors(
+                    ascending=True, include_self=True)]
+            for is_vendable, exceptions in the_ansc:
+                vendability.append(is_vendable)
+                exceptions.extend(exceptions)
+
+            return all(vendability), [exceptions]
+
+        if self.form:
+            form = self.form.generate_scrub_form(data)
+            if form.is_valid():
+                return True, []
+            else:
+                return False, [buyer_exceptions.ContractFormException(
+                    self, form.errors)]
+        else:
+            return True, []
+
+    def generate_delivery_form(self, data):
+        mappings = {}
+        ansc_forms = [ancestor.form.generate_delivery_data(data) for ancestor in
+                      self.get_ancestors(ascending=True, include_self=True)]
+
+        for form in ansc_forms:
+            if form:
+                mappings.update({field_name: field.initial for (
+                    field_name, field) in form.fields.items()})
+
+        return mappings
 
 
 class ContractSuppressionMixin:

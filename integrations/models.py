@@ -3,7 +3,6 @@ from django.db import models
 from buyers.mixins import ContractSuppressionMixin, ContractGeosMixin
 from contracts.models import Contract
 from integrations import mixins as integration_mixins
-from neutron import constants as neutron_constants
 from neutron.mixins import TimestampMixin
 
 
@@ -12,8 +11,6 @@ class ApiIntegrationContract(integration_mixins.ApiIntegrationContractCapsMixin,
                              ContractSuppressionMixin, ContractGeosMixin,
                              Contract):
     order = models.PositiveIntegerField()
-    vertical = models.CharField(max_length=255,
-                                choices=neutron_constants.VERTICAL_CHOICES)
 
     def __str__(self):
         return 'API Contract - {}'.format(self.name)
