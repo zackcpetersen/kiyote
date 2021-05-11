@@ -1,4 +1,6 @@
 import csv
+import functools
+import operator
 from django.http import HttpResponse
 from rest_framework import views
 from rest_framework.authentication import BasicAuthentication, \
@@ -25,6 +27,15 @@ class GeoAddLocationView(views.APIView):
                 if form.cleaned_data.get('nuke_replace'):
                     geo.locations.clear()
                 geo.locations.add(*geo_locations)
+                locations = geo.locations.all()
+                descendant_locations = []
+                for location in locations:
+                    if location.scope == constants.SCOPE_REGION:
+                        descendant_locations.append([
+                            loc for loc in location.get_descendants().filter(
+                                scope=constants.SCOPE_POSTAL_CODE)])
+                if descendant_locations:
+                    geo.locations.add(*functools.reduce(operator.iconcat, descendant_locations, []))
             serializer = LocationSerializer(geo_locations, many=True)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
@@ -65,8 +76,9 @@ class GeoDownloadLocationsView(views.APIView):
             content_type='text/csv',
             headers={'Content-Disposition': 'attachment; filename="{}_locations.csv"'.format(geo.buyercontract.pk)})
         writer = csv.writer(response, delimiter=',')
-        for loc in locations:
-            writer.writerow([loc.code.upper()])
+        for location in locations:
+            if location.scope == constants.SCOPE_POSTAL_CODE:
+                writer.writerow([location.code])
         return response
 
     @staticmethod
@@ -89,8 +101,8 @@ class GeoSearchLocationsView(views.APIView):
             locations_list = [loc for loc in
                               form.cleaned_data.get('locations').split(',')]
             search_locations = geo.locations.filter(
-                    code__in=locations_list).get_descendants(
-                    include_self=True).distinct()
+                code__in=locations_list).get_descendants(
+                include_self=True).distinct()
 
             found = []
             if search_locations:
