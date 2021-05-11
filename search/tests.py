@@ -4,7 +4,8 @@ from django_tenants.test.client import TenantClient
 from accounts.models import User
 from buyers.models import BuyerContract, Offer, OfferContract, BuyerGroup
 from clients.models import Client as ClientModel
-from contracts.models import ContractRelation
+from contracts import constants as contract_constants
+from contracts.models import ContractRelation, Vertical
 from deliveries.models import BuyerDelivery
 from forms import constants as form_constants
 from forms.models import BaseOptionField, BaseOption, \
@@ -30,9 +31,9 @@ class SearchAPITest(TenantTestCase):
             name='Powerlifting Gyms', slug='powerlifting-gym')
         
         self.channel = Channel.objects.create(name='my channel')
-
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
-            client=self.client, name='Utah Gyms')
+            client=self.client, name='Utah Gyms', vertical=self.vertical)
         self.buyer_contract.geo.locations.add(self.location)
         self.buyer_contract.geo.save()
         self.buyer_contract.channels.add(self.channel)
@@ -71,10 +72,9 @@ class SearchAPITest(TenantTestCase):
         self.brand = Brand.objects.create(name='Test Brand', alias='TB',
                                           short_description='testing',
                                           website='www.testbrand.com')
-        self.vertical = 'education'
         self.product_group = ProductGroup.objects.create(
             name='Test Product Group', short_description='testing',
-            brand=self.brand, vertical=self.vertical)
+            brand=self.brand)
         self.product = Product.objects.create(name='Test Product',
                                               short_description='testing',
                                               product_group=self.product_group)
@@ -90,7 +90,6 @@ class SearchAPITest(TenantTestCase):
                                              first_name='admin',
                                              last_name='test',
                                              password='test')
-        self.vertical = 'education'
         self.c = TenantClient(self.tenant)
         self.c.force_login(self.user)
 
@@ -98,7 +97,7 @@ class SearchAPITest(TenantTestCase):
         """Test SearchAPI For ContractSuppressionMixin.is_suppressed"""
         data = {'campaign': self.campaign.code,
                 'postal_code': self.location.code,
-                'vertical': self.vertical}
+                'vertical': contract_constants.VERTICAL_EDUCATION}
         non_suppressed_response = self.c.get('/api/search/', data)
 
         # Assert that non suppressed offers return correct response
@@ -136,8 +135,9 @@ class SearchFilteringTests(TenantTestCase):
 
         self.channel = Channel.objects.create(name='my channel')
 
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
-            client=self.client, name='Utah Gyms', priority=3, rpl=10.00)
+            client=self.client, name='Utah Gyms', priority=3, rpl=10.00, vertical=self.vertical)
         self.buyer_contract.geo.locations.add(self.location)
         self.buyer_contract.geo.save()
         self.buyer_contract.channels.add(self.channel)
@@ -150,10 +150,9 @@ class SearchFilteringTests(TenantTestCase):
         self.brand = Brand.objects.create(name='Test Brand', alias='TB',
                                           short_description='testing',
                                           website='www.testbrand.com')
-        self.vertical = 'education'
         self.product_group = Campus.objects.create(
             name='Test Product Group', short_description='testing',
-            brand=self.brand, vertical=self.vertical, address1='123 test ln',
+            brand=self.brand, address1='123 test ln',
             address2='Ste 300', city='Salt Lake City', state='UT',
             postal_code='84101', phone_type='work', phone_number='8015551234',
             phone_extension='1234', description='testing',
@@ -190,7 +189,7 @@ class SearchFilteringTests(TenantTestCase):
         # Test Area of Interest filtering functionality
         data = {'campaign': self.campaign.code,
                 'postal_code': self.location.code,
-                'vertical': self.vertical,
+                'vertical': contract_constants.VERTICAL_EDUCATION,
                 'area_of_interest': self.area_of_interest.pk}
 
         area_of_interest_filtered_response = self.c.get('/api/search/', data)
@@ -221,7 +220,7 @@ class SearchFilteringTests(TenantTestCase):
                                 'id': self.offer.product.product_group.pk,
                                 'name': self.offer.product.product_group.name,
                                 'short_description': self.offer.product.product_group.short_description,
-                                'vertical': self.offer.product.product_group.vertical,
+                                'vertical': self.offer.contract.parent.vertical,
                                 'is_online': self.offer.product.product_group.campus.is_online,
                                 'address1': self.offer.product.product_group.campus.address1,
                                 'address2': self.offer.product.product_group.campus.address2,
@@ -251,7 +250,7 @@ class SearchFilteringTests(TenantTestCase):
 
         data = {'campaign': self.campaign.code,
                 'postal_code': self.location.code,
-                'vertical': self.vertical,
+                'vertical': contract_constants.VERTICAL_EDUCATION,
                 'area_of_interest': self.area_of_interest2.pk}
 
         area_of_interest_not_match_response = self.c.get('/api/search/', data)
@@ -268,7 +267,7 @@ class SearchFilteringTests(TenantTestCase):
         # Test Degree Level filtering functionality
         data = {'campaign': self.campaign.code,
                 'postal_code': self.location.code,
-                'vertical': self.vertical,
+                'vertical': contract_constants.VERTICAL_EDUCATION,
                 'degree_level': self.degree_level.pk}
 
         degree_level_filtered_response = self.c.get('/api/search/', data)
@@ -299,7 +298,7 @@ class SearchFilteringTests(TenantTestCase):
                                 'id': self.offer.product.product_group.pk,
                                 'name': self.offer.product.product_group.name,
                                 'short_description': self.offer.product.product_group.short_description,
-                                'vertical': self.offer.product.product_group.vertical,
+                                'vertical': self.offer.contract.parent.vertical,
                                 'is_online': self.offer.product.product_group.campus.is_online,
                                 'address1': self.offer.product.product_group.campus.address1,
                                 'address2': self.offer.product.product_group.campus.address2,
@@ -329,7 +328,7 @@ class SearchFilteringTests(TenantTestCase):
 
         data = {'campaign': self.campaign.code,
                 'postal_code': self.location.code,
-                'vertical': self.vertical,
+                'vertical': contract_constants.VERTICAL_EDUCATION,
                 'degree_level': self.degree_level2.pk}
 
         degree_level_not_match_response = self.c.get('/api/search/', data)
@@ -345,7 +344,7 @@ class SearchFilteringTests(TenantTestCase):
     def test_sister_brands(self):
         data = {'campaign': self.campaign.code,
                 'postal_code': self.location.code,
-                'vertical': self.vertical,
+                'vertical': contract_constants.VERTICAL_EDUCATION,
                 'exclude_sister_brands_by_offer_id': self.offer.pk}
 
         sister_brands_filtered_response = self.c.get('/api/search/', data)
@@ -368,7 +367,7 @@ class SearchFilteringTests(TenantTestCase):
 
         data = {'campaign': campaign.code,
                 'postal_code': self.location.code,
-                'vertical': self.vertical}
+                'vertical': contract_constants.VERTICAL_EDUCATION}
 
         minimum_rpl_filtered_response = self.c.get('/api/search/', data)
 
@@ -384,7 +383,7 @@ class SearchFilteringTests(TenantTestCase):
         client2 = ClientModel.objects.create(name='Cleaning Worldwide',
                                              slug='cleaning-worldwide')
         buyer_contract2 = BuyerContract.objects.create(
-            client=client2, name='Shamwow Inc', priority=1, rpl=15.00)
+            client=client2, name='Shamwow Inc', priority=1, rpl=15.00, vertical=self.vertical)
         buyer_contract2.geo.locations.add(self.location)
         buyer_contract2.geo.save()
         buyer_contract2.channels.add(self.channel)
@@ -393,7 +392,7 @@ class SearchFilteringTests(TenantTestCase):
                                       website='www.testbrand2.com')
         product_group2 = Campus.objects.create(
             name='Test Product Group2', short_description='testing2',
-            brand=brand2, vertical=self.vertical, address1='456 test ln',
+            brand=brand2, address1='456 test ln',
             address2='Ste 100', city='Salt Lake City', state='UT',
             postal_code='84103', phone_type='work', phone_number='8015555678',
             phone_extension='1234', description='testing2',
@@ -412,7 +411,7 @@ class SearchFilteringTests(TenantTestCase):
         # Test Buyer Contract Priority Ordering
         data = {'campaign': self.campaign.code,
                 'postal_code': self.location.code,
-                'vertical': self.vertical,
+                'vertical': contract_constants.VERTICAL_EDUCATION,
                 'degree_level': self.degree_level.pk}
 
         degree_level_filtered_response = self.c.get('/api/search/', data)
@@ -445,7 +444,7 @@ class SearchFilteringTests(TenantTestCase):
                                 'short_description':
                                     self.offer.product.product_group.short_description,
                                 'vertical':
-                                    self.offer.product.product_group.vertical,
+                                    self.offer.contract.parent.vertical,
                                 'is_online':
                                     self.offer.product.product_group.campus.is_online,
                                 'address1':
@@ -511,7 +510,7 @@ class SearchFilteringTests(TenantTestCase):
                                 'short_description':
                                     offer2.product.product_group.short_description,
                                 'vertical':
-                                    offer2.product.product_group.vertical,
+                                    offer2.contract.parent.vertical,
                                 'is_online':
                                     offer2.product.product_group.campus.is_online,
                                 'address1':
@@ -578,7 +577,7 @@ class SearchFullTest(TenantTestCase):
         # create buyer_contract w/ geo/channel/caps/
         self.buyer_contract = BuyerContract.objects.create(
             client=self.client, name='Keiser University',
-            buyer_group=self.buyer_group)
+            buyer_group=self.buyer_group, vertical=self.vertical)
         self.buyer_contract.geo.locations.add(self.location)
         self.buyer_contract.geo.save()
         self.buyer_contract.channels.add(self.channel)
@@ -602,10 +601,9 @@ class SearchFullTest(TenantTestCase):
         self.brand = Brand.objects.create(
             name='Keiser University', alias='ku', short_description='testing',
             website='www.testbrand.com')
-        self.vertical = 'education'
         self.product_group = Campus.objects.create(
             name='Fort Myers', short_description='testing',
-            brand=self.brand, vertical=self.vertical, address1='123 test ln',
+            brand=self.brand, address1='123 test ln',
             address2='Ste 300', city='Salt Lake City', state='UT',
             postal_code='84101', phone_type='work', phone_number='8015551234',
             phone_extension='1234', description='testing',
@@ -688,7 +686,7 @@ class SearchFullTest(TenantTestCase):
     def test_full_implementation(self):
         data = {'campaign': self.campaign.code,
                 'postal_code': self.location.code,
-                'vertical': self.vertical,
+                'vertical': contract_constants.VERTICAL_EDUCATION,
                 'degree_level': self.degree_level.pk,
                 'area_of_interest': self.area_of_interest.pk}
 
@@ -765,7 +763,7 @@ class SearchFullTest(TenantTestCase):
                                 'id': self.offer.product.product_group.pk,
                                 'name': self.offer.product.product_group.name,
                                 'short_description': self.offer.product.product_group.short_description,
-                                'vertical': self.offer.product.product_group.vertical,
+                                'vertical': self.offer.contract.parent.vertical,
                                 'is_online': self.offer.product.product_group.campus.is_online,
                                 'address1': self.offer.product.product_group.campus.address1,
                                 'address2': self.offer.product.product_group.campus.address2,

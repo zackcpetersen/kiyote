@@ -6,7 +6,9 @@ from django_tenants.test.client import TenantClient
 from accounts.models import User
 from buyers.models import BuyerContract, OfferContract
 from clients.models import Client
+from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
+from contracts.models import Vertical
 from forms import constants
 from forms.models import BaseOption, BaseOptionField, BaseTextField, \
     BaseBooleanField, Option, OptionField, TextField, BooleanField, \
@@ -46,8 +48,9 @@ class CreateTextFieldApiTest(TenantTestCase):
         self.c = TenantClient(self.tenant)
         self.c.login(username='test@gmail.com', password='test')
         self.client = Client.objects.create(name='test_client')
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
-            client=self.client, name='buyer contract 1')
+            client=self.client, name='buyer contract 1', vertical=self.vertical)
         self.base_text_field = BaseTextField.objects.create(
             name='text-field-1',
             label='Text Field 1',
@@ -73,14 +76,14 @@ class CreateTextFieldApiTest(TenantTestCase):
         self.assertEqual(
             text_field_create_response.json(),
             {"id": 1,
-             "contract": 1,
+             "contract": self.buyer_contract.pk,
              "label": "Text Test Field 1",
              "mapping": "text-test-field-1",
              "order": 0,
              "type": "text",
              "deliver": True,
-             "form": 1,
-             "base_field": 1}
+             "form": self.buyer_contract.form.pk,
+             "base_field": self.base_text_field.pk}
         )
 
 
@@ -93,8 +96,9 @@ class CreateBooleanFieldApiTest(TenantTestCase):
         self.c = TenantClient(self.tenant)
         self.c.login(username='test@gmail.com', password='test')
         self.client = Client.objects.create(name='test_client')
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
-            client=self.client, name='buyer contract 1')
+            client=self.client, name='buyer contract 1', vertical=self.vertical)
         self.base_boolean_field = BaseBooleanField.objects.create(
             name='base-boolean-field-1',
             label='Base Boolean Field 1',
@@ -143,8 +147,9 @@ class CreateInjectedFieldApiTest(TenantTestCase):
         self.c = TenantClient(self.tenant)
         self.c.login(username='test@gmail.com', password='test')
         self.client = Client.objects.create(name='test_client')
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
-            client=self.client, name='buyer contract 1')
+            client=self.client, name='buyer contract 1', vertical=self.vertical)
 
     def test_api_injected_field_type_create(self):
         injected_field_type_create_response = self.c.post(
@@ -188,8 +193,9 @@ class CreateAdditionalFormContentTcpaTest(TenantTestCase):
         self.c = TenantClient(self.tenant)
         self.c.login(username='test@gmail.com', password='test')
         self.client = Client.objects.create(name='test_client')
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
-            client=self.client, name='buyer contract 1')
+            client=self.client, name='buyer contract 1', vertical=self.vertical)
         self.injected_field_type = InjectedFieldType.objects.create(
             field_type='hidden')
         self.leadid_toggle_field = InjectedField.objects.create(
@@ -240,8 +246,9 @@ class DuplicateFieldExceptionTest(TenantTestCase):
         self.c = TenantClient(self.tenant)
         self.c.login(username='test@gmail.com', password='test')
         self.client = Client.objects.create(name='test_client')
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
-            client=self.client, name='buyer contract 1')
+            client=self.client, name='buyer contract 1', vertical=self.vertical)
         self.base_text_field = BaseTextField.objects.create(
             name='text-field-1',
             label='Text Field 1',
@@ -292,8 +299,9 @@ class CreateOptionFieldApiTest(TenantTestCase):
         self.c = TenantClient(self.tenant)
         self.c.login(username='test@gmail.com', password='test')
         self.client = Client.objects.create(name='test_client')
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
-            client=self.client, name='buyer contract 1')
+            client=self.client, name='buyer contract 1', vertical=self.vertical)
         self.base_option_field = BaseOptionField.objects.create(
             name='option-field-1',
             label='Option Field 1',
@@ -404,18 +412,21 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
             name='Regular Client', slug='regular')
 
         # Create BuyerContracts
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
             client=self.client,
             name='Online Fitness',
-            rpl=Decimal(10.0)
+            rpl=Decimal(10.0),
+            vertical=self.vertical
         )
         self.buyer_contract_secondary = BuyerContract.objects.create(
             client=self.client,
             name='Home Workouts',
+            vertical=self.vertical
         )
         self.brand = Brand.objects.create(name='test brand')
         self.prod_group = ProductGroup.objects.create(
-            name='test prod group', brand=self.brand, vertical=neutron_constants.VERTICAL_EDUCATION)
+            name='test prod group', brand=self.brand)
         self.product = Product.objects.create(name='test product', product_group=self.prod_group)
         offer_data = {'product_id': self.product.pk}
         self.offer_contract = OfferContract.objects.create(

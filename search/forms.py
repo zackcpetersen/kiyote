@@ -15,6 +15,7 @@ class SearchForm(forms.Form):
                                       to_field_name='code')
     # postal_code = forms.ModelChoiceField(queryset=Location.objects.all(),
     #                                      to_field_name='code')
+    # TODO THIS STAYS
     vertical = forms.ChoiceField(choices=neutron_constants.VERTICAL_CHOICES)
     exclude_sister_brands_by_offer_id = forms.ModelMultipleChoiceField(
         queryset=Offer.objects.all(), required=False)

@@ -143,13 +143,13 @@ class Command(BaseCommand):
             vertical=self.education_vertical)
         self.brand_main = Brand.objects.create(name='UEI College')
         self.campus_main = Campus.objects.create(
-            name='Bakersfield', vertical='education',
-            phone_number='4804206969', brand=self.brand_main)
+            name='Bakersfield', phone_number='4804206969',
+            brand=self.brand_main)
         self.brand_secondary = Brand.objects.create(
             name='Florida Career College')
         self.campus_secondary = Campus.objects.create(
-            name='Boynton Beach', vertical='education',
-            phone_number='4804206969', brand=self.brand_secondary)
+            name='Boynton Beach', phone_number='4804206969',
+            brand=self.brand_secondary)
         self.product_main = Product.objects.create(
             name='Medical Assistant', product_group=self.campus_main)
         self.product_secondary = Product.objects.create(
