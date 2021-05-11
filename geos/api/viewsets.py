@@ -29,11 +29,11 @@ class GeoAddLocationView(views.APIView):
                 geo.locations.add(*geo_locations)
                 locations = geo.locations.all()
                 descendant_locations = []
-                for location in locations:
-                    if location.scope == constants.SCOPE_REGION:
-                        descendant_locations.append([
-                            loc for loc in location.get_descendants().filter(
-                                scope=constants.SCOPE_POSTAL_CODE)])
+                state_locations = [location for location in locations if location.scope == constants.SCOPE_REGION]
+                for location in state_locations:
+                    descendant_locations.append([
+                        loc for loc in location.get_descendants().filter(
+                            scope=constants.SCOPE_POSTAL_CODE)])
                 if descendant_locations:
                     geo.locations.add(*functools.reduce(operator.iconcat, descendant_locations, []))
             serializer = LocationSerializer(geo_locations, many=True)
@@ -102,7 +102,8 @@ class GeoSearchLocationsView(views.APIView):
                               form.cleaned_data.get('locations').split(',')]
             search_locations = geo.locations.filter(
                 code__in=locations_list).get_descendants(
-                include_self=True).distinct()
+                include_self=True).exclude(
+                scope=constants.SCOPE_CITY).distinct()
 
             found = []
             if search_locations:
