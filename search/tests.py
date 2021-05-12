@@ -220,7 +220,6 @@ class SearchFilteringTests(TenantTestCase):
                                 'id': self.offer.product.product_group.pk,
                                 'name': self.offer.product.product_group.name,
                                 'short_description': self.offer.product.product_group.short_description,
-                                'vertical': self.offer.contract.parent.vertical,
                                 'is_online': self.offer.product.product_group.campus.is_online,
                                 'address1': self.offer.product.product_group.campus.address1,
                                 'address2': self.offer.product.product_group.campus.address2,
@@ -298,7 +297,6 @@ class SearchFilteringTests(TenantTestCase):
                                 'id': self.offer.product.product_group.pk,
                                 'name': self.offer.product.product_group.name,
                                 'short_description': self.offer.product.product_group.short_description,
-                                'vertical': self.offer.contract.parent.vertical,
                                 'is_online': self.offer.product.product_group.campus.is_online,
                                 'address1': self.offer.product.product_group.campus.address1,
                                 'address2': self.offer.product.product_group.campus.address2,
@@ -443,8 +441,6 @@ class SearchFilteringTests(TenantTestCase):
                                 'name': self.offer.product.product_group.name,
                                 'short_description':
                                     self.offer.product.product_group.short_description,
-                                'vertical':
-                                    self.offer.contract.parent.vertical,
                                 'is_online':
                                     self.offer.product.product_group.campus.is_online,
                                 'address1':
@@ -509,8 +505,6 @@ class SearchFilteringTests(TenantTestCase):
                                 'name': offer2.product.product_group.name,
                                 'short_description':
                                     offer2.product.product_group.short_description,
-                                'vertical':
-                                    offer2.contract.parent.vertical,
                                 'is_online':
                                     offer2.product.product_group.campus.is_online,
                                 'address1':
@@ -575,6 +569,7 @@ class SearchFullTest(TenantTestCase):
         self.buyer_group = BuyerGroup.objects.create(name='Salt Lake City')
 
         # create buyer_contract w/ geo/channel/caps/
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
             client=self.client, name='Keiser University',
             buyer_group=self.buyer_group, vertical=self.vertical)
@@ -763,7 +758,6 @@ class SearchFullTest(TenantTestCase):
                                 'id': self.offer.product.product_group.pk,
                                 'name': self.offer.product.product_group.name,
                                 'short_description': self.offer.product.product_group.short_description,
-                                'vertical': self.offer.contract.parent.vertical,
                                 'is_online': self.offer.product.product_group.campus.is_online,
                                 'address1': self.offer.product.product_group.campus.address1,
                                 'address2': self.offer.product.product_group.campus.address2,
