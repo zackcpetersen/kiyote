@@ -134,8 +134,6 @@ class BrandBanner(BaseScalingImage):
 
 class ProductGroup(BaseProduct):
     brand = models.ForeignKey(Brand, on_delete=models.PROTECT)
-    # vertical = models.CharField(max_length=255,
-    #                             choices=neutron_constants.VERTICAL_CHOICES)
 
     def __str__(self):
         return 'Product Group: {}'.format(self.name)

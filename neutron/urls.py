@@ -35,7 +35,6 @@ from deliveries.api.urls import router as deliveries_router
 from forms.api.urls import router as forms_router
 from forms.api.urls import urlpatterns as forms_url_patterns
 from geos.api.urls import urlpatterns as geos_url_patterns
-from integrations.api.urls import router as integrations_router
 from leads.api.urls import router as leads_router
 from leads.api.urls import urlpatterns as leads_url_patterns
 from neutron.views import HealthCheckView
@@ -54,7 +53,6 @@ router.registry.extend(clients_router.registry)
 router.registry.extend(contract_router.registry)
 router.registry.extend(deliveries_router.registry)
 router.registry.extend(forms_router.registry)
-router.registry.extend(integrations_router.registry)
 router.registry.extend(leads_router.registry)
 router.registry.extend(organizations_router.registry)
 router.registry.extend(partners_router.registry)
