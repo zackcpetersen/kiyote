@@ -9,7 +9,7 @@ class LeadHoopController(BaseIntegrationController):
         return {'first_name': 'first_name', 'last_name': 'last_name'}
 
     def static_params(self):
-        # TODO make this happen on the frontend
+        # TODO make this happen on the frontend - use form from contract? vertical?
         return self.fields.update({
             'call_center_dba': 'Grand Edu',
             'outbound_company': '2Grand Media',
