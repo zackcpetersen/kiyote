@@ -184,35 +184,35 @@ class SearchView(views.APIView):
                 if is_vendable:
                     vendable_offers_pks.add(offer.pk)
 
-    @staticmethod
-    def get_vertical_search_form(vertical, request):
-        form_name = products_constants.VERTICAL_SEARCH_FORMS.get(vertical)
-        form = eval(form_name)(data=request.GET)
-        return form
+    # @staticmethod
+    # def get_vertical_search_form(vertical, request):
+    #     form_name = products_constants.VERTICAL_SEARCH_FORMS.get(vertical)
+    #     form = eval(form_name)(data=request.GET)
+    #     return form
 
-    def find_vendable_buyer_contracts(self, data, buyer_contracts,
-                                      partner_contract, postal_code,
-                                      vendable_buyer_contracts_pks):
-        for buyer_contract in buyer_contracts:
-            is_vendable, exceptions = buyer_contract.is_vendable(
-                data, postal_code, partner_contract)
-            if is_vendable:
-                if buyer_contract.offer_contracts.exists():
-                    vendable_buyer_contracts_pks.add(buyer_contract.pk)
-                children = buyer_contract.get_children()
-                self.find_vendable_buyer_contracts(
-                    data, children, partner_contract, postal_code,
-                    vendable_buyer_contracts_pks)
+    # def find_vendable_buyer_contracts(self, data, buyer_contracts,
+    #                                   partner_contract, postal_code,
+    #                                   vendable_buyer_contracts_pks):
+    #     for buyer_contract in buyer_contracts:
+    #         is_vendable, exceptions = buyer_contract.is_vendable(
+    #             data, postal_code, partner_contract)
+    #         if is_vendable:
+    #             if buyer_contract.offer_contracts.exists():
+    #                 vendable_buyer_contracts_pks.add(buyer_contract.pk)
+    #             children = buyer_contract.get_children()
+    #             self.find_vendable_buyer_contracts(
+    #                 data, children, partner_contract, postal_code,
+    #                 vendable_buyer_contracts_pks)
 
-    @staticmethod
-    def find_vendable_offer_contracts(data, buyer_contracts,
-                                      partner_contract, postal_code,
-                                      vendable_offer_contract_pks):
-        for buyer_contract in buyer_contracts:
-            offer_contracts = buyer_contract.offer_contracts.all()
-            for offer_contract in offer_contracts:
-                is_vendable, exceptions = offer_contract.is_vendable(
-                    data, postal_code, partner_contract)
-                if is_vendable:
-                    if offer_contract.offer:
-                        vendable_offer_contract_pks.add(offer_contract.pk)
+    # @staticmethod
+    # def find_vendable_offer_contracts(data, buyer_contracts,
+    #                                   partner_contract, postal_code,
+    #                                   vendable_offer_contract_pks):
+    #     for buyer_contract in buyer_contracts:
+    #         offer_contracts = buyer_contract.offer_contracts.all()
+    #         for offer_contract in offer_contracts:
+    #             is_vendable, exceptions = offer_contract.is_vendable(
+    #                 data, postal_code, partner_contract)
+    #             if is_vendable:
+    #                 if offer_contract.offer:
+    #                     vendable_offer_contract_pks.add(offer_contract.pk)
