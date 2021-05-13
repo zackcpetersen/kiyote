@@ -38,7 +38,9 @@ class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
         if class_name == 'OfferContract':
             # isinstance(self, OfferContract) would require circular import
             contract = self.parent
-        elif class_name == 'BuyerContract' or class_name == 'PartnerContract':
+        elif class_name == 'BuyerContract' or \
+                class_name == 'PartnerContract' or \
+                class_name == 'ApiIntegrationContract':
             contract = self
         else:
             raise contract_exceptions.OfferBuyerPartnerContractRequiredException(self)

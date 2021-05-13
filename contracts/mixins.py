@@ -21,6 +21,12 @@ def check_contract_vertical(sender, instance, **kwargs):
         raise contract_exceptions.VerticalRequiredException(instance)
 
 
+@receiver(pre_save, sender='integrations.ApiIntegrationContract')
+def check_contract_vertical(sender, instance, **kwargs):
+    if not instance.vertical:
+        raise contract_exceptions.VerticalRequiredException(instance)
+
+
 @receiver(pre_save, sender='contracts.Vertical')
 def add_vertical_form(sender, instance, **kwargs):
     if not instance.form:
@@ -28,6 +34,7 @@ def add_vertical_form(sender, instance, **kwargs):
 
 
 pre_save.connect(check_contract_vertical, sender='buyers.BuyerContract')
+pre_save.connect(check_contract_vertical, sender='integrations.ApiIntegrationContract')
 pre_save.connect(add_vertical_form, sender='contracts.Vertical')
 
 
