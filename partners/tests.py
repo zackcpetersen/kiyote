@@ -10,7 +10,7 @@ from buyers.models import BuyerContract, BuyerGroup, Offer, OfferContract
 from caps.models import DayCap, Caps, MonthCap
 from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
-from contracts.models import ContractRelation
+from contracts.models import ContractRelation, Vertical
 from deliveries.models import BuyerDelivery
 from leads.models import Lead
 from partners.exceptions import PricingTierLowerBoundException, UniquePricingTierException
@@ -29,16 +29,19 @@ class PartnerContractTests(TenantTestCase):
         self.buyer_group = BuyerGroup.objects.create(name='National Gyms')
 
         # Create BuyerContracts
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
             client=self.client,
             name='Online Fitness',
             buyer_group=self.buyer_group,
-            rpl=Decimal(10.0)
+            rpl=Decimal(10.0),
+            vertical=self.vertical
         )
         self.buyer_contract_secondary = BuyerContract.objects.create(
             client=self.client,
             name='Home Workouts',
-            buyer_group=self.buyer_group
+            buyer_group=self.buyer_group,
+            vertical=self.vertical
         )
 
         # Create Partner Contracts
@@ -98,7 +101,7 @@ class PartnerContractTests(TenantTestCase):
             created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
         self.product_group = ProductGroup.objects.create(
             name='Test Product Group', short_description='testing',
-            brand=self.brand, vertical='solar', created_at=datetime.now(),
+            brand=self.brand, created_at=datetime.now(),
             updated_at=datetime.now())
         self.product = Product.objects.create(name='Quarantine Muscle Egg',
                                               short_description='testing',
@@ -150,6 +153,7 @@ class PartnerContractTests(TenantTestCase):
         self.tier_api_url = '/api/pricing-tiers/'
         self.update_partner_contract_status_url = '/api/update-status/partners/'
         self.archived_contracts_url = '/api/archived-contracts/partners/'
+        self.update_alternate_id_status_url = '/api/update-alternate-id-status/'
 
     def test_campaign_code_generation(self):
         """
@@ -166,6 +170,32 @@ class PartnerContractTests(TenantTestCase):
             campaign_create_response.json().get('code'),
             campaign.code
         )
+
+    def test_partner_contract_alternate_ids(self):
+        """
+        Test Creation of Partner Contract post_save Alternate ID creation
+        """
+        data = {
+            'client': self.client.pk,
+            'name': 'Tertiary Partner Contract'
+        }
+        partner_contract_response = self.c.post(self.partner_url, data=data)
+        partner_contract = PartnerContract.objects.last()
+        self.assertEqual(
+            len(partner_contract.campaigncodealternateid_set.all()),
+            20
+        )
+
+        alternate_id = partner_contract.campaigncodealternateid_set.last()
+        self.assertTrue(alternate_id.enabled)
+        data = {
+            'alternate_id': alternate_id.pk,
+            'enabled': False
+        }
+        alternate_id_update_response = self.c.post(
+            self.update_alternate_id_status_url, data)
+        alternate_id.refresh_from_db()
+        self.assertFalse(alternate_id.enabled)
 
     def test_is_suppressed(self):
         """

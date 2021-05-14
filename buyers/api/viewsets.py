@@ -17,6 +17,7 @@ from buyers.models import BuyerContract, BuyerGroup, Offer, OfferUrl, \
 from caps.controllers import ContractCapsCalendarController
 from contracts import constants as contract_constants
 from forms import models as form_models
+from neutron.csv_controller import GenerateCSVController
 
 
 class OfferViewSet(viewsets.ModelViewSet):
@@ -206,22 +207,25 @@ class ScheduleOfferContract(views.APIView):
 
 class FpiDownloadView(views.APIView):
     def get(self, request):
-        form = buyer_forms.BuyerContractForm(request.GET)
+        form = buyer_forms.BuyerContractFpiForm(request.GET)
         if form.is_valid():
             contract = form.cleaned_data['contract']
             active_offer_contracts = [offer_contract.pk for offer_contract in
-                                      contract.offer_contracts.all() if offer_contract.active]
+                                      contract.offer_contracts.all() if
+                                      offer_contract.active or offer_contract.paused]
 
             fields_and_locations = {
                 'buyer_contract_fields': self.format_fields(
                     contract.fields,
                     offers=active_offer_contracts),
-                'buyer_contract_locations': contract.geo.locations.values_list('code', flat=True),
+                'buyer_contract_locations': list(contract.inherited_locations.values_list('code', flat=True)),
                 'offer_contract_fields': self.format_fields(self.offer_contract_fields(contract)),
                 'offer_contracts': self.offer_values(contract),
             }
 
             serializer = FpiBuyerSerializer(fields_and_locations)
+            if form.cleaned_data.get('csv_download'):
+                return self.fpi_csv(fields_and_locations, contract)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 
@@ -237,12 +241,13 @@ class FpiDownloadView(views.APIView):
                     'offer_contract_id': offer_contract.id,
                     'product': offer.product.name,
                     'brand': offer.product.product_group.brand.name,
-                    'vertical': offer.product.product_group.vertical,
-                    'status': offer.contract.inherited_status
+                    'vertical': offer.contract.vertical,
+                    'status': offer.contract.inherited_status,
+                    'locations': None
                 }
                 locations = offer_contract.geo.locations
                 if locations.exists():
-                    offer_values['locations'] = locations.values_list('code', flat=True)
+                    offer_values['locations'] = list(locations.values_list('code', flat=True))
                 offers.append(offer_values)
         return offers
 
@@ -267,6 +272,7 @@ class FpiDownloadView(views.APIView):
                 'label': type_field.label,
                 'type': type_field.type,
                 'offer_contract_ids': offers,
+                'options': None
             }
             if isinstance(type_field, form_models.OptionField):
                 field_values['options'] = type_field.options.values_list('label', 'mapping')
@@ -274,3 +280,19 @@ class FpiDownloadView(views.APIView):
                 field_values['options'] = [('true', True), ('false', False)]
             formatted_fields.append(field_values)
         return formatted_fields
+
+    def fpi_csv(self, fields_and_locations, contract):
+        rows = []
+        for header, items in fields_and_locations.items():
+            if items:
+                rows.append([header])
+                row = list(items[0].keys()) if isinstance(items[0], dict) else [items]
+                rows.append(row)
+                for item in items:
+                    if isinstance(item, dict):
+                        rows.append(list(item.values()))
+            rows.append([''])
+
+        filename = 'FPI Download - {}'.format(contract.name)
+        controller = GenerateCSVController(headers=[filename], rows=rows, filename=filename)
+        return controller.create_csv()

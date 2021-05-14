@@ -1,13 +1,15 @@
+import datetime
+
 from django.db.models import Count, ExpressionWrapper, FloatField, IntegerField, Sum, Q
 from django.db.models.functions.comparison import NullIf
 
 from analytics.api.serializers import LeadExportSerializer
 from analytics.aggregations import AggregationController
-from analytics.csv_controller import GenerateCSVController
 from analytics.exceptions import NoLeadsException
 from buyers.models import BuyerContract, OfferContract
 from clients.models import Client
 from leads.models import Lead
+from neutron.csv_controller import GenerateCSVController
 from partners.models import Campaign, PartnerContract
 
 
@@ -43,7 +45,8 @@ class AnalyticsBaseController:
             leads = LeadExportSerializer(self.leads, many=True).data
             headers = leads[0].keys()
             rows = [lead.values() for lead in leads]
-            csv_controller = GenerateCSVController(headers=headers, rows=rows)
+            filename = 'analytics_export_{}'.format(datetime.datetime.now())
+            csv_controller = GenerateCSVController(headers=headers, rows=rows, filename=filename)
             return csv_controller.create_csv()
         raise NoLeadsException()
 

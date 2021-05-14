@@ -49,6 +49,16 @@ def generate_campaign_code(sender, instance, **kwargs):
 pre_save.connect(generate_campaign_code, sender='partners.Campaign')
 
 
+@receiver(post_save, sender='partners.PartnerContract')
+def generate_alternate_ids(sender, instance, **kwargs):
+    if not instance.campaigncodealternateid_set.exists():
+        instance.generate_campaign_code_alternate_ids(
+            size=partners_constants.DEFAULT_ALTERNATE_IDS_FOR_CONTRACT)
+
+
+post_save.connect(generate_alternate_ids, sender='partners.PartnerContract')
+
+
 class Channel(models.Model):
     name = models.CharField(max_length=255, blank=True, null=True)
 
@@ -70,6 +80,19 @@ class PartnerContract(PartnerContractCapsMixin,
 
     def __str__(self):
         return '{} ({})'.format(self.name, self.pk)
+
+    def get_alternate_ids(self):
+        return self.campaigncodealternateid_set.all()
+
+    def generate_campaign_code_alternate_ids(self, size):
+        for i in range(size):
+            CampaignCodeAlternateId.create_with_random(self)
+
+    def select_random_alternate_id(self):
+        q = self.campaigncodealternateid_set.filter(enabled=True)
+        if q.count() == 0:
+            return None
+        return q.order_by('?')[0].random_id
 
 
 class Campaign(TimestampMixin, models.Model):
@@ -121,3 +144,24 @@ class PricingTier(models.Model):
                                          self.upper_bound,
                                          self.payout,
                                          self.pricing_tier_group)
+
+
+class CampaignCodeAlternateId(models.Model):
+    contract = models.ForeignKey(PartnerContract, on_delete=models.CASCADE)
+    random_id = models.CharField(max_length=12, unique=True)
+    enabled = models.BooleanField(default=True)
+
+    @classmethod
+    def create_with_random(cls, contract):
+        return cls.objects.create(
+            contract=contract, random_id=cls.generate_random_id())
+
+    @classmethod
+    def generate_random_id(cls):
+        random_id = neutron_utils.generate_random_value(
+            partners_constants.ALTERNATE_ID_RANDOM_ID_LENGTH)
+        if not cls.objects.filter(random_id=random_id).exists():
+            return random_id
+
+    class Meta:
+        ordering = ['id']
