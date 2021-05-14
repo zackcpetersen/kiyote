@@ -4,8 +4,9 @@ from django.db import models
 from PIL import Image as PILImage
 from tempfile import NamedTemporaryFile
 
+from neutron import constants as neutron_constants
 from neutron.mixins import TimestampMixin
-from products import constants
+from products import constants as product_constants
 
 
 def _get_file_path(self, filename):
@@ -93,7 +94,7 @@ class BaseScalingImage(BaseImage):
 
     def is_original(self):
         # checks if self is original image scale
-        return self.scale_name == constants.IMAGE_ORIGINAL_NAME
+        return self.scale_name == product_constants.IMAGE_ORIGINAL_NAME
 
     class Meta:
         abstract = True
@@ -110,7 +111,7 @@ class Brand(BaseProduct):
 class BrandLogo(BaseScalingImage):
     brand = models.ForeignKey(Brand, related_name='logos',
                               on_delete=models.PROTECT)
-    scales = constants.BRAND_LOGO_SCALES
+    scales = product_constants.BRAND_LOGO_SCALES
 
     def create_scaled_image(self, scale_name, new_image_file):
         # override of BaseScalingImage create_scaled_image to include brand
@@ -122,7 +123,7 @@ class BrandLogo(BaseScalingImage):
 class BrandBanner(BaseScalingImage):
     brand = models.ForeignKey(Brand, related_name='banners',
                               on_delete=models.PROTECT)
-    scales = constants.BRAND_BANNER_SCALES
+    scales = product_constants.BRAND_BANNER_SCALES
 
     def create_scaled_image(self, scale_name, new_image_file):
         # override of BaseScalingImage create_scaled_image to include brand
@@ -133,8 +134,6 @@ class BrandBanner(BaseScalingImage):
 
 class ProductGroup(BaseProduct):
     brand = models.ForeignKey(Brand, on_delete=models.PROTECT)
-    vertical = models.CharField(max_length=255,
-                                choices=constants.VERTICAL_CHOICES)
 
     def __str__(self):
         return 'Product Group: {}'.format(self.name)
