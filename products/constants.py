@@ -1,10 +1,7 @@
-VERTICAL_EDUCATION = 'education'
-VERTICAL_CHOICES = (
-    (VERTICAL_EDUCATION, 'Education'),
-)
+from neutron import constants as neutron_constants
 
 VERTICAL_SEARCH_FORMS = {
-    VERTICAL_EDUCATION: 'SearchEducationForm'
+    neutron_constants.VERTICAL_EDUCATION: 'SearchEducationForm'
 }
 
 PHONE_HOME = 'home'

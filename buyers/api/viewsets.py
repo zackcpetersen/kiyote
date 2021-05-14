@@ -241,7 +241,7 @@ class FpiDownloadView(views.APIView):
                     'offer_contract_id': offer_contract.id,
                     'product': offer.product.name,
                     'brand': offer.product.product_group.brand.name,
-                    'vertical': offer.product.product_group.vertical,
+                    'vertical': offer.contract.vertical,
                     'status': offer.contract.inherited_status,
                     'locations': None
                 }

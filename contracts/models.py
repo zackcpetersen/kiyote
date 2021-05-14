@@ -4,9 +4,21 @@ from mptt.models import MPTTModel, TreeForeignKey
 from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
 from contracts.mixins import ContractRelationCapsMixin, ScheduledStartMixin, StatusMixin
-from forms.models import Field
+from forms.models import Field, Form
 from locations.models import Location
 from neutron.mixins import TimestampMixin
+
+
+class Vertical(models.Model):
+    name = models.CharField(max_length=255, unique=True,
+                            choices=contract_constants.VERTICAL_CHOICES)
+    form = models.OneToOneField(Form,
+                                on_delete=models.SET_NULL,
+                                null=True,
+                                blank=True)
+
+    def __str__(self):
+        return self.name
 
 
 class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
@@ -15,6 +27,8 @@ class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
 
     parent = TreeForeignKey('self', on_delete=models.CASCADE, null=True,
                             blank=True, related_name='children')
+    vertical = models.ForeignKey(Vertical, on_delete=models.PROTECT,
+                                 blank=True, null=True)
 
     class Meta:
         abstract = True
