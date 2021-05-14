@@ -11,6 +11,8 @@ from elasticmock import elasticmock
 from accounts.models import User
 from buyers.exceptions import ContractGeoNotAllowedException
 from buyers.models import BuyerContract, Offer, OfferContract
+from contracts import constants as contract_constants
+from contracts.models import Vertical
 from clients.models import Client
 from geos import constants as geos_constants
 from geos.elastic.elasticsearch_wrapper import ElasticSearchWrapper
@@ -41,8 +43,9 @@ class GeoModelMethodTests(TenantTestCase):
             world=self.earth)
 
         self.client1 = Client.objects.create(name='Client1', slug='client1')
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract1 = BuyerContract.objects.create(
-            name='BuyerContract1', client=self.client1, parent=None)
+            name='BuyerContract1', client=self.client1, parent=None, vertical=self.vertical)
 
     def test_get_locations_by_codes(self):
         locations = Geo.get_locations_by_codes([self.location1.code])
@@ -76,11 +79,12 @@ class GeoSaveTests(TenantTestCase):
             world=self.earth)
 
         self.client1 = Client.objects.create(name='Client1', slug='client1')
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract1 = BuyerContract.objects.create(
-            name='BuyerContract1', client=self.client1, parent=None)
+            name='BuyerContract1', client=self.client1, parent=None, vertical=self.vertical)
         self.buyer_contract2 = BuyerContract.objects.create(
             name='BuyerContract2', client=self.client1,
-            parent=self.buyer_contract1)
+            parent=self.buyer_contract1, vertical=self.vertical)
 
     def test_adding_location(self):
         self.buyer_contract1.geo.locations.add(self.location1)
@@ -111,6 +115,7 @@ class GeoVendabilityTests(TenantTestCase):
         self.earth.save()
 
         self.client1 = Client.objects.create(name='Client1', slug='client1')
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.channel = Channel.objects.create(name='Testing Channel')
         self.pricing_tier_group = PricingTierGroup.objects.create(
             name='Testing Pricing Tier Group')
@@ -147,7 +152,7 @@ class GeoVendabilityTests(TenantTestCase):
             world=self.earth)
 
         bc1 = BuyerContract.objects.create(
-            name='BuyerContract1', client=self.client1, parent=None)
+            name='BuyerContract1', client=self.client1, parent=None, vertical=self.vertical)
         bc1.channels.add(self.channel)
         bc1.geo.locations.add(location2)
         bc1.save()
@@ -159,7 +164,7 @@ class GeoVendabilityTests(TenantTestCase):
         campus = Campus.objects.create(
             name='Test Campus', short_description='testing',
             created_at=datetime.now(), updated_at=datetime.now(),
-            brand=brand, vertical='education', address1='123 test ln',
+            brand=brand, address1='123 test ln',
             address2='Ste 300', city='Salt Lake City', state='UT',
             postal_code='84101', phone_type='work', phone_number='8015551234',
             phone_extension='1234', description='testing',
@@ -208,7 +213,6 @@ class GeoVendabilityTests(TenantTestCase):
                                 'id': offer.product.product_group.pk,
                                 'name': offer.product.product_group.name,
                                 'short_description': offer.product.product_group.short_description,
-                                'vertical': offer.product.product_group.vertical,
                                 'is_online': offer.product.product_group.campus.is_online,
                                 'address1': offer.product.product_group.campus.address1,
                                 'address2': offer.product.product_group.campus.address2,
@@ -243,10 +247,10 @@ class GeoVendabilityTests(TenantTestCase):
             world=self.earth)
 
         bc2 = BuyerContract.objects.create(
-            name='BuyerContract2', client=self.client1, parent=None)
+            name='BuyerContract2', client=self.client1, parent=None, vertical=self.vertical)
         bc2.channels.add(self.channel)
         bc3 = BuyerContract.objects.create(
-            name='BuyerContract3', client=self.client1, parent=bc2)
+            name='BuyerContract3', client=self.client1, parent=bc2, vertical=self.vertical)
         bc3.channels.add(self.channel)
         bc3.geo.locations.add(location3)
         bc3.save()
@@ -258,7 +262,7 @@ class GeoVendabilityTests(TenantTestCase):
         campus = Campus.objects.create(
             name='Test Campus', short_description='testing',
             created_at=datetime.now(), updated_at=datetime.now(),
-            brand=brand, vertical='education', address1='123 test ln',
+            brand=brand, address1='123 test ln',
             address2='Ste 300', city='Salt Lake City', state='UT',
             postal_code='84101', phone_type='work', phone_number='8015551234',
             phone_extension='1234', description='testing',
@@ -307,7 +311,6 @@ class GeoVendabilityTests(TenantTestCase):
                                 'id': offer.product.product_group.pk,
                                 'name': offer.product.product_group.name,
                                 'short_description': offer.product.product_group.short_description,
-                                'vertical': offer.product.product_group.vertical,
                                 'is_online': offer.product.product_group.campus.is_online,
                                 'address1': offer.product.product_group.campus.address1,
                                 'address2': offer.product.product_group.campus.address2,
@@ -352,6 +355,7 @@ class GeoApiTest(TenantTestCase):
         self.earth.save()
 
         self.client1 = Client.objects.create(name='Client1', slug='client1')
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
 
         self.location1 = Location.objects.create(
             name='United States', code='us',
@@ -399,7 +403,7 @@ class GeoApiTest(TenantTestCase):
             world=self.earth)
         bc1 = BuyerContract.objects.create(name='BuyerContract1',
                                            client=self.client1,
-                                           parent=None)
+                                           parent=None, vertical=self.vertical)
         locations_flat_list = '{},{},{}'.format(location1.code,
                                                 location2.code,
                                                 location3.code)
@@ -434,7 +438,7 @@ class GeoApiTest(TenantTestCase):
     def test_city_not_allowed_add_locations(self):
         bc1 = BuyerContract.objects.create(name='BuyerContract1',
                                            client=self.client1,
-                                           parent=None)
+                                           parent=None, vertical=self.vertical)
         locations_flat_list = '{},{},{}'.format(self.location1.code,
                                              self.location3.code,
                                              self.location4.code)
@@ -455,7 +459,7 @@ class GeoApiTest(TenantTestCase):
     def test_locations_not_in_database(self):
         bc1 = BuyerContract.objects.create(name='BuyerContract1',
                                            client=self.client1,
-                                           parent=None)
+                                           parent=None, vertical=self.vertical)
         locations_flat_list = '999,1000'
         locations_not_in_db_response = self.c.post(self.add_locations_api, {
             'geos': [bc1.geo.pk, ],
@@ -479,7 +483,7 @@ class GeoApiTest(TenantTestCase):
             world=self.earth)
         bc1 = BuyerContract.objects.create(name='BuyerContract1',
                                            client=self.client1,
-                                           parent=None)
+                                           parent=None, vertical=self.vertical)
         locations_flat_list = '{}'.format(location1.code)
         self.c.post(self.add_locations_api, {
             'geos': [bc1.geo.pk, ],
@@ -504,7 +508,7 @@ class GeoApiTest(TenantTestCase):
 
         bc1 = BuyerContract.objects.create(name='BuyerContract1',
                                            client=self.client1,
-                                           parent=None)
+                                           parent=None, vertical=self.vertical)
         bc1.geo.locations.add(location1, location2)
         bc1.save()
 
@@ -548,7 +552,7 @@ class GeoApiTest(TenantTestCase):
 
         bc1 = BuyerContract.objects.create(name='BuyerContract1',
                                            client=self.client1,
-                                           parent=None)
+                                           parent=None, vertical=self.vertical)
 
         add_csv_upload_locations_response = self.c.post(
             self.add_locations_api, {'geos': [bc1.geo.pk, ],
@@ -574,7 +578,7 @@ class GeoApiTest(TenantTestCase):
 
         bc1 = BuyerContract.objects.create(name='BuyerContract1',
                                            client=self.client1,
-                                           parent=None)
+                                           parent=None, vertical=self.vertical)
         bc1.geo.locations.add(location1, location2)
         bc1.save()
 
@@ -595,7 +599,7 @@ class GeoApiTest(TenantTestCase):
 
         bc1 = BuyerContract.objects.create(name='BuyerContract1',
                                            client=self.client1,
-                                           parent=None)
+                                           parent=None, vertical=self.vertical)
         bc1.geo.locations.add(location1, location2)
         bc1.save()
 
@@ -619,7 +623,7 @@ class GeoApiTest(TenantTestCase):
 
         bc1 = BuyerContract.objects.create(name='BuyerContract1',
                                            client=self.client1,
-                                           parent=None)
+                                           parent=None, vertical=self.vertical)
         bc1.geo.locations.add(location1)
         bc1.save()
 
@@ -653,7 +657,7 @@ class GeoApiTest(TenantTestCase):
 
         bc1 = BuyerContract.objects.create(name='BuyerContract1',
                                            client=self.client1,
-                                           parent=None)
+                                           parent=None, vertical=self.vertical)
 
         both_flat_csv_failed_response = self.c.post(
             self.add_locations_api, {'geos': [bc1.geo.pk, ],
@@ -676,7 +680,7 @@ class GeoApiTest(TenantTestCase):
     def test_x_no_params_failed_upload(self):
         bc1 = BuyerContract.objects.create(name='BuyerContract1',
                                            client=self.client1,
-                                           parent=None)
+                                           parent=None, vertical=self.vertical)
 
         no_params_passed_failed_response = self.c.post(
             self.add_locations_api, {'geos': [bc1.geo.pk, ]})
@@ -724,8 +728,9 @@ class GeoElasticTests(TenantTestCase):
             scope=locations_constants.SCOPE_POSTAL_CODE,
             parent=self.location3, world=self.earth)
 
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.bc1 = BuyerContract.objects.create(
-            name='BuyerContract1', client=self.client1, parent=None)
+            name='BuyerContract1', client=self.client1, parent=None, vertical=self.vertical)
         self.bc1.geo.locations.add(self.location4)
         self.bc1.save()
 

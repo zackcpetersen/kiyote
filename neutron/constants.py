@@ -1,0 +1,4 @@
+VERTICAL_EDUCATION = 'education'
+VERTICAL_CHOICES = (
+    (VERTICAL_EDUCATION, 'Education'),
+)

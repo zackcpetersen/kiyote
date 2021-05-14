@@ -45,7 +45,7 @@ class AnalyticsBaseController:
             leads = LeadExportSerializer(self.leads, many=True).data
             headers = leads[0].keys()
             rows = [lead.values() for lead in leads]
-            filename = 'analytics_export_{'.format(datetime.datetime.now())
+            filename = 'analytics_export_{}'.format(datetime.datetime.now())
             csv_controller = GenerateCSVController(headers=headers, rows=rows, filename=filename)
             return csv_controller.create_csv()
         raise NoLeadsException()

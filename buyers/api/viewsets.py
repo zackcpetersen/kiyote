@@ -241,9 +241,9 @@ class FpiDownloadView(views.APIView):
                     'offer_contract_id': offer_contract.id,
                     'product': offer.product.name,
                     'brand': offer.product.product_group.brand.name,
-                    'vertical': offer.product.product_group.vertical,
-                    'status': offer.contract.inherited_status,
-                    'locations': None
+                    'locations': None,
+                    'vertical': offer.contract.vertical,
+                    'status': offer.contract.inherited_status
                 }
                 locations = offer_contract.geo.locations
                 if locations.exists():

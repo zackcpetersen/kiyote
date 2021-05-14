@@ -5,11 +5,30 @@ from dateutil.relativedelta import relativedelta
 from django.db import models
 from django.db.models import Count
 from django.db.models.functions import TruncDay, TruncMonth
+from django.db.models.signals import pre_save
+from django.dispatch import receiver
 
 from caps.models import Caps
 from contracts import constants
-from contracts.exceptions import ContractRelationIsCappedException
+from contracts import exceptions as contract_exceptions
+from forms.models import Form
 from leads.models import Lead
+
+
+@receiver(pre_save, sender='buyers.BuyerContract')
+def check_contract_vertical(sender, instance, **kwargs):
+    if not instance.vertical:
+        raise contract_exceptions.VerticalRequiredException(instance)
+
+
+@receiver(pre_save, sender='contracts.Vertical')
+def add_vertical_form(sender, instance, **kwargs):
+    if not instance.form:
+        instance.form = Form.objects.create()
+
+
+pre_save.connect(check_contract_vertical, sender='buyers.BuyerContract')
+pre_save.connect(add_vertical_form, sender='contracts.Vertical')
 
 
 class StatusMixin(models.Model):
@@ -63,7 +82,7 @@ class ContractRelationCapsMixin(models.Model):
             month_cap = self.caps.monthcap_set.get(date=date)
             leads = self.month_cap_leads_sold_count(month_cap)
             if leads >= month_cap.limit:
-                return True, [ContractRelationIsCappedException(
+                return True, [contract_exceptions.ContractRelationIsCappedException(
                     leads, month_cap)]
             else:
                 return False, []
@@ -76,7 +95,7 @@ class ContractRelationCapsMixin(models.Model):
             day_cap = self.caps.daycap_set.get(date=date)
             leads = self.day_cap_leads_sold_count(day_cap)
             if leads >= day_cap.limit:
-                return True, [ContractRelationIsCappedException(
+                return True, [contract_exceptions.ContractRelationIsCappedException(
                     leads, day_cap)]
             else:
                 return False, []
