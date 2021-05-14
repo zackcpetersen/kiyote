@@ -27,9 +27,9 @@ class GeoAddLocationView(views.APIView):
                 if form.cleaned_data.get('nuke_replace'):
                     geo.locations.clear()
                 geo.locations.add(*geo_locations)
-                locations = geo.locations.all()
                 descendant_locations = []
-                state_locations = [location for location in locations if location.scope == constants.SCOPE_REGION]
+                state_locations = geo.locations.filter(
+                    scope=constants.SCOPE_REGION)
                 for location in state_locations:
                     descendant_locations.append([
                         loc for loc in location.get_descendants().filter(
