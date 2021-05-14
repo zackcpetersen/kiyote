@@ -15,10 +15,12 @@ class GeoForm(forms.Form):
             converted_locations_delimiters = form_locations.replace("\n", ",")
             locations = [loc.strip() for loc in
                          converted_locations_delimiters.split(',')]
-            invalid_scopes = [loc.code for loc in Location.objects.filter(
-                code__in=locations, scope__in=[location_constants.SCOPE_PLANET,
-                                               location_constants.SCOPE_COUNTRY,
-                                               location_constants.SCOPE_CITY])]
+            invalid_scopes = Location.objects.filter(
+                code__in=locations, scope__in=[
+                    location_constants.SCOPE_PLANET,
+                    location_constants.SCOPE_COUNTRY,
+                    location_constants.SCOPE_CITY
+                ]).values_list('code', flat=True)
             if invalid_scopes:
                 invalid_scopes.sort()
                 raise geo_exceptions.GeoAddLocationByInvalidScopeException(
