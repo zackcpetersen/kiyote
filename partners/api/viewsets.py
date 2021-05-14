@@ -11,9 +11,9 @@ from contracts import constants as contract_constants
 from partners.api.serializers import CampaignSerializer, ChannelSerializer, \
     PartnerContractSerializer, PartnerContractStatusSerializer
 from partners.api.serializers import PricingTierGroupSerializer, PricingTierSerializer, \
-    SchedulePartnerContractSerializer
+    SchedulePartnerContractSerializer, CampaignCodeAlternateIdSerializer
 from partners.forms import PartnerContractCapsForm, PartnerContractStatusForm, \
-    SchedulePartnerContractForm
+    SchedulePartnerContractForm, AlternateIdStatusForm
 from partners.models import Campaign, Channel, PartnerContract
 from partners.models import PricingTierGroup, \
     PricingTier
@@ -136,5 +136,18 @@ class SchedulePartnerContract(views.APIView):
             contracts.update(activate_at=form.cleaned_data['start'],
                              status=contract_constants.STATUS_PAUSED)
             serializer = SchedulePartnerContractSerializer(contracts, many=True)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+
+class UpdateAlternateIdStatus(views.APIView):
+    def post(self, request):
+        form = AlternateIdStatusForm(request.data)
+        if form.is_valid():
+            alternate_id = form.cleaned_data['alternate_id']
+            enabled = form.cleaned_data['enabled']
+            alternate_id.enabled = enabled
+            alternate_id.save()
+            serializer = CampaignCodeAlternateIdSerializer(alternate_id)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)

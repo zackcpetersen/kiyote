@@ -1,4 +1,3 @@
-import datetime
 import csv
 from typing import Dict, List
 
@@ -6,10 +5,10 @@ from django.http import HttpResponse
 
 
 class GenerateCSVController:
-    def __init__(self, headers: List[str], rows: List[Dict[str, str]], filename: str = None):
+    def __init__(self, headers: List[str], rows: List[Dict[str, str]], filename: str):
         self.headers = headers
         self.rows = rows
-        self.filename = filename if filename else 'analytics_export_{}.csv'.format(datetime.date.today())
+        self.filename = '{}.csv'.format(filename)
 
     def create_csv(self):
         response = HttpResponse(content_type='text/csv')
