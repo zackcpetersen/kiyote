@@ -44,3 +44,7 @@ class SearchEducationForm(SearchForm):
         queryset=EducationDegreeLevel.objects.all(),
         to_field_name='pk',
         required=False)
+
+
+class CompleteOfferContentForm(forms.Form):
+    offer_id = forms.CharField(max_length=255, required=True)
