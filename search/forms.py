@@ -101,3 +101,7 @@ class SearchEducationForm(SearchForm):
     degree_level = forms.ModelChoiceField(
         queryset=EducationDegreeLevel.objects.all(),
         required=False)
+
+
+class CompleteOfferContentForm(forms.Form):
+    offer_id = forms.CharField(max_length=255, required=True)
