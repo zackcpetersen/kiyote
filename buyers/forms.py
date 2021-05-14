@@ -1,4 +1,4 @@
-from django.forms import Form, ModelChoiceField, ModelMultipleChoiceField
+from django.forms import BooleanField, Form, ModelChoiceField, ModelMultipleChoiceField
 from buyers.models import BuyerContract, OfferContract
 from caps.forms import CapsForm
 from contracts.forms import ContractUpdateStatusForm, ScheduleStartForm
@@ -28,8 +28,9 @@ class ScheduleOfferContractForm(ScheduleStartForm):
     contracts = ModelMultipleChoiceField(queryset=OfferContract.objects.all())
 
 
-class BuyerContractForm(Form):
+class BuyerContractFpiForm(Form):
     contract = ModelChoiceField(queryset=BuyerContract.objects.all())
+    csv_download = BooleanField(required=False)
 
     def clean_contract(self):
         if not self.cleaned_data['contract'].offers:
