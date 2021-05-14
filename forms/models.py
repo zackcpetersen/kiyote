@@ -137,7 +137,6 @@ class Field(models.Model):
     mapping = models.CharField(max_length=2048, null=True, blank=True)
     order = models.PositiveSmallIntegerField(default=0)
     deliver = models.BooleanField(default=True)
-    # TODO should type come from Base Option/Text Field?
     type = models.CharField(max_length=1020, null=True, blank=True)
 
     def __str__(self):

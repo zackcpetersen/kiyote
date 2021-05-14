@@ -1,6 +1,14 @@
 from rest_framework.exceptions import APIException
 
 
+class ContractDuplicateFieldException(APIException):
+    status_code = 409
+
+    def __init__(self, contract, ancestor, field):
+        self.detail = '{} is already being used by {}, which is ' \
+                      'related to {}'.format(field, ancestor, contract)
+
+
 class ContractRelationIsCappedException(Exception):
     def __init__(self, leads_count, cap):
         self.leads_count = leads_count
@@ -17,3 +25,10 @@ class OfferBuyerPartnerContractRequiredException(APIException):
     def __init__(self, contract):
         self.detail = '{} must be an Offer, Buyer, or Partner contract, not {}'.format(
             contract, contract.__class__.__name__)
+
+
+class VerticalRequiredException(APIException):
+    status_code = 409
+
+    def __init__(self, contract):
+        self.detail = 'Vertical is required for {}'.format(contract)

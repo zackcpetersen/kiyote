@@ -10,7 +10,7 @@ from buyers.models import BuyerContract, BuyerGroup, Offer, OfferContract
 from caps.models import DayCap, Caps, MonthCap
 from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
-from contracts.models import ContractRelation
+from contracts.models import ContractRelation, Vertical
 from deliveries.models import BuyerDelivery
 from leads.models import Lead
 from partners.exceptions import PricingTierLowerBoundException, UniquePricingTierException
@@ -29,16 +29,19 @@ class PartnerContractTests(TenantTestCase):
         self.buyer_group = BuyerGroup.objects.create(name='National Gyms')
 
         # Create BuyerContracts
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
             client=self.client,
             name='Online Fitness',
             buyer_group=self.buyer_group,
-            rpl=Decimal(10.0)
+            rpl=Decimal(10.0),
+            vertical=self.vertical
         )
         self.buyer_contract_secondary = BuyerContract.objects.create(
             client=self.client,
             name='Home Workouts',
-            buyer_group=self.buyer_group
+            buyer_group=self.buyer_group,
+            vertical=self.vertical
         )
 
         # Create Partner Contracts
@@ -98,7 +101,7 @@ class PartnerContractTests(TenantTestCase):
             created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
         self.product_group = ProductGroup.objects.create(
             name='Test Product Group', short_description='testing',
-            brand=self.brand, vertical='solar', created_at=datetime.now(),
+            brand=self.brand, created_at=datetime.now(),
             updated_at=datetime.now())
         self.product = Product.objects.create(name='Quarantine Muscle Egg',
                                               short_description='testing',
