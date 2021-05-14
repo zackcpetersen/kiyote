@@ -46,7 +46,12 @@ class LocationsCsvImporter(object):
     @staticmethod
     def get_postal_code(row):
         code_column = 'postcode'
-        return row[code_column]
+        postal_code = row[code_column]
+        if len(postal_code) == 3:
+            postal_code = '00{}'.format(postal_code)
+        elif len(postal_code) == 4:
+            postal_code = '0{}'.format(postal_code)
+        return postal_code
 
     @staticmethod
     def split_name_code(name_code):
@@ -72,7 +77,7 @@ class LocationsCsvImporter(object):
 
     def get_csv_data(self):
         with open(self.filepath) as csv_file:
-            file_data = csv.DictReader(csv_file, delimiter=';')
+            file_data = csv.DictReader(csv_file, delimiter=',')
             csv_data = list()
             for row in file_data:
                 row_dict = self.get_row_dict(row, self.scopes)

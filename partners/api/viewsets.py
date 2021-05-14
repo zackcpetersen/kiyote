@@ -133,7 +133,7 @@ class SchedulePartnerContract(views.APIView):
         form = SchedulePartnerContractForm(request.data)
         if form.is_valid():
             contracts = form.cleaned_data['contracts']
-            contracts.update(scheduled_start=form.cleaned_data['start'],
+            contracts.update(activate_at=form.cleaned_data['start'],
                              status=contract_constants.STATUS_PAUSED)
             serializer = SchedulePartnerContractSerializer(contracts, many=True)
             return Response(status=200, data=serializer.data)

@@ -446,20 +446,21 @@ class ContractTests(TenantTestCase):
 
         self.assertEqual(copy_request.json(), response_data)
 
-    def test_update_contract_scheduled_start(self):
+    def test_update_contract_activate_at(self):
         # Assert that no schedules exists
         buyer_response = self.c.get('{}{}/'.format(self.buyer_url, self.buyer_contract.pk))
         partner_response = self.c.get('{}{}/'.format(self.partner_url, self.partner_contract.pk))
-        self.assertFalse(buyer_response.json()['scheduled_start'])
-        self.assertFalse(partner_response.json()['scheduled_start'])
+        self.assertFalse(buyer_response.json()['activate_at'])
+        self.assertFalse(partner_response.json()['activate_at'])
 
         buyer_response = self.c.get('{}{}/'.format(self.buyer_url, self.buyer_contract_secondary.pk))
         partner_response = self.c.get('{}{}/'.format(self.partner_url, self.partner_contract_secondary.pk))
-        self.assertFalse(buyer_response.json()['scheduled_start'])
-        self.assertFalse(partner_response.json()['scheduled_start'])
+        self.assertFalse(buyer_response.json()['activate_at'])
+        self.assertFalse(partner_response.json()['activate_at'])
 
         # Add schedules
-        start_at = str(date.today() + timedelta(days=7))
+        start_at = datetime.now(tz=pytz.utc) + timedelta(days=7)
+        start_at = start_at.strftime('%Y-%m-%dT%H:%m:%SZ')
         # Buyer contracts
         post_data = {
             "contracts": [self.buyer_contract.pk, self.buyer_contract_secondary.pk],
@@ -468,7 +469,7 @@ class ContractTests(TenantTestCase):
 
         response = self.c.post(self.schedule_buyer_contract_api, data=post_data)
         for contract in response.json():
-            self.assertEqual(contract['scheduled_start'], start_at)
+            self.assertEqual(contract['activate_at'], start_at)
 
         # Partner Contracts
         post_data = {
@@ -478,7 +479,7 @@ class ContractTests(TenantTestCase):
 
         response = self.c.post(self.schedule_partner_contract_api, data=post_data)
         for contract in response.json():
-            self.assertEqual(contract['scheduled_start'], start_at)
+            self.assertEqual(contract['activate_at'], start_at)
 
         # Try to set date in the past
         start_at = str(date.today() - timedelta(days=7))

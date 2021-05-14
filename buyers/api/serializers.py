@@ -40,7 +40,7 @@ class OfferContractSerializer(serializers.ModelSerializer):
         model = OfferContract
         fields = ['id', 'name', 'client', 'client_data', 'offer', 'form',
                   'parent_data', 'parent', 'buyer_ancestors', 'caps', 'geo',
-                  'status', 'scheduled_start', 'offer_data']
+                  'status', 'activate_at', 'offer_data']
 
     def get_offer(self, offercontract):
         if hasattr(offercontract, 'offer'):
@@ -89,7 +89,7 @@ class BuyerContractSerializer(serializers.ModelSerializer):
         fields = ['name', 'rpl', 'client', 'client_data', 'form', 'parent',
                   'caps', 'geo', 'deliveries', 'channels', 'buyer_group',
                   'ancestor_buyer_group', 'descendant_buyer_groups',
-                  'revenue_method', 'status', 'scheduled_start', 'id',
+                  'revenue_method', 'status', 'activate_at', 'id',
                   'children', 'descendants', 'offer_contracts', 'ancestors',
                   'offer_url_template']
 
@@ -115,13 +115,13 @@ class BuyerGroupSerializer(serializers.ModelSerializer):
 class BuyerContractStatusSerializer(serializers.ModelSerializer):
     class Meta:
         model = BuyerContract
-        fields = ['id', 'name', 'status', 'scheduled_start']
+        fields = ['id', 'name', 'status', 'activate_at']
 
 
 class OfferContractStatusSerializer(serializers.ModelSerializer):
     class Meta:
         model = OfferContract
-        fields = ['id', 'name', 'status', 'scheduled_start']
+        fields = ['id', 'name', 'status', 'activate_at']
 
 
 class FpiFieldSerializer(serializers.Serializer):

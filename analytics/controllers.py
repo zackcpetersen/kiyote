@@ -1,6 +1,6 @@
 import datetime
 
-from django.db.models import Count, Sum, Q
+from django.db.models import Count, ExpressionWrapper, FloatField, IntegerField, Sum, Q
 from django.db.models.functions.comparison import NullIf
 
 from analytics.api.serializers import LeadExportSerializer
@@ -170,13 +170,15 @@ class LeadAnalyticsController(AnalyticsBaseController):
             self.leads = self.leads.filter(offer__contract=offer_contract)
 
     def generate_queryset(self):
-        lead_count = NullIf(Count('pk'), 0)
-        sold_count = NullIf(Count('pk', filter=Q(sold_at__isnull=False)), 0)
-        revenue = NullIf(Sum('revenue'), 0)
-        margin = NullIf(Sum('margin'), 0)
-        payout = NullIf(Sum('payout'), 0)
-        scrub_rate = ((lead_count - sold_count) / lead_count * 100)
-        margin_percent = (margin / revenue)
+        lead_count = NullIf(Count('pk', output_field=IntegerField()), 0)
+        sold_count = NullIf(Count('pk', filter=Q(
+            sold_at__isnull=False), output_field=IntegerField()), 0)
+        revenue = NullIf(Sum('revenue', output_field=FloatField()), 0.0)
+        margin = NullIf(Sum('margin', output_field=FloatField()), 0.0)
+        payout = NullIf(Sum('payout', output_field=FloatField()), 0.0)
+        scrub_rate = ExpressionWrapper(((lead_count - sold_count) / lead_count * 100),
+                                       output_field=IntegerField())
+        margin_percent = ExpressionWrapper((margin / revenue), output_field=FloatField())
 
         self.totals = self.leads.aggregate(
             lead_count=lead_count,

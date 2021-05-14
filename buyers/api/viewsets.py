@@ -157,7 +157,7 @@ class ScheduleBuyerContract(views.APIView):
         form = buyer_forms.ScheduleBuyerContractForm(request.data)
         if form.is_valid():
             contracts = form.cleaned_data['contracts']
-            contracts.update(scheduled_start=form.cleaned_data['start'],
+            contracts.update(activate_at=form.cleaned_data['start'],
                              status=contract_constants.STATUS_PAUSED)
             serializer = BuyerContractStatusSerializer(contracts, many=True)
             return Response(status=200, data=serializer.data)
@@ -198,7 +198,7 @@ class ScheduleOfferContract(views.APIView):
         form = buyer_forms.ScheduleOfferContractForm(request.data)
         if form.is_valid():
             contracts = form.cleaned_data['contracts']
-            contracts.update(scheduled_start=form.cleaned_data['start'],
+            contracts.update(activate_at=form.cleaned_data['start'],
                              status=contract_constants.STATUS_PAUSED)
             serializer = OfferContractStatusSerializer(contracts, many=True)
             return Response(status=200, data=serializer.data)
