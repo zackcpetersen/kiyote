@@ -55,23 +55,21 @@ class SearchOfferSerializer(serializers.ModelSerializer):
     def get_product_group(self, offer):
         if hasattr(offer.product, 'educationproduct'):
             if hasattr(offer.product.educationproduct.product_group, 'campus'):
-                offer_campus = Campus.objects.get(
-                    pk=offer.product.educationproduct.product_group.campus.pk)
+                offer_campus = offer.product.product_group.campus
                 return SearchCampusSerializer(offer_campus,
                                               read_only=True).data
         else:
-            offer_product_group = ProductGroup.objects.get(
-                pk=offer.product.product_group.pk)
+            offer_product_group = offer.product.product_group
             return SearchProductGroupSerializer(offer_product_group,
                                                 read_only=True).data
 
     def get_product(self, offer):
         if hasattr(offer.product, 'educationproduct'):
-            offer_product = EducationProduct.objects.get(pk=offer.product.pk)
+            offer_product = offer.product.educationproduct
             return SearchEducationProductSerializer(offer_product,
                                                     read_only=True).data
         else:
-            offer_product = Product.objects.get(pk=offer.product.pk)
+            offer_product = offer.product
             return SearchProductSerializer(offer_product,
                                            read_only=True).data
 
@@ -141,12 +139,12 @@ class SearchOfferContentBrandSerializer(serializers.ModelSerializer):
 
     @staticmethod
     def get_banners(brand):
-        banners = BrandBanner.objects.filter(brand=brand)
+        banners = brand.banners.all()
         return BrandBannerSerializer(banners, many=True).data
 
     @staticmethod
     def get_logos(brand):
-        logos = BrandLogo.objects.filter(brand=brand)
+        logos = brand.logos.all()
         return BrandLogoSerializer(logos, many=True).data
 
 
@@ -160,12 +158,12 @@ class SearchOfferContentCampusSerializer(serializers.ModelSerializer):
 
     @staticmethod
     def get_banners(campus):
-        banners = CampusBanner.objects.filter(campus=campus)
+        banners = campus.banners.all()
         return CampusBannerSerializer(banners, many=True).data
 
     @staticmethod
     def get_logos(campus):
-        logos = CampusLogo.objects.filter(campus=campus)
+        logos = campus.logos.all()
         return CampusLogoSerializer(logos, many=True).data
 
 
@@ -198,7 +196,7 @@ class SearchOfferContentSerializer(serializers.ModelSerializer):
 
     @staticmethod
     def get_brand(offer):
-        brand = Brand.objects.get(pk=offer.product.product_group.brand.pk)
+        brand = offer.product.product_group.brand
         return SearchOfferContentBrandSerializer(brand, read_only=True).data
 
     @staticmethod
@@ -206,24 +204,22 @@ class SearchOfferContentSerializer(serializers.ModelSerializer):
         if hasattr(offer.product, 'educationproduct'):
             if hasattr(offer.product.educationproduct.product_group,
                        'campus'):
-                offer_campus = Campus.objects.get(
-                    pk=offer.product.educationproduct.product_group.campus.pk)
+                offer_campus = offer.product.product_group.campus
                 return SearchOfferContentCampusSerializer(offer_campus,
                                                           read_only=True).data
         else:
-            offer_product_group = ProductGroup.objects.get(
-                pk=offer.product.product_group.pk)
+            offer_product_group = offer.product.product_group
             return SearchOfferContentProductGroupSerializer(
                 offer_product_group, read_only=True).data
 
     @staticmethod
     def get_product(offer):
         if hasattr(offer.product, 'educationproduct'):
-            offer_product = EducationProduct.objects.get(pk=offer.product.pk)
+            offer_product = offer.product.educationproduct
             return SearchOfferContentEducationProductSerializer(
                 offer_product, read_only=True).data
         else:
-            offer_product = Product.objects.get(pk=offer.product.pk)
+            offer_product = offer.product
             return SearchOfferContentProductSerializer(offer_product,
                                                        read_only=True).data
 
@@ -239,9 +235,10 @@ class CompleteOfferContentSerializer(serializers.Serializer):
 
     @staticmethod
     def get_offer_form(offer):
-        offer_form = Form.objects.get(offercontract__offer=offer)
+        offer_form = offer.contract.form
         return FormSerializer(offer_form).data
 
+    # TODO: want to revisit this as offer_meta currently hardcoded
     @staticmethod
     def get_offer_meta(offer):
         offer_meta = {
@@ -257,6 +254,6 @@ class CompleteOfferContentSerializer(serializers.Serializer):
             'ppl': offer.contract.parent.rpl,
             'product_id': offer.product.id,
             'status': offer.contract.status,
-            'vertical': offer.product.product_group.vertical
+            'vertical_id': offer.contract.parent.vertical.id
         }
         return offer_meta
