@@ -20,11 +20,10 @@ class GeoForm(forms.Form):
                     location_constants.SCOPE_PLANET,
                     location_constants.SCOPE_COUNTRY,
                     location_constants.SCOPE_CITY
-                ]).values_list('code', flat=True)
+                ]).values_list('code', flat=True).order_by('code')
             if invalid_scopes:
-                invalid_scopes.sort()
                 raise geo_exceptions.GeoAddLocationByInvalidScopeException(
-                    invalid_scopes)
+                    list(invalid_scopes))
 
             # Subtracting two sets to get difference and find invalid locations
             valid_locations = Location.objects.filter(
