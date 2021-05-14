@@ -1,10 +1,10 @@
 from django import forms
 
 from buyers.models import Offer
+from contracts import constants as contract_constants
 from forms.models import BaseField
 from locations.models import Location
 from partners.models import Campaign
-from products import constants as products_constants
 from products.models.education_models import AreaOfInterest, \
     EducationDegreeLevel
 
@@ -14,7 +14,7 @@ class SearchForm(forms.Form):
                                       to_field_name='code')
     postal_code = forms.ModelChoiceField(queryset=Location.objects.all(),
                                          to_field_name='code')
-    vertical = forms.ChoiceField(choices=products_constants.VERTICAL_CHOICES)
+    vertical = forms.ChoiceField(choices=contract_constants.VERTICAL_CHOICES)
     exclude_sister_brands_by_offer_id = forms.ModelMultipleChoiceField(
         queryset=Offer.objects.all(), required=False)
 

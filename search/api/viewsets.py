@@ -153,7 +153,7 @@ class SearchView(views.APIView):
     def find_vendable_offers(data, vertical, vendable_offer_contract_offers,
                              vendable_offers_pks):
         for offer in vendable_offer_contract_offers:
-            if offer.product.product_group.vertical == vertical:
+            if offer.contract.parent.vertical.name == vertical:
                 is_vendable, exceptions = offer.product.is_vendable(data)
                 if is_vendable:
                     vendable_offers_pks.add(offer.pk)

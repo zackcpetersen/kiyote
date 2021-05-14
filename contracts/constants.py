@@ -11,3 +11,8 @@ CONTRACT_STATUS_CHOICES = (
     (STATUS_TERMINATED, 'Terminated'),
     (STATUS_TESTING, 'Testing')
 )
+
+VERTICAL_EDUCATION = 'education'
+VERTICAL_CHOICES = (
+    (VERTICAL_EDUCATION, 'Education'),
+)

@@ -9,6 +9,7 @@ from buyers import exceptions as buyer_exceptions
 from caps.mixins import ContractCapsMixin
 from caps.models import Caps
 from contracts import constants as contract_constants
+from contracts import exceptions as contract_exceptions
 from deliveries.types import HttpPostDelivery, MockHttpPostDelivery
 from forms.models import BooleanField, Form, OptionField, TextField
 from geos import constants as geos_constants
@@ -24,7 +25,7 @@ def check_buyer_contract_dupe(instance, field_type):
         base_field=instance.base_field,
         form__buyercontract__in=family).first()
     if duplicate_field and duplicate_field != instance:
-        raise buyer_exceptions.ContractDuplicateFieldException(
+        raise contract_exceptions.ContractDuplicateFieldException(
             instance.form.buyercontract,
             duplicate_field.form.buyercontract,
             duplicate_field.base_field.name)
@@ -36,7 +37,7 @@ def check_offer_contract_dupe(instance, field_type):
         base_field=instance.base_field,
         form__offercontract__in=family).first()
     if duplicate_field and duplicate_field != instance:
-        raise buyer_exceptions.ContractDuplicateFieldException(
+        raise contract_exceptions.ContractDuplicateFieldException(
             instance.form.offercontract,
             duplicate_field.form.offercontract,
             duplicate_field.base_field.name)
@@ -554,7 +555,7 @@ class BuyerContractDeliveriesMixin:
         return deliveries
 
 
-class BuyerContractChannelMixin:
+class BuyerContractChannelMixin(models.Model):
     def check_channels(self, partner_contract, check_ancestors=True):
         if check_ancestors:
             vendability = []

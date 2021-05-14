@@ -9,6 +9,8 @@ from accounts.models import User
 from analytics.api import serializers as analytics_serializers
 from buyers.models import BuyerContract, OfferContract
 from clients.models import Client
+from contracts import constants as contract_constants
+from contracts.models import Vertical
 from leads.models import Lead
 from partners.models import Campaign, PartnerContract
 from products.models.core_models import Brand, Product
@@ -312,47 +314,54 @@ class AnalyticsTests(TenantTestCase):
 
     def create_buyer(self):
         self.buyer_client = Client.objects.create(name='IEC', slug='iec')
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
             client=self.buyer_client,
             name='UEI',
             rpl=10,
-            status='active')
+            status='active',
+            vertical=self.vertical)
         self.buyer_contract_child1 = BuyerContract.objects.create(
             client=self.buyer_client,
             name='Capped',
             rpl=10,
             status='active',
-            parent=self.buyer_contract)
+            parent=self.buyer_contract,
+            vertical=self.vertical)
         self.buyer_contract_child2 = BuyerContract.objects.create(
             client=self.buyer_client,
             name='Uncapped',
             rpl=10,
             status='active',
-            parent=self.buyer_contract)
+            parent=self.buyer_contract,
+            vertical=self.vertical)
         self.buyer_contract_descendant1 = BuyerContract.objects.create(
             client=self.buyer_client,
             name='Bakersfield',
             rpl=10,
             status='active',
-            parent=self.buyer_contract_child2)
+            parent=self.buyer_contract_child2,
+            vertical=self.vertical)
         self.buyer_contract_descendant2 = BuyerContract.objects.create(
             client=self.buyer_client,
             name='Washington',
             rpl=10,
             status='active',
-            parent=self.buyer_contract_child2)
+            parent=self.buyer_contract_child2,
+            vertical=self.vertical)
         self.buyer_contract_deep_descendant1 = BuyerContract.objects.create(
             client=self.buyer_client,
             name='Bakersfield Military',
             rpl=10,
             status='active',
-            parent=self.buyer_contract_child2)
+            parent=self.buyer_contract_child2,
+            vertical=self.vertical)
         self.brand_main = Brand.objects.create(name='UEI College')
-        self.campus_main = Campus.objects.create(name='Bakersfield', vertical='education',
+        self.campus_main = Campus.objects.create(name='Bakersfield',
                                                  phone_number='4804206969',
                                                  brand=self.brand_main)
         self.brand_secondary = Brand.objects.create(name='Florida Career College')
-        self.campus_secondary = Campus.objects.create(name='Boynton Beach', vertical='education',
+        self.campus_secondary = Campus.objects.create(name='Boynton Beach',
                                                       phone_number='4804206969', brand=self.brand_secondary)
         self.product_main = Product.objects.create(name='Medical Assistant', product_group=self.campus_main)
         self.product_secondary = Product.objects.create(name='Automotive Technician',
