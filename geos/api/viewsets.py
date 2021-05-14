@@ -1,6 +1,4 @@
 import csv
-import functools
-import operator
 from django.http import HttpResponse
 from rest_framework import views
 from rest_framework.authentication import BasicAuthentication, \
@@ -11,6 +9,7 @@ from geos.forms import GeoAddLocationForm, GeoRemoveLocationForm, \
     GeoDownloadLocationsForm, GeoSearchLocationsForm
 from locations import constants
 from locations.api.serializers import LocationSerializer
+from locations.models import Location
 
 
 class GeoAddLocationView(views.APIView):
@@ -27,15 +26,13 @@ class GeoAddLocationView(views.APIView):
                 if form.cleaned_data.get('nuke_replace'):
                     geo.locations.clear()
                 geo.locations.add(*geo_locations)
-                descendant_locations = []
+                descendant_locations = Location.objects.none()
                 state_locations = geo.locations.filter(
                     scope=constants.SCOPE_REGION)
                 for location in state_locations:
-                    descendant_locations.append([
-                        loc for loc in location.get_descendants().filter(
-                            scope=constants.SCOPE_POSTAL_CODE)])
-                if descendant_locations:
-                    geo.locations.add(*functools.reduce(operator.iconcat, descendant_locations, []))
+                    descendant_locations |= location.get_descendants().filter(
+                        scope=constants.SCOPE_POSTAL_CODE)
+                geo.locations.add(*descendant_locations)
             serializer = LocationSerializer(geo_locations, many=True)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
