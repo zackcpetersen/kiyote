@@ -82,7 +82,7 @@ class PartnerContract(PartnerContractCapsMixin,
         return '{} ({})'.format(self.name, self.pk)
 
     def get_alternate_ids(self):
-        return CampaignCodeAlternateId.objects.filter(contract=self)
+        return self.campaigncodealternateid_set.all()
 
     def generate_campaign_code_alternate_ids(self, size):
         for i in range(size):
