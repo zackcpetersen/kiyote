@@ -69,6 +69,7 @@ class SearchView(views.APIView):
 
     @staticmethod
     def api_search(vendable_api_contracts, data):
+        # TODO aggregator goes in here
         external_results = {'external_results': []}
         for api_contract in vendable_api_contracts:
             integration = api_contract.apiintegration.api_name
