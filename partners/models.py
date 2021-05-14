@@ -51,8 +51,8 @@ pre_save.connect(generate_campaign_code, sender='partners.Campaign')
 
 @receiver(post_save, sender='partners.PartnerContract')
 def generate_alternate_ids(sender, instance, **kwargs):
-    if not instance.campaigncodealternateid_set.all():
-        instance.generate_alternate_ids(
+    if not instance.campaigncodealternateid_set.exists():
+        instance.generate_campaign_code_alternate_ids(
             size=partners_constants.DEFAULT_ALTERNATE_IDS_FOR_CONTRACT)
 
 
@@ -84,7 +84,7 @@ class PartnerContract(PartnerContractCapsMixin,
     def get_alternate_ids(self):
         return CampaignCodeAlternateId.objects.filter(contract=self)
 
-    def generate_alternate_ids(self, size):
+    def generate_campaign_code_alternate_ids(self, size):
         for i in range(size):
             CampaignCodeAlternateId.create_with_random(self)
 
@@ -147,7 +147,7 @@ class PricingTier(models.Model):
 
 
 class CampaignCodeAlternateId(models.Model):
-    contract = models.ForeignKey(PartnerContract, on_delete=models.PROTECT)
+    contract = models.ForeignKey(PartnerContract, on_delete=models.CASCADE)
     random_id = models.CharField(max_length=12, unique=True)
     enabled = models.BooleanField(default=True)
 
@@ -158,11 +158,10 @@ class CampaignCodeAlternateId(models.Model):
 
     @classmethod
     def generate_random_id(cls):
-        while True:
-            random_id = neutron_utils.generate_random_value(
-                partners_constants.ALTERNATE_ID_RANDOM_ID_LENGTH)
-            if cls.objects.filter(random_id=random_id).count() == 0:
-                return random_id
+        random_id = neutron_utils.generate_random_value(
+            partners_constants.ALTERNATE_ID_RANDOM_ID_LENGTH)
+        if not cls.objects.filter(random_id=random_id).exists():
+            return random_id
 
     class Meta:
         ordering = ['id']
