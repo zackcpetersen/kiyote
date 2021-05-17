@@ -64,21 +64,9 @@ class SearchView(views.APIView):
             if is_vendable:
                 vendable_api_contracts |= ApiIntegrationContract.objects.filter(pk=api_contract.pk)
 
-        # return vendable_api_contracts
         search_params = {**form_data, **vertical_form_data}
-        return SearchAggregator(vendable_api_contracts, search_params).search()
-        # return self.api_search(vendable_api_contracts, data)
-
-    # @staticmethod
-    # def api_search(vendable_api_contracts, data):
-    #     # TODO aggregator goes in here
-    #     external_results = {'external_results': []}
-    #     for api_contract in vendable_api_contracts:
-    #         integration = api_contract.apiintegration.api_name
-    #         controller = eval(integration.controller)(data, api_contract)
-    #         results = controller.parsed_response if controller.parsed_response else controller.errors
-    #         external_results['external_results'].append(results)
-    #     return external_results
+        aggregator = SearchAggregator(vendable_api_contracts, search_params)
+        return aggregator.thread_search()
 
     @staticmethod
     def create_results(vendable_offers, vendable_buyer_contracts,

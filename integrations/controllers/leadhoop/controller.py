@@ -1,12 +1,11 @@
-import requests
-
 from integrations.controllers.base_controller import BaseIntegrationController
+from integrations.controllers.leadhoop import constants as leadhoop_constants
 
 
 class LeadHoopController(BaseIntegrationController):
     def get_field_mappings(self):
         # TODO needs to be updated to constants - must be dynamic based on vertical search form
-        return {'first_name': 'first_name', 'last_name': 'last_name'}
+        return leadhoop_constants.LEADHOOP_MAPPINGS
 
     def static_params(self):
         # TODO make this happen on the frontend - use form from contract? vertical?

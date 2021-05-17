@@ -13,7 +13,9 @@ from contracts import constants as contract_constants
 from contracts.models import Vertical
 from integrations import models as integration_models
 from leads.models import Lead
-from partners.models import Campaign, PartnerContract
+from locations import constants as location_constants
+from locations.models import Location
+from partners.models import Campaign, Channel, PartnerContract
 from products.models.core_models import Brand, Product
 from products.models.education_models import Campus
 
@@ -46,10 +48,11 @@ class Command(BaseCommand):
     def create_partner(self):
         self.partner_client = Client.objects.create(name='Education Dynamics',
                                                     slug='education_dynamics')
+        self.api_channel = Channel.objects.create(name='API Contracts')
         self.partner_contract = PartnerContract.objects.create(
             client=self.partner_client,
             name='Education Dynamics',
-            status=contract_constants.STATUS_ACTIVE)
+            status=contract_constants.STATUS_ACTIVE, channel=self.api_channel)
         self.partner_contract_child1 = PartnerContract.objects.create(
             client=self.partner_client,
             name='Education Dynamics Web',
@@ -187,18 +190,24 @@ class Command(BaseCommand):
 
     def create_api_integrations(self):
         self.api_client = Client.objects.create(name='LeadHoop', slug='leadhoop-api')
+        # TODO remove these locations
+        Location.objects.create(name='Utah', code='ut', scope=location_constants.SCOPE_REGION)
+        Location.objects.create(name='84103', code='84103', scope=location_constants.SCOPE_POSTAL_CODE)
+        Location.objects.create(name='Salt Lake City', code='salt lake city', scope=location_constants.SCOPE_CITY)
         self.api_contract_provide = integration_models.ApiIntegrationContract.objects.create(
             status=contract_constants.STATUS_ACTIVE,
             client=self.api_client,
             name='Provide Media',
             order=1,
             vertical=self.education_vertical)
+        self.api_contract_provide.channels.add(self.api_channel)
         self.api_contract_daypacer = integration_models.ApiIntegrationContract.objects.create(
             status=contract_constants.STATUS_ACTIVE,
             client=self.api_client,
             name='DayPacer',
             order=2,
             vertical=self.education_vertical)
+        self.api_contract_daypacer.channels.add(self.api_channel)
         self.api_integration_provide = integration_models.LeadHoopApiIntegration.objects.create(
             name='ProvideMediaWeb',
             contract=self.api_contract_provide,
