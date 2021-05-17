@@ -6,9 +6,9 @@ from rest_framework.response import Response
 
 from buyers.models import BuyerContract, Offer, OfferContract
 from contracts import constants as contract_constants
+from integrations.controllers.search_aggregator import SearchAggregator
 from integrations.controllers.leadhoop.controller import LeadHoopController
 from integrations.models import ApiIntegrationContract
-from products import constants as products_constants
 from products.models.core_models import Brand
 from search.api.serializers import SearchBrandSerializer, \
     SearchBuyerContractSerializer, SearchOfferContractSerializer, \
@@ -65,19 +65,20 @@ class SearchView(views.APIView):
                 vendable_api_contracts |= ApiIntegrationContract.objects.filter(pk=api_contract.pk)
 
         # return vendable_api_contracts
-        data = {**form_data, **vertical_form_data}
-        return self.api_search(vendable_api_contracts, data)
+        search_params = {**form_data, **vertical_form_data}
+        return SearchAggregator(vendable_api_contracts, search_params).search()
+        # return self.api_search(vendable_api_contracts, data)
 
-    @staticmethod
-    def api_search(vendable_api_contracts, data):
-        # TODO aggregator goes in here
-        external_results = {'external_results': []}
-        for api_contract in vendable_api_contracts:
-            integration = api_contract.apiintegration.api_name
-            controller = eval(integration.controller)(data, api_contract)
-            results = controller.parsed_response if controller.parsed_response else controller.errors
-            external_results['external_results'].append(results)
-        return external_results
+    # @staticmethod
+    # def api_search(vendable_api_contracts, data):
+    #     # TODO aggregator goes in here
+    #     external_results = {'external_results': []}
+    #     for api_contract in vendable_api_contracts:
+    #         integration = api_contract.apiintegration.api_name
+    #         controller = eval(integration.controller)(data, api_contract)
+    #         results = controller.parsed_response if controller.parsed_response else controller.errors
+    #         external_results['external_results'].append(results)
+    #     return external_results
 
     @staticmethod
     def create_results(vendable_offers, vendable_buyer_contracts,
