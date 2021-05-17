@@ -9,6 +9,7 @@ from django_tenants.test.client import TenantClient
 from freezegun import freeze_time
 
 from accounts.models import User
+from contracts import constants as contract_constants
 from products.exceptions import *
 from products.models.core_models import *
 from products.models.education_models import *
@@ -170,7 +171,7 @@ class CampusApiTests(TenantTestCase):
             'name': 'Test Campus',
             'short_description': 'This is a test of the campus creation',
             'brand': self.brand.pk,
-            'vertical': 'education',
+            'vertical': contract_constants.VERTICAL_EDUCATION,
             'is_online': False,
             'address1': '123 test ln',
             'address2': 'Ste 300',
@@ -195,7 +196,6 @@ class CampusApiTests(TenantTestCase):
                 "short_description": "This is a test of the campus creation",
                 'brand': self.brand.id,
                 "brand_data": {'id': self.brand.id, 'name': self.brand.name},
-                "vertical": "education",
                 "is_online": False,
                 "address1": "123 test ln",
                 "address2": "Ste 300",
@@ -222,7 +222,7 @@ class CampusApiTests(TenantTestCase):
         campus = Campus.objects.create(
             name='Test Campus', short_description='testing',
             created_at=datetime.now(), updated_at=datetime.now(),
-            brand=self.brand, vertical='education', address1='123 test ln',
+            brand=self.brand, address1='123 test ln',
             address2='Ste 204', city='Salt Lake City', state='UT',
             postal_code='84101', phone_type='work', phone_number='8015551234',
             phone_extension='1234', description='longer testing')
@@ -329,7 +329,7 @@ class ProductApiTests(TenantTestCase):
 
         self.product_group = ProductGroup.objects.create(
             name='Test Product Group', short_description='testing',
-            brand=self.brand, vertical='solar', created_at=datetime.now(),
+            brand=self.brand, created_at=datetime.now(),
             updated_at=datetime.now())
 
     @freeze_time("2020-04-22 12:00:01")
@@ -376,7 +376,7 @@ class EducationProductApiTests(TenantTestCase):
         self.campus = Campus.objects.create(
             name='Test Campus', short_description='testing',
             created_at=datetime.now(), updated_at=datetime.now(),
-            brand=self.brand, vertical='education', address1='123 test ln',
+            brand=self.brand, address1='123 test ln',
             address2='Ste 300', city='Salt Lake City', state='UT',
             postal_code='84101', phone_type='work', phone_number='8015551234',
             phone_extension='1234', description='longer testing description',
