@@ -9,6 +9,7 @@ from geos.forms import GeoAddLocationForm, GeoRemoveLocationForm, \
     GeoDownloadLocationsForm, GeoSearchLocationsForm
 from locations import constants
 from locations.api.serializers import LocationSerializer
+from locations.models import Location
 
 
 class GeoAddLocationView(views.APIView):
@@ -25,6 +26,13 @@ class GeoAddLocationView(views.APIView):
                 if form.cleaned_data.get('nuke_replace'):
                     geo.locations.clear()
                 geo.locations.add(*geo_locations)
+                descendant_locations = Location.objects.none()
+                state_locations = geo.locations.filter(
+                    scope=constants.SCOPE_REGION)
+                for location in state_locations:
+                    descendant_locations |= location.get_descendants().filter(
+                        scope=constants.SCOPE_POSTAL_CODE)
+                geo.locations.add(*descendant_locations)
             serializer = LocationSerializer(geo_locations, many=True)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
@@ -65,8 +73,9 @@ class GeoDownloadLocationsView(views.APIView):
             content_type='text/csv',
             headers={'Content-Disposition': 'attachment; filename="{}_locations.csv"'.format(geo.buyercontract.pk)})
         writer = csv.writer(response, delimiter=',')
-        for loc in locations:
-            writer.writerow([loc.code.upper()])
+        for location in locations:
+            if location.scope == constants.SCOPE_POSTAL_CODE:
+                writer.writerow([location.code])
         return response
 
     @staticmethod
@@ -89,8 +98,9 @@ class GeoSearchLocationsView(views.APIView):
             locations_list = [loc for loc in
                               form.cleaned_data.get('locations').split(',')]
             search_locations = geo.locations.filter(
-                    code__in=locations_list).get_descendants(
-                    include_self=True).distinct()
+                code__in=locations_list).get_descendants(
+                include_self=True).exclude(
+                scope=constants.SCOPE_CITY).distinct()
 
             found = []
             if search_locations:
