@@ -12,15 +12,18 @@ class GeoForm(forms.Form):
     def clean_locations(self, csv_locations=None):
         form_locations = csv_locations if csv_locations else self.cleaned_data.get('locations')
         if form_locations:
-            locations = [loc.strip() for loc in form_locations.split(',')]
-            invalid_scopes = [loc.code for loc in Location.objects.filter(
-                code__in=locations, scope__in=[location_constants.SCOPE_PLANET,
-                                               location_constants.SCOPE_COUNTRY,
-                                               location_constants.SCOPE_CITY])]
+            converted_locations_delimiters = form_locations.replace("\n", ",")
+            locations = [loc.strip() for loc in
+                         converted_locations_delimiters.split(',')]
+            invalid_scopes = Location.objects.filter(
+                code__in=locations, scope__in=[
+                    location_constants.SCOPE_PLANET,
+                    location_constants.SCOPE_COUNTRY,
+                    location_constants.SCOPE_CITY
+                ]).values_list('code', flat=True).order_by('code')
             if invalid_scopes:
-                invalid_scopes.sort()
                 raise geo_exceptions.GeoAddLocationByInvalidScopeException(
-                    invalid_scopes)
+                    list(invalid_scopes))
 
             # Subtracting two sets to get difference and find invalid locations
             valid_locations = Location.objects.filter(
