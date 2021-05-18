@@ -87,7 +87,7 @@ class BuyerContractSerializer(serializers.ModelSerializer):
     class Meta:
         model = BuyerContract
         fields = ['name', 'rpl', 'client', 'client_data', 'form', 'parent',
-                  'caps', 'geo', 'deliveries', 'channels', 'buyer_group',
+                  'caps', 'geo', 'deliveries', 'channels', 'vertical', 'buyer_group',
                   'ancestor_buyer_group', 'descendant_buyer_groups',
                   'revenue_method', 'status', 'activate_at', 'id',
                   'children', 'descendants', 'offer_contracts', 'ancestors',
