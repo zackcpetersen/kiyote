@@ -18,6 +18,7 @@ class SearchAggregator:
     def handle_controller(self, api_contract, controller):
         try:
             controller_instance = eval(controller)(self.search_params, api_contract)
+            controller_instance.search()
 
             if controller_instance.parsed_response:
                 self.external_results['external_results'].append({

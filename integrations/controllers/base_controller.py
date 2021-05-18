@@ -17,7 +17,7 @@ class BaseIntegrationController:
         self.response = None
         self.parsed_response = None
 
-        self.search()
+        # self.search()
         self.parse_search_results()
 
     # Below methods must be implemented in each controller
@@ -49,6 +49,7 @@ class BaseIntegrationController:
                 converted_val = getattr(self, 'convert_{}'.format(key))(val)
                 converted_fields.update({key: converted_val})
             except AttributeError:
+                # TODO add to errors? Send email?
                 pass
 
         return mapped_fields.update(converted_fields) if converted_fields else mapped_fields
