@@ -65,7 +65,8 @@ class GeoDownloadLocationsView(views.APIView):
                 scope=constants.SCOPE_POSTAL_CODE).values_list('code'))
             csv_controller = GenerateCSVController(
                 headers=[], rows=rows,
-                filename='{}_locations'.format(geo.buyercontract.pk))
+                filename='{}_{}_locations'.format(geo.buyercontract.name,
+                                                  geo.buyercontract.pk))
             return csv_controller.create_csv()
         else:
             return Response(status=400, data=form.errors)
