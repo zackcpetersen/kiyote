@@ -3,6 +3,7 @@ from rest_framework.authentication import BasicAuthentication, \
     SessionAuthentication
 from rest_framework.response import Response
 
+from geos.exceptions import GeoContractNotFoundException
 from geos.forms import GeoAddLocationForm, GeoRemoveLocationForm, \
     GeoDownloadLocationsForm, GeoSearchLocationsForm
 from locations import constants
@@ -61,12 +62,21 @@ class GeoDownloadLocationsView(views.APIView):
         form = GeoDownloadLocationsForm(request.GET)
         if form.is_valid():
             geo = form.cleaned_data.get('geo')
+
+            if hasattr(geo, 'buyercontract'):
+                contract_name = geo.buyercontract.name
+                contract_pk = geo.buyercontract.pk
+            elif hasattr(geo, 'offercontract'):
+                contract_name = geo.offercontract.name
+                contract_pk = geo.offercontract.pk
+            else:
+                raise GeoContractNotFoundException(geo)
+
             rows = list(geo.locations.filter(
                 scope=constants.SCOPE_POSTAL_CODE).values_list('code'))
             csv_controller = GenerateCSVController(
                 headers=[], rows=rows,
-                filename='{}_{}_locations'.format(geo.buyercontract.name,
-                                                  geo.buyercontract.pk))
+                filename='{}_{}_locations'.format(contract_name, contract_pk))
             return csv_controller.create_csv()
         else:
             return Response(status=400, data=form.errors)

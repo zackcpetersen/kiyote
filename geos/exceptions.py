@@ -23,3 +23,10 @@ class GeoAddLocationByInvalidScopeException(APIException):
     def __init__(self, locations_list):
         self.detail = 'Please only add locations by State or Postal Code: {}'.format(
             locations_list)
+
+
+class GeoContractNotFoundException(APIException):
+    status_code = 409
+
+    def __init__(self, geo):
+        self.detail = 'Contract for Geo {} not found'.format(geo.pk)
