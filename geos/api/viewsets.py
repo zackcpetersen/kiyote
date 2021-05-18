@@ -61,7 +61,8 @@ class GeoDownloadLocationsView(views.APIView):
         form = GeoDownloadLocationsForm(request.GET)
         if form.is_valid():
             geo = form.cleaned_data.get('geo')
-            rows = list(geo.locations.filter(scope=constants.SCOPE_POSTAL_CODE).values_list('code'))
+            rows = list(geo.locations.filter(
+                scope=constants.SCOPE_POSTAL_CODE).values_list('code'))
             csv_controller = GenerateCSVController(
                 headers=[], rows=rows,
                 filename='{}_locations.csv'.format(geo.buyercontract.pk))
