@@ -1,5 +1,3 @@
-import csv
-from django.http import HttpResponse
 from rest_framework import views
 from rest_framework.authentication import BasicAuthentication, \
     SessionAuthentication
@@ -10,6 +8,7 @@ from geos.forms import GeoAddLocationForm, GeoRemoveLocationForm, \
 from locations import constants
 from locations.api.serializers import LocationSerializer
 from locations.models import Location
+from neutron.csv_controller import GenerateCSVController
 
 
 class GeoAddLocationView(views.APIView):
@@ -62,30 +61,13 @@ class GeoDownloadLocationsView(views.APIView):
         form = GeoDownloadLocationsForm(request.GET)
         if form.is_valid():
             geo = form.cleaned_data.get('geo')
-            locations = geo.locations.all()
-            csv_file = self.export_to_csv(geo, locations)
-            return csv_file
+            rows = list(geo.locations.filter(scope=constants.SCOPE_POSTAL_CODE).values_list('code'))
+            csv_controller = GenerateCSVController(
+                headers=[], rows=rows,
+                filename='{}_locations.csv'.format(geo.buyercontract.pk))
+            return csv_controller.create_csv()
         else:
             return Response(status=400, data=form.errors)
-
-    def export_to_csv(self, geo, locations):
-        response = HttpResponse(
-            content_type='text/csv',
-            headers={'Content-Disposition': 'attachment; filename="{}_locations.csv"'.format(geo.buyercontract.pk)})
-        writer = csv.writer(response, delimiter=',')
-        for location in locations:
-            if location.scope == constants.SCOPE_POSTAL_CODE:
-                writer.writerow([location.code])
-        return response
-
-    @staticmethod
-    def csv_row_format(location):
-        return [location.parent.parent.parent.code.upper(),
-                location.parent.parent.parent.name,
-                location.parent.parent.name,
-                location.parent.name,
-                location.name,
-                'US-{}'.format(location.parent.parent.code.upper())]
 
 
 class GeoSearchLocationsView(views.APIView):
