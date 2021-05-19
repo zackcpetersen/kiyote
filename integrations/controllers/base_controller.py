@@ -10,14 +10,13 @@ class BaseIntegrationController:
         self.errors = []
         self.contract = contract
         self.api_integration = self.contract.apiintegration.api_name
-        self.mapped_search_fields = self.map_search_fields(search_fields)
-        self.fields = self.convert_fields(self.mapped_search_fields)
+        self.fields = self.map_search_fields(search_fields)
         self.is_testing()
         self.static_params()
         self.response = None
         self.parsed_response = None
 
-        # self.search()
+        self.search()
         self.parse_search_results()
 
     # Below methods must be implemented in each controller
@@ -41,18 +40,6 @@ class BaseIntegrationController:
             if mapped_key:
                 mapped_fields[mapped_key] = val
         return mapped_fields
-
-    def convert_fields(self, mapped_fields):
-        converted_fields = {}
-        for key, val in mapped_fields.items():
-            try:
-                converted_val = getattr(self, 'convert_{}'.format(key))(val)
-                converted_fields.update({key: converted_val})
-            except AttributeError:
-                # TODO add to errors? Send email?
-                pass
-
-        return mapped_fields.update(converted_fields) if converted_fields else mapped_fields
 
     def is_testing(self):
         # TODO could look at contract status as well

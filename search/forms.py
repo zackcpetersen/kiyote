@@ -1,3 +1,5 @@
+import datetime
+
 from django import forms
 from django.core.validators import RegexValidator
 
@@ -5,13 +7,9 @@ from buyers.models import Offer
 from contracts import constants as contract_constants
 from contracts.models import Vertical
 from forms.models import BaseField
-from neutron import constants as neutron_constants
 from locations import constants as location_constants
 from locations.models import Location
 from partners.models import Campaign
-from products import constants as products_constants
-from products.models.education_models import AreaOfInterest, \
-    EducationDegreeLevel
 from search import constants as search_constants
 
 
@@ -22,12 +20,16 @@ class SearchForm(forms.Form):
     vertical = forms.ModelChoiceField(queryset=Vertical.objects.all(), to_field_name='name')
     exclude_sister_brands_by_offer_id = forms.ModelMultipleChoiceField(
         queryset=Offer.objects.all(), required=False)
-    # leadidtoken = forms.CharField(max_length=255)
+    leadidtoken = forms.CharField(max_length=255, required=False)  # todo may be required
     ip_address = forms.CharField(max_length=39, required=False)
 
     def __init__(self, *args, **kwargs):
-        super(SearchForm, self).__init__(*args, **kwargs)
-        self.generate_base_fields(kwargs.get('data'))
+        if not kwargs.get('skip_base_fields'):
+            super(SearchForm, self).__init__(*args, **kwargs)
+            self.generate_base_fields(kwargs.get('data'))
+        else:
+            kwargs.pop('skip_base_fields')
+            super(SearchForm, self).__init__(*args, **kwargs)
 
     def generate_base_fields(self, data):
         for key, val in data.items():
@@ -96,11 +98,18 @@ class SearchEducationForm(SearchForm):
     xxTrustedFormToken = forms.CharField(max_length=255, required=False)
     xxTrustedFormCertUrl = forms.CharField(max_length=255, required=False)
     optin_leadid = forms.CharField(max_length=255, required=False)
-    area_of_interest = forms.ModelChoiceField(
-        queryset=AreaOfInterest.objects.all(), required=False)
-    degree_level = forms.ModelChoiceField(
-        queryset=EducationDegreeLevel.objects.all(),
-        required=False)
+    area_of_interest = forms.ChoiceField(
+        choices=search_constants.AREAS_OF_INTEREST)
+    signup_url = forms.URLField(required=False)
+
+    def clean_postal_code(self):
+        return self.cleaned_data['postal_code'].code
+
+    def clean_city(self):
+        return self.cleaned_data['city'].code
+
+    def clean_state(self):
+        return self.cleaned_data['state'].code
 
 
 class CompleteOfferContentForm(forms.Form):

@@ -46,8 +46,8 @@ DEGREE_LEVEL = (
 )
 
 GENDER = (
-    ('female', 'Female'),
-    ('male', 'Male')
+    ('F', 'F'),
+    ('M', 'M')
 )
 
 LEARNING_LOCATION_PREFERENCE = (

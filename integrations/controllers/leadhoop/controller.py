@@ -4,7 +4,6 @@ from integrations.controllers.leadhoop import constants as leadhoop_constants
 
 class LeadHoopController(BaseIntegrationController):
     def get_field_mappings(self):
-        # TODO needs to be updated to constants - must be dynamic based on vertical search form
         return leadhoop_constants.LEADHOOP_MAPPINGS
 
     def static_params(self):
@@ -19,8 +18,8 @@ class LeadHoopController(BaseIntegrationController):
     def create_headers(self):
         username = self.api_integration.api_username
         password = self.api_integration.api_password
-        encoded = self.base64_encode('{}:{}'.format(username, password))
-        return {'Authorization': 'Basic {}'.format(encoded)}
+        b54_encoded = self.base64_encode('{}:{}'.format(username, password)).decode('utf-8')
+        return {'Authorization': 'Basic {}'.format(b54_encoded)}
 
     def search(self):
         # TODO move to base controller? Use existing delivery?

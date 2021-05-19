@@ -28,7 +28,8 @@ class SearchView(views.APIView):
             vertical_form = form.cleaned_data['vertical_form']
             if vertical_form.is_valid():
                 # internal_offers = self.find_internal_offers(form.cleaned_data, vertical_form.cleaned_data)
-                external_results = self.find_api_offers(form.cleaned_data, vertical_form.cleaned_data)
+                # external_results = self.find_api_offers(form.cleaned_data, vertical_form.cleaned_data)
+                external_results = self.find_api_offers(form, vertical_form)
 
                 # TODO maybe this approach?
                 brands_dict.update(
@@ -56,16 +57,17 @@ class SearchView(views.APIView):
                                    vendable_buyer_contracts,
                                    vendable_offer_contracts)
 
-    def find_api_offers(self, form_data, vertical_form_data):
+    def find_api_offers(self, form, vertical_form):
         active_api_contracts = ApiIntegrationContract.objects.filter(status=contract_constants.STATUS_ACTIVE)
         vendable_api_contracts = ApiIntegrationContract.objects.none()
         for api_contract in active_api_contracts:
-            is_vendable, exceptions = api_contract.is_vendable(vertical_form_data, form_data['campaign'].contract)
+            is_vendable, exceptions = api_contract.is_vendable(
+                vertical_form.cleaned_data, form.cleaned_data['campaign'].contract)
             if is_vendable:
                 vendable_api_contracts |= ApiIntegrationContract.objects.filter(pk=api_contract.pk)
 
-        search_params = {**form_data, **vertical_form_data}
-        aggregator = SearchAggregator(vendable_api_contracts, search_params)
+        raw_search_params = {**form.data.dict(), **vertical_form.data.dict()}
+        aggregator = SearchAggregator(vendable_api_contracts, raw_search_params)
         return aggregator.thread_search()
 
     @staticmethod

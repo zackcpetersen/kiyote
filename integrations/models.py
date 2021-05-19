@@ -54,3 +54,4 @@ class LeadHoopApiIntegration(ApiIntegration):
     api_password = models.CharField(max_length=255)
     controller = models.CharField(max_length=255, editable=False,
                                   default='LeadHoopController')
+    form = models.CharField(max_length=255, editable=False, default='LeadHoopSearchForm')
