@@ -1,15 +1,11 @@
 import threading
 import urllib.parse
 
-import django
-
 from search import exceptions as search_exceptions
 
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
 from integrations.controllers.leadhoop.controller import LeadHoopController
 from integrations.controllers.leadhoop.forms import LeadHoopSearchForm
-
-django.setup()
 
 
 class SearchAggregator:
@@ -39,6 +35,7 @@ class SearchAggregator:
                     }
                 })
         except Exception as e:
+            print(e)
             # TODO this may be too much to include in API, but keeping for now
             self.external_results['errors'].append({'internal_error': str(e)})
 
