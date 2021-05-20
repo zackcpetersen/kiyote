@@ -1,17 +1,19 @@
 import requests
 
-from deliveries.response_parsers import MockResponseParser, Proton
+from buyers.response_parsers import MockResponseParser, Proton
+from integrations.response_parsers import LeadHoopResponseParser
 from deliveries import constants
 
 
 class BaseDelivery:
-    def __init__(self, lead_data, buyer_delivery, testing=False):
+    def __init__(self, lead_data, buyer_delivery, timeout=5, testing=False):
         self.lead_data = lead_data
         self.target = buyer_delivery.target
         self.response_parser = buyer_delivery.response_parser
         self.delivery = buyer_delivery
         self.response = None
         self.request = None
+        self.timeout = timeout
         self.parsed_response = None
         self.exception = None
         self.success = False
@@ -23,8 +25,10 @@ class BaseDelivery:
         raise NotImplementedError('The subclass must override this method.')
 
     def parse_request(self):
-        return 'Body: {}\nURL: {}'.format(self.response.request.body,
-                                          self.response.request.url)
+        return {
+            'url': self.response.request.url,
+            'body': self.response.request.body
+        }
 
     @classmethod
     def label(cls):
@@ -35,7 +39,8 @@ class HttpPostDelivery(BaseDelivery):
     def deliver(self):
         try:
             self.response = requests.post(self.target, data=self.lead_data,
-                                          headers=self.delivery.headers)
+                                          headers=self.delivery.headers,
+                                          timeout=self.timeout)
             self.request = self.parse_request()
             response_parser = eval(self.response_parser)()
             self.parsed_response = response_parser.parse(self.response)
