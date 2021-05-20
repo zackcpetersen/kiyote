@@ -11,13 +11,13 @@ from contracts.models import Vertical
 from clients.models import Client
 from deliveries import constants as delivery_constants
 from deliveries.models import BuyerDelivery
-from deliveries.response_parsers import MockResponseParser, Proton
+from buyers.response_parsers import MockResponseParser, Proton
 from deliveries.types import HttpPostDelivery, MockHttpPostDelivery
+from integrations.response_parsers import LeadHoopResponseParser
 from leads import constants as leads_constants
 from leads.models import DeliveryTransaction
 from leads.models import Lead
 from leads.stages import DeliveryStage
-from neutron import constants as neutron_constants
 from partners.models import Campaign
 from partners.models import PartnerContract
 from products.models.core_models import Brand, Product, ProductGroup
