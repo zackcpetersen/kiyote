@@ -567,6 +567,28 @@ class GeoApiTest(TenantTestCase):
                 {'code': 'tx', 'name': 'Texas'}
             ]
         )
+        self.assertEqual(
+            [location.code for location in bc1.geo.locations.all()],
+            ['36003', '36006', 'tx', '77019']
+        )
+
+        bc2 = BuyerContract.objects.create(name='BuyerContract2',
+                                           client=self.client1,
+                                           parent=bc1, vertical=self.vertical)
+        filepath = os.path.join(settings.PROJECT_ROOT,
+                                'geos/test_add_locs_to_geo.csv')
+        csv_content = b'tx'
+        csv_file = SimpleUploadedFile(name=filepath, content=csv_content,
+                                      content_type='text/csv')
+
+        fail_csv_upload_locations_response = self.c.post(
+            self.add_locations_api, {'geos': [bc2.geo.pk, ],
+                                     'csv_file': csv_file})
+        self.assertEqual(
+            fail_csv_upload_locations_response.json(),
+            {'detail': 'Inherited Location {} found in {}'.format(
+                loc_tex, bc2)}
+        )
 
     def test_csv_download_locations(self):
         location1 = Location.objects.create(
