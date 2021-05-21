@@ -41,32 +41,53 @@ class GeoAddLocationView(GeoView):
                 geo_contract = self.get_geo_contract(geo)
                 if form.cleaned_data.get('nuke_replace'):
                     geo.locations.clear()
-                inherited_locations = geo_contract.inherited_locations
-                if hasattr(geo_contract, 'offer'):
-                    inherited_locations |= geo_contract.geo.locations.all()
-                found_inherited_locations = []
-                for location in locations_to_add:
-                    if location in inherited_locations:
-                        found_inherited_locations.append(location.code)
-                    else:
-                        filtered_locations_to_add |= locations_to_add.filter(
-                            pk=location.pk)
-                if found_inherited_locations:
-                    raise GeoInheritedLocationsFound(geo_contract,
-                                                     found_inherited_locations)
 
-                descendant_locations = Location.objects.none()
-                state_locations = filtered_locations_to_add.filter(
-                    scope=constants.SCOPE_REGION)
-                for location in state_locations:
-                    descendant_locations |= location.get_descendants().filter(
-                        scope=constants.SCOPE_POSTAL_CODE)
+                # Grab inherited locations, find if locations_to_add are in
+                # inherited locations, filter out found locations
+                inherited_locations, found_locations, filtered_locations_to_add = self.find_inherited_locations(
+                    geo_contract, locations_to_add, filtered_locations_to_add)
+                if found_locations:
+                    raise GeoInheritedLocationsFound(geo_contract,
+                                                     found_locations)
+
+                # if state locations uploaded to add, grab descendant postals
+                state_descendant_locations = self.get_state_descendant_locations(
+                    filtered_locations_to_add)
+
+                # add both filtered and state descendant locations to geo
                 geo_contract.geo.locations.add(*filtered_locations_to_add)
-                geo_contract.geo.locations.add(*descendant_locations)
+                geo_contract.geo.locations.add(*state_descendant_locations)
+
             serializer = LocationSerializer(filtered_locations_to_add,
                                             many=True)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
+
+    @staticmethod
+    def find_inherited_locations(geo_contract, locations_to_add,
+                                 filtered_locations_to_add):
+        inherited_locations = geo_contract.inherited_locations
+        if hasattr(geo_contract, 'offer'):
+            inherited_locations |= geo_contract.geo.locations.all()
+
+        found_inherited_locations = []
+        for location in locations_to_add:
+            if location in inherited_locations:
+                found_inherited_locations.append(location.code)
+            else:
+                filtered_locations_to_add |= locations_to_add.filter(
+                    pk=location.pk)
+        return inherited_locations, found_inherited_locations, filtered_locations_to_add
+
+    @staticmethod
+    def get_state_descendant_locations(filtered_locations_to_add):
+        descendant_locations = Location.objects.none()
+        state_locations = filtered_locations_to_add.filter(
+            scope=constants.SCOPE_REGION)
+        for location in state_locations:
+            descendant_locations |= location.get_descendants().filter(
+                scope=constants.SCOPE_POSTAL_CODE)
+        return descendant_locations
 
 
 class GeoRemoveLocationView(GeoView):
@@ -79,27 +100,52 @@ class GeoRemoveLocationView(GeoView):
 
             for geo in geos:
                 geo_contract = self.get_geo_contract(geo)
-                for location in locations_to_remove:
-                    if location in geo_contract.geo.locations.all():
-                        filtered_locations_to_remove |= locations_to_remove.filter(pk=location.pk)
-                    else:
-                        raise GeoLocationNotFoundException(geo_contract,
-                                                           location)
-                descendant_locations_to_remove = Location.objects.none()
-                state_locations_to_remove = filtered_locations_to_remove.filter(
-                    scope=constants.SCOPE_REGION)
-                for location in state_locations_to_remove:
-                    if location in geo_contract.geo.locations.all():
-                        descendant_locations_to_remove |= location.get_descendants().filter(
-                            scope=constants.SCOPE_POSTAL_CODE)
+
+                # filter locations_to_remove to make sure they belong to
+                # current contract geo
+                filtered_locations_to_remove = self.filter_removal_locations(
+                    geo_contract, locations_to_remove,
+                    filtered_locations_to_remove)
+
+                # if state locations uploaded to remove, grab
+                # descendant postals
+                descendant_locations_to_remove = self.get_state_descendant_locations(
+                    geo_contract, filtered_locations_to_remove)
+
+                # remove both filtered and state descendant locations to geo
                 geo_contract.geo.locations.remove(
                     *filtered_locations_to_remove)
                 geo_contract.geo.locations.remove(
                     *descendant_locations_to_remove)
+
             serializer = LocationSerializer(filtered_locations_to_remove,
                                             many=True)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
+
+    @staticmethod
+    def get_state_descendant_locations(geo_contract,
+                                       filtered_locations_to_remove):
+        descendant_locations_to_remove = Location.objects.none()
+        state_locations_to_remove = filtered_locations_to_remove.filter(
+            scope=constants.SCOPE_REGION)
+        for location in state_locations_to_remove:
+            if location in geo_contract.geo.locations.all():
+                descendant_locations_to_remove |= location.get_descendants().filter(
+                    scope=constants.SCOPE_POSTAL_CODE)
+        return descendant_locations_to_remove
+
+    @staticmethod
+    def filter_removal_locations(geo_contract, locations_to_remove,
+                                 filtered_locations_to_remove):
+        for location in locations_to_remove:
+            if location in geo_contract.geo.locations.all():
+                filtered_locations_to_remove |= locations_to_remove.filter(
+                    pk=location.pk)
+            else:
+                raise GeoLocationNotFoundException(geo_contract,
+                                                   location)
+        return filtered_locations_to_remove
 
 
 class GeoDownloadLocationsView(GeoView):
@@ -110,6 +156,8 @@ class GeoDownloadLocationsView(GeoView):
 
             rows = geo_contract.inherited_locations.filter(
                 scope=constants.SCOPE_POSTAL_CODE).values_list('code')
+            # offercontract inheritance doesn't include self due to both
+            # buyercontracts and offercontracts in same mptt tree
             if hasattr(geo_contract, 'offer'):
                 rows |= geo_contract.geo.locations.filter(
                     scope=constants.SCOPE_POSTAL_CODE).values_list('code')
@@ -130,21 +178,28 @@ class GeoSearchLocationsView(GeoView):
             locations_list = [location for location in
                               form.cleaned_data.get('locations').split(',')]
 
-            inherited_locations = geo_contract.inherited_locations
-            search_locations = inherited_locations.filter(
-                code__in=locations_list).get_descendants(
-                     include_self=True).exclude(
-                     scope=constants.SCOPE_CITY).distinct()
-            if hasattr(geo_contract, 'offer'):
-                search_locations |= geo_contract.geo.locations.filter(
-                    code__in=locations_list).get_descendants(
-                         include_self=True).exclude(
-                         scope=constants.SCOPE_CITY).distinct()
+            # find locations used to search in geos
+            found_search_locations = self.find_search_locations(
+                geo_contract, locations_list)
             found = []
-            if search_locations:
-                for location in search_locations:
+            if found_search_locations:
+                for location in found_search_locations:
                     found.append(location.code)
             not_found = [code for code in locations_list if code not in found]
             return Response(status=200,
                             data={'found': found, 'not_found': not_found})
         return Response(status=400, data=form.errors)
+
+    @staticmethod
+    def find_search_locations(geo_contract, locations_list):
+        inherited_locations = geo_contract.inherited_locations
+        found_search_locations = inherited_locations.filter(
+            code__in=locations_list).get_descendants(
+            include_self=True).exclude(
+            scope=constants.SCOPE_CITY).distinct()
+        if hasattr(geo_contract, 'offer'):
+            found_search_locations |= geo_contract.geo.locations.filter(
+                code__in=locations_list).get_descendants(
+                include_self=True).exclude(
+                scope=constants.SCOPE_CITY).distinct()
+        return found_search_locations
