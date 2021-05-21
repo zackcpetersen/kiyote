@@ -75,10 +75,11 @@ class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
         Returns queryset of Location objects
         """
         contract, class_name = self.get_contract_type()
-        contracts = contract.get_ancestors(include_self=True).filter(geo__locations__isnull=False)
+        contracts = contract.get_ancestors(include_self=True).filter(
+            geo__locations__isnull=False).distinct()
         inherited_locations = Location.objects.none()
         for contract in contracts:
-            inherited_locations = inherited_locations.union(contract.geo.locations.all())
+            inherited_locations |= contract.geo.locations.all()
         return inherited_locations
 
     @property
