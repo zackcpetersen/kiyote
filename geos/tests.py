@@ -631,8 +631,8 @@ class GeoApiTest(TenantTestCase):
             scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
             world=self.earth)
         location2 = Location.objects.create(
-            name='84105', code='84105',
-            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            name='Texas', code='tx',
+            scope=locations_constants.SCOPE_REGION, parent=self.location1,
             world=self.earth)
         location3 = Location.objects.create(
             name='California', code='ca',
@@ -650,16 +650,24 @@ class GeoApiTest(TenantTestCase):
         bc1 = BuyerContract.objects.create(name='BuyerContract1',
                                            client=self.client1,
                                            parent=None, vertical=self.vertical)
-        bc1.geo.locations.add(location1, location3, location5)
+        bc1.geo.locations.add(location3)
         bc1.save()
+        bc2 = BuyerContract.objects.create(name='BuyerContract2',
+                                           client=self.client1,
+                                           parent=bc1, vertical=self.vertical)
+        bc2.geo.locations.add(self.location2)
+        bc2.save()
 
         geo_search_locations_response = self.c.get(
             '/api/geo-search-locations/?geo={}&locations={},{},{}'.format(
-                bc1.geo.pk, location1.code, location2.code, location5.code))
+                bc2.geo.pk, self.location2.code, location2.code,
+                location3.code))
 
         self.assertEqual(
             geo_search_locations_response.json(),
-            {"found": ["84101", "90210"], "not_found": ["84105"]}
+            {"found": [self.location2.code, location1.code, location3.code,
+                       location5.code],
+             "not_found": [location2.code]}
         )
 
     def test_x_flat_csv_failed_upload(self):
