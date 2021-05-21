@@ -10,6 +10,7 @@ from caps.mixins import ContractCapsMixin
 from caps.models import Caps
 from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
+from contracts.mixins import ContractFormMixin
 from deliveries.types import HttpPostDelivery, MockHttpPostDelivery
 from forms.models import BooleanField, Form, OptionField, TextField
 from geos import constants as geos_constants
@@ -115,7 +116,7 @@ pre_save.connect(check_ancestor_buyer_group, sender='buyers.BuyerContract')
 post_save.connect(remove_descendant_buyer_groups, sender='buyers.BuyerContract')
 
 
-class ContractFormMixin(models.Model):
+class BuyerContractFormMixin(models.Model):
     form = models.OneToOneField(Form,
                                 on_delete=models.SET_NULL,
                                 null=True,
@@ -129,9 +130,9 @@ class ContractFormMixin(models.Model):
     def save(self, *args, **kwargs):
         if not self.form:
             self.form = Form.objects.create()
-            super(ContractFormMixin, self).save(*args, **kwargs)
+            super(BuyerContractFormMixin, self).save(*args, **kwargs)
         else:
-            super(ContractFormMixin, self).save(*args, **kwargs)
+            super(BuyerContractFormMixin, self).save(*args, **kwargs)
             self.check_inherited_form_rules()
 
     def check_inherited_form_rules(self):

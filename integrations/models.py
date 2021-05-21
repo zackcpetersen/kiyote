@@ -1,6 +1,7 @@
 from django.db import models
 
 from buyers.mixins import ContractSuppressionMixin, ContractGeosMixin
+from contracts.mixins import ContractFormMixin
 from contracts.models import Contract
 from integrations import mixins as integration_mixins
 from neutron.mixins import TimestampMixin

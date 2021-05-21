@@ -38,6 +38,23 @@ pre_save.connect(check_contract_vertical, sender='integrations.ApiIntegrationCon
 pre_save.connect(add_vertical_form, sender='contracts.Vertical')
 
 
+class ContractFormMixin(models.Model):
+    form = models.OneToOneField(Form,
+                                on_delete=models.SET_NULL,
+                                null=True,
+                                default=None,
+                                blank=True,
+                                related_name='%(class)s')
+
+    class Meta:
+        abstract = True
+
+    def save(self, *args, **kwargs):
+        if not self.form:
+            self.form = Form.objects.create()
+            super(ContractFormMixin, self).save(*args, **kwargs)
+
+
 class StatusMixin(models.Model):
     status = models.CharField(max_length=40,
                               choices=constants.CONTRACT_STATUS_CHOICES,
