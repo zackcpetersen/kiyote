@@ -7,12 +7,8 @@ class LeadHoopController(BaseIntegrationController):
         return leadhoop_constants.LEADHOOP_MAPPINGS
 
     def static_params(self):
-        # TODO make this happen on the frontend - use form from contract? vertical?
         return self.fields.update({
-            'call_center_dba': 'Grand Edu',
-            'outbound_company': '2Grand Media',
             'partner_code': self.api_integration.api_partner_code,
-            # 'lead[age]': self.convert_age(mapped_search_fields.get('dob'))})
         })
 
     def create_headers(self):

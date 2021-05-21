@@ -9,15 +9,16 @@ from neutron.mixins import TimestampMixin
 
 class ApiIntegrationContract(integration_mixins.ApiIntegrationContractCapsMixin,
                              integration_mixins.ApiIntegrationContractChannelMixin,
-                             ContractSuppressionMixin, ContractGeosMixin,
-                             Contract):
+                             ContractFormMixin, ContractSuppressionMixin,
+                             ContractGeosMixin, Contract):
     order = models.PositiveIntegerField()
 
     def __str__(self):
         return 'API Contract - {}'.format(self.name)
 
     def is_vendable(self, data, partner_contract):
-        # is_active? - also for other is_vendable checks?
+        # todo is_active? - also for other is_vendable checks?
+        #  do we also need data? could do more validation
         channel_allowed, channel_exceptions = self.check_channels(partner_contract)
         is_suppressed, suppression_exceptions = self.is_suppressed(
             partner_contract, check_ancestors=False)

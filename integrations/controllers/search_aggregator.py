@@ -39,17 +39,19 @@ class SearchAggregator:
             # TODO this may be too much to include in API, but keeping for now
             self.external_results['errors'].append({'internal_error': str(e)})
 
-    def get_search_fields(self, form_class):
-        form = eval(form_class)(data=self.raw_search_params)
-        if form.is_valid():
-            return form.cleaned_data
-        raise search_exceptions.ControllerFormException(form.errors)
+    def get_search_fields(self, api_contract):
+        controller_form_class = api_contract.apiintegration.api_name.form
+        controller_form = eval(controller_form_class)(data=self.raw_search_params)
+        if controller_form.is_valid():
+            contract_form_data = self.get_contract_form_fields(api_contract)
+            return {**contract_form_data, **controller_form.cleaned_data}
+        raise search_exceptions.ControllerFormException(controller_form.errors)
 
     def thread_search(self):
         # todo do we need source_url_exists?
         for api_contract in self.api_contracts:
             controller = api_contract.apiintegration.api_name.controller
-            search_fields = self.get_search_fields(api_contract.apiintegration.api_name.form)
+            search_fields = self.get_search_fields(api_contract)
             process = threading.Thread(
                 target=self.handle_controller,
                 args=(api_contract, controller, search_fields))
@@ -60,8 +62,12 @@ class SearchAggregator:
             process.join()
         return self.external_results
 
-
-# TODO may need to close db connections for threading? - workaround is instantiating objs before thread
-#  https://stackoverflow.com/questions/8242837/django-multiprocessing-and-database-connections
-#  new db connections - https://stackoverflow.com/questions/56733112/how-to-create-new-database-connection-in-django
-#  django threading notes - https://zkkmin.com/2018/05/11/database-connection-leak-while-using-threads-in-django/
+    def get_contract_form_fields(self, api_contract):
+        if api_contract.form:
+            data = {key: val for key, val in api_contract.form.fields.values_list('label', 'initial')}
+            static_form = api_contract.form.generate(data=data)
+            if static_form.is_valid():
+                return static_form.cleaned_data
+            else:
+                raise search_exceptions.ControllerFormException(static_form.errors)
+        return {}

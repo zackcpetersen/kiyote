@@ -28,10 +28,8 @@ class SearchView(views.APIView):
             vertical_form = form.cleaned_data['vertical_form']
             if vertical_form.is_valid():
                 # internal_offers = self.find_internal_offers(form.cleaned_data, vertical_form.cleaned_data)
-                # external_results = self.find_api_offers(form.cleaned_data, vertical_form.cleaned_data)
                 external_results = self.find_api_offers(form, vertical_form)
 
-                # TODO maybe this approach?
                 brands_dict.update(
                     # **internal_offers,
                     **external_results)
