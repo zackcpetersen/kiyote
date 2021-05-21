@@ -528,6 +528,21 @@ class GeoApiTest(TenantTestCase):
             ]
         )
 
+        bc2 = BuyerContract.objects.create(name='BuyerContract2',
+                                           client=self.client1,
+                                           parent=bc1, vertical=self.vertical)
+        locations_flat_list = '{}'.format(location1.code)
+        fail_remove_locations_response = self.c.post(
+            self.remove_locations_api,
+            {
+                'geos': [bc2.geo.pk, ],
+                'locations': locations_flat_list
+            })
+
+        self.assertEqual(
+            fail_remove_locations_response.json(),
+            {'detail': 'Location {} not found in {}'.format(location1, bc2)})
+
     def test_csv_upload_add_locations(self):
         Location.objects.create(
             name='36003', code='36003',
