@@ -3,7 +3,8 @@ from rest_framework.authentication import BasicAuthentication, \
     SessionAuthentication
 from rest_framework.response import Response
 
-from geos.exceptions import GeoContractNotFoundException
+from geos.exceptions import GeoContractNotFoundException, \
+    GeoLocationNotFoundException, GeoInheritedLocationFound
 from geos.forms import GeoAddLocationForm, GeoRemoveLocationForm, \
     GeoDownloadLocationsForm, GeoSearchLocationsForm
 from locations import constants
@@ -12,96 +13,137 @@ from locations.models import Location
 from neutron.csv_controller import GenerateCSVController
 
 
-class GeoAddLocationView(views.APIView):
+class GeoView(views.APIView):
     authentication_classes = [BasicAuthentication, SessionAuthentication]
 
+    @staticmethod
+    def get_geo_contract(geo):
+        if hasattr(geo, 'buyercontract'):
+            geo_contract = geo.buyercontract
+        elif hasattr(geo, 'offercontract'):
+            geo_contract = geo.offercontract
+        else:
+            raise GeoContractNotFoundException(geo)
+
+        return geo_contract
+
+
+class GeoAddLocationView(GeoView):
     def post(self, request):
         form = GeoAddLocationForm(request.data)
         if form.is_valid():
             geos = form.cleaned_data.get('geos')
-            geo_locations = form.cleaned_data.get('locations') if form.cleaned_data.get(
+            locations_to_add = form.cleaned_data.get('locations') if form.cleaned_data.get(
                 'locations') else form.cleaned_data.get('csv_file')
+            filtered_locations_to_add = Location.objects.none()
 
             for geo in geos:
+                geo_contract = self.get_geo_contract(geo)
                 if form.cleaned_data.get('nuke_replace'):
                     geo.locations.clear()
-                geo.locations.add(*geo_locations)
+                inherited_locations = geo_contract.inherited_locations
+                if hasattr(geo_contract, 'offer'):
+                    inherited_locations |= geo_contract.geo.locations.all()
+                for location in locations_to_add:
+                    if location in inherited_locations:
+                        raise GeoInheritedLocationFound(geo_contract, location)
+                    else:
+                        filtered_locations_to_add |= locations_to_add.filter(
+                            pk=location.pk)
+
                 descendant_locations = Location.objects.none()
-                state_locations = geo.locations.filter(
+                state_locations = filtered_locations_to_add.filter(
                     scope=constants.SCOPE_REGION)
                 for location in state_locations:
                     descendant_locations |= location.get_descendants().filter(
                         scope=constants.SCOPE_POSTAL_CODE)
-                geo.locations.add(*descendant_locations)
-            serializer = LocationSerializer(geo_locations, many=True)
+                geo_contract.geo.locations.add(*filtered_locations_to_add)
+                geo_contract.geo.locations.add(*descendant_locations)
+            serializer = LocationSerializer(filtered_locations_to_add,
+                                            many=True)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 
 
-class GeoRemoveLocationView(views.APIView):
-    authentication_classes = [BasicAuthentication, SessionAuthentication]
-
+class GeoRemoveLocationView(GeoView):
     def post(self, request):
         form = GeoRemoveLocationForm(request.data)
         if form.is_valid():
             geos = form.cleaned_data.get('geos')
-            geo_locations = form.cleaned_data.get('locations')
+            locations_to_remove = form.cleaned_data.get('locations')
+            filtered_locations_to_remove = Location.objects.none()
 
             for geo in geos:
-                if geo_locations:
-                    geo.locations.remove(*geo_locations)
-            serializer = LocationSerializer(geo_locations, many=True)
+                geo_contract = self.get_geo_contract(geo)
+                for location in locations_to_remove:
+                    if location in geo_contract.geo.locations.all():
+                        filtered_locations_to_remove |= locations_to_remove.filter(pk=location.pk)
+                    else:
+                        raise GeoLocationNotFoundException(geo_contract,
+                                                           location)
+                descendant_locations_to_remove = Location.objects.none()
+                state_locations_to_remove = filtered_locations_to_remove.filter(
+                    scope=constants.SCOPE_REGION)
+                for location in state_locations_to_remove:
+                    if location in geo_contract.geo.locations.all():
+                        descendant_locations_to_remove |= location.get_descendants().filter(
+                            scope=constants.SCOPE_POSTAL_CODE)
+                geo_contract.geo.locations.remove(
+                    *filtered_locations_to_remove)
+                geo_contract.geo.locations.remove(
+                    *descendant_locations_to_remove)
+            serializer = LocationSerializer(filtered_locations_to_remove,
+                                            many=True)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 
 
-class GeoDownloadLocationsView(views.APIView):
-    authentication_classes = [BasicAuthentication, SessionAuthentication]
-
+class GeoDownloadLocationsView(GeoView):
     def get(self, request):
         form = GeoDownloadLocationsForm(request.GET)
         if form.is_valid():
-            geo = form.cleaned_data.get('geo')
+            geo_contract = self.get_geo_contract(form.cleaned_data.get('geo'))
 
-            if hasattr(geo, 'buyercontract'):
-                contract_name = geo.buyercontract.name
-                contract_pk = geo.buyercontract.pk
-            elif hasattr(geo, 'offercontract'):
-                contract_name = geo.offercontract.name
-                contract_pk = geo.offercontract.pk
-            else:
-                raise GeoContractNotFoundException(geo)
+            rows = geo_contract.inherited_locations.filter(
+                scope=constants.SCOPE_POSTAL_CODE).values_list('code')
+            if hasattr(geo_contract, 'offer'):
+                rows |= geo_contract.geo.locations.filter(
+                    scope=constants.SCOPE_POSTAL_CODE).values_list('code')
 
-            rows = list(geo.locations.filter(
-                scope=constants.SCOPE_POSTAL_CODE).values_list('code'))
             csv_controller = GenerateCSVController(
                 headers=[], rows=rows,
-                filename='{}_{}_locations'.format(contract_name, contract_pk))
+                filename='{}_{}_locations'.format(geo_contract.name,
+                                                  geo_contract.pk))
             return csv_controller.create_csv()
-        else:
-            return Response(status=400, data=form.errors)
+        return Response(status=400, data=form.errors)
 
 
-class GeoSearchLocationsView(views.APIView):
-    authentication_classes = [BasicAuthentication, SessionAuthentication]
-
+class GeoSearchLocationsView(GeoView):
     def get(self, request):
         form = GeoSearchLocationsForm(request.GET)
         if form.is_valid():
-            geo = form.cleaned_data.get('geo')
-            locations_list = [loc for loc in
+            geo_contract = self.get_geo_contract(form.cleaned_data.get('geo'))
+            locations_list = [location for location in
                               form.cleaned_data.get('locations').split(',')]
-            search_locations = geo.locations.filter(
-                code__in=locations_list).get_descendants(
-                include_self=True).exclude(
-                scope=constants.SCOPE_CITY).distinct()
 
+            inherited_locations = geo_contract.inherited_locations
+            search_locations = inherited_locations.filter(
+                code__in=locations_list).get_descendants(
+                     include_self=True).exclude(
+                     scope=constants.SCOPE_CITY).distinct()
+            if hasattr(geo_contract, 'offer'):
+                search_locations |= geo_contract.geo.locations.filter(
+                    code__in=locations_list).get_descendants(
+                         include_self=True).exclude(
+                         scope=constants.SCOPE_CITY).distinct()
             found = []
             if search_locations:
                 for location in search_locations:
+                    # found.append({'location_code': location.code,
+                    #               'contract_name': geo_contract.name,
+                    #               'contract_pk': geo_contract.pk})
                     found.append(location.code)
             not_found = [code for code in locations_list if code not in found]
             return Response(status=200,
                             data={'found': found, 'not_found': not_found})
-        else:
-            return Response(status=400, data=form.errors)
+        return Response(status=400, data=form.errors)

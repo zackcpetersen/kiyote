@@ -5,8 +5,8 @@ class GeoLocationNotFoundException(APIException):
     status_code = 409
 
     def __init__(self, contract, location):
-        self.detail = 'Location for {} not found in {}'.format(location,
-                                                               contract)
+        self.detail = 'Location {} not found in {}'.format(location,
+                                                           contract)
 
 
 class GeoLocationNotExistsException(APIException):
@@ -15,6 +15,14 @@ class GeoLocationNotExistsException(APIException):
     def __init__(self, locations_list):
         self.detail = 'Locations matching codes {} do not exist ' \
                       'in database'.format(locations_list)
+
+
+class GeoInheritedLocationFound(APIException):
+    status_code = 409
+
+    def __init__(self, contract, location):
+        self.detail = 'Inherited Location {} found in {}'.format(location,
+                                                                 contract)
 
 
 class GeoAddLocationByInvalidScopeException(APIException):
