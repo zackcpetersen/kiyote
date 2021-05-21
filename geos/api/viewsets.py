@@ -4,7 +4,7 @@ from rest_framework.authentication import BasicAuthentication, \
 from rest_framework.response import Response
 
 from geos.exceptions import GeoContractNotFoundException, \
-    GeoLocationNotFoundException, GeoInheritedLocationFound
+    GeoLocationNotFoundException, GeoInheritedLocationsFound
 from geos.forms import GeoAddLocationForm, GeoRemoveLocationForm, \
     GeoDownloadLocationsForm, GeoSearchLocationsForm
 from locations import constants
@@ -44,12 +44,16 @@ class GeoAddLocationView(GeoView):
                 inherited_locations = geo_contract.inherited_locations
                 if hasattr(geo_contract, 'offer'):
                     inherited_locations |= geo_contract.geo.locations.all()
+                found_inherited_locations = []
                 for location in locations_to_add:
                     if location in inherited_locations:
-                        raise GeoInheritedLocationFound(geo_contract, location)
+                        found_inherited_locations.append(location.code)
                     else:
                         filtered_locations_to_add |= locations_to_add.filter(
                             pk=location.pk)
+                if found_inherited_locations:
+                    raise GeoInheritedLocationsFound(geo_contract,
+                                                     found_inherited_locations)
 
                 descendant_locations = Location.objects.none()
                 state_locations = filtered_locations_to_add.filter(
@@ -139,9 +143,6 @@ class GeoSearchLocationsView(GeoView):
             found = []
             if search_locations:
                 for location in search_locations:
-                    # found.append({'location_code': location.code,
-                    #               'contract_name': geo_contract.name,
-                    #               'contract_pk': geo_contract.pk})
                     found.append(location.code)
             not_found = [code for code in locations_list if code not in found]
             return Response(status=200,

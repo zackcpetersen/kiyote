@@ -601,8 +601,8 @@ class GeoApiTest(TenantTestCase):
                                      'csv_file': csv_file})
         self.assertEqual(
             fail_csv_upload_locations_response.json(),
-            {'detail': 'Inherited Location {} found in {}'.format(
-                loc_tex, bc2)}
+            {'detail': 'Inherited Locations [\'{}\'] found in {}'.format(
+                loc_tex.code, bc2)}
         )
 
     def test_csv_download_locations(self):
