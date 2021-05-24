@@ -24,12 +24,13 @@ class SearchForm(forms.Form):
     ip_address = forms.CharField(max_length=39, required=False)
 
     def __init__(self, *args, **kwargs):
-        if not kwargs.get('skip_base_fields'):
-            super(SearchForm, self).__init__(*args, **kwargs)
-            self.generate_base_fields(kwargs.get('data'))
-        else:
-            kwargs.pop('skip_base_fields')
-            super(SearchForm, self).__init__(*args, **kwargs)
+        # contract is passed into form from search aggregator -
+        # gives access to api versions and other relevant data
+        contract = kwargs.get('contract')
+        if contract:
+            self.contract = kwargs.pop('contract')
+        super(SearchForm, self).__init__(*args, **kwargs)
+        self.generate_base_fields(kwargs.get('data'))
 
     def generate_base_fields(self, data):
         for key, val in data.items():

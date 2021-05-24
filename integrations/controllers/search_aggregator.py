@@ -41,7 +41,7 @@ class SearchAggregator:
 
     def get_search_fields(self, api_contract):
         controller_form_class = api_contract.apiintegration.api_name.form
-        controller_form = eval(controller_form_class)(data=self.raw_search_params)
+        controller_form = eval(controller_form_class)(data=self.raw_search_params, contract=api_contract)
         if controller_form.is_valid():
             contract_form_data = self.get_contract_form_fields(api_contract)
             return {**contract_form_data, **controller_form.cleaned_data}

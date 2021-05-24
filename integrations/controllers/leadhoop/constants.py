@@ -1,3 +1,10 @@
+LEADHOOP_API_V1 = 'v1'
+LEADHOOP_API_V2 = 'v2'
+LEADHOOP_API_VERSIONS = (
+    (LEADHOOP_API_V1, 'V1'),
+    (LEADHOOP_API_V2, 'V2')
+)
+
 LEADHOOP_MAPPINGS = {
     'email': 'lead[email]',
     'first_name': 'lead[firstname]',

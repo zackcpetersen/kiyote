@@ -3,6 +3,7 @@ from django.db import models
 from buyers.mixins import ContractSuppressionMixin, ContractGeosMixin
 from contracts.mixins import ContractFormMixin
 from contracts.models import Contract
+from integrations.controllers.leadhoop import constants as leadhoop_constants
 from integrations import mixins as integration_mixins
 from neutron.mixins import TimestampMixin
 
@@ -44,6 +45,9 @@ class ApiIntegration(TimestampMixin, models.Model):
     search_url = models.URLField()
     submit_url = models.URLField()
 
+    def __str__(self):
+        return '{} - {}'.format(self.__class__.__name__, self.name)
+
     @property
     def api_name(self):
         if hasattr(self, 'leadhoopapiintegration'):
@@ -57,3 +61,5 @@ class LeadHoopApiIntegration(ApiIntegration):
     controller = models.CharField(max_length=255, editable=False,
                                   default='LeadHoopController')
     form = models.CharField(max_length=255, editable=False, default='LeadHoopSearchForm')
+    version = models.CharField(max_length=10, choices=leadhoop_constants.LEADHOOP_API_VERSIONS,
+                               default=leadhoop_constants.LEADHOOP_API_V2)

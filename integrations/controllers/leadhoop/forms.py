@@ -5,6 +5,11 @@ from search.forms import SearchEducationForm
 
 
 class LeadHoopSearchForm(SearchEducationForm):
+    def contract_version(self):
+        if hasattr(self, 'contract'):
+            return self.contract.apiintegration.api_name.version
+        return None
+
     def clean_birthdate(self):
         birthdate = self.cleaned_data.get('birthdate')
         today = datetime.datetime.today()
@@ -22,38 +27,50 @@ class LeadHoopSearchForm(SearchEducationForm):
             self.cleaned_data.get('learning_location_preference'))
 
     def clean_area_of_interest(self):
-        # TODO this has to account for multiple API versions
-        return leadhoop_constants.LEADHOOP_AREA_OF_INTEREST_MAPPINGS.get(
-            self.cleaned_data.get('area_of_interest'))
+        if self.contract_version() == leadhoop_constants.LEADHOOP_API_V1:
+            mapping = leadhoop_constants.LEADHOOP_V1_AREA_OF_INTEREST_MAPPINGS
+        else:
+            mapping = leadhoop_constants.LEADHOOP_AREA_OF_INTEREST_MAPPINGS
+        return mapping.get(self.cleaned_data.get('area_of_interest'))
 
     def clean_how_likely_to_enroll(self):
-        # TODO this has to account for multiple API versions
-        return leadhoop_constants.LEADHOOP_HOW_LIKELY_MAPPINGS.get(
-            self.cleaned_data.get('how_likely_to_enroll'))
+        if self.contract_version() == leadhoop_constants.LEADHOOP_API_V1:
+            mapping = leadhoop_constants.LEADHOOP_V1_HOW_LIKELY_MAPPINGS
+        else:
+            mapping = leadhoop_constants.LEADHOOP_HOW_LIKELY_MAPPINGS
+        return mapping.get(self.cleaned_data.get('how_likely_to_enroll'))
 
     def clean_military_status(self):
-        # TODO this has to account for multiple API versions
         status = self.cleaned_data.get('military_status')
         if status:
-            return leadhoop_constants.LEADHOOP_MILITARY_STATUS_MAPPINGS.get(
-                status)
+            if self.contract_version() == leadhoop_constants.LEADHOOP_API_V1:
+                mapping = leadhoop_constants.LEADHOOP_V1_MILITARY_STATUS_MAPPINGS
+            else:
+                mapping = leadhoop_constants.LEADHOOP_MILITARY_STATUS_MAPPINGS
+            return mapping.get(status)
 
     def clean_start_date(self):
-        # TODO this has to account for multiple API versions
-        return leadhoop_constants.LEADHOOP_START_DATE_MAPPINGS.get(
-            self.cleaned_data.get('start_date'))
+        if self.contract_version() == leadhoop_constants.LEADHOOP_API_V1:
+            mapping = leadhoop_constants.LEADHOOP_V1_START_DATE_MAPPINGS
+        else:
+            mapping = leadhoop_constants.LEADHOOP_START_DATE_MAPPINGS
+        return mapping.get(self.cleaned_data.get('start_date'))
 
     def clean_citizenship(self):
-        # TODO this has to account for multiple API versions
         citizenship = self.cleaned_data.get('citizenship')
         if citizenship:
-            return leadhoop_constants.LEADHOOP_CITIZENSHIP_MAPPINGS.get(
-                citizenship)
+            if self.contract_version() == leadhoop_constants.LEADHOOP_API_V1:
+                mapping = leadhoop_constants.LEADHOOP_V1_CITIZENSHIP_MAPPINGS
+            else:
+                mapping = leadhoop_constants.LEADHOOP_CITIZENSHIP_MAPPINGS
+            return mapping.get(citizenship)
 
     def clean_is_registered_nurse(self):
-        # TODO this has to account for multiple API versions
-        return leadhoop_constants.LEADHOOP_REGISTERED_NURSE_MAPPINGS.get(
-            self.cleaned_data.get('is_registered_nurse'))
+        if self.contract_version() == leadhoop_constants.LEADHOOP_API_V1:
+            mapping = leadhoop_constants.LEADHOOP_V1_REGISTERED_NURSE_MAPPINGS
+        else:
+            mapping = leadhoop_constants.LEADHOOP_REGISTERED_NURSE_MAPPINGS
+        return mapping.get(self.cleaned_data.get('is_registered_nurse'))
 
     def clean_campaign(self):
         return self.cleaned_data['campaign'].code
