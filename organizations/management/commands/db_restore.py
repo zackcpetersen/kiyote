@@ -11,6 +11,7 @@ from buyers.models import BuyerContract, OfferContract
 from clients.models import Client
 from contracts import constants as contract_constants
 from contracts.models import Vertical
+from integrations.controllers.leadhoop import constants as leadhoop_constants
 from integrations import models as integration_models
 from leads.models import Lead
 from locations import constants as location_constants
@@ -215,7 +216,8 @@ class Command(BaseCommand):
             submit_url='http://providemedia-api.leadhoop.com/v1/lead_requests',
             api_partner_code='s0O5wBs6hmiRyf7cqp1Eqw',
             api_username='RyanK1',
-            api_password='WebNeu#@!')
+            api_password='WebNeu#@!',
+            version=leadhoop_constants.LEADHOOP_API_V1)
         self.api_integration_daypacer = integration_models.LeadHoopApiIntegration.objects.create(
             name='DayPacerWeb',
             contract=self.api_contract_daypacer,
