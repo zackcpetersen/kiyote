@@ -15,9 +15,11 @@ class BaseIntegrationController:
         self.static_params()
         self.response = None
         self.parsed_response = None
+        self.successful = False
 
         self.search()
         self.parse_search_results()
+        self.is_successful()
 
     # Below methods must be implemented in each controller
     def search(self):
@@ -65,3 +67,8 @@ class BaseIntegrationController:
             return search_results.json()
         else:
             return json.loads(search_results)
+
+    def is_successful(self):
+        # Can override for custom functionality
+        if hasattr(self.response, 'status_code') and self.response.status_code in [i for i in range(200, 300)]:
+            self.successful = True
