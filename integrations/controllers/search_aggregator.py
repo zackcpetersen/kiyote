@@ -1,6 +1,6 @@
 import threading
-import urllib.parse
 
+from integrations import utils as integration_utils
 from search import exceptions as search_exceptions
 
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
@@ -13,6 +13,7 @@ class SearchAggregator:
         self.api_contracts = api_contracts
         self.raw_search_params = raw_search_params
         self.threads = []
+        self.controller_results = []
         self.external_results = {
             'external_results': [],
             'errors': []
@@ -21,13 +22,14 @@ class SearchAggregator:
     def handle_controller(self, api_contract, controller, search_fields):
         try:
             controller_instance = eval(controller)(search_fields, api_contract)
+            self.controller_results.append(controller_instance)
             if controller_instance.parsed_response:
                 self.external_results['external_results'].append({
                     api_contract.apiintegration.name: controller_instance.parsed_response
                 })
             if controller_instance.errors:
-                # TODO may have to try/except here and just return raw body if we hit exception block
-                request_params = urllib.parse.parse_qs(controller_instance.response.request.body)
+                request_params = integration_utils.parse_request_body(
+                    controller_instance.response.request.body)
                 self.external_results['errors'].append({
                     api_contract.apiintegration.name: {
                         'errors': controller_instance.errors,
@@ -44,7 +46,7 @@ class SearchAggregator:
         controller_form = eval(controller_form_class)(data=self.raw_search_params, contract=api_contract)
         if controller_form.is_valid():
             contract_form_data = self.get_contract_form_fields(api_contract)
-            return {**contract_form_data, **controller_form.cleaned_data}
+            return {**contract_form_data, **controller_form.custom_clean()}
         raise search_exceptions.ControllerFormException(controller_form.errors)
 
     def thread_search(self):
@@ -60,7 +62,6 @@ class SearchAggregator:
 
         for process in self.threads:
             process.join()
-        return self.external_results
 
     def get_contract_form_fields(self, api_contract):
         if api_contract.form:

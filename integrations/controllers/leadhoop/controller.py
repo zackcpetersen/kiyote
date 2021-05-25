@@ -18,20 +18,8 @@ class LeadHoopController(BaseIntegrationController):
         return {'Authorization': 'Basic {}'.format(b54_encoded)}
 
     def search(self):
-        # TODO move to base controller? Use existing delivery?
         self.post_request(
             url=self.api_integration.search_url,
             data=self.fields,
             headers=self.create_headers(),
             timeout=self.api_integration.timeout)
-
-    def parse_search_results(self):
-        # TODO move to base controller?
-        try:
-            self.parsed_response = self.results_to_json(self.response)
-        except (ValueError, AttributeError) as e:
-            self.errors.append({
-                'parse_search_results': {
-                    'exception': str(e), 'raw_response': self.response
-                }
-            })

@@ -31,6 +31,11 @@ class SearchForm(forms.Form):
         super(SearchForm, self).__init__(*args, **kwargs)
         self.generate_base_fields(kwargs.get('data'))
 
+    def custom_clean(self):
+        # Override if vertical form data needs to return
+        # JSON serializable values instead of instances
+        return self.cleaned_data
+
     def generate_base_fields(self, data):
         for key, val in data.items():
             # do not generate fields for fields defined explicitly in this form
@@ -42,14 +47,6 @@ class SearchForm(forms.Form):
                         self.fields[key] = base_type_field.generate()
                 except BaseField.DoesNotExist:
                     pass
-
-    def clean(self):
-        self.cleaned_data['vertical_form'] = self.get_vertical_search_form()
-
-    def get_vertical_search_form(self):
-        form_name = contract_constants.VERTICAL_SEARCH_FORMS.get(self.cleaned_data['vertical'].name)
-        form = eval(form_name)(data=self.data)
-        return form
 
 
 class SearchEducationForm(SearchForm):
@@ -102,7 +99,13 @@ class SearchEducationForm(SearchForm):
         choices=search_constants.AREAS_OF_INTEREST)
     signup_url = forms.URLField(required=False)
 
+    def clean_birthdate(self):
+        birthdate = self.cleaned_data.get('birthdate')
+        if birthdate:
+            return birthdate.strftime('%Y/%m/%d')
+
     def clean_postal_code(self):
+        # todo check ancestors to make sure city and state are valid
         return self.cleaned_data['postal_code'].code
 
     def clean_city(self):
@@ -110,6 +113,18 @@ class SearchEducationForm(SearchForm):
 
     def clean_state(self):
         return self.cleaned_data['state'].code
+
+    def custom_clean(self):
+        # Cleaning to remove full instances of model objs before saving into JSON field
+        # cannot save entire `Campaign` instance, only want the campaign.code
+        save_data = copy.deepcopy(self.cleaned_data)
+        save_data['campaign'] = save_data['campaign'].code
+        save_data['vertical'] = save_data['vertical'].name
+        try:
+            save_data.pop('exclude_sister_brands_by_offer_id')
+        except KeyError:
+            pass
+        return save_data
 
 
 class CompleteOfferContentForm(forms.Form):

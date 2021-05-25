@@ -32,7 +32,15 @@ class BaseIntegrationController:
         raise NotImplementedError()
 
     def parse_search_results(self):
-        raise NotImplementedError()
+        # Can override for custom functionality
+        try:
+            self.parsed_response = self.results_to_json(self.response)
+        except (ValueError, AttributeError) as e:
+            self.errors.append({
+                'parse_search_results': {
+                    'exception': str(e), 'raw_response': self.response
+                }
+            })
 
     def map_search_fields(self, search_fields):
         mappings = self.get_field_mappings()

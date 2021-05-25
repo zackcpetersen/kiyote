@@ -16,7 +16,7 @@ class LeadHoopSearchForm(SearchEducationForm):
         converted_age = today.year - birthdate.year - (
                 (today.month, today.day) < (birthdate.month, birthdate.day))
         self.cleaned_data['age'] = converted_age
-        return birthdate
+        return birthdate.strftime('%Y-%m-%d')
 
     def clean_education_level(self):
         return leadhoop_constants.LEADHOOP_EDUCATION_LEVEL_MAPPINGS.get(
@@ -71,6 +71,3 @@ class LeadHoopSearchForm(SearchEducationForm):
         else:
             mapping = leadhoop_constants.LEADHOOP_REGISTERED_NURSE_MAPPINGS
         return mapping.get(self.cleaned_data.get('is_registered_nurse'))
-
-    def clean_campaign(self):
-        return self.cleaned_data['campaign'].code
