@@ -63,3 +63,15 @@ class LeadHoopApiIntegration(ApiIntegration):
     form = models.CharField(max_length=255, editable=False, default='LeadHoopSearchForm')
     version = models.CharField(max_length=10, choices=leadhoop_constants.LEADHOOP_API_VERSIONS,
                                default=leadhoop_constants.LEADHOOP_API_V2)
+
+
+class IntegrationSearch(TimestampMixin, models.Model):
+    integration = models.ForeignKey(ApiIntegration, on_delete=models.CASCADE)
+    parent = models.ForeignKey('search.ParentSearch', on_delete=models.PROTECT)
+    converted_params = models.JSONField()
+    status_code = models.PositiveSmallIntegerField()
+    raw_response = models.CharField(max_length=10000)
+    request_body = models.JSONField()
+    request_headers = models.JSONField()
+    parsed_response = models.JSONField(null=True, blank=True)
+    successful = models.BooleanField(default=False)

@@ -8,13 +8,16 @@ from buyers.models import BuyerContract, Offer, OfferContract
 from contracts import constants as contract_constants
 from integrations.controllers.search_aggregator import SearchAggregator
 from integrations.controllers.leadhoop.controller import LeadHoopController
-from integrations.models import ApiIntegrationContract
+from integrations.models import ApiIntegrationContract, IntegrationSearch
+from integrations import utils as integration_utils
+from partners.models import Campaign
 from products.models.core_models import Brand
 from search.api.serializers import SearchBrandSerializer, \
     SearchBuyerContractSerializer, SearchOfferContractSerializer, \
     SearchOfferSerializer, CompleteOfferContentSerializer
 from search.forms import SearchForm, SearchEducationForm, \
     CompleteOfferContentForm
+from search.models import ParentSearch
 
 
 class SearchView(views.APIView):
@@ -39,6 +42,19 @@ class SearchView(views.APIView):
             return Response(status=400, data=vertical_form.errors)
         return Response(status=400, data=form.errors)
 
+    @staticmethod
+    def get_vertical_search_form(form):
+        vertical_form_name = contract_constants.VERTICAL_SEARCH_FORMS.get(form.cleaned_data['vertical'].name)
+        vertical_form = eval(vertical_form_name)(data=form.data)
+        return vertical_form
+
+    @staticmethod
+    def create_parent_search(save_data, vertical_params):
+        return ParentSearch.objects.create(
+            vertical=vertical_params['vertical'],
+            search_params=save_data,
+            campaign=vertical_params['campaign'])
+
     def find_internal_offers(self, form_data, vertical_form_data):
         vendable_buyer_contracts = self.find_buyer_contracts(
             form_data=form_data)
@@ -57,18 +73,33 @@ class SearchView(views.APIView):
                                    vendable_buyer_contracts,
                                    vendable_offer_contracts)
 
-    def find_api_offers(self, form, vertical_form):
+    def find_api_offers(self, vertical_form, parent_search):
         active_api_contracts = ApiIntegrationContract.objects.filter(status=contract_constants.STATUS_ACTIVE)
         vendable_api_contracts = ApiIntegrationContract.objects.none()
         for api_contract in active_api_contracts:
             is_vendable, exceptions = api_contract.is_vendable(
-                vertical_form.cleaned_data, form.cleaned_data['campaign'].contract)
+                vertical_form.cleaned_data, vertical_form.cleaned_data['campaign'].contract)
             if is_vendable:
                 vendable_api_contracts |= ApiIntegrationContract.objects.filter(pk=api_contract.pk)
 
-        raw_search_params = {**form.data.dict(), **vertical_form.data.dict()}
-        aggregator = SearchAggregator(vendable_api_contracts, raw_search_params)
-        return aggregator.thread_search()
+        aggregator = SearchAggregator(vendable_api_contracts, vertical_form.data.dict())
+        aggregator.thread_search()
+        self.save_api_results(aggregator, parent_search)
+        return aggregator.external_results
+
+    def save_api_results(self, aggregator, parent_search):
+        for controller in aggregator.controller_results:
+            parsed_request_body = integration_utils.parse_request_body(controller.response.request.body)
+            IntegrationSearch.objects.create(
+                integration=controller.api_integration,
+                parent=parent_search,
+                converted_params=controller.fields,
+                status_code=controller.response.status_code,
+                raw_response=controller.response.content,
+                request_body=parsed_request_body,
+                request_headers=dict(controller.response.request.headers),
+                parsed_response=controller.parsed_response,
+                successful=controller.successful)
 
     @staticmethod
     def create_results(vendable_offers, vendable_buyer_contracts,
