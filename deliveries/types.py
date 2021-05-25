@@ -1,7 +1,6 @@
 import requests
 
 from buyers.response_parsers import MockResponseParser, Proton
-from integrations.response_parsers import LeadHoopResponseParser
 from deliveries import constants
 
 

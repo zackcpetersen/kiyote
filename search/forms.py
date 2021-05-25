@@ -33,7 +33,7 @@ class SearchForm(forms.Form):
 
     def custom_clean(self):
         # Override if vertical form data needs to return
-        # JSON serializable values instead of instances
+        # JSON serializable values instead of model instances
         return self.cleaned_data
 
     def generate_base_fields(self, data):

@@ -13,7 +13,6 @@ from deliveries import constants as delivery_constants
 from deliveries.models import BuyerDelivery
 from buyers.response_parsers import MockResponseParser, Proton
 from deliveries.types import HttpPostDelivery, MockHttpPostDelivery
-from integrations.response_parsers import LeadHoopResponseParser
 from leads import constants as leads_constants
 from leads.models import DeliveryTransaction
 from leads.models import Lead

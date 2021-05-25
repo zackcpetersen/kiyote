@@ -138,7 +138,7 @@ class Field(models.Model):
     order = models.PositiveSmallIntegerField(default=0)
     deliver = models.BooleanField(default=True)
     type = models.CharField(max_length=1020, null=True, blank=True)
-    initial = models.CharField(max_length=255, null=True, blank=True)
+    value = models.CharField(max_length=255, null=True, blank=True)
 
     def __str__(self):
         return 'Field: {} Mapping: {} for {}'.format(self.label, self.mapping,
