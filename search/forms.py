@@ -1,10 +1,9 @@
-import datetime
+import copy
 
 from django import forms
 from django.core.validators import RegexValidator
 
 from buyers.models import Offer
-from contracts import constants as contract_constants
 from contracts.models import Vertical
 from forms.models import BaseField
 from locations import constants as location_constants
