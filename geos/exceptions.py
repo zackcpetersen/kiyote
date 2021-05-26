@@ -29,8 +29,8 @@ class GeoAddLocationByInvalidScopeException(APIException):
     status_code = 409
 
     def __init__(self, locations_list):
-        self.detail = 'Please only add locations by State or Postal Code: {}'.format(
-            locations_list)
+        self.detail = 'Please only add locations by State or ' \
+                      'Postal Code: {}'.format(locations_list)
 
 
 class GeoContractNotFoundException(APIException):
@@ -38,3 +38,11 @@ class GeoContractNotFoundException(APIException):
 
     def __init__(self, geo):
         self.detail = 'Contract for Geo {} not found'.format(geo.pk)
+
+
+class CannotRemoveGeoLocationNotFoundException(APIException):
+    status_code = 409
+
+    def __init__(self, locations):
+        self.detail = 'Cannot remove locations {} not found in current ' \
+                      'contract'.format(locations)
