@@ -10,17 +10,17 @@ class LocationSerializer(serializers.ModelSerializer):
 
 
 class InheritedLocationSerializer(serializers.ModelSerializer):
-    contract_pk = serializers.SerializerMethodField()
+    contract_id = serializers.SerializerMethodField()
     contract_name = serializers.SerializerMethodField()
 
     class Meta:
         model = Location
-        fields = ['code', 'name', 'contract_pk', 'contract_name']
+        fields = ['code', 'name', 'contract_id', 'contract_name']
 
     @staticmethod
-    def get_contract_pk(location):
-        if hasattr(location, 'contract_pk'):
-            return location.contract_pk
+    def get_contract_id(location):
+        if hasattr(location, 'contract_id'):
+            return location.contract_id
 
     @staticmethod
     def get_contract_name(location):

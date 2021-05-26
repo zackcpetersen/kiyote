@@ -641,7 +641,7 @@ class GeoApiTest(TenantTestCase):
                 'inherited_locations': [
                     {'code': inherited_location_texas.code,
                      'name': inherited_location_texas.name,
-                     'contract_pk': inherited_location_texas.contract_pk,
+                     'contract_id': inherited_location_texas.contract_id,
                      'contract_name': inherited_location_texas.contract_name}
                 ]
             }
