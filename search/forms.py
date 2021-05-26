@@ -25,8 +25,7 @@ class SearchForm(forms.Form):
     def __init__(self, *args, **kwargs):
         # contract is passed into form from search aggregator -
         # gives access to api versions and other relevant data
-        contract = kwargs.get('contract')
-        if contract:
+        if kwargs.get('contract'):
             self.contract = kwargs.pop('contract')
         super(SearchForm, self).__init__(*args, **kwargs)
         self.generate_base_fields(kwargs.get('data'))
