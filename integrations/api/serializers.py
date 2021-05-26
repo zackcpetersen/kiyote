@@ -13,3 +13,9 @@ class ApiIntegrationSerializer(serializers.ModelSerializer):
     class Meta:
         model = integration_models.ApiIntegration
         fields = '__all__'
+
+
+class IntegrationSearchSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = integration_models.IntegrationSearch
+        fields = '__all__'

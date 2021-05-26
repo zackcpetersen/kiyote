@@ -1,7 +1,7 @@
 from rest_framework.authentication import SessionAuthentication, \
     BasicAuthentication
 from rest_framework.permissions import IsAuthenticated
-from rest_framework import views
+from rest_framework import views, viewsets
 from rest_framework.response import Response
 
 from buyers.models import BuyerContract, Offer, OfferContract
@@ -12,9 +12,7 @@ from integrations.models import ApiIntegrationContract, IntegrationSearch
 from integrations import utils as integration_utils
 from partners.models import Campaign
 from products.models.core_models import Brand
-from search.api.serializers import SearchBrandSerializer, \
-    SearchBuyerContractSerializer, SearchOfferContractSerializer, \
-    SearchOfferSerializer, CompleteOfferContentSerializer
+from search.api import serializers as search_serializers
 from search.forms import SearchForm, SearchEducationForm, \
     CompleteOfferContentForm
 from search.models import ParentSearch
@@ -115,7 +113,7 @@ class SearchView(views.APIView):
         num_brands = vendable_brands.count()
         num_offers = vendable_offers.count()
 
-        brand_serializer = SearchBrandSerializer(vendable_brands, many=True)
+        brand_serializer = search_serializers.SearchBrandSerializer(vendable_brands, many=True)
         brands_dict = {
             "brands": brand_serializer.data,
             "num_brands": num_brands,
@@ -126,14 +124,14 @@ class SearchView(views.APIView):
             vendable_brand_buyer_contracts = vendable_buyer_contracts.filter(
                 offer_contracts__offer__product__product_group__brand=brand.get(
                     'brand_id'))
-            buyer_contract_serializer = SearchBuyerContractSerializer(
+            buyer_contract_serializer = search_serializers.SearchBuyerContractSerializer(
                 vendable_brand_buyer_contracts, many=True)
             brand.update({'buyer_contracts': buyer_contract_serializer.data})
 
             for buyer_contract in brand.get('buyer_contracts'):
                 vendable_buyer_offer_contracts = vendable_offer_contracts.filter(
                     parent=buyer_contract.get('contract_id'))
-                offer_contract_serializer = SearchOfferContractSerializer(
+                offer_contract_serializer = search_serializers.SearchOfferContractSerializer(
                     vendable_buyer_offer_contracts, many=True)
                 buyer_contract.update({
                     'offer_contracts': offer_contract_serializer.data})
@@ -142,7 +140,7 @@ class SearchView(views.APIView):
                         'offer_contracts'):
                     vendable_contract_offers = vendable_offers.filter(
                         contract=offer_contract.get('contract_id'))
-                    offer_serializer = SearchOfferSerializer(
+                    offer_serializer = search_serializers.SearchOfferSerializer(
                         vendable_contract_offers, many=True)
                     offer_contract.update(
                         {"offers": offer_serializer.data})
@@ -211,6 +209,14 @@ class CompleteOfferContent(views.APIView):
                 'product__product_group__campus'
             ).get(pk=offer_id)
             if offer:
-                serializer = CompleteOfferContentSerializer(offer)
+                serializer = search_serializers.CompleteOfferContentSerializer(offer)
                 return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
+
+
+class ParentSearchViewSet(viewsets.ReadOnlyModelViewSet):
+    authentication_classes = [SessionAuthentication, BasicAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    queryset = ParentSearch.objects.all()
+    serializer_class = search_serializers.ParentSearchSerializer
