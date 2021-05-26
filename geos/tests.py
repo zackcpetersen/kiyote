@@ -630,13 +630,19 @@ class GeoApiTest(TenantTestCase):
         fail_csv_upload_locations_response = self.c.post(
             self.add_locations_api, {'geos': [bc2.geo.pk, ],
                                      'csv_file': csv_file})
+        inherited_location_texas = bc2.inherited_locations.get(
+            code=location3.code)
+
         self.assertEqual(
             fail_csv_upload_locations_response.json(),
             {
                 'valid_locations': [],
                 'invalid_locations': [],
                 'inherited_locations': [
-                    {'code': location3.code, 'name': location3.name}
+                    {'code': inherited_location_texas.code,
+                     'name': inherited_location_texas.name,
+                     'contract_pk': inherited_location_texas.contract_pk,
+                     'contract_name': inherited_location_texas.contract_name}
                 ]
             }
         )

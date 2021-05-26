@@ -80,7 +80,7 @@ class GeoAddLocationView(GeoView):
 
         for location in locations_to_add:
             if location in inherited_locations:
-                found_inherited_locations |= locations_to_add.filter(
+                found_inherited_locations |= inherited_locations.filter(
                     pk=location.pk)
             else:
                 filtered_locations_to_add |= locations_to_add.filter(

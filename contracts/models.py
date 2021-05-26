@@ -77,7 +77,10 @@ class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
             geo__locations__isnull=False).distinct()
         inherited_locations = Location.objects.none()
         for contract in contracts:
-            inherited_locations |= contract.geo.locations.all()
+            if hasattr(contract, 'buyercontract'):
+                inherited_locations |= contract.geo.locations.annotate(
+                    contract_pk=models.F('geo__buyercontract__pk'),
+                    contract_name=models.F('geo__buyercontract__name'))
         return inherited_locations
 
     @property
