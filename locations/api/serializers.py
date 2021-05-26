@@ -20,10 +20,7 @@ class ValidInvalidLocationsSerializer(serializers.Serializer):
 
     @staticmethod
     def get_invalid_locations(locations):
-        if locations.get('invalid_locations'):
-            return 'Locations matching codes {} do not exist in ' \
-                   'database'.format(locations.get('invalid_locations'))
-        return []
+        return locations.get('invalid_locations')
 
 
 class ValidInvalidInheritedLocationsSerializer(
@@ -32,12 +29,8 @@ class ValidInvalidInheritedLocationsSerializer(
 
     @staticmethod
     def get_inherited_locations(locations):
-        if locations.get('inherited_locations'):
-            location_codes = [str(location.code) for location in locations.get(
-                'inherited_locations')]
-            return 'Inherited Locations {} found in parent ' \
-                   'contracts.'.format(location_codes)
-        return []
+        return LocationSerializer(locations.get('inherited_locations'),
+                                  many=True).data
 
 
 class ValidInvalidWrongContractLocationsSerializer(
@@ -46,9 +39,5 @@ class ValidInvalidWrongContractLocationsSerializer(
 
     @staticmethod
     def get_wrong_contract_locations(locations):
-        if locations.get('wrong_contract_locations'):
-            location_codes = [str(location.code) for location in locations.get(
-                'wrong_contract_locations')]
-            return 'Cannot remove locations {} not found in current ' \
-                   'contract'.format(location_codes)
-        return []
+        return LocationSerializer(locations.get('wrong_contract_locations'),
+                                  many=True).data

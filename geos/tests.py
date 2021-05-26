@@ -474,15 +474,17 @@ class GeoApiTest(TenantTestCase):
             'geos': [bc1.geo.pk, ],
             'locations': locations_flat_list
         })
-        invalid_locations = set(
+        invalid_location_codes = set(
             loc.strip() for loc in locations_flat_list.split(','))
+        invalid_locations = list()
+        for invalid_location_code in invalid_location_codes:
+            invalid_locations.append({'code': invalid_location_code,
+                                      'name': invalid_location_code})
         self.assertEqual(
             locations_not_in_db_response.json(),
             {
                 'valid_locations': [],
-                'invalid_locations': 'Locations matching codes {} do not '
-                                     'exist in database'.format(
-                    invalid_locations),
+                'invalid_locations': invalid_locations,
                 'inherited_locations': []
             }
         )
@@ -562,9 +564,9 @@ class GeoApiTest(TenantTestCase):
             {
                 'valid_locations': [],
                 'invalid_locations': [],
-                'wrong_contract_locations': "Cannot remove locations ['{}'] "
-                                            "not found in current "
-                                            "contract".format(location1.code)
+                'wrong_contract_locations': [
+                    {'code': location1.code, 'name': location1.name}
+                ]
             }
         )
 
@@ -633,9 +635,9 @@ class GeoApiTest(TenantTestCase):
             {
                 'valid_locations': [],
                 'invalid_locations': [],
-                'inherited_locations': "Inherited Locations ['{}'] found in "
-                                       "parent contracts.".format(
-                    location3.code)
+                'inherited_locations': [
+                    {'code': location3.code, 'name': location3.name}
+                ]
             }
         )
 

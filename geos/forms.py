@@ -27,8 +27,12 @@ class GeoForm(forms.Form):
             # Subtracting two sets to get difference and find invalid locations
             valid_locations = Location.objects.filter(
                 code__in=location_codes).distinct()
-            invalid_locations = set(location_codes) - set(
+            invalid_location_codes = set(location_codes) - set(
                 valid_locations.values_list('code', flat=True))
+            invalid_locations = list()
+            for invalid_location_code in invalid_location_codes:
+                invalid_locations.append({'code': invalid_location_code,
+                                          'name': invalid_location_code})
 
             return valid_locations, invalid_locations
 
