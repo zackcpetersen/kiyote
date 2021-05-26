@@ -53,7 +53,7 @@ class GeoAddLocationView(GeoView):
                 inherited_locations, found_inherited_locations, \
                     filtered_locations_to_add = self.find_inherited_locations(
                         geo_contract, valid_locations_to_add,
-                        filtered_locations_to_add)
+                        filtered_locations_to_add, found_inherited_locations)
 
                 # if state locations uploaded to add, grab descendant postals
                 state_descendant_locations = self.get_state_descendant_locations(
@@ -72,15 +72,16 @@ class GeoAddLocationView(GeoView):
 
     @staticmethod
     def find_inherited_locations(geo_contract, locations_to_add,
-                                 filtered_locations_to_add):
+                                 filtered_locations_to_add,
+                                 found_inherited_locations):
         inherited_locations = geo_contract.inherited_locations
         if hasattr(geo_contract, 'offer'):
             inherited_locations |= geo_contract.geo.locations.all()
 
-        found_inherited_locations = []
         for location in locations_to_add:
             if location in inherited_locations:
-                found_inherited_locations.append(location)
+                found_inherited_locations |= locations_to_add.filter(
+                    pk=location.pk)
             else:
                 filtered_locations_to_add |= locations_to_add.filter(
                     pk=location.pk)
@@ -117,7 +118,7 @@ class GeoRemoveLocationView(GeoView):
                 filtered_locations_to_remove, \
                     wrong_contract_locations = self.filter_removal_locations(
                         geo_contract, valid_locations_to_remove,
-                        filtered_locations_to_remove)
+                        filtered_locations_to_remove, wrong_contract_locations)
 
                 # if state locations uploaded to remove, grab
                 # descendant postals
@@ -151,14 +152,15 @@ class GeoRemoveLocationView(GeoView):
 
     @staticmethod
     def filter_removal_locations(geo_contract, locations_to_remove,
-                                 filtered_locations_to_remove):
-        wrong_contract_locations = []
+                                 filtered_locations_to_remove,
+                                 wrong_contract_locations):
         for location in locations_to_remove:
             if location in geo_contract.geo.locations.all():
                 filtered_locations_to_remove |= locations_to_remove.filter(
                     pk=location.pk)
             else:
-                wrong_contract_locations.append(location)
+                wrong_contract_locations |= locations_to_remove.filter(
+                    pk=location.pk)
         return filtered_locations_to_remove, wrong_contract_locations
 
 
