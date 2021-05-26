@@ -8,7 +8,10 @@ from geos.exceptions import GeoContractNotFoundException, \
 from geos.forms import GeoAddLocationForm, GeoRemoveLocationForm, \
     GeoDownloadLocationsForm, GeoSearchLocationsForm
 from locations import constants
-from locations.api.serializers import LocationSerializer
+from locations.api.serializers import LocationSerializer, \
+    ValidInvalidLocationsSerializer, \
+    ValidInvalidInheritedLocationsSerializer, \
+    ValidInvalidWrongContractLocationsSerializer
 from locations.models import Location
 from neutron.csv_controller import GenerateCSVController
 
@@ -33,9 +36,12 @@ class GeoAddLocationView(GeoView):
         form = GeoAddLocationForm(request.data)
         if form.is_valid():
             geos = form.cleaned_data.get('geos')
-            locations_to_add = form.cleaned_data.get('locations') if form.cleaned_data.get(
-                'locations') else form.cleaned_data.get('csv_file')
+            valid_locations_to_add, \
+                invalid_locations_to_add = form.cleaned_data.get(
+                    'locations') if form.cleaned_data.get(
+                        'locations') else form.cleaned_data.get('csv_file')
             filtered_locations_to_add = Location.objects.none()
+            found_inherited_locations = Location.objects.none()
 
             for geo in geos:
                 geo_contract = self.get_geo_contract(geo)
@@ -44,11 +50,10 @@ class GeoAddLocationView(GeoView):
 
                 # Grab inherited locations, find if locations_to_add are in
                 # inherited locations, filter out found locations
-                inherited_locations, found_locations, filtered_locations_to_add = self.find_inherited_locations(
-                    geo_contract, locations_to_add, filtered_locations_to_add)
-                if found_locations:
-                    raise GeoInheritedLocationsFound(geo_contract,
-                                                     found_locations)
+                inherited_locations, found_inherited_locations, \
+                    filtered_locations_to_add = self.find_inherited_locations(
+                        geo_contract, valid_locations_to_add,
+                        filtered_locations_to_add, found_inherited_locations)
 
                 # if state locations uploaded to add, grab descendant postals
                 state_descendant_locations = self.get_state_descendant_locations(
@@ -58,26 +63,30 @@ class GeoAddLocationView(GeoView):
                 geo_contract.geo.locations.add(*filtered_locations_to_add)
                 geo_contract.geo.locations.add(*state_descendant_locations)
 
-            serializer = LocationSerializer(filtered_locations_to_add,
-                                            many=True)
+            serializer = ValidInvalidInheritedLocationsSerializer({
+                'valid_locations': filtered_locations_to_add,
+                'invalid_locations': invalid_locations_to_add,
+                'inherited_locations': found_inherited_locations})
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 
     @staticmethod
     def find_inherited_locations(geo_contract, locations_to_add,
-                                 filtered_locations_to_add):
+                                 filtered_locations_to_add,
+                                 found_inherited_locations):
         inherited_locations = geo_contract.inherited_locations
         if hasattr(geo_contract, 'offer'):
             inherited_locations |= geo_contract.geo.locations.all()
 
-        found_inherited_locations = []
         for location in locations_to_add:
             if location in inherited_locations:
-                found_inherited_locations.append(location.code)
+                found_inherited_locations |= locations_to_add.filter(
+                    pk=location.pk)
             else:
                 filtered_locations_to_add |= locations_to_add.filter(
                     pk=location.pk)
-        return inherited_locations, found_inherited_locations, filtered_locations_to_add
+        return inherited_locations, found_inherited_locations, \
+            filtered_locations_to_add
 
     @staticmethod
     def get_state_descendant_locations(filtered_locations_to_add):
@@ -95,17 +104,21 @@ class GeoRemoveLocationView(GeoView):
         form = GeoRemoveLocationForm(request.data)
         if form.is_valid():
             geos = form.cleaned_data.get('geos')
-            locations_to_remove = form.cleaned_data.get('locations')
+            valid_locations_to_remove, \
+                invalid_locations_to_remove = form.cleaned_data.get(
+                    'locations')
             filtered_locations_to_remove = Location.objects.none()
+            wrong_contract_locations = Location.objects.none()
 
             for geo in geos:
                 geo_contract = self.get_geo_contract(geo)
 
                 # filter locations_to_remove to make sure they belong to
                 # current contract geo
-                filtered_locations_to_remove = self.filter_removal_locations(
-                    geo_contract, locations_to_remove,
-                    filtered_locations_to_remove)
+                filtered_locations_to_remove, \
+                    wrong_contract_locations = self.filter_removal_locations(
+                        geo_contract, valid_locations_to_remove,
+                        filtered_locations_to_remove, wrong_contract_locations)
 
                 # if state locations uploaded to remove, grab
                 # descendant postals
@@ -118,8 +131,10 @@ class GeoRemoveLocationView(GeoView):
                 geo_contract.geo.locations.remove(
                     *descendant_locations_to_remove)
 
-            serializer = LocationSerializer(filtered_locations_to_remove,
-                                            many=True)
+            serializer = ValidInvalidWrongContractLocationsSerializer({
+                'valid_locations': filtered_locations_to_remove,
+                'invalid_locations': invalid_locations_to_remove,
+                'wrong_contract_locations': wrong_contract_locations})
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 
@@ -137,15 +152,16 @@ class GeoRemoveLocationView(GeoView):
 
     @staticmethod
     def filter_removal_locations(geo_contract, locations_to_remove,
-                                 filtered_locations_to_remove):
+                                 filtered_locations_to_remove,
+                                 wrong_contract_locations):
         for location in locations_to_remove:
             if location in geo_contract.geo.locations.all():
                 filtered_locations_to_remove |= locations_to_remove.filter(
                     pk=location.pk)
             else:
-                raise GeoLocationNotFoundException(geo_contract,
-                                                   location)
-        return filtered_locations_to_remove
+                wrong_contract_locations |= locations_to_remove.filter(
+                    pk=location.pk)
+        return filtered_locations_to_remove, wrong_contract_locations
 
 
 class GeoDownloadLocationsView(GeoView):
