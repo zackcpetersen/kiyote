@@ -16,7 +16,6 @@ EDUCATION_LEVEL = (
     ('certificate', 'Certificate of Completion')
 )
 
-# TODO this will be a model
 AREAS_OF_INTEREST = (
     ('1', 'Arts'),
     ('2', 'Business & Management'),
@@ -33,7 +32,6 @@ AREAS_OF_INTEREST = (
     ('13', 'Trades & Vocational Education')
 )
 
-# TODO this will be a model
 DEGREE_LEVEL = (
     ('certificate', 'Certificate'),
     ('associates', 'Associates'),
