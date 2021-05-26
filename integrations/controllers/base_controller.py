@@ -15,6 +15,7 @@ class BaseIntegrationController:
         self.static_params()
         self.response = None
         self.parsed_response = None
+        self.has_results = False
         self.successful = False
 
         self.search()

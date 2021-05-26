@@ -66,12 +66,17 @@ class LeadHoopApiIntegration(ApiIntegration):
 
 
 class IntegrationSearch(TimestampMixin, models.Model):
-    integration = models.ForeignKey(ApiIntegration, on_delete=models.CASCADE)
-    parent = models.ForeignKey('search.ParentSearch', on_delete=models.PROTECT)
+    integration = models.ForeignKey(ApiIntegration,
+                                    related_name='searches',
+                                    on_delete=models.CASCADE)
+    parent = models.ForeignKey('search.ParentSearch',
+                               related_name='integration_searches',
+                               on_delete=models.PROTECT)
     converted_params = models.JSONField()
     status_code = models.PositiveSmallIntegerField()
     raw_response = models.CharField(max_length=10000)
     request_body = models.JSONField()
     request_headers = models.JSONField()
     parsed_response = models.JSONField(null=True, blank=True)
+    has_results = models.BooleanField(default=False)
     successful = models.BooleanField(default=False)

@@ -97,6 +97,7 @@ class SearchView(views.APIView):
                 request_body=parsed_request_body,
                 request_headers=dict(controller.response.request.headers),
                 parsed_response=controller.parsed_response,
+                has_results=controller.has_results,
                 successful=controller.successful)
 
     @staticmethod

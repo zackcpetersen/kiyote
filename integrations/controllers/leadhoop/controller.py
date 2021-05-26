@@ -23,3 +23,8 @@ class LeadHoopController(BaseIntegrationController):
             data=self.fields,
             headers=self.create_headers(),
             timeout=self.api_integration.timeout)
+
+    def parse_search_results(self):
+        super(LeadHoopController, self).parse_search_results()
+        if self.parsed_response and self.parsed_response.get('search'):
+            self.has_results = bool(self.parsed_response['search'].get('offers'))
