@@ -5,7 +5,6 @@ from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
 from contracts.mixins import ContractRelationCapsMixin, ScheduledStartMixin, StatusMixin
 from forms.models import Field, Form
-from locations.models import Location
 from neutron.mixins import TimestampMixin
 
 
@@ -63,25 +62,6 @@ class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
     @property
     def paused(self):
         return self.inherited_status == contract_constants.STATUS_PAUSED
-
-    @property
-    def inherited_locations(self):
-        """
-        If self is an OfferContract, this WILL NOT return
-        self.geo.locations - only parent/ancestor locations
-
-        Returns queryset of Location objects
-        """
-        contract, class_name = self.get_contract_type()
-        contracts = contract.get_ancestors(include_self=True).filter(
-            geo__locations__isnull=False).distinct()
-        inherited_locations = Location.objects.none()
-        for contract in contracts:
-            if hasattr(contract, 'buyercontract'):
-                inherited_locations |= contract.geo.locations.annotate(
-                    contract_id=models.F('geo__buyercontract__id'),
-                    contract_name=models.F('geo__buyercontract__name'))
-        return inherited_locations
 
     @property
     def inherited_form(self):
