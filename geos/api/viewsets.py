@@ -255,8 +255,10 @@ class GeoGetInheritedLocationContractsView(GeoView):
         if form.is_valid():
             geo = form.cleaned_data.get('geo')
             geo_contract = self.get_geo_contract(geo)
-            inherited_location_contracts = self.get_inherited_location_contracts(
-                geo_contract)
+            inherited_location_contracts = BuyerContract.objects.none()
+            if geo_contract.toggle_geo_inheritance:
+                inherited_location_contracts = self.get_inherited_location_contracts(
+                    geo_contract)
 
             serializer = InheritedLocationContractSerializer(
                 inherited_location_contracts, many=True)
