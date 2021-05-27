@@ -72,7 +72,6 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
     locations_hash = models.ForeignKey('locations.LocationSetHash',
                                        null=True, blank=True,
                                        on_delete=models.PROTECT)
-    toggle_geo_inheritance = models.BooleanField(default=True)
 
     def __str__(self):
         return '{} ({})'.format(self.name, self.pk)
@@ -181,7 +180,6 @@ class OfferContract(ContractFormMixin, OfferContractCapsMixin,
     priority = models.IntegerField(
         default=buyer_constants.CONTRACT_PRIORITY_DEFAULT,
         choices=buyer_constants.CONTRACT_PRIORITY_CHOICES)
-    toggle_geo_inheritance = models.BooleanField(default=True)
 
     def is_vendable(self, data, postal_code, partner_contract):
         is_suppressed, suppression_exceptions = self.is_suppressed(

@@ -3,13 +3,11 @@ from rest_framework.authentication import BasicAuthentication, \
     SessionAuthentication
 from rest_framework.response import Response
 
-from geos.exceptions import GeoContractNotFoundException, \
-    GeoLocationNotFoundException, GeoInheritedLocationsFound
+from geos.exceptions import GeoContractNotFoundException
 from geos.forms import GeoAddLocationForm, GeoRemoveLocationForm, \
     GeoDownloadLocationsForm, GeoSearchLocationsForm
 from locations import constants
-from locations.api.serializers import LocationSerializer, \
-    ValidInvalidLocationsSerializer, \
+from locations.api.serializers import \
     ValidInvalidInheritedLocationsSerializer, \
     ValidInvalidWrongContractLocationsSerializer
 from locations.models import Location
@@ -176,13 +174,12 @@ class GeoDownloadLocationsView(GeoView):
         if form.is_valid():
             geo_contract = self.get_geo_contract(form.cleaned_data.get('geo'))
 
-            rows = geo_contract.inherited_locations.filter(
-                scope=constants.SCOPE_POSTAL_CODE).values_list('code')
-            # offercontract inheritance doesn't include self due to both
-            # buyercontracts and offercontracts in same mptt tree
-            if hasattr(geo_contract, 'offer'):
-                rows |= geo_contract.geo.locations.filter(
-                    scope=constants.SCOPE_POSTAL_CODE).values_list('code')
+            if geo_contract.toggle_geo_inheritance:
+                row_locations = geo_contract.inherited_locations
+            else:
+                row_locations = geo_contract.geo.locations
+
+            rows = self.create_geo_csv_rows(geo_contract, row_locations)
 
             csv_controller = GenerateCSVController(
                 headers=[], rows=rows,
@@ -190,6 +187,19 @@ class GeoDownloadLocationsView(GeoView):
                                                   geo_contract.pk))
             return csv_controller.create_csv()
         return Response(status=400, data=form.errors)
+
+    def create_geo_csv_rows(self, geo_contract, row_locations):
+        rows = row_locations.filter(
+            scope=constants.SCOPE_POSTAL_CODE).values_list(
+            'code').distinct()
+        # offercontract inheritance doesn't include self due to both
+        # buyercontracts and offercontracts in same mptt tree
+        if hasattr(geo_contract, 'offer'):
+            rows |= geo_contract.geo.locations.filter(
+                scope=constants.SCOPE_POSTAL_CODE).values_list(
+                'code').distinct()
+
+        return rows
 
 
 class GeoSearchLocationsView(GeoView):
@@ -212,10 +222,19 @@ class GeoSearchLocationsView(GeoView):
                             data={'found': found, 'not_found': not_found})
         return Response(status=400, data=form.errors)
 
+    def find_search_locations(self, geo_contract, locations_list):
+        if geo_contract.toggle_geo_inheritance:
+            search_locations = geo_contract.inherited_locations
+        else:
+            search_locations = geo_contract.geo.locations
+        found_search_locations = self.search_query(geo_contract,
+                                                   search_locations,
+                                                   locations_list)
+        return found_search_locations
+
     @staticmethod
-    def find_search_locations(geo_contract, locations_list):
-        inherited_locations = geo_contract.inherited_locations
-        found_search_locations = inherited_locations.filter(
+    def search_query(geo_contract, search_locations, locations_list):
+        found_search_locations = search_locations.filter(
             code__in=locations_list).get_descendants(
             include_self=True).exclude(
             scope=constants.SCOPE_CITY).distinct()
@@ -224,4 +243,5 @@ class GeoSearchLocationsView(GeoView):
                 code__in=locations_list).get_descendants(
                 include_self=True).exclude(
                 scope=constants.SCOPE_CITY).distinct()
+
         return found_search_locations

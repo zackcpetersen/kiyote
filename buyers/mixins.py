@@ -434,6 +434,7 @@ class ContractGeosMixin(models.Model):
     geo = models.OneToOneField(Geo, on_delete=models.SET_NULL, null=True,
                                default=None, blank=True,
                                related_name='%(class)s')
+    toggle_geo_inheritance = models.BooleanField(default=True)
 
     class Meta:
         abstract = True
