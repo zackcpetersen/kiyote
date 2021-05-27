@@ -62,13 +62,16 @@ class SearchEducationForm(SearchForm):
             regex=r'^(\d+) ?([A-Za-z](?= ))? (.*?) ([^ ]+?) ?((?<= )\d*)?$',
             message='Enter a valid address in the following formats: '
                     '123 Test Ln, 123 W 200 N, 123 Test Ln Apt/Ste 204')])
-    postal_code = forms.ModelChoiceField(queryset=Location.objects.filter(
-        scope=location_constants.SCOPE_POSTAL_CODE), to_field_name='code')
-    city = forms.ModelChoiceField(queryset=Location.objects.filter(
-        scope=location_constants.SCOPE_CITY), to_field_name='code')
-    state = forms.ModelChoiceField(
-        queryset=Location.objects.filter(scope=location_constants.SCOPE_REGION),
-        to_field_name='code')
+    # postal_code = forms.ModelChoiceField(queryset=Location.objects.filter(
+    #     scope=location_constants.SCOPE_POSTAL_CODE), to_field_name='code')
+    # city = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(
+    #     scope=location_constants.SCOPE_CITY), to_field_name='code')
+    # state = forms.ModelChoiceField(
+    #     queryset=Location.objects.filter(scope=location_constants.SCOPE_REGION),
+    #     to_field_name='code')
+    postal_code = forms.CharField(max_length=255)
+    city = forms.CharField(max_length=255)
+    state = forms.CharField(max_length=255)
     education_level = forms.ChoiceField(choices=search_constants.EDUCATION_LEVEL)
     is_registered_nurse = forms.BooleanField(required=False, initial=False,
                                              label='Are you a registered nurse?')
@@ -103,15 +106,15 @@ class SearchEducationForm(SearchForm):
         if birthdate:
             return birthdate.strftime('%Y/%m/%d')
 
-    def clean_postal_code(self):
-        # todo check ancestors to make sure city and state are valid
-        return self.cleaned_data['postal_code'].code
+    # def clean_postal_code(self):
+    #     # todo check ancestors to make sure city and state are valid
+    #     return self.cleaned_data['postal_code'].code
 
-    def clean_city(self):
-        return self.cleaned_data['city'].code
+    # def clean_city(self):
+    #     return self.cleaned_data['city'].code
 
-    def clean_state(self):
-        return self.cleaned_data['state'].code
+    # def clean_state(self):
+    #     return self.cleaned_data['state'].code
 
     def custom_clean(self):
         # Cleaning to remove full instances of model objs before saving into JSON field

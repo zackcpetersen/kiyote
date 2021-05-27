@@ -7,7 +7,6 @@ from rest_framework.response import Response
 from buyers.models import BuyerContract, Offer, OfferContract
 from contracts import constants as contract_constants
 from integrations.controllers.search_aggregator import SearchAggregator
-from integrations.controllers.leadhoop.controller import LeadHoopController
 from integrations.models import ApiIntegrationContract, IntegrationSearch
 from integrations import utils as integration_utils
 from partners.models import Campaign
@@ -16,6 +15,9 @@ from search.api import serializers as search_serializers
 from search.forms import SearchForm, SearchEducationForm, \
     CompleteOfferContentForm
 from search.models import ParentSearch
+
+# LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
+from integrations.controllers.leadhoop.controller import LeadHoopController
 
 
 class SearchView(views.APIView):
