@@ -28,6 +28,19 @@ class InheritedLocationSerializer(serializers.ModelSerializer):
             return location.contract_name
 
 
+class InheritedLocationContractSerializer(serializers.Serializer):
+    contract_id = serializers.SerializerMethodField()
+    contract_name = serializers.SerializerMethodField()
+
+    @staticmethod
+    def get_contract_id(contract):
+        return contract.id
+
+    @staticmethod
+    def get_contract_name(contract):
+        return contract.name
+
+
 class ValidInvalidLocationsSerializer(serializers.Serializer):
     valid_locations = serializers.SerializerMethodField()
     invalid_locations = serializers.SerializerMethodField()

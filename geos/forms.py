@@ -85,3 +85,7 @@ class GeoDownloadLocationsForm(forms.Form):
 class GeoSearchLocationsForm(forms.Form):
     geo = forms.ModelChoiceField(queryset=Geo.objects.all(), required=True)
     locations = forms.CharField(max_length=None, required=False)
+
+
+class GeoGetInheritedLocationContractsForm(forms.Form):
+    geo = forms.ModelChoiceField(queryset=Geo.objects.all(), required=True)

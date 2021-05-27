@@ -3,11 +3,13 @@ from rest_framework.authentication import BasicAuthentication, \
     SessionAuthentication
 from rest_framework.response import Response
 
+from buyers.models import BuyerContract
 from geos.exceptions import GeoContractNotFoundException
 from geos.forms import GeoAddLocationForm, GeoRemoveLocationForm, \
-    GeoDownloadLocationsForm, GeoSearchLocationsForm
+    GeoDownloadLocationsForm, GeoSearchLocationsForm, \
+    GeoGetInheritedLocationContractsForm
 from locations import constants
-from locations.api.serializers import \
+from locations.api.serializers import InheritedLocationContractSerializer, \
     ValidInvalidInheritedLocationsSerializer, \
     ValidInvalidWrongContractLocationsSerializer
 from locations.models import Location
@@ -245,3 +247,29 @@ class GeoSearchLocationsView(GeoView):
                 scope=constants.SCOPE_CITY).distinct()
 
         return found_search_locations
+
+
+class GeoGetInheritedLocationContractsView(GeoView):
+    def get(self, request):
+        form = GeoGetInheritedLocationContractsForm(request.GET)
+        if form.is_valid():
+            geo = form.cleaned_data.get('geo')
+            geo_contract = self.get_geo_contract(geo)
+            inherited_location_contracts = self.get_inherited_location_contracts(
+                geo_contract)
+
+            serializer = InheritedLocationContractSerializer(
+                inherited_location_contracts, many=True)
+
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+    @staticmethod
+    def get_inherited_location_contracts(geo_contract):
+        if hasattr(geo_contract, 'offer'):
+            inherited_location_contracts = \
+                geo_contract.parent.inherited_location_contracts
+        else:
+            inherited_location_contracts = \
+                geo_contract.inherited_location_contracts
+        return inherited_location_contracts
