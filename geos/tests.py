@@ -461,6 +461,7 @@ class GeoApiTest(TenantTestCase):
                 'locations': location2.code,
                 'nuke_replace': True
             })
+        bc2.refresh_from_db()
 
         self.assertEqual(
             nuke_replace_locations_response.json(),
@@ -478,6 +479,7 @@ class GeoApiTest(TenantTestCase):
             self.add_locations_api,
             {
                 'geos': [bc2.geo.pk, ],
+                'locations': [],
                 'toggle_geo_inheritance': True
             }
         )
@@ -488,9 +490,12 @@ class GeoApiTest(TenantTestCase):
                 'valid_locations': [],
                 'invalid_locations': [],
                 'inherited_locations': [
-                    {'code': location1.code, 'name': location1.name},
-                    {'code': location2.code, 'name': location2.name},
-                    {'code': location3.code, 'name': location3.name}
+                    {'code': location1.code, 'name': location1.name,
+                     'contract_id': bc1.id, 'contract_name': bc1.name},
+                    {'code': location2.code, 'name': location2.name,
+                     'contract_id': bc1.id, 'contract_name': bc1.name},
+                    {'code': location3.code, 'name': location3.name,
+                     'contract_id': bc1.id, 'contract_name': bc1.name}
                 ]
             }
         )

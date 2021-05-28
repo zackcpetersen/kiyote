@@ -63,11 +63,15 @@ class GeoAddLocationForm(GeoForm):
             self.add_error('locations', msg)
             self.add_error('csv_file', msg)
         elif not locations and not csv_file:
-            msg = forms.ValidationError(
-                'Must pass one of following: {}'.format(
-                    ['locations', 'csv_file']))
-            self.add_error('locations', msg)
-            self.add_error('csv_file', msg)
+            if self.cleaned_data.get('toggle_geo_inheritance'):
+                self.cleaned_data['locations'] = [], []
+                return self.cleaned_data
+            else:
+                msg = forms.ValidationError(
+                    'Must pass one of following: {}'.format(
+                        ['locations', 'csv_file']))
+                self.add_error('locations', msg)
+                self.add_error('csv_file', msg)
         else:
             return self.cleaned_data
 
