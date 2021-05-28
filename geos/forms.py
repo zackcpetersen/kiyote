@@ -51,6 +51,7 @@ class GeoAddLocationForm(GeoForm):
                                 required=False)
     csv_file = forms.FileField(max_length=None, required=False)
     nuke_replace = forms.BooleanField(required=False)
+    toggle_geo_inheritance = forms.BooleanField(required=False)
 
     def clean(self):
         locations = self.cleaned_data.get('locations')
