@@ -253,13 +253,13 @@ class GeoSearchLocationsView(GeoView):
             search_locations = geo_contract.inherited_locations
         else:
             search_locations = geo_contract.geo.locations
-        found_search_locations = self.search_query(geo_contract,
-                                                   search_locations,
-                                                   locations_list)
+        found_search_locations = self.found_locations_queryset(
+            geo_contract, search_locations, locations_list)
         return found_search_locations
 
     @staticmethod
-    def search_query(geo_contract, search_locations, locations_list):
+    def found_locations_queryset(geo_contract, search_locations,
+                                 locations_list):
         found_search_locations = search_locations.filter(
             code__in=locations_list).get_descendants(
             include_self=True).exclude(
