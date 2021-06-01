@@ -25,6 +25,9 @@ class ApiIntegrationContractCapsMixin(models.Model, ContractCapsMixin):
 class ApiIntegrationContractChannelMixin(models.Model):
     channels = models.ManyToManyField('partners.Channel', blank=True)
 
+    class Meta:
+        abstract = True
+
     def check_channels(self, partner_contract):
         if self.channels.filter(partnercontract=partner_contract).exists():
             return True, []
