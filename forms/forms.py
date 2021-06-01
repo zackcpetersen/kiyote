@@ -58,12 +58,12 @@ class UsedBaseFieldForm(forms.Form):
         self.cleaned_data['used_fields'] = []
         if hasattr(form, 'buyercontract'):
             buyercontract = self.cleaned_data['form'].buyercontract
-            contracts = buyercontract.get_ancestors(include_self=True)
+            contracts = buyercontract.get_family()
             descendants = buyercontract.get_descendants(include_self=True)
             for contract in descendants:
                 for offer_contract in contract.offer_contracts.all():
                     fields = [field.get_type_field.base_field.pk for field in offer_contract.form.fields.all() if offer_contract.form]
-                    self.append_fields(contract, fields)
+                    self.append_fields(offer_contract, fields)
         elif hasattr(form, 'offercontract'):
             contracts = form.offercontract.parent.get_ancestors(include_self=True)
             fields = [field.get_type_field.base_field.pk for field in form.fields.all()]
@@ -77,7 +77,8 @@ class UsedBaseFieldForm(forms.Form):
                 self.append_fields(contract, fields)
 
     def append_fields(self, contract, fields):
-        self.cleaned_data['used_fields'].append({
-            'contract': contract,
-            'used_fields': fields
-        })
+        if contract not in [data.get('contract') for data in self.cleaned_data['used_fields']]:
+            self.cleaned_data['used_fields'].append({
+                'contract': contract,
+                'used_fields': fields
+            })
