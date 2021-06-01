@@ -51,6 +51,7 @@ class GeoAddLocationForm(GeoForm):
                                 required=False)
     csv_file = forms.FileField(max_length=None, required=False)
     nuke_replace = forms.BooleanField(required=False)
+    toggle_geo_inheritance = forms.BooleanField(required=False)
 
     def clean(self):
         locations = self.cleaned_data.get('locations')
@@ -62,11 +63,15 @@ class GeoAddLocationForm(GeoForm):
             self.add_error('locations', msg)
             self.add_error('csv_file', msg)
         elif not locations and not csv_file:
-            msg = forms.ValidationError(
-                'Must pass one of following: {}'.format(
-                    ['locations', 'csv_file']))
-            self.add_error('locations', msg)
-            self.add_error('csv_file', msg)
+            if self.cleaned_data.get('toggle_geo_inheritance'):
+                self.cleaned_data['locations'] = [], []
+                return self.cleaned_data
+            else:
+                msg = forms.ValidationError(
+                    'Must pass one of following: {}'.format(
+                        ['locations', 'csv_file']))
+                self.add_error('locations', msg)
+                self.add_error('csv_file', msg)
         else:
             return self.cleaned_data
 
