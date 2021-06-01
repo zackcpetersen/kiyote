@@ -191,10 +191,6 @@ class Command(BaseCommand):
 
     def create_api_integrations(self):
         self.api_client = Client.objects.create(name='LeadHoop', slug='leadhoop-api')
-        # TODO remove these locations
-        Location.objects.create(name='Utah', code='ut', scope=location_constants.SCOPE_REGION)
-        Location.objects.create(name='84103', code='84103', scope=location_constants.SCOPE_POSTAL_CODE)
-        Location.objects.create(name='Salt Lake City', code='salt lake city', scope=location_constants.SCOPE_CITY)
         self.api_contract_provide = integration_models.ApiIntegrationContract.objects.create(
             status=contract_constants.STATUS_ACTIVE,
             client=self.api_client,
