@@ -1,10 +1,17 @@
 import datetime
 
+from django import forms
+
 from integrations.controllers.leadhoop import constants as leadhoop_constants
 from search.forms import SearchEducationForm
 
 
 class LeadHoopSearchForm(SearchEducationForm):
+    # Below fields are already validated, just need to pass them as strings now
+    postal_code = forms.CharField(max_length=255)
+    city = forms.CharField(max_length=255)
+    state = forms.CharField(max_length=255)
+
     def contract_version(self):
         if hasattr(self, 'contract'):
             return self.contract.apiintegration.api_name.version
