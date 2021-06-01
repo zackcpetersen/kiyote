@@ -17,6 +17,7 @@ from geos.elastic.elasticsearch_wrapper import ElasticSearchWrapper
 from geos.exceptions import GeoLocationNotFoundException
 from geos.models import Geo
 from leads.models import Lead
+from locations.models import Location
 
 
 def check_buyer_contract_dupe(instance, field_type):
@@ -434,6 +435,7 @@ class ContractGeosMixin(models.Model):
     geo = models.OneToOneField(Geo, on_delete=models.SET_NULL, null=True,
                                default=None, blank=True,
                                related_name='%(class)s')
+    toggle_geo_inheritance = models.BooleanField(default=True)
 
     class Meta:
         abstract = True
@@ -442,6 +444,32 @@ class ContractGeosMixin(models.Model):
         if not self.geo:
             self.geo = Geo.objects.create()
         super(ContractGeosMixin, self).save(*args, **kwargs)
+
+    @property
+    def inherited_locations(self):
+        """
+        If self is an OfferContract, this WILL NOT return
+        self.geo.locations - only parent/ancestor locations
+
+        Returns queryset of Location objects
+        """
+        contract, class_name = self.get_contract_type()
+        contracts = contract.get_ancestors(include_self=True).filter(
+            geo__locations__isnull=False).distinct()
+        inherited_locations = Location.objects.none()
+        for contract in contracts:
+            if hasattr(contract, 'buyercontract'):
+                inherited_locations |= contract.geo.locations.annotate(
+                    contract_id=models.F('geo__buyercontract__id'),
+                    contract_name=models.F('geo__buyercontract__name'))
+        return inherited_locations
+
+    @property
+    def inherited_location_contracts(self):
+        contract, class_name = self.get_contract_type()
+        inherited_location_contracts = contract.get_ancestors(
+            include_self=True).filter(geo__locations__isnull=False).distinct()
+        return inherited_location_contracts
 
     def has_location(self, location, check_ancestors=True, lead_stage=False):
         if settings.USE_ELASTIC:
