@@ -6,7 +6,7 @@ from locations.models import Location
 from locations.views import LocationHandler
 
 
-class LocationCreationTests(TenantTestCase):
+class LocationTests(TenantTestCase):
     def setUp(self):
         self.maxDiff = None
         location_handler = LocationHandler(os.path.join(
@@ -27,3 +27,12 @@ class LocationCreationTests(TenantTestCase):
         self.assertEqual(locations.last().parent.parent.parent.parent.code,
                          'earth')
         self.assertEqual(locations.count(), 24)
+
+    def test_validate_locations(self):
+        location = '36008'
+        ancestors = ['booth', 'al']
+
+        location_check = Location.objects.get(code=location, parent__code=ancestors[0])
+        check_valid = Location.validate_location(location, ancestors)
+
+        self.assertEqual(check_valid, location_check)
