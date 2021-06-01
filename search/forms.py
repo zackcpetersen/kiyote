@@ -50,18 +50,17 @@ class SearchForm(forms.Form):
 
 class SearchEducationForm(SearchForm):
     first_name = forms.CharField(max_length=255, validators=[RegexValidator(
-        regex=r"^[a-zA-Z]+(([\\'\\,\\.\\-][a-zA-Z])?[a-zA-Z' ']*)*$",
-        message="Please enter your name without symbols (such as '.')")])
+        regex=search_constants.NAME_REGEX,
+        message=search_constants.NAME_MESSAGE)])
     last_name = forms.CharField(max_length=255, validators=[RegexValidator(
-        regex=r"^[a-zA-Z]+(([\\'\\,\\.\\-][a-zA-Z])?[a-zA-Z' ']*)*$",
-        message="Please enter your name without symbols (such as '.')")])
+        regex=search_constants.NAME_REGEX,
+        message=search_constants.NAME_MESSAGE)])
     phone = forms.CharField(max_length=12, validators=[RegexValidator(
-            regex=r'^1?(?:\(\d{3}\)|\d{3}-?)\d{3}-?\d{4}$',
-            message='Enter a valid phone number in the following format 1231231234')])
+            regex=search_constants.PHONE_REGEX,
+            message=search_constants.PHONE_MESSAGE)])
     address = forms.CharField(min_length=5, max_length=100, validators=[RegexValidator(
-            regex=r'^(\d+) ?([A-Za-z](?= ))? (.*?) ([^ ]+?) ?((?<= )\d*)?$',
-            message='Enter a valid address in the following formats: '
-                    '123 Test Ln, 123 W 200 N, 123 Test Ln Apt/Ste 204')])
+            regex=search_constants.ADDRESS_REGEX,
+            message=search_constants.ADDRESS_MESSAGE)])
     postal_code = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(
         scope=location_constants.SCOPE_POSTAL_CODE), to_field_name='code')
     city = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(
