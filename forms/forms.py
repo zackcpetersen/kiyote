@@ -58,7 +58,9 @@ class UsedBaseFieldForm(forms.Form):
         self.cleaned_data['used_fields'] = []
         if hasattr(form, 'buyercontract'):
             buyercontract = self.cleaned_data['form'].buyercontract
+            # Fields must be unique for the whole family of buyer contracts
             contracts = buyercontract.get_family()
+            # Fields must be unique for only descendant offer contracts
             descendants = buyercontract.get_descendants(include_self=True)
             for contract in descendants:
                 for offer_contract in contract.offer_contracts.all():
