@@ -84,7 +84,7 @@ class GeoAddLocationView(GeoView):
                                  found_inherited_locations):
         inherited_locations = geo_contract.inherited_locations
         if hasattr(geo_contract, 'offer'):
-            inherited_locations |= geo_contract.geo.locations.all()
+            inherited_locations |= geo_contract.parent.inherited_locations
 
         for location in locations_to_add:
             if location in inherited_locations:
@@ -260,7 +260,7 @@ class GeoSearchLocationsView(GeoView):
         if geo_contract.toggle_geo_inheritance:
             search_locations = geo_contract.inherited_locations
             if hasattr(geo_contract, 'offer'):
-                search_locations |= geo_contract.geo.locations.all()
+                search_locations |= geo_contract.parent.inherited_locations
         else:
             search_locations = geo_contract.geo.locations
 
