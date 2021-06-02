@@ -65,6 +65,16 @@ class ValidInvalidInheritedLocationsSerializer(
             locations.get('inherited_locations'), many=True).data
 
 
+class ValidInvalidInheritedNotFoundLocationsSerializer(
+        ValidInvalidInheritedLocationsSerializer):
+    not_found_locations = serializers.SerializerMethodField()
+
+    @staticmethod
+    def get_not_found_locations(locations):
+        return LocationSerializer(locations.get('not_found_locations'),
+                                  many=True).data
+
+
 class ValidInvalidWrongContractLocationsSerializer(
         ValidInvalidLocationsSerializer):
     wrong_contract_locations = serializers.SerializerMethodField()
