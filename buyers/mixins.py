@@ -1,6 +1,6 @@
 from django.conf import settings
 from django.db import models
-from django.db.models import Count
+from django.db.models import Count, QuerySet
 from django.db.models.functions import TruncDay, TruncMonth
 from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
@@ -618,6 +618,9 @@ class SisterBrandMixin:
         # grab list of offer ids passed in exclude_sister_brands_by_offer_id
         exclude_sister_brands_by_offer_id = data.get(
             'exclude_sister_brands_by_offer_id')
+        if isinstance(exclude_sister_brands_by_offer_id, QuerySet):
+            exclude_sister_brands_by_offer_id = list(
+                exclude_sister_brands_by_offer_id.values_list('pk', flat=True))
 
         # check for previously submitted leads by user
         if data.get('email'):

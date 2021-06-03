@@ -5,20 +5,22 @@ from neutron.mixins import AbstractModelMixin
 from products.exceptions import EducationProductAreaOfInterestException, \
     EducationProductDegreeLevelException
 from products.models.core_models import BaseScalingImage, Product, ProductGroup
+# TODO I think AOI shouldn't live in search
+from search import constants as search_constants
 
 
-class AreaOfInterest(AbstractModelMixin, models.Model):
-    title = models.CharField(max_length=255)
-
-    def __str__(self):
-        return 'Area of Interest: {}'.format(self.title)
-
-
-class EducationDegreeLevel(AbstractModelMixin, models.Model):
-    name = models.CharField(max_length=255, unique=True)
-
-    def __str__(self):
-        return 'Education Degree Level: {}'.format(self.name)
+# class AreaOfInterest(AbstractModelMixin, models.Model):
+#     title = models.CharField(max_length=255)
+#
+#     def __str__(self):
+#         return 'Area of Interest: {}'.format(self.title)
+#
+#
+# class EducationDegreeLevel(AbstractModelMixin, models.Model):
+#     name = models.CharField(max_length=255, unique=True)
+#
+#     def __str__(self):
+#         return 'Education Degree Level: {}'.format(self.name)
 
 
 class Campus(ProductGroup):

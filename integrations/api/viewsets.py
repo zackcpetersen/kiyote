@@ -24,7 +24,7 @@ class ApiIntegrationContractViewSet(viewsets.ModelViewSet):
     serializer_class = integration_serializers.ApiIntegrationContractSerializer
 
 
-class ApiIntegrationSearchViewSet(viewsets.ModelViewSet):
+class ApiIntegrationSearchViewSet(viewsets.ReadOnlyModelViewSet):
     authentication_classes = [SessionAuthentication, TokenAuthentication]
     permission_classes = [IsAuthenticated]
 

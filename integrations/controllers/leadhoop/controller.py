@@ -7,7 +7,7 @@ class LeadHoopController(BaseIntegrationController):
         return leadhoop_constants.LEADHOOP_MAPPINGS
 
     def static_params(self):
-        return self.fields.update({
+        self.fields.update({
             'partner_code': self.api_integration.api_partner_code,
         })
 

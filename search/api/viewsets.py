@@ -187,18 +187,18 @@ class SearchView(views.APIView):
                 if is_vendable:
                     if offer_contract.offer:
                         vendable_offer_contracts |= OfferContract.objects.filter(pk=offer_contract.pk)
-        return vendable_offer_contracts.distinct()
+        return vendable_offer_contracts
 
     @staticmethod
     def find_offers(form_data, vertical_form_data, offer_contracts):
         vendable_offers = Offer.objects.none()
         relevant_offers = Offer.objects.filter(contract__pk__in=offer_contracts.values_list('pk'))
         for offer in relevant_offers:
-            if offer.product.product_group.vertical == form_data['vertical']:
+            if offer.contract.parent.vertical == form_data['vertical']:
                 is_vendable, exceptions = offer.product.is_vendable(vertical_form_data)
                 if is_vendable:
                     vendable_offers |= Offer.objects.filter(pk=offer.pk)
-        return vendable_offers.distinct()
+        return vendable_offers
 
 
 class CompleteOfferContent(views.APIView):

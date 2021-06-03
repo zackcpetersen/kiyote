@@ -19,6 +19,39 @@ class SearchAggregator:
             'errors': []
         }
 
+    def thread_search(self):
+        # todo do we need source_url_exists?
+        for api_contract in self.api_contracts.order_by('order'):
+            controller = api_contract.apiintegration.api_name.controller
+            search_fields = self.get_search_fields(api_contract)
+            process = threading.Thread(
+                target=self.handle_controller,
+                args=(api_contract, controller, search_fields))
+            process.start()
+            self.threads.append(process)
+
+        for process in self.threads:
+            process.join()
+
+    def get_search_fields(self, api_contract):
+        controller_form_class = api_contract.apiintegration.api_name.form
+        controller_form = eval(controller_form_class)(data=self.raw_search_params, contract=api_contract)
+        if controller_form.is_valid():
+            contract_form_data = self.get_contract_form_fields(api_contract)
+            return {**contract_form_data, **controller_form.custom_clean()}
+        raise search_exceptions.ControllerFormException(controller_form.errors)
+
+    @staticmethod
+    def get_contract_form_fields(api_contract):
+        if api_contract.form:
+            data = {key: val for key, val in api_contract.form.fields.values_list('label', 'value')}
+            static_form = api_contract.form.generate(data=data)
+            if static_form.is_valid():
+                return static_form.cleaned_data
+            else:
+                raise search_exceptions.ControllerFormException(static_form.errors)
+        return {}
+
     def handle_controller(self, api_contract, controller, search_fields):
         try:
             controller_instance = eval(controller)(search_fields, api_contract)
@@ -40,35 +73,3 @@ class SearchAggregator:
             print(e)
             # TODO this may be too much to include in API, but keeping for now
             self.external_results['errors'].append({'internal_error': str(e)})
-
-    def get_search_fields(self, api_contract):
-        controller_form_class = api_contract.apiintegration.api_name.form
-        controller_form = eval(controller_form_class)(data=self.raw_search_params, contract=api_contract)
-        if controller_form.is_valid():
-            contract_form_data = self.get_contract_form_fields(api_contract)
-            return {**contract_form_data, **controller_form.custom_clean()}
-        raise search_exceptions.ControllerFormException(controller_form.errors)
-
-    def thread_search(self):
-        # todo do we need source_url_exists?
-        for api_contract in self.api_contracts.order_by('order'):
-            controller = api_contract.apiintegration.api_name.controller
-            search_fields = self.get_search_fields(api_contract)
-            process = threading.Thread(
-                target=self.handle_controller,
-                args=(api_contract, controller, search_fields))
-            process.start()
-            self.threads.append(process)
-
-        for process in self.threads:
-            process.join()
-
-    def get_contract_form_fields(self, api_contract):
-        if api_contract.form:
-            data = {key: val for key, val in api_contract.form.fields.values_list('label', 'value')}
-            static_form = api_contract.form.generate(data=data)
-            if static_form.is_valid():
-                return static_form.cleaned_data
-            else:
-                raise search_exceptions.ControllerFormException(static_form.errors)
-        return {}

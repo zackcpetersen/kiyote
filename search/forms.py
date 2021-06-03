@@ -21,6 +21,13 @@ class SearchForm(forms.Form):
         queryset=Offer.objects.all(), required=False)
     leadidtoken = forms.CharField(max_length=255, required=False)  # todo may be required
     ip_address = forms.CharField(max_length=39, required=False)
+    postal_code = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(
+        scope=location_constants.SCOPE_POSTAL_CODE), to_field_name='code')
+    city = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(
+        scope=location_constants.SCOPE_CITY), to_field_name='code')
+    state = forms.ModelChoiceField(
+        queryset=Location.objects.filter(scope=location_constants.SCOPE_REGION),
+        to_field_name='code')
 
     def __init__(self, *args, **kwargs):
         # contract is passed into form from search aggregator -
@@ -30,12 +37,22 @@ class SearchForm(forms.Form):
         super(SearchForm, self).__init__(*args, **kwargs)
         self.generate_base_fields(kwargs.get('data'))
 
+    def clean(self):
+        postal = Location.validate_location(
+            self.data['postal_code'], [self.data['city'], self.data['state']])
+        postal_ancestors = postal.get_ancestors()
+        self.cleaned_data['postal_code'] = postal.code
+        self.cleaned_data['city'] = postal_ancestors.get(scope=location_constants.SCOPE_CITY).code
+        self.cleaned_data['state'] = postal_ancestors.get(scope=location_constants.SCOPE_REGION).code
+
     def custom_clean(self):
         # Override if vertical form data needs to return
         # JSON serializable values instead of model instances
         return self.cleaned_data
 
     def generate_base_fields(self, data):
+        # @mikrel is this method necessary?
+        # potential for issues if there is a base field with the same name as a form field
         for key, val in data.items():
             # do not generate fields for fields defined explicitly in this form
             if key not in self.fields.keys():
@@ -61,13 +78,6 @@ class SearchEducationForm(SearchForm):
     address = forms.CharField(min_length=5, max_length=100, validators=[RegexValidator(
             regex=search_constants.ADDRESS_REGEX,
             message=search_constants.ADDRESS_MESSAGE)])
-    postal_code = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(
-        scope=location_constants.SCOPE_POSTAL_CODE), to_field_name='code')
-    city = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(
-        scope=location_constants.SCOPE_CITY), to_field_name='code')
-    state = forms.ModelChoiceField(
-        queryset=Location.objects.filter(scope=location_constants.SCOPE_REGION),
-        to_field_name='code')
     education_level = forms.ChoiceField(choices=search_constants.EDUCATION_LEVEL)
     is_registered_nurse = forms.BooleanField(required=False, initial=False,
                                              label='Are you a registered nurse?')
@@ -95,20 +105,13 @@ class SearchEducationForm(SearchForm):
     optin_leadid = forms.CharField(max_length=255, required=False)
     area_of_interest = forms.ChoiceField(
         choices=search_constants.AREAS_OF_INTEREST)
+    degree_level = forms.ChoiceField(choices=search_constants.DEGREE_LEVEL)
     signup_url = forms.URLField(required=False)
 
     def clean_birthdate(self):
         birthdate = self.cleaned_data.get('birthdate')
         if birthdate:
             return birthdate.strftime('%Y/%m/%d')
-
-    def clean(self):
-        postal = Location.validate_location(
-            self.data['postal_code'], [self.data['city'], self.data['state']])
-        postal_ancestors = postal.get_ancestors()
-        self.cleaned_data['postal_code'] = postal.code
-        self.cleaned_data['city'] = postal_ancestors.get(scope=location_constants.SCOPE_CITY).code
-        self.cleaned_data['state'] = postal_ancestors.get(scope=location_constants.SCOPE_REGION).code
 
     def custom_clean(self):
         # Cleaning to remove full instances of model objs before saving into JSON field

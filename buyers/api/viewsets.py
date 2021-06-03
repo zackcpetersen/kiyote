@@ -57,8 +57,8 @@ class BuyerContractViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows buyer contracts to be viewed.
     """
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    # authentication_classes = [SessionAuthentication, TokenAuthentication]
+    # permission_classes = [IsAuthenticated]
 
     queryset = BuyerContract.objects.all()
     serializer_class = BuyerContractSerializer
