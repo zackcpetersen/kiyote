@@ -1,26 +1,11 @@
 from django.db import models
 
 from products import constants
-from neutron.mixins import AbstractModelMixin
 from products.exceptions import EducationProductAreaOfInterestException, \
     EducationProductDegreeLevelException
 from products.models.core_models import BaseScalingImage, Product, ProductGroup
 # TODO I think AOI shouldn't live in search
 from search import constants as search_constants
-
-
-# class AreaOfInterest(AbstractModelMixin, models.Model):
-#     title = models.CharField(max_length=255)
-#
-#     def __str__(self):
-#         return 'Area of Interest: {}'.format(self.title)
-#
-#
-# class EducationDegreeLevel(AbstractModelMixin, models.Model):
-#     name = models.CharField(max_length=255, unique=True)
-#
-#     def __str__(self):
-#         return 'Education Degree Level: {}'.format(self.name)
 
 
 class Campus(ProductGroup):
@@ -68,27 +53,24 @@ class CampusBanner(BaseScalingImage):
 
 
 class EducationProduct(Product):
-    area_of_interest = models.ForeignKey('AreaOfInterest', null=True,
-                                         blank=True, on_delete=models.SET_NULL)
-    degree_level = models.ForeignKey('EducationDegreeLevel', null=True,
-                                     blank=True, on_delete=models.SET_NULL,
-                                     verbose_name='Degree Level')
+    area_of_interest = models.CharField(max_length=255, choices=search_constants.AREAS_OF_INTEREST)
+    degree_level = models.CharField(max_length=255, choices=search_constants.DEGREE_LEVEL)
     description = models.CharField(max_length=9999, null=True, blank=True)
 
     def has_area_of_interest(self, area_of_interest):
         if area_of_interest:
-            if self.area_of_interest.pk == area_of_interest.pk:
+            if self.area_of_interest == area_of_interest:
                 return True, []
             return False, [EducationProductAreaOfInterestException(
-                self, area_of_interest.pk)]
+                self, area_of_interest)]
         return True, []
 
     def has_degree_level(self, degree_level):
         if degree_level:
-            if self.degree_level.pk == degree_level.pk:
+            if self.degree_level == degree_level:
                 return True, []
             return False, [EducationProductDegreeLevelException(
-                self, degree_level.pk)]
+                self, degree_level)]
         return True, []
 
     def is_vendable(self, data):
