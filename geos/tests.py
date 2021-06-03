@@ -387,6 +387,9 @@ class GeoApiTest(TenantTestCase):
             world=self.earth)
         self.add_locations_api = '/api/geo-add-locations/'
         self.remove_locations_api = '/api/geo-remove-locations/'
+        self.download_locations_api = '/api/geo-download-locations/'
+        self.search_locations_api = '/api/geo-search-locations/'
+        self.get_inherited_location_contracts_api = '/api/geo-get-inherited-location-contracts/'
 
     def test_flat_list_add_locations(self):
         location1 = Location.objects.create(
@@ -425,13 +428,40 @@ class GeoApiTest(TenantTestCase):
             }
         )
 
+    def test_nuke_replace_add_locations(self):
+        location1 = Location.objects.create(
+            name='84101', code='84101',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+        location2 = Location.objects.create(
+            name='84105', code='84105',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+        location3 = Location.objects.create(
+            name='California', code='ca',
+            scope=locations_constants.SCOPE_REGION, parent=self.location1,
+            world=self.earth)
+        location4 = Location.objects.create(
+            name='Texas', code='tx', scope=locations_constants.SCOPE_REGION,
+            parent=self.location1, world=self.earth)
+        bc1 = BuyerContract.objects.create(name='BuyerContract1',
+                                           client=self.client1,
+                                           parent=None, vertical=self.vertical)
+        bc1.geo.locations.add(location1, location2, location3)
+        bc1.save()
+        bc2 = BuyerContract.objects.create(name='BuyerContract2',
+                                           client=self.client1,
+                                           parent=bc1, vertical=self.vertical)
+        bc2.geo.locations.add(location4)
+
         nuke_replace_locations_response = self.c.post(
             self.add_locations_api,
             {
-                'geos': [bc1.geo.pk, ],
+                'geos': [bc2.geo.pk, ],
                 'locations': location2.code,
                 'nuke_replace': True
             })
+        bc2.refresh_from_db()
 
         self.assertEqual(
             nuke_replace_locations_response.json(),
@@ -441,6 +471,32 @@ class GeoApiTest(TenantTestCase):
                 ],
                 'invalid_locations': [],
                 'inherited_locations': []
+            }
+        )
+        self.assertFalse(bc2.toggle_geo_inheritance)
+
+        reactivate_geo_inheritance_response = self.c.post(
+            self.add_locations_api,
+            {
+                'geos': [bc2.geo.pk, ],
+                'locations': [],
+                'toggle_geo_inheritance': True
+            }
+        )
+
+        self.assertEqual(
+            reactivate_geo_inheritance_response.json(),
+            {
+                'valid_locations': [],
+                'invalid_locations': [],
+                'inherited_locations': [
+                    {'code': location1.code, 'name': location1.name,
+                     'contract_id': bc1.id, 'contract_name': bc1.name},
+                    {'code': location2.code, 'name': location2.name,
+                     'contract_id': bc1.id, 'contract_name': bc1.name},
+                    {'code': location3.code, 'name': location3.name,
+                     'contract_id': bc1.id, 'contract_name': bc1.name}
+                ]
             }
         )
 
@@ -629,14 +685,21 @@ class GeoApiTest(TenantTestCase):
 
         fail_csv_upload_locations_response = self.c.post(
             self.add_locations_api, {'geos': [bc2.geo.pk, ],
-                                     'csv_file': csv_file})
+                                     'csv_file': csv_file,
+                                     'toggle_geo_inheritance': True})
+        inherited_location_texas = bc2.inherited_locations.get(
+            code=location3.code)
+
         self.assertEqual(
             fail_csv_upload_locations_response.json(),
             {
                 'valid_locations': [],
                 'invalid_locations': [],
                 'inherited_locations': [
-                    {'code': location3.code, 'name': location3.name}
+                    {'code': inherited_location_texas.code,
+                     'name': inherited_location_texas.name,
+                     'contract_id': inherited_location_texas.contract_id,
+                     'contract_name': inherited_location_texas.contract_name}
                 ]
             }
         )
@@ -670,7 +733,7 @@ class GeoApiTest(TenantTestCase):
         bc1.save()
 
         csv_download_locations_response = self.c.get(
-            '/api/geo-download-locations/?geo={}'.format(bc1.geo.pk))
+            '{}?geo={}'.format(self.download_locations_api, bc1.geo.pk))
         self.assertEqual(csv_download_locations_response.content,
                          b'\r\n84101\r\n84105\r\n90210\r\n')
 
@@ -691,7 +754,7 @@ class GeoApiTest(TenantTestCase):
         bc1.save()
 
         csv_download_locations_response = self.c.get(
-            '/api/geo-download-locations/?geo={}'.format('50'))
+            '{}?geo={}'.format(self.download_locations_api, '50'))
         self.assertEqual(
             csv_download_locations_response.json(),
             {'geo': ['Select a valid choice. That choice is not one of the '
@@ -732,9 +795,9 @@ class GeoApiTest(TenantTestCase):
         bc2.save()
 
         geo_search_locations_response = self.c.get(
-            '/api/geo-search-locations/?geo={}&locations={},{},{}'.format(
-                bc2.geo.pk, self.location2.code, location2.code,
-                location3.code))
+            '{}?geo={}&locations={},{},{}'.format(
+                self.search_locations_api, bc2.geo.pk, self.location2.code,
+                location2.code, location3.code))
 
         self.assertEqual(
             geo_search_locations_response.json(),
@@ -801,6 +864,31 @@ class GeoApiTest(TenantTestCase):
                     "Must pass one of following: ['locations', 'csv_file']"
                 ]
             }
+        )
+
+    def test_x_get_inherited_location_contracts(self):
+        bc1 = BuyerContract.objects.create(name='BuyerContract1',
+                                           client=self.client1,
+                                           parent=None, vertical=self.vertical)
+        bc2 = BuyerContract.objects.create(name='BuyerContract2',
+                                           client=self.client1,
+                                           parent=bc1, vertical=self.vertical)
+        location1 = Location.objects.create(
+            name='84101', code='84101',
+            scope=locations_constants.SCOPE_POSTAL_CODE, parent=self.location3,
+            world=self.earth)
+        bc1.geo.locations.add(location1)
+        bc1.save()
+
+        get_geo_inherited_location_contracts_response = self.c.get(
+            '{}?geo={}'.format(self.get_inherited_location_contracts_api,
+                               bc2.geo.pk))
+
+        self.assertEqual(
+            get_geo_inherited_location_contracts_response.json(),
+            [
+                {'contract_id': bc1.id, 'contract_name': bc1.name}
+            ]
         )
 
 

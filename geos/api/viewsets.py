@@ -3,13 +3,13 @@ from rest_framework.authentication import BasicAuthentication, \
     SessionAuthentication
 from rest_framework.response import Response
 
-from geos.exceptions import GeoContractNotFoundException, \
-    GeoLocationNotFoundException, GeoInheritedLocationsFound
+from buyers.models import BuyerContract
+from geos.exceptions import GeoContractNotFoundException
 from geos.forms import GeoAddLocationForm, GeoRemoveLocationForm, \
-    GeoDownloadLocationsForm, GeoSearchLocationsForm
+    GeoDownloadLocationsForm, GeoSearchLocationsForm, \
+    GeoGetInheritedLocationContractsForm
 from locations import constants
-from locations.api.serializers import LocationSerializer, \
-    ValidInvalidLocationsSerializer, \
+from locations.api.serializers import InheritedLocationContractSerializer, \
     ValidInvalidInheritedLocationsSerializer, \
     ValidInvalidWrongContractLocationsSerializer
 from locations.models import Location
@@ -47,13 +47,21 @@ class GeoAddLocationView(GeoView):
                 geo_contract = self.get_geo_contract(geo)
                 if form.cleaned_data.get('nuke_replace'):
                     geo.locations.clear()
+                    geo_contract.toggle_geo_inheritance = False
+                    geo_contract.save()
 
                 # Grab inherited locations, find if locations_to_add are in
                 # inherited locations, filter out found locations
-                inherited_locations, found_inherited_locations, \
-                    filtered_locations_to_add = self.find_inherited_locations(
-                        geo_contract, valid_locations_to_add,
-                        filtered_locations_to_add, found_inherited_locations)
+                if form.cleaned_data.get('toggle_geo_inheritance'):
+                    geo_contract.toggle_geo_inheritance = True
+                    geo_contract.save()
+                    inherited_locations, found_inherited_locations,\
+                        filtered_locations_to_add = self.find_inherited_locations(
+                            geo_contract, valid_locations_to_add,
+                            filtered_locations_to_add,
+                            found_inherited_locations)
+                else:
+                    filtered_locations_to_add = valid_locations_to_add
 
                 # if state locations uploaded to add, grab descendant postals
                 state_descendant_locations = self.get_state_descendant_locations(
@@ -70,8 +78,7 @@ class GeoAddLocationView(GeoView):
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 
-    @staticmethod
-    def find_inherited_locations(geo_contract, locations_to_add,
+    def find_inherited_locations(self, geo_contract, locations_to_add,
                                  filtered_locations_to_add,
                                  found_inherited_locations):
         inherited_locations = geo_contract.inherited_locations
@@ -80,12 +87,18 @@ class GeoAddLocationView(GeoView):
 
         for location in locations_to_add:
             if location in inherited_locations:
-                found_inherited_locations |= locations_to_add.filter(
+                found_inherited_locations |= inherited_locations.filter(
                     pk=location.pk)
             else:
                 filtered_locations_to_add |= locations_to_add.filter(
                     pk=location.pk)
-        return inherited_locations, found_inherited_locations, \
+        # remove duplicate inherited locations from current contract geo if
+        # current contract geo location also exists as inherited location
+        inherited_locations, found_inherited_locations = self.remove_duplicate_inherited_locations(
+            geo_contract, locations_to_add, inherited_locations,
+            found_inherited_locations)
+
+        return inherited_locations, found_inherited_locations,\
             filtered_locations_to_add
 
     @staticmethod
@@ -97,6 +110,23 @@ class GeoAddLocationView(GeoView):
             descendant_locations |= location.get_descendants().filter(
                 scope=constants.SCOPE_POSTAL_CODE)
         return descendant_locations
+
+    @staticmethod
+    def remove_duplicate_inherited_locations(geo_contract, locations_to_add,
+                                             inherited_locations,
+                                             found_inherited_locations):
+        # if toggle_geo_inheritance activated after previous
+        # nuke/replace need to remove locations on current geo if
+        # found same location in inherited
+        for location in inherited_locations:
+            if location in geo_contract.geo.locations.all() and hasattr(
+                    location, 'contract_id'):
+                geo_contract.geo.locations.remove(location)
+
+        inherited_locations = geo_contract.inherited_locations
+        if not locations_to_add:
+            found_inherited_locations = inherited_locations
+        return inherited_locations, found_inherited_locations
 
 
 class GeoRemoveLocationView(GeoView):
@@ -170,13 +200,12 @@ class GeoDownloadLocationsView(GeoView):
         if form.is_valid():
             geo_contract = self.get_geo_contract(form.cleaned_data.get('geo'))
 
-            rows = geo_contract.inherited_locations.filter(
-                scope=constants.SCOPE_POSTAL_CODE).values_list('code')
-            # offercontract inheritance doesn't include self due to both
-            # buyercontracts and offercontracts in same mptt tree
-            if hasattr(geo_contract, 'offer'):
-                rows |= geo_contract.geo.locations.filter(
-                    scope=constants.SCOPE_POSTAL_CODE).values_list('code')
+            if geo_contract.toggle_geo_inheritance:
+                row_locations = geo_contract.inherited_locations
+            else:
+                row_locations = geo_contract.geo.locations
+
+            rows = self.create_geo_csv_rows(geo_contract, row_locations)
 
             csv_controller = GenerateCSVController(
                 headers=[], rows=rows,
@@ -184,6 +213,19 @@ class GeoDownloadLocationsView(GeoView):
                                                   geo_contract.pk))
             return csv_controller.create_csv()
         return Response(status=400, data=form.errors)
+
+    def create_geo_csv_rows(self, geo_contract, row_locations):
+        rows = row_locations.filter(
+            scope=constants.SCOPE_POSTAL_CODE).values_list(
+            'code').distinct()
+        # offercontract inheritance doesn't include self due to both
+        # buyercontracts and offercontracts in same mptt tree
+        if hasattr(geo_contract, 'offer'):
+            rows |= geo_contract.geo.locations.filter(
+                scope=constants.SCOPE_POSTAL_CODE).values_list(
+                'code').distinct()
+
+        return rows
 
 
 class GeoSearchLocationsView(GeoView):
@@ -206,10 +248,19 @@ class GeoSearchLocationsView(GeoView):
                             data={'found': found, 'not_found': not_found})
         return Response(status=400, data=form.errors)
 
+    def find_search_locations(self, geo_contract, locations_list):
+        if geo_contract.toggle_geo_inheritance:
+            search_locations = geo_contract.inherited_locations
+        else:
+            search_locations = geo_contract.geo.locations
+        found_search_locations = self.found_locations_queryset(
+            geo_contract, search_locations, locations_list)
+        return found_search_locations
+
     @staticmethod
-    def find_search_locations(geo_contract, locations_list):
-        inherited_locations = geo_contract.inherited_locations
-        found_search_locations = inherited_locations.filter(
+    def found_locations_queryset(geo_contract, search_locations,
+                                 locations_list):
+        found_search_locations = search_locations.filter(
             code__in=locations_list).get_descendants(
             include_self=True).exclude(
             scope=constants.SCOPE_CITY).distinct()
@@ -218,4 +269,33 @@ class GeoSearchLocationsView(GeoView):
                 code__in=locations_list).get_descendants(
                 include_self=True).exclude(
                 scope=constants.SCOPE_CITY).distinct()
+
         return found_search_locations
+
+
+class GeoGetInheritedLocationContractsView(GeoView):
+    def get(self, request):
+        form = GeoGetInheritedLocationContractsForm(request.GET)
+        if form.is_valid():
+            geo = form.cleaned_data.get('geo')
+            geo_contract = self.get_geo_contract(geo)
+            inherited_location_contracts = BuyerContract.objects.none()
+            if geo_contract.toggle_geo_inheritance:
+                inherited_location_contracts = self.get_inherited_location_contracts(
+                    geo_contract)
+
+            serializer = InheritedLocationContractSerializer(
+                inherited_location_contracts, many=True)
+
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+    @staticmethod
+    def get_inherited_location_contracts(geo_contract):
+        if hasattr(geo_contract, 'offer'):
+            inherited_location_contracts = \
+                geo_contract.parent.inherited_location_contracts
+        else:
+            inherited_location_contracts = \
+                geo_contract.inherited_location_contracts
+        return inherited_location_contracts
