@@ -11,8 +11,8 @@ from geos.forms import GeoAddLocationForm, GeoRemoveLocationForm, \
 from locations import constants
 from locations.api.serializers import InheritedLocationContractSerializer, \
     ValidInvalidInheritedLocationsSerializer, \
-    ValidInvalidInheritedNotFoundLocationsSerializer, \
-    ValidInvalidWrongContractLocationsSerializer
+    ValidInvalidWrongContractLocationsSerializer, \
+    FoundNotFoundInvalidLocationsSerializer
 from locations.models import Location
 from neutron.csv_controller import GenerateCSVController
 
@@ -53,7 +53,7 @@ class GeoAddLocationView(GeoView):
 
                 # Grab inherited locations, find if locations_to_add are in
                 # inherited locations, filter out found locations
-                if form.cleaned_data.get('toggle_geo_inheritance'):
+                if form.cleaned_data.get('toggle_geo_inheritance') or geo_contract.toggle_geo_inheritance:
                     geo_contract.toggle_geo_inheritance = True
                     geo_contract.save()
                     inherited_locations, found_inherited_locations,\
@@ -245,11 +245,10 @@ class GeoSearchLocationsView(GeoView):
                     geo_contract, valid_search_locations,
                     found_search_locations, not_found_search_locations)
 
-            serializer = ValidInvalidInheritedNotFoundLocationsSerializer({
-                'valid_locations': valid_search_locations,
-                'invalid_locations': invalid_search_locations,
-                'inherited_locations': found_search_locations,
-                'not_found_locations': not_found_search_locations})
+            serializer = FoundNotFoundInvalidLocationsSerializer({
+                'found_locations': found_search_locations,
+                'not_found_locations': not_found_search_locations,
+                'invalid_locations': invalid_search_locations})
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 

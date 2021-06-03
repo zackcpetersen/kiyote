@@ -669,6 +669,7 @@ class GeoApiTest(TenantTestCase):
                 'inherited_locations': []
             }
         )
+        bc1.refresh_from_db()
         self.assertEqual(
             [location.code for location in bc1.geo.locations.all()],
             [location1.code, location2.code, location3.code, location4.code]
@@ -795,13 +796,7 @@ class GeoApiTest(TenantTestCase):
         self.assertEqual(
             geo_search_locations_response.json(),
             {
-                "valid_locations": [
-                    {"code": self.location2.code, "name": self.location2.name},
-                    {"code": location1.code, "name": location1.name},
-                    {"code": location2.code, "name": location2.name}
-                ],
-                "invalid_locations": [],
-                "inherited_locations": [
+                "found_locations": [
                     {"code": inherited_location_utah.code,
                      "name": inherited_location_utah.name,
                      "contract_id": inherited_location_utah.contract_id,
@@ -813,7 +808,8 @@ class GeoApiTest(TenantTestCase):
                 ],
                 "not_found_locations": [
                     {"code": location1.code, "name": location1.name}
-                ]
+                ],
+                "invalid_locations": []
             }
         )
 
