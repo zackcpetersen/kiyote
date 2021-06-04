@@ -229,6 +229,7 @@ class DeliveryStage(StageInterface):
         self.group_uuid = transaction_group_uuid
 
     def process(self):
+        # TODO how to add injected fields?
         buyer_contract = self.lead.offer.contract.parent
         mappings = buyer_contract.generate_delivery_form(self.lead.data)
         lead_data = mappings if mappings else self.lead.data
