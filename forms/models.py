@@ -162,8 +162,6 @@ class Field(models.Model):
             return self.optionfield
         elif hasattr(self, 'booleanfield'):
             return self.booleanfield
-        elif hasattr(self, 'hiddenfield'):
-            return self.hiddenfield
         return None
 
     @property
