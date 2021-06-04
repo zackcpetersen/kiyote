@@ -12,4 +12,4 @@ class InvalidInjectedFieldTypeException(APIException):
     status_code = 409
 
     def __init__(self, type):
-        self.detail = '{} is not an injected processor'.format(type)
+        self.detail = '{} is not an Injected Field Type'.format(type)
