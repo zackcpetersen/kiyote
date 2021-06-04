@@ -102,7 +102,7 @@ class Form(models.Model):
         # TODO hook this in during delivery
         mapped_data = {}
         for field in self.injected_fields.all():
-            processed_value = field.get_injected_field_type().process(lead)
+            processed_value = field.get_injected_field_type.process(lead)
             key = field.mapping if field.mapping else field.key
             if processed_value is not None and processed_value != '':
                 mapped_data.update({key: processed_value})
