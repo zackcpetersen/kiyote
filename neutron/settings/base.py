@@ -89,6 +89,7 @@ TENANT_APPS = [
     'deliveries',
     'forms',
     'geos',
+    'integrations',
     'leads',
     'partners',
     'products',
@@ -109,7 +110,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'corsheaders.middleware.CorsMiddleware',
-    'django.middleware.common.CommonMiddleware',
+    # 'django.middleware.common.CommonMiddleware',
 ]
 
 DEFAULT_PARSER_CLASSES = [

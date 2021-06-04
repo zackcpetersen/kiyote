@@ -1,9 +1,3 @@
-from neutron import constants as neutron_constants
-
-VERTICAL_SEARCH_FORMS = {
-    neutron_constants.VERTICAL_EDUCATION: 'SearchEducationForm'
-}
-
 PHONE_HOME = 'home'
 PHONE_WORK = 'work'
 PHONE_MOBILE = 'mobile'

@@ -21,6 +21,12 @@ def check_contract_vertical(sender, instance, **kwargs):
         raise contract_exceptions.VerticalRequiredException(instance)
 
 
+@receiver(pre_save, sender='integrations.ApiIntegrationContract')
+def check_contract_vertical(sender, instance, **kwargs):
+    if not instance.vertical:
+        raise contract_exceptions.VerticalRequiredException(instance)
+
+
 @receiver(pre_save, sender='contracts.Vertical')
 def add_vertical_form(sender, instance, **kwargs):
     if not instance.form:
@@ -28,7 +34,25 @@ def add_vertical_form(sender, instance, **kwargs):
 
 
 pre_save.connect(check_contract_vertical, sender='buyers.BuyerContract')
+pre_save.connect(check_contract_vertical, sender='integrations.ApiIntegrationContract')
 pre_save.connect(add_vertical_form, sender='contracts.Vertical')
+
+
+class ContractFormMixin(models.Model):
+    form = models.OneToOneField(Form,
+                                on_delete=models.SET_NULL,
+                                null=True,
+                                default=None,
+                                blank=True,
+                                related_name='%(class)s')
+
+    class Meta:
+        abstract = True
+
+    def save(self, *args, **kwargs):
+        if not self.form:
+            self.form = Form.objects.create()
+            super(ContractFormMixin, self).save(*args, **kwargs)
 
 
 class StatusMixin(models.Model):

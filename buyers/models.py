@@ -8,7 +8,7 @@ from mptt.models import TreeForeignKey
 from buyers import constants as buyer_constants
 from buyers.exceptions import BuyerGroupDuplicateLeadException, OfferDataRequiredException, \
     ValidProductRequiredException
-from buyers.mixins import BuyerContractChannelMixin, ContractFormMixin, \
+from buyers.mixins import BuyerContractChannelMixin, BuyerContractFormMixin, \
     BuyerContractCapsMixin, ContractSuppressionMixin, ContractGeosMixin, \
     BuyerContractDeliveriesMixin, OfferContractCapsMixin, SisterBrandMixin, \
     MinimumRplMixin
@@ -57,14 +57,13 @@ class BuyerGroup(TimestampMixin, models.Model):
 
 
 class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
-                    ContractFormMixin, BuyerContractCapsMixin,
+                    BuyerContractFormMixin, BuyerContractCapsMixin,
                     ContractSuppressionMixin, ContractGeosMixin,
                     SisterBrandMixin, MinimumRplMixin, Contract):
     buyer_group = models.ForeignKey(BuyerGroup, null=True,
                                     blank=True, on_delete=models.PROTECT)
     revenue_method = models.ForeignKey('deliveries.BuyerDelivery', null=True,
                                        blank=True, on_delete=models.SET_NULL)
-    channels = models.ManyToManyField('partners.Channel', blank=True)
     rpl = models.DecimalField(max_digits=20, decimal_places=2, default=0.00)
     priority = models.IntegerField(
         default=buyer_constants.CONTRACT_PRIORITY_DEFAULT,
@@ -169,7 +168,7 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
         return False, []
 
 
-class OfferContract(ContractFormMixin, OfferContractCapsMixin,
+class OfferContract(BuyerContractFormMixin, OfferContractCapsMixin,
                     ContractSuppressionMixin, ContractGeosMixin,
                     SisterBrandMixin, Contract):
     parent = TreeForeignKey(BuyerContract,

@@ -16,3 +16,7 @@ VERTICAL_EDUCATION = 'education'
 VERTICAL_CHOICES = (
     (VERTICAL_EDUCATION, 'Education'),
 )
+
+VERTICAL_SEARCH_FORMS = {
+    VERTICAL_EDUCATION: 'SearchEducationForm'
+}
