@@ -33,7 +33,7 @@ class FieldRelatedField(serializers.RelatedField):
         return serializer.data
 
 
-class InjectedFieldSerializer(serializers.ModelSerializer):
+class InjectedFieldRelatedSerializer(serializers.ModelSerializer):
     def to_representation(self, injected_field):
         if isinstance(injected_field.get_injected_field_type, form_models.CreatedAtInjectedField):
             serializer = CreatedAtInjectedFieldSerializer(injected_field.get_injected_field_type)
@@ -70,7 +70,7 @@ class AdditionalFormContentTcpaSerializer(serializers.ModelSerializer):
 
 class FormSerializer(serializers.ModelSerializer):
     fields = FieldRelatedField(many=True, read_only=True)
-    injected_fields = InjectedFieldSerializer(many=True, read_only=True)
+    injected_fields = InjectedFieldRelatedSerializer(many=True, read_only=True)
     additional_form_content_tcpa = AdditionalFormContentTcpaSerializer(
         many=True, read_only=True)
     buyer_contract = serializers.ReadOnlyField()
