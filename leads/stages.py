@@ -228,11 +228,17 @@ class DeliveryStage(StageInterface):
         super(DeliveryStage, self).__init__(lead)
         self.group_uuid = transaction_group_uuid
 
+    def get_injected_fields(self, buyer_contract):
+        contract_injected_fields = buyer_contract.form.generate_injected_fields(self.lead)
+        offer_injected_fields = self.lead.offer.form.generate_injected_fields(self.lead)
+        return {**contract_injected_fields, **offer_injected_fields}
+
     def process(self):
-        # TODO how to add injected fields?
         buyer_contract = self.lead.offer.contract.parent
         mappings = buyer_contract.generate_delivery_form(self.lead.data)
-        lead_data = mappings if mappings else self.lead.data
+        # TODO is this how to add injected fields?
+        injected_fields = self.get_injected_fields(buyer_contract)
+        lead_data = {**mappings, **injected_fields}
         deliveries = buyer_contract.attempt_delivery(lead_data)
 
         processed = []
