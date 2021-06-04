@@ -3,7 +3,7 @@ from rest_framework import serializers
 from buyers.models import BuyerContract, OfferContract
 from forms.models import TextField, OptionField, BooleanField, Form, Option, \
     BaseTextField, BaseOptionField, BaseOption, BaseBooleanField, \
-    InjectedField, InjectedFieldType, AdditionalFormContentTcpa
+    InjectedField, AdditionalFormContentTcpa
 
 
 class TextFieldSerializer(serializers.ModelSerializer):
@@ -31,12 +31,6 @@ class FieldRelatedField(serializers.RelatedField):
         else:
             raise Exception('Unexpected subclass type of Field object')
         return serializer.data
-
-
-class InjectedFieldTypeSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = InjectedFieldType
-        fields = '__all__'
 
 
 class InjectedFieldSerializer(serializers.ModelSerializer):

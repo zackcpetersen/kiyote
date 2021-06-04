@@ -13,7 +13,6 @@ from forms import constants
 from forms.models import BaseOption, BaseOptionField, BaseTextField, \
     BaseBooleanField, Option, OptionField, TextField, BooleanField, \
     InjectedFieldType, InjectedField, AdditionalFormContentTcpa
-from neutron import constants as neutron_constants
 from products.models.core_models import Brand, Product, ProductGroup
 
 

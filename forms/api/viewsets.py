@@ -5,7 +5,7 @@ from forms import forms as form_forms
 from forms.api import serializers as form_serializers
 from forms.models import Form, BaseTextField, BaseBooleanField, \
     BaseOptionField, BaseOption, TextField, BooleanField, OptionField, \
-    Option, InjectedField, InjectedFieldType, AdditionalFormContentTcpa
+    Option, InjectedField, AdditionalFormContentTcpa
 
 
 class FormViewSet(viewsets.ModelViewSet):
@@ -17,7 +17,7 @@ class FormViewSet(viewsets.ModelViewSet):
     serializer_class = form_serializers.FormSerializer
 
 
-class BaseTextFieldFormSet(viewsets.ModelViewSet):
+class BaseTextFieldViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows BaseTextFields to be viewed.
     """
@@ -25,7 +25,7 @@ class BaseTextFieldFormSet(viewsets.ModelViewSet):
     serializer_class = form_serializers.BaseTextFieldSerializer
 
 
-class BaseBooleanFieldFormSet(viewsets.ModelViewSet):
+class BaseBooleanFieldViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows BaseBooleanFields to be viewed
     """
@@ -33,7 +33,7 @@ class BaseBooleanFieldFormSet(viewsets.ModelViewSet):
     serializer_class = form_serializers.BaseBooleanFieldSerializer
 
 
-class BaseOptionFieldFormSet(viewsets.ModelViewSet):
+class BaseOptionFieldViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows BaseOptionFields to be viewed.
     """
@@ -41,7 +41,7 @@ class BaseOptionFieldFormSet(viewsets.ModelViewSet):
     serializer_class = form_serializers.BaseOptionFieldSerializer
 
 
-class BaseOptionFormSet(viewsets.ModelViewSet):
+class BaseOptionViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows BaseOptions to be viewed.
     """
@@ -49,7 +49,7 @@ class BaseOptionFormSet(viewsets.ModelViewSet):
     serializer_class = form_serializers.BaseOptionSerializer
 
 
-class OptionFormSet(viewsets.ModelViewSet):
+class OptionViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows Options to be viewed.
     """
@@ -61,7 +61,7 @@ class OptionFormSet(viewsets.ModelViewSet):
         return form_serializers.OptionGetSerializer
 
 
-class OptionFieldFormSet(viewsets.ModelViewSet):
+class OptionFieldViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows OptionFields to be viewed.
     """
@@ -69,7 +69,7 @@ class OptionFieldFormSet(viewsets.ModelViewSet):
     serializer_class = form_serializers.OptionFieldSerializer
 
 
-class TextFieldFormSet(viewsets.ModelViewSet):
+class TextFieldViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows TextFields to be viewed.
     """
@@ -77,7 +77,7 @@ class TextFieldFormSet(viewsets.ModelViewSet):
     serializer_class = form_serializers.TextFieldSerializer
 
 
-class BooleanFieldFormSet(viewsets.ModelViewSet):
+class BooleanFieldViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows BooleanFields to be viewed
     """
@@ -85,32 +85,25 @@ class BooleanFieldFormSet(viewsets.ModelViewSet):
     serializer_class = form_serializers.BooleanFieldSerializer
 
 
-class InjectedFieldTypeFormSet(viewsets.ModelViewSet):
-    """
-    API endpoint that allows InjectedFieldTypes to be viewed.
-    """
-    queryset = InjectedFieldType.objects.all()
-    serializer_class = form_serializers.InjectedFieldTypeSerializer
-
-
-class InjectedFieldFormSet(viewsets.ModelViewSet):
+class InjectedFieldViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows InjectedFields to be viewed.
     """
     queryset = InjectedField.objects.all()
     serializer_class = form_serializers.InjectedFieldSerializer
 
-class AdditionalFormContentFormSet(viewsets.ModelViewSet):
+
+class AdditionalFormContentViewSet(viewsets.ModelViewSet):
     """
-    API endpoint that allows InjectedFields to be viewed.
+    API endpoint that allows AdditionalFormContent to be viewed.
     """
     queryset = AdditionalFormContentTcpa.objects.all()
     serializer_class = form_serializers.AdditionalFormContentTcpaSerializer
 
 
-class AdditionalFormContentFormSet(viewsets.ModelViewSet):
+class AdditionalFormContentViewSet(viewsets.ModelViewSet):
     """
-    API endpoint that allows InjectedFields to be viewed.
+    API endpoint that allows AdditionalFormContentTcpa to be viewed.
     """
     queryset = AdditionalFormContentTcpa.objects.all()
     serializer_class = form_serializers.AdditionalFormContentTcpaSerializer
