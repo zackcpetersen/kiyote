@@ -776,8 +776,7 @@ class SearchFullTest(TenantTestCase):
                     'deliver': field.optionfield.deliver,
                     'type': field.optionfield.type,
                     'form': field.optionfield.form.pk,
-                    'base_field': field.optionfield.base_field.pk,
-                    'value': None
+                    'base_field': field.optionfield.base_field.pk
                 })
                 for option in field.optionfield.options.all():
                     form_fields[i]['options'].append({
@@ -806,8 +805,7 @@ class SearchFullTest(TenantTestCase):
                     'deliver': field.textfield.deliver,
                     'type': field.textfield.type,
                     'form': field.textfield.form.pk,
-                    'base_field': field.textfield.base_field.pk,
-                    'value': None
+                    'base_field': field.textfield.base_field.pk
                 })
 
         self.assertEqual(

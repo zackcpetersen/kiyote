@@ -14,6 +14,7 @@ router.register(r'text-fields', form_views.TextFieldViewSet)
 router.register(r'boolean-fields', form_views.BooleanFieldViewSet)
 router.register(r'option-fields', form_views.OptionFieldViewSet)
 router.register(r'options', form_views.OptionViewSet)
+router.register(r'hidden-fields', form_views.HiddenFieldViewSet)
 router.register(r'additional-form-content', form_views.AdditionalFormContentViewSet)
 router.register(r'injected-fields/created-at', form_views.CreatedAtInjectedFieldViewSet)
 

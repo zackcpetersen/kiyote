@@ -28,6 +28,8 @@ class FieldRelatedField(serializers.RelatedField):
             serializer = OptionFieldSerializer(field.get_type_field)
         elif isinstance(field.get_type_field, form_models.BooleanField):
             serializer = BooleanFieldSerializer(field.get_type_field)
+        elif isinstance(field.get_type_field, form_models.HiddenField):
+            serializer = HiddenFieldSerializer(field.get_type_field)
         else:
             raise serializers.ValidationError('Unexpected subclass type of Field object')
         return serializer.data
@@ -154,6 +156,20 @@ class BooleanFieldSerializer(serializers.ModelSerializer):
         return form_models.BooleanField.clone_base_field(validated_data.get('form'),
                                              validated_data.get('order'),
                                              validated_data.get('base_field'))
+
+
+class HiddenFieldSerializer(serializers.ModelSerializer):
+    contract = serializers.ReadOnlyField()
+    type = serializers.ReadOnlyField()
+
+    class Meta:
+        model = form_models.HiddenField
+        fields = '__all__'
+
+    def create(self, validated_data):
+        return form_models.HiddenField.clone_base_field(validated_data.get('form'),
+                                                        validated_data.get('order'),
+                                                        validated_data.get('base_field'))
 
 
 class ContractParentIdNameSerializer(serializers.Serializer):
