@@ -44,6 +44,7 @@ class SearchAggregator:
     @staticmethod
     def get_contract_form_fields(api_contract):
         if api_contract.form:
+            # todo check that this works with hidden field functionality
             data = {key: val for key, val in api_contract.form.fields.values_list('label', 'value')}
             static_form = api_contract.form.generate(data=data)
             if static_form.is_valid():
