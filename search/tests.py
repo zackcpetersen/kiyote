@@ -52,7 +52,7 @@ class SearchAPITest(TenantTestCase):
 
         self.base_hs_grad_year_field = BaseOptionField.objects.create(
             label='High School Grad Year', name='high_school_grad_year',
-            description='High School Grad Year', type='select')
+            description='High School Grad Year', type='select', required=False)
         self.base_hs_grad_year_option_1 = BaseOption.objects.create(
             label='1995', value='1995', order='0', field=self.base_hs_grad_year_field)
         self.base_hs_grad_year_option_2 = BaseOption.objects.create(
@@ -63,7 +63,8 @@ class SearchAPITest(TenantTestCase):
             label='High School Grad year',
             mapping='hsgradyear',
             deliver=True,
-            form=self.buyer_contract.form)
+            form=self.buyer_contract.form,
+            required=False)
 
         self.hs_grad_year_field_option_1 = Option.objects.create(
             order=0, label='1995', mapping='1995', scrub=True,
@@ -706,7 +707,7 @@ class SearchFullTest(TenantTestCase):
         self.text_field = TextField.objects.create(
             base_field=self.base_text_field, form=self.form, order=0,
             label='Text Field 1', mapping='text_field_1',
-            type=form_constants.FIELD_TYPE_TEXT)
+            type=form_constants.FIELD_TYPE_TEXT, required=False)
         self.base_option_field = BaseOptionField.objects.create(
             name='option-field-1', label='Option Field 1',
             description='Option Field 1',
@@ -720,7 +721,7 @@ class SearchFullTest(TenantTestCase):
         self.option_field = OptionField.objects.create(
             base_field=self.base_option_field, form=self.form, order=1,
             label='Option Field 1', mapping='option_field_1',
-            type=form_constants.FIELD_TYPE_SELECT)
+            type=form_constants.FIELD_TYPE_SELECT, required=False)
         self.option1 = Option.objects.create(
             field=self.option_field, base_option=self.base_option1,
             label='Option 1', mapping='option1')
@@ -776,7 +777,8 @@ class SearchFullTest(TenantTestCase):
                     'deliver': field.optionfield.deliver,
                     'type': field.optionfield.type,
                     'form': field.optionfield.form.pk,
-                    'base_field': field.optionfield.base_field.pk
+                    'base_field': field.optionfield.base_field.pk,
+                    'required': field.optionfield.required
                 })
                 for option in field.optionfield.options.all():
                     form_fields[i]['options'].append({
@@ -805,7 +807,8 @@ class SearchFullTest(TenantTestCase):
                     'deliver': field.textfield.deliver,
                     'type': field.textfield.type,
                     'form': field.textfield.form.pk,
-                    'base_field': field.textfield.base_field.pk
+                    'base_field': field.textfield.base_field.pk,
+                    'required': field.textfield.required
                 })
 
         self.assertEqual(
