@@ -2,7 +2,7 @@ from rest_framework import serializers
 from rest_framework.validators import UniqueTogetherValidator
 
 from caps.api.serializers import CapsSerializer
-from contracts.models import ContractRelation
+from contracts.models import ContractRelation, Vertical
 
 
 class ContractRelationSerializer(serializers.ModelSerializer):
@@ -34,3 +34,9 @@ class CopySuppressionSerializer(serializers.ModelSerializer):
 class CopyContractRelationSerializer(serializers.Serializer):
     new_relations_created = CopySuppressionSerializer(many=True, read_only=True)
     existing_relations = CopySuppressionSerializer(many=True, read_only=True)
+
+
+class VerticalSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Vertical
+        fields = '__all__'
