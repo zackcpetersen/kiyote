@@ -6,6 +6,7 @@ from contracts.api import viewsets as contract_views
 router = routers.DefaultRouter()
 
 router.register(r'contract-relations', contract_views.ContractRelationViewSet)
+router.register(r'verticals', contract_views.VerticalViewSet)
 
 urlpatterns = [
     path('caps-calendar/relations/<pk>/',
