@@ -14,8 +14,6 @@ from contracts.models import Vertical
 from integrations.controllers.leadhoop import constants as leadhoop_constants
 from integrations import models as integration_models
 from leads.models import Lead
-from locations import constants as location_constants
-from locations.models import Location
 from partners.models import Campaign, Channel, PartnerContract
 from products.models.core_models import Brand, Product
 from products.models.education_models import Campus
