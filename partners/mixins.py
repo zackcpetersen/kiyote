@@ -24,7 +24,7 @@ def check_partner_contract_family_channels(sender, instance, **kwargs):
             channel__isnull=False).exclude(pk=instance.pk).distinct()
         if contract_with_channels:
             raise PartnerChannelNotAllowedException(
-                instance, contract_with_channels, instance.channel)
+                instance, contract_with_channels.first(), instance.channel)
 
 
 pre_save.connect(check_partner_contract_family_channels, sender='partners.PartnerContract')

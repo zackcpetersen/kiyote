@@ -48,10 +48,11 @@ class Command(BaseCommand):
         self.partner_client = Client.objects.create(name='Education Dynamics',
                                                     slug='education_dynamics')
         self.api_channel = Channel.objects.create(name='API Contracts')
+        self.main_channel = Channel.objects.create(name='Best Buyers')
         self.partner_contract = PartnerContract.objects.create(
             client=self.partner_client,
             name='Education Dynamics',
-            status=contract_constants.STATUS_ACTIVE, channel=self.api_channel)
+            status=contract_constants.STATUS_ACTIVE, channel=self.main_channel)
         self.partner_contract_child1 = PartnerContract.objects.create(
             client=self.partner_client,
             name='Education Dynamics Web',
@@ -77,6 +78,13 @@ class Command(BaseCommand):
             name='Education Dynamics Web Capped Nested',
             status=contract_constants.STATUS_ACTIVE,
             parent=self.partner_contract_descendant1)
+        self.partner_contract_2 = PartnerContract.objects.create(
+            client=self.partner_client,
+            name='Api Campaign',
+            status=contract_constants.STATUS_ACTIVE,
+            channel=self.api_channel)
+        self.api_campaign = Campaign.objects.create(
+            contract=self.partner_contract_2, name='api campaign')
         self.campaign_contract = Campaign.objects.create(
             contract=self.partner_contract,
             name='Web - Primary')
@@ -108,6 +116,7 @@ class Command(BaseCommand):
             rpl=10,
             status=contract_constants.STATUS_ACTIVE,
             vertical=self.education_vertical)
+        self.buyer_contract.channels.add(self.main_channel)
         self.buyer_contract_child1 = BuyerContract.objects.create(
             client=self.buyer_client,
             name='Capped',
