@@ -15,7 +15,7 @@ class SearchAggregator:
         self.threads = []
         self.controller_results = []
         self.external_results = {
-            'external_results': [],
+            'api_results': [],
             'errors': []
         }
 
@@ -58,7 +58,7 @@ class SearchAggregator:
             controller_instance = eval(controller)(search_fields, api_contract)
             self.controller_results.append(controller_instance)
             if controller_instance.parsed_response:
-                self.external_results['external_results'].append({
+                self.external_results['api_results'].append({
                     api_contract.apiintegration.name: controller_instance.parsed_response
                 })
             if controller_instance.errors:

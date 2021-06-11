@@ -1,131 +1,13 @@
 from rest_framework import serializers
 
-from buyers.models import BuyerContract, Offer, OfferContract
-from forms.api.serializers import FieldRelatedField, FormSerializer
+from buyers.models import Offer
+from forms.api.serializers import FormSerializer
 from integrations.api.serializers import IntegrationSearchSerializer
 from products.api.serializers import BrandBannerSerializer, \
     BrandLogoSerializer, CampusBannerSerializer, CampusLogoSerializer
 from products.models.core_models import Brand, Product, ProductGroup
 from products.models.education_models import Campus, EducationProduct
-from search.models import ParentSearch
-
-
-class SearchProductSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Product
-        exclude = ['created_at', 'updated_at']
-
-
-class SearchEducationProductSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = EducationProduct
-        exclude = ['created_at', 'updated_at']
-
-
-class SearchCampusSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Campus
-        exclude = ['created_at', 'updated_at']
-
-
-class SearchProductGroupSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = ProductGroup
-        exclude = ['created_at', 'updated_at']
-
-
-class SearchOfferSerializer(serializers.ModelSerializer):
-    offer_id = serializers.SerializerMethodField()
-    offer_name = serializers.SerializerMethodField()
-    product_group = serializers.SerializerMethodField()
-    product = serializers.SerializerMethodField()
-
-    class Meta:
-        model = Offer
-        ordering = ['-parent__priority']
-        fields = ['offer_id', 'offer_name', 'product_group', 'product']
-
-    def get_offer_id(self, offer):
-        return offer.id
-
-    def get_offer_name(self, offer):
-        return offer.name
-
-    def get_product_group(self, offer):
-        if hasattr(offer.product, 'educationproduct'):
-            if hasattr(offer.product.educationproduct.product_group, 'campus'):
-                offer_campus = offer.product.product_group.campus
-                return SearchCampusSerializer(offer_campus,
-                                              read_only=True).data
-        else:
-            offer_product_group = offer.product.product_group
-            return SearchProductGroupSerializer(offer_product_group,
-                                                read_only=True).data
-
-    def get_product(self, offer):
-        if hasattr(offer.product, 'educationproduct'):
-            offer_product = offer.product.educationproduct
-            return SearchEducationProductSerializer(offer_product,
-                                                    read_only=True).data
-        else:
-            offer_product = offer.product
-            return SearchProductSerializer(offer_product,
-                                           read_only=True).data
-
-
-class SearchOfferContractSerializer(serializers.ModelSerializer):
-    contract_id = serializers.SerializerMethodField()
-    contract_name = serializers.SerializerMethodField()
-
-    class Meta:
-        model = OfferContract
-        ordering = ['-priority']
-        fields = ['contract_id', 'contract_name', 'parent']
-
-    @staticmethod
-    def get_contract_id(offer_contract):
-        return offer_contract.id
-
-    @staticmethod
-    def get_contract_name(offer_contract):
-        return offer_contract.name
-
-
-class SearchBuyerContractSerializer(serializers.ModelSerializer):
-    contract_id = serializers.SerializerMethodField()
-    contract_name = serializers.SerializerMethodField()
-    fields = FieldRelatedField(many=True, read_only=True)
-
-    class Meta:
-        model = BuyerContract
-        ordering = ['-priority', '-rpl']
-        fields = ['contract_id', 'contract_name', 'client', 'parent',
-                  'buyer_group', 'revenue_method', 'fields', 'is_capped']
-
-    @staticmethod
-    def get_contract_id(buyer_contract):
-        return buyer_contract.id
-
-    @staticmethod
-    def get_contract_name(buyer_contract):
-        return buyer_contract.name
-
-
-class SearchBrandSerializer(serializers.ModelSerializer):
-    brand_id = serializers.SerializerMethodField()
-    brand_name = serializers.SerializerMethodField()
-
-    class Meta:
-        model = Brand
-        fields = ['brand_id', 'brand_name']
-
-    @staticmethod
-    def get_brand_id(brand):
-        return brand.id
-
-    @staticmethod
-    def get_brand_name(brand):
-        return brand.name
+from search.models import InternalSearch, ParentSearch
 
 
 class SearchOfferContentBrandSerializer(serializers.ModelSerializer):
@@ -188,10 +70,15 @@ class SearchOfferContentSerializer(serializers.ModelSerializer):
     brand = serializers.SerializerMethodField()
     product_group = serializers.SerializerMethodField()
     product = serializers.SerializerMethodField()
+    offer_contract = serializers.SerializerMethodField()
 
     class Meta:
         model = Offer
-        exclude = ['created_at', 'updated_at']
+        exclude = ['created_at', 'updated_at', 'contract']
+
+    @staticmethod
+    def get_offer_contract(offer):
+        return offer.contract.pk
 
     @staticmethod
     def get_brand(offer):
@@ -258,9 +145,27 @@ class CompleteOfferContentSerializer(serializers.Serializer):
         return offer_meta
 
 
+class SearchApiIntegrationSerializer(serializers.Serializer):
+    api_results = serializers.ListField()
+    errors = serializers.ListField()
+
+
+class SearchAPISerializer(serializers.Serializer):
+    offers = CompleteOfferContentSerializer(many=True)
+    api_offers = SearchApiIntegrationSerializer()
+
+
+class InternalSearchSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = InternalSearch
+        fields = '__all__'
+
+
 class ParentSearchSerializer(serializers.ModelSerializer):
+    internal_searches = InternalSearchSerializer(read_only=True, many=True)
     integration_searches = IntegrationSearchSerializer(read_only=True, many=True)
 
     class Meta:
         model = ParentSearch
-        fields = ['id', 'created_at', 'updated_at', 'vertical', 'campaign', 'search_params', 'integration_searches']
+        fields = ['id', 'created_at', 'vertical', 'campaign', 'search_params',
+                  'internal_searches', 'integration_searches']
