@@ -3,6 +3,7 @@ from django.core.validators import RegexValidator
 from django.db import models
 
 from forms import constants
+from forms import exceptions as form_exceptions
 from neutron.mixins import TimestampMixin
 
 
@@ -97,8 +98,6 @@ class BaseBooleanField(BaseField):
 
 
 class BaseHiddenField(BaseField):
-    # show_on_frontend = models.BooleanField(default=False)
-
     def generate(self):
         return django_forms.CharField(max_length=1020, required=self.required)
 
@@ -444,21 +443,42 @@ class CreatedAtInjectedField(InjectedField):
         return lead.created_at.strftime(self.format)
 
 
-class AdditionalFormContentTcpa(models.Model):
-    form = models.ForeignKey(Form, on_delete=models.CASCADE,
-                             related_name='additional_form_content_tcpa')
-    additional_content_type = models.CharField(
-        choices=constants.ADDITIONAL_FORM_CONTENT_TYPE_CHOICES, max_length=255)
-    additional_content_block = models.CharField(max_length=10000)
-    leadid_toggle = models.BooleanField(default=False, blank=True, null=True)
-    leadid_toggle_field = models.ForeignKey(InjectedField,
-                                            on_delete=models.CASCADE,
-                                            related_name='leadid_toggle_field')
-    double_optin = models.BooleanField(default=False, blank=True, null=True)
-    double_optin_field = models.ForeignKey(BooleanField,
-                                           on_delete=models.CASCADE,
-                                           related_name='double_optin_field')
+class AdditionalFormContent(models.Model):
+    # TODO make sure these show in api responses and FPI
+    """
+    This and AdditionalFormContentDoubleOptIn are separated so that field
+    ordering can be maintained with its additional content
 
-    def __str__(self):
-        return 'Additional Form Content Type: {} Form: {}'.format(
-            self.additional_content_type, self.form)
+    This model can be appended to any form to show content at the end.
+
+    Double opt-in content will always be linked to the double opt-in boolean field -
+    otherwise it's possible to separate the boolean field and the content to be accepted
+    """
+    form = models.ForeignKey(Form, on_delete=models.CASCADE,
+                             related_name='additional_form_content')
+    embed_hidden_field = models.BooleanField(default=False,
+                                             help_text='For use with LeadId and other validation fields')
+    hidden_field = models.ForeignKey(HiddenField,
+                                     on_delete=models.CASCADE,
+                                     blank=True, null=True)
+    additional_content_block = models.CharField(max_length=10000)
+
+    def save(self, *args, **kwargs):
+        if self.embed_hidden_field and not self.hidden_field:
+            raise form_exceptions.AdditionalContentFieldRequiredException()
+
+
+class AdditionalFormContentDoubleOptIn(models.Model):
+    embed_hidden_field = models.BooleanField(default=False,
+                                             help_text='For use with LeadId and other validation fields')
+    hidden_field = models.ForeignKey(HiddenField,
+                                     on_delete=models.CASCADE,
+                                     related_name='additional_form_content',
+                                     blank=True, null=True)
+    additional_content_block = models.CharField(max_length=10000)
+    boolean_field = models.ForeignKey(BooleanField, on_delete=models.CASCADE,
+                                      related_name='additional_form_content')
+
+    def save(self, *args, **kwargs):
+        if self.embed_hidden_field and not self.hidden_field:
+            raise form_exceptions.AdditionalContentFieldRequiredException()
