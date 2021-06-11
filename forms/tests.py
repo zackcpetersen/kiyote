@@ -87,7 +87,7 @@ class CreateFieldsApiTest(TenantTestCase):
                 'base_field': self.base_boolean_field.pk
             })
         boolean_field_create_response = self.c.put(
-            '/api/boolean-fields/1/', {
+            '/api/boolean-fields/{}/'.format(base_boolean_field_clone_response.json()['id']), {
                 'label': 'Test Boolean Field 1',
                 'mapping': 'test-boolean-field-1',
                 'deliver': True,
