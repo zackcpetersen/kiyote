@@ -462,14 +462,14 @@ class ContractGeosMixin(models.Model):
             # which inherit base contract, need to annotate using specific
             # model names
             if hasattr(contract, 'buyercontract'):
-                contract_id = 'geo__buyercontract__id'
-                contract_name = 'geo__buyercontract__name'
+                contract_id_reference = 'geo__buyercontract__id'
+                contract_name_reference = 'geo__buyercontract__name'
             else:
-                contract_id = 'geo__offercontract__id'
-                contract_name = 'geo__offercontract__name'
+                contract_id_reference = 'geo__offercontract__id'
+                contract_name_reference = 'geo__offercontract__name'
             inherited_locations |= contract.geo.locations.annotate(
-                contract_id=models.F(contract_id),
-                contract_name=models.F(contract_name))
+                contract_id=models.F(contract_id_reference),
+                contract_name=models.F(contract_name_reference))
         return inherited_locations
 
     @property
