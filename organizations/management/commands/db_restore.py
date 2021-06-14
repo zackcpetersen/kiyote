@@ -202,16 +202,16 @@ class Command(BaseCommand):
             status=contract_constants.STATUS_ACTIVE,
             client=self.api_client,
             name='Provide Media',
-            order=1,
-            vertical=self.education_vertical)
-        self.api_contract_provide.channels.add(self.api_channel)
-        self.api_contract_daypacer = integration_models.ApiIntegrationContract.objects.create(
-            status=contract_constants.STATUS_ACTIVE,
-            client=self.api_client,
-            name='DayPacer',
             order=2,
             vertical=self.education_vertical)
-        self.api_contract_daypacer.channels.add(self.api_channel)
+        self.api_contract_provide.channels.add(self.api_channel)
+        self.api_contract_astoria = integration_models.ApiIntegrationContract.objects.create(
+            status=contract_constants.STATUS_ACTIVE,
+            client=self.api_client,
+            name='AstoriaWeb',
+            order=1,
+            vertical=self.education_vertical)
+        self.api_contract_astoria.channels.add(self.api_channel)
         self.api_integration_provide = integration_models.LeadHoopApiIntegration.objects.create(
             name='ProvideMediaWeb',
             contract=self.api_contract_provide,
@@ -222,28 +222,27 @@ class Command(BaseCommand):
             api_password='WebNeu#@!',
             version=leadhoop_constants.LEADHOOP_API_V1)
         self.api_integration_daypacer = integration_models.LeadHoopApiIntegration.objects.create(
-            name='DayPacerWeb',
-            contract=self.api_contract_daypacer,
-            search_url='http://daypacer-api.leadhoop.com/v1/searches',
-            submit_url='http://daypacer-api.leadhoop.com/v1/lead_requests',
-            api_partner_code='EWDT1xk_6yMu3g2AexlDew',
-            api_username='neutronweb1',
-            api_password='neutronweb1')
+            name='AstoriaWeb',
+            contract=self.api_contract_astoria,
+            search_url='http://astoria-api.leadhoop.com/v1/searches',
+            submit_url='http://astoria-api.leadhoop.com/v1/lead_requests',
+            api_partner_code='Kvq1piITHvLRokf7VaJbYw',
+            api_username='Ninteractive',
+            api_password='E6B139dfyXye')
 
     def create_leads(self):
-        first_names = [ 'Alexa', 'Kayden', 'Janiyah', 'Alden', 'Amara', 'Julianna', 'Teresa', 'Mark', 'Cason', 'Phoenix', 'August', 'Jocelynn', ]
-        last_names = [ 'Conway', 'Brock', 'Olson', 'Esparza', 'Carson', 'Choi', 'Baird', 'Mason', 'Morris', 'Benitez', 'Cantu', 'Gonzales', ]
-        states = [ 'AL', 'AK', 'AS', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FM', 'FL', 'GA', 'GU', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MH', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'MP', 'OH', 'OK', 'OR', 'PW', 'PA', 'PR', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VI', 'VA', 'WA', 'WV', 'WI', 'WY', ]
-        street_names = [ 'Cypress Court', '6th Avenue', 'Fawn Court', '5th Avenue', 'Fairview Road', 'Williams Street', 'Briarwood Court', 'Main Street West', 'Summit Avenue', 'Jackson Street', 'Fieldstone Drive', 'Morris Street', ]
-        cities = [ 'Ely', 'Altus', 'Seward', 'Pocatello', 'Muskogee', 'El Centro', 'Dothan', 'College Park', 'Saugus', 'Charles Town', ]
+        first_names = ['Alexa', 'Kayden', 'Janiyah', 'Alden', 'Amara', 'Julianna', 'Teresa', 'Mark', 'Cason', 'Phoenix', 'August', 'Jocelynn',]
+        last_names = ['Conway', 'Brock', 'Olson', 'Esparza', 'Carson', 'Choi', 'Baird', 'Mason', 'Morris', 'Benitez', 'Cantu', 'Gonzales',]
+        states = ['AL', 'AK', 'AS', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FM', 'FL', 'GA', 'GU', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MH', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'MP', 'OH', 'OK', 'OR', 'PW', 'PA', 'PR', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VI', 'VA', 'WA', 'WV', 'WI', 'WY',]
+        street_names = ['Cypress Court', '6th Avenue', 'Fawn Court', '5th Avenue', 'Fairview Road', 'Williams Street', 'Briarwood Court', 'Main Street West', 'Summit Avenue', 'Jackson Street', 'Fieldstone Drive', 'Morris Street',]
+        cities = ['Ely', 'Altus', 'Seward', 'Pocatello', 'Muskogee', 'El Centro', 'Dothan', 'College Park', 'Saugus', 'Charles Town',]
         for campaign in [self.campaign_contract,
                          self.campaign_child1,
                          self.campaign_child2,
                          self.campaign_descendant1,
                          self.campaign_descendant2,
                          self.campaign_deep_descendant1,
-                         self.campaign_deep_descendant1b
-                         ]:
+                         self.campaign_deep_descendant1b]:
             for offer_contract in [self.offer_contract_main,
                                    self.offer_contract_child1a,
                                    self.offer_contract_child1b,
