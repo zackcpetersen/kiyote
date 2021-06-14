@@ -44,8 +44,9 @@ class SearchAggregator:
     @staticmethod
     def get_contract_form_fields(api_contract):
         if api_contract.form:
-            # todo check that this works with hidden field functionality
-            data = {key: val for key, val in api_contract.form.fields.values_list('label', 'value')}
+            # TODO check that this works with hidden field functionality
+            data = {field.base_field_name: field.value for field in
+                    api_contract.form.fields.all() if hasattr(field, 'value')}
             static_form = api_contract.form.generate(data=data)
             if static_form.is_valid():
                 return static_form.cleaned_data
@@ -56,6 +57,7 @@ class SearchAggregator:
     def handle_controller(self, api_contract, controller, search_fields):
         try:
             controller_instance = eval(controller)(search_fields, api_contract)
+            # TODO everything below may be able to go if everything is handled in models
             self.controller_results.append(controller_instance)
             if controller_instance.parsed_response:
                 self.external_results['api_results'].append({

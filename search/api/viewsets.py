@@ -1,3 +1,5 @@
+import copy
+
 from rest_framework.authentication import SessionAuthentication, \
     BasicAuthentication
 from rest_framework.permissions import IsAuthenticated
@@ -6,6 +8,7 @@ from rest_framework.response import Response
 
 from buyers.models import BuyerContract, Offer, OfferContract
 from contracts import constants as contract_constants
+from integrations import constants as integration_constants
 from integrations.controllers.search_aggregator import SearchAggregator
 from integrations.models import ApiIntegrationContract, IntegrationSearch
 from integrations import utils as integration_utils
@@ -15,6 +18,7 @@ from search.models import InternalSearch, ParentSearch
 
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
 from integrations.controllers.leadhoop.controller import LeadHoopController
+from integrations.models import LeadHoopIntegrationSearch
 from search.forms import SearchEducationForm
 
 
@@ -87,13 +91,22 @@ class SearchView(views.APIView):
 
         aggregator = SearchAggregator(vendable_api_contracts, vertical_form.data.dict())
         aggregator.thread_search()
-        self.save_api_results(aggregator, parent_search)
-        return aggregator.external_results
+        results = self.save_api_results(aggregator, parent_search)
+        return results
+
+    @staticmethod
+    def create_response(integration_searches, parent_search):
+        standardized = copy.deepcopy(integration_constants.API_STANDARDIZED_RESPONSE_TEMPLATE)
+        standardized['search']['id'] = parent_search.pk
+        for search in integration_searches.filter(standardized_response__isnull=False):
+            standardized['search']['offers'].append(search.standardized_response)
+        return standardized
 
     def save_api_results(self, aggregator, parent_search):
+        integration_searches = IntegrationSearch.objects.none()
         for controller in aggregator.controller_results:
             parsed_request_body = integration_utils.parse_request_body(controller.response.request.body)
-            IntegrationSearch.objects.create(
+            saved_search = eval(controller.api_integration.save_model).objects.create(
                 integration=controller.api_integration,
                 parent=parent_search,
                 converted_params=controller.fields,
@@ -104,6 +117,9 @@ class SearchView(views.APIView):
                 parsed_response=controller.parsed_response,
                 has_results=controller.has_results,
                 successful=controller.successful)
+            saved_search.standardize_response()
+            integration_searches |= IntegrationSearch.objects.filter(pk=saved_search.pk)
+        return self.create_response(integration_searches, parent_search)
 
     def find_buyer_contracts(self, form_data):
         vendable_buyer_contracts = BuyerContract.objects.none()

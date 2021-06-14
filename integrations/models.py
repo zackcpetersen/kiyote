@@ -45,6 +45,11 @@ class ApiIntegration(TimestampMixin, models.Model):
     search_url = models.URLField()
     submit_url = models.URLField()
 
+    def save(self, *args, **kwargs):
+        if not self.controller or not self.form or not self.save_model:
+            raise NotImplementedError('All subclasses must define a controller, form, and '
+                                      'save_model - see LeadHoopApiIntegration for details')
+
     def __str__(self):
         return '{} - {}'.format(self.__class__.__name__, self.name)
 
@@ -61,6 +66,7 @@ class LeadHoopApiIntegration(ApiIntegration):
     controller = models.CharField(max_length=255, editable=False,
                                   default='LeadHoopController')
     form = models.CharField(max_length=255, editable=False, default='LeadHoopSearchForm')
+    save_model = models.CharField(max_length=255, editable=False, default='LeadHoopIntegrationSearch')
     version = models.CharField(max_length=10, choices=leadhoop_constants.LEADHOOP_API_VERSIONS,
                                default=leadhoop_constants.LEADHOOP_API_V2)
 
@@ -78,5 +84,73 @@ class IntegrationSearch(TimestampMixin, models.Model):
     request_body = models.JSONField()
     request_headers = models.JSONField()
     parsed_response = models.JSONField(null=True, blank=True)
+    standardized_response = models.JSONField(null=True, blank=True)
     has_results = models.BooleanField(default=False)
     successful = models.BooleanField(default=False)
+
+    def get_search_integration_type(self):
+        if hasattr(self, 'leadhoopintegrationsearch'):
+            return self.leadhoopintegrationsearch
+        return NotImplementedError('You must use one of the subclassed IntegrationSearch models')
+
+    def standardize_response(self):
+        """
+        Take parsed_response and turn it into a standardized response
+        """
+        raise NotImplementedError('All subclasses must override the `standardize_response()` method')
+
+
+class LeadHoopIntegrationSearch(IntegrationSearch):
+    def standardize_response(self):
+        if self.has_results:
+            offers = []
+            for offer in self.parsed_response.get('search').get('offers'):
+                # offer_data = SomeNewSerializer(offer).data
+                offer_dict = {
+                    'id': offer.get('id'),
+                    'name': offer.get('name'),
+                    'description': offer.get('short_description'),
+                    'logo': offer.get('logo_url'),
+                    'offer_type': offer.get('offer_type'),
+                    'payout': offer.get('payout'),
+                    'warm_transfer': offer.get('is_warm_transfer'),
+                    'campuses': [],
+                    'custom_questions': []
+                }
+                for campus in offer.get('campuses'):
+                    campus_dict = {
+                        'id': campus.get('id'),
+                        'name': campus.get('name'),
+                        'school_type': campus.get('school_type'),
+                        'programs': []
+                    }
+                    for program in campus.get('programs'):
+                        campus_dict['programs'].append({
+                            'id': program.get('id'),
+                            'name': program.get('name'),
+                            'degree': program.get('degree_name')
+                        })
+                    offer_dict['campuses'].append(campus_dict)
+                for field in offer.get('form_fields'):
+                    field_dict = {
+                        'id': field.get('id'),
+                        'label': field.get('label'),
+                        'name': field.get('name'),
+                        'type': field.get('form_field_type_name'),
+                        'mapping': field.get('post_key'),
+                        'override_id': field.get('element_id'),
+                        'order': field.get('sequence'),
+                        'value': field.get('prefilled_value'),
+                        'required': field.get('required'),
+                        'options': []
+                    }
+                    for option in field.get('form_list_items'):
+                        field_dict['options'].append({
+                            'label': option.get('display'),
+                            'value': option.get('value')
+                        })
+                    offer_dict['custom_questions'].append(field_dict)
+                offers.append(offer_dict)
+
+            self.standardized_response = offers
+            self.save()
