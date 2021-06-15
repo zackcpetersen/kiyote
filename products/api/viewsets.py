@@ -60,7 +60,7 @@ class CampusViewSet(viewsets.ModelViewSet):
 
 class ProductGroupLogoViewSet(viewsets.ModelViewSet):
     """
-    API endpoint that allows CampusLogos to be viewed or edited.
+    API endpoint that allows ProductGroupLogos to be viewed or edited.
     """
     queryset = ProductGroupLogo.objects.all().order_by('-created_at')
     serializer_class = ProductGroupLogoSerializer
@@ -68,7 +68,7 @@ class ProductGroupLogoViewSet(viewsets.ModelViewSet):
 
 class ProductGroupBannerViewSet(viewsets.ModelViewSet):
     """
-    API endpoint that allows CampusBanners to be viewed or edited.
+    API endpoint that allows ProductGroupBanners to be viewed or edited.
     """
     queryset = ProductGroupBanner.objects.all().order_by('-created_at')
     serializer_class = ProductGroupBannerSerializer
