@@ -118,15 +118,15 @@ class CampusSerializer(ProductGroupSerializer):
         fields = '__all__'
 
 
-class CampusLogoSerializer(serializers.ModelSerializer):
+class ProductGroupLogoSerializer(serializers.ModelSerializer):
     class Meta:
-        model = CampusLogo
+        model = ProductGroupLogo
         fields = '__all__'
 
 
-class CampusBannerSerializer(serializers.ModelSerializer):
+class ProductGroupBannerSerializer(serializers.ModelSerializer):
     class Meta:
-        model = CampusBanner
+        model = ProductGroupBanner
         fields = '__all__'
 
 

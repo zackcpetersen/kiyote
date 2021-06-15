@@ -28,30 +28,6 @@ class Campus(ProductGroup):
         return 'Campus: {}'.format(self.name)
 
 
-class CampusLogo(BaseScalingImage):
-    campus = models.ForeignKey(Campus, related_name='logos',
-                               on_delete=models.PROTECT)
-    scales = constants.CAMPUS_LOGO_SCALES
-
-    def create_scaled_image(self, scale_name, new_image_file):
-        # override of BaseScalingImage create_scaled_image to include campus
-        return self.__class__.objects.create(
-            image=new_image_file, alt=self.alt, scale_name=scale_name,
-            campus=self.campus)
-
-
-class CampusBanner(BaseScalingImage):
-    campus = models.ForeignKey(Campus, related_name='banners',
-                               on_delete=models.PROTECT)
-    scales = constants.CAMPUS_BANNER_SCALES
-
-    def create_scaled_image(self, scale_name, new_image_file):
-        # override of BaseScalingImage create_scaled_image to include campus
-        return self.__class__.objects.create(
-            image=new_image_file, alt=self.alt, scale_name=scale_name,
-            campus=self.campus)
-
-
 class EducationProduct(Product):
     area_of_interest = models.CharField(max_length=255, choices=search_constants.AREAS_OF_INTEREST)
     degree_level = models.CharField(max_length=255, choices=search_constants.DEGREE_LEVEL)

@@ -4,7 +4,7 @@ from buyers.models import Offer
 from forms.api.serializers import FormSerializer
 from integrations.api.serializers import IntegrationSearchSerializer
 from products.api.serializers import BrandBannerSerializer, \
-    BrandLogoSerializer, CampusBannerSerializer, CampusLogoSerializer
+    BrandLogoSerializer, ProductGroupBannerSerializer, ProductGroupLogoSerializer
 from products.models.core_models import Brand, Product, ProductGroup
 from products.models.education_models import Campus, EducationProduct
 from search.models import InternalSearch, ParentSearch
@@ -40,12 +40,12 @@ class SearchOfferContentCampusSerializer(serializers.ModelSerializer):
     @staticmethod
     def get_banners(campus):
         banners = campus.banners.all()
-        return CampusBannerSerializer(banners, many=True).data
+        return ProductGroupBannerSerializer(banners, many=True).data
 
     @staticmethod
     def get_logos(campus):
         logos = campus.logos.all()
-        return CampusLogoSerializer(logos, many=True).data
+        return ProductGroupLogoSerializer(logos, many=True).data
 
 
 class SearchOfferContentProductGroupSerializer(serializers.ModelSerializer):
