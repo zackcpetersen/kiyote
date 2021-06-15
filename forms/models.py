@@ -466,6 +466,7 @@ class AdditionalFormContent(models.Model):
     def save(self, *args, **kwargs):
         if self.embed_hidden_field and not self.hidden_field:
             raise form_exceptions.AdditionalContentFieldRequiredException()
+        super(AdditionalFormContent, self).save(*args, **kwargs)
 
 
 class AdditionalFormContentDoubleOptIn(models.Model):
@@ -482,3 +483,4 @@ class AdditionalFormContentDoubleOptIn(models.Model):
     def save(self, *args, **kwargs):
         if self.embed_hidden_field and not self.hidden_field:
             raise form_exceptions.AdditionalContentFieldRequiredException()
+        super(AdditionalFormContentDoubleOptIn, self).save(*args, **kwargs)
