@@ -1,13 +1,12 @@
-import copy
-
 from rest_framework import viewsets, views
+from rest_framework.authentication import SessionAuthentication, TokenAuthentication
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from products.api.serializers import *
-from products.exceptions import BrandNotFoundException, CampusNotFoundException
-from products.forms import BrandImageForm, CampusImageForm
 from products.models.core_models import *
 from products.models.education_models import *
+from search import constants as search_constants
 
 
 class BrandViewSet(viewsets.ModelViewSet):
@@ -77,3 +76,21 @@ class ProductGroupBannerViewSet(viewsets.ModelViewSet):
 class EducationProductViewSet(viewsets.ModelViewSet):
     queryset = EducationProduct.objects.all().order_by('-created_at')
     serializer_class = EducationProductSerializer
+
+
+class AreaOfInterestView(views.APIView):
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        data = {val: key for key, val in search_constants.AREAS_OF_INTEREST}
+        return Response(status=200, data=data)
+
+
+class DegreeLevelView(views.APIView):
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        data = {val: key for key, val in search_constants.DEGREE_LEVEL}
+        return Response(status=200, data=data)

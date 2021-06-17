@@ -1,3 +1,4 @@
+from django.urls import path
 from rest_framework import routers
 
 from products.api import viewsets as product_views
@@ -13,3 +14,9 @@ router.register(r'campuses', product_views.CampusViewSet)
 router.register(r'product-group-logos', product_views.ProductGroupLogoViewSet)
 router.register(r'product-group-banners', product_views.ProductGroupBannerViewSet)
 router.register(r'education-products', product_views.EducationProductViewSet)
+
+
+urlpatterns = [
+    path('degree-levels/', product_views.DegreeLevelView.as_view()),
+    path('areas-of-interest/', product_views.AreaOfInterestView.as_view()),
+    ]
