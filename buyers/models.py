@@ -180,6 +180,9 @@ class OfferContract(BuyerContractFormMixin, OfferContractCapsMixin,
         default=buyer_constants.CONTRACT_PRIORITY_DEFAULT,
         choices=buyer_constants.CONTRACT_PRIORITY_CHOICES)
 
+    def __str__(self):
+        return '{} - {}'.format(self.__class__.__name__, self.parent)
+
     def is_vendable(self, data, postal_code, partner_contract):
         is_suppressed, suppression_exceptions = self.is_suppressed(
             partner_contract, check_ancestors=False)

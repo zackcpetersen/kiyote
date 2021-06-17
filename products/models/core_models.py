@@ -174,7 +174,7 @@ class Product(BaseProduct):
     product_group = models.ForeignKey(ProductGroup, on_delete=models.PROTECT)
 
     def __str__(self):
-        return 'Product: {}-{}'.format(self.name, self.product_group.name)
+        return 'Product {}: {}-{}'.format(self.pk, self.name, self.product_group.name)
 
     @property
     def get_product_type(self):

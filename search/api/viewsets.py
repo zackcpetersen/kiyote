@@ -38,11 +38,11 @@ class SearchView(views.APIView):
                     save_data, vertical_form.cleaned_data)
                 results = copy.deepcopy(integration_constants.API_STANDARDIZED_RESPONSE_TEMPLATE)
                 results['id'] = parent_search.pk
-                results['internal_offers'].extend(
-                    self.find_internal_offers(vertical_form, save_data, parent_search))
-                results['external_offers'].extend(
-                    self.find_api_offers(vertical_form, parent_search))
+                vendable_offers = self.find_internal_offers(vertical_form, save_data, parent_search)
+                results['internal_offers'] = vendable_offers
+                results['external_offers'] = self.find_api_offers(vertical_form, parent_search)
                 serializer = search_serializers.SearchAPISerializer(results)
+                self.save_internal_results(parent_search, vendable_offers, serializer.data)
                 return Response(status=200, data=serializer.data)
             return Response(status=400, data=vertical_form.errors)
         return Response(status=400, data=form.errors)
@@ -61,7 +61,7 @@ class SearchView(views.APIView):
             campaign=vertical_params['campaign'])
 
     @staticmethod
-    def save_internal_results(parent_search, vendable_offers):
+    def save_internal_results(parent_search, vendable_offers, response):
         # TODO we will want to save the internal search as a response -
         #  pass in vendable offer contracts and add them to the same search serializer as the search view
         # internal_search = InternalSearch.objects.create(parent=parent_search)
@@ -79,7 +79,6 @@ class SearchView(views.APIView):
         vendable_offers = self.find_offers(
             vertical_form_data=vertical_form_data,
             offer_contracts=vendable_offer_contracts)
-        self.save_internal_results(parent_search, vendable_offers)
         return vendable_offers
 
     def find_api_offers(self, vertical_form, parent_search):

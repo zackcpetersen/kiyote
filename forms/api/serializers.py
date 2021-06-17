@@ -6,7 +6,7 @@ from buyers.models import BuyerContract, OfferContract
 from forms import models as form_models
 
 
-class FieldRelatedField(serializers.RelatedField):
+class FieldRelatedField(serializers.Serializer):
     def to_representation(self, field):
         if isinstance(field.get_type_field, form_models.TextField):
             serializer = TextFieldSerializer(field.get_type_field)

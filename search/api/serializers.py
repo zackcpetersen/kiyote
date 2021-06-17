@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from buyers.models import Offer
-from forms.api.serializers import FormSerializer
+from forms.api.serializers import FormSerializer, FieldRelatedField
 from forms.models import Form
 from integrations.api.serializers import IntegrationSearchSerializer
 from products.api.serializers import BrandBannerSerializer, \
