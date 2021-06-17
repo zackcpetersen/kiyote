@@ -198,12 +198,25 @@ class SearchEducationProductSerializer(serializers.ModelSerializer):
 
 
 class SearchProductRelatedSerializer(serializers.Serializer):
+    def __init__(self, *args, **kwargs):
+        if kwargs.get('vendable_offers'):
+            self.vendable_offers = kwargs.pop('vendable_offers')
+        super(SearchProductRelatedSerializer, self).__init__(*args, **kwargs)
+
     def to_representation(self, product):
+        # There shouldn't be a case where more than one offer comes back
+        # calling .filter().first() (instead of .get()) here just in case
+        offer = self.vendable_offers.filter(product=product).first()
         if isinstance(product.get_product_type, EducationProduct):
-            serializer = SearchEducationProductSerializer(product)
+            serializer = SearchEducationProductSerializer(product.educationproduct)
         else:
             serializer = SearchProductSerializer(product)
-        return serializer.data
+            # TODO
+        offer_hash = None  # hash some values from offer and product together
+        data = dict(serializer.data)
+        data.update({'offer_id': offer.pk,
+                     'offer_hash': offer_hash})
+        return data
 
 
 class SearchOfferSerializer(serializers.Serializer):
@@ -230,34 +243,52 @@ class SearchOfferSerializer(serializers.Serializer):
         return SearchProductSerializer(offer.product).data
 
 
+class SearchFormRelatedSerializer(serializers.Serializer):
+    custom_questions = serializers.SerializerMethodField()
+
+    def get_custom_questions(self, forms):
+        return_fields = []
+        base_fields = []
+        for form in forms:
+            if hasattr(form, 'offercontract'):
+                fields = form.offercontract.inherited_form
+                fields |= form.fields.all()
+                for field in fields:
+                    base_field = field.get_type_field.base_field.pk
+                    if base_field not in base_fields:
+                        base_fields.append(base_field)
+                        return_fields.append(FieldRelatedField(field).data)
+        return return_fields
+
+
 class SearchAPISerializer(serializers.Serializer):
     id = serializers.IntegerField()
     internal_offers = serializers.SerializerMethodField()
     external_offers = serializers.ListField()
 
     def get_internal_offers(self, results):
-        """
-        Internal offers will run through the CompleteOfferContentSerializer
-        External offers should already be serialized into a JSON response
-        """
+        vendable_offers = results.get('internal_offers')
         formatted_offers = []
         brand_list = []
-        vendable_offers = results.get('internal_offers')
-        # TODO could try to use vendable_offer.values(), loop through and add to a structured dict
         for offer in vendable_offers:
             brand = offer.product.product_group.brand
             if brand.pk not in brand_list:
                 brand_list.append(brand.pk)
+
                 formatted_offers.append({
                     **dict(SearchBrandSerializer(brand).data),
-                    'product_groups':
-                        [{**dict(SearchProductGroupRelatedSerializer(product_group).data),
-                          'products': SearchProductRelatedSerializer(
-                              product_group.product_set.filter(offer__in=vendable_offers).distinct(),
-                              many=True).data}
-                         for product_group in brand.productgroup_set.filter(
-                            product__offer__in=vendable_offers, brand=brand).distinct()],
-                    'custom_questions': [{}]
+                    'product_groups': [{
+                        **dict(SearchProductGroupRelatedSerializer(product_group).data),
+                        'products': SearchProductRelatedSerializer(product_group.product_set.filter(
+                            offer__in=vendable_offers).distinct(), many=True, vendable_offers=vendable_offers).data
+                    } for product_group in brand.productgroup_set.filter(
+                        product__offer__in=vendable_offers, brand=brand).distinct()
+                    ],
+                    **dict(SearchFormRelatedSerializer(Form.objects.filter(
+                        pk__in=brand.productgroup_set.filter(
+                            product__offer__in=vendable_offers, brand=brand
+                        ).distinct().values_list('product__offer__contract__form__pk', flat=True))
+                    ).data),
                 })
         return formatted_offers
 
