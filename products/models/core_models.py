@@ -176,6 +176,12 @@ class Product(BaseProduct):
     def __str__(self):
         return 'Product: {}-{}'.format(self.name, self.product_group.name)
 
+    @property
+    def get_product_type(self):
+        if hasattr(self, 'educationproduct'):
+            return self.educationproduct
+        return self
+
     def is_vendable(self, data):
         if hasattr(self, 'educationproduct'):
             is_vendable, exceptions = self.educationproduct.is_vendable(data)

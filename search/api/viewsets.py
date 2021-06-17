@@ -1,5 +1,6 @@
 import copy
 
+from django.db.models import F
 from rest_framework.authentication import SessionAuthentication, \
     BasicAuthentication
 from rest_framework.permissions import IsAuthenticated
@@ -12,6 +13,7 @@ from integrations import constants as integration_constants
 from integrations.controllers.search_aggregator import SearchAggregator
 from integrations.models import ApiIntegrationContract, IntegrationSearch
 from integrations import utils as integration_utils
+from products.models.core_models import Brand, ProductGroup, Product
 from search.api import serializers as search_serializers
 from search.forms import SearchForm, CompleteOfferContentForm
 from search.models import InternalSearch, ParentSearch
@@ -34,12 +36,12 @@ class SearchView(views.APIView):
                 save_data = vertical_form.custom_clean()
                 parent_search = self.create_parent_search_obj(
                     save_data, vertical_form.cleaned_data)
-                internal_offers = self.find_internal_offers(vertical_form, save_data, parent_search)
-                external_results = self.find_api_offers(vertical_form, parent_search)
-                results = {
-                    'offers': internal_offers,
-                    'api_offers': external_results,
-                }
+                results = copy.deepcopy(integration_constants.API_STANDARDIZED_RESPONSE_TEMPLATE)
+                results['id'] = parent_search.pk
+                results['internal_offers'].extend(
+                    self.find_internal_offers(vertical_form, save_data, parent_search))
+                results['external_offers'].extend(
+                    self.find_api_offers(vertical_form, parent_search))
                 serializer = search_serializers.SearchAPISerializer(results)
                 return Response(status=200, data=serializer.data)
             return Response(status=400, data=vertical_form.errors)
@@ -95,12 +97,11 @@ class SearchView(views.APIView):
         return results
 
     @staticmethod
-    def create_response(integration_searches, parent_search):
-        standardized = copy.deepcopy(integration_constants.API_STANDARDIZED_RESPONSE_TEMPLATE)
-        standardized['search']['id'] = parent_search.pk
+    def create_response(integration_searches):
+        api_offers = []
         for search in integration_searches.filter(standardized_response__isnull=False):
-            standardized['search']['offers'].append(search.standardized_response)
-        return standardized
+            api_offers.append(search.standardized_response)
+        return api_offers
 
     def save_api_results(self, aggregator, parent_search):
         integration_searches = IntegrationSearch.objects.none()
@@ -119,7 +120,7 @@ class SearchView(views.APIView):
                 successful=controller.successful)
             saved_search.standardize_response()
             integration_searches |= IntegrationSearch.objects.filter(pk=saved_search.pk)
-        return self.create_response(integration_searches, parent_search)
+        return self.create_response(integration_searches)
 
     def find_buyer_contracts(self, form_data):
         vendable_buyer_contracts = BuyerContract.objects.none()

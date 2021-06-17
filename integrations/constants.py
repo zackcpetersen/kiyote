@@ -1,6 +1,5 @@
 API_STANDARDIZED_RESPONSE_TEMPLATE = {
-    'search': {
-        'id': None,
-        'offers': []
-    }
+    'id': None,
+    'internal_offers': [],
+    'external_offers': []
 }
