@@ -50,6 +50,7 @@ class ApiIntegration(TimestampMixin, models.Model):
         if not self.controller or not self.form or not self.save_model:
             raise NotImplementedError('All subclasses must define a controller, form, and '
                                       'save_model - see LeadHoopApiIntegration for details')
+        super(ApiIntegration, self).save(*args, **kwargs)
 
     def __str__(self):
         return '{} - {}'.format(self.__class__.__name__, self.name)

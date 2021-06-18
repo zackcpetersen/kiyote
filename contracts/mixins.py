@@ -52,7 +52,7 @@ class ContractFormMixin(models.Model):
     def save(self, *args, **kwargs):
         if not self.form:
             self.form = Form.objects.create()
-            super(ContractFormMixin, self).save(*args, **kwargs)
+        super(ContractFormMixin, self).save(*args, **kwargs)
 
 
 class StatusMixin(models.Model):

@@ -22,13 +22,14 @@ class SearchAggregator:
     def thread_search(self):
         # todo do we need source_url_exists?
         for api_contract in self.api_contracts.order_by('order'):
-            controller = api_contract.apiintegration.api_name.controller
-            search_fields = self.get_search_fields(api_contract)
-            process = threading.Thread(
-                target=self.handle_controller,
-                args=(api_contract, controller, search_fields))
-            process.start()
-            self.threads.append(process)
+            if hasattr(api_contract, 'apiintegration'):
+                controller = api_contract.apiintegration.api_name.controller
+                search_fields = self.get_search_fields(api_contract)
+                process = threading.Thread(
+                    target=self.handle_controller,
+                    args=(api_contract, controller, search_fields))
+                process.start()
+                self.threads.append(process)
 
         for process in self.threads:
             process.join()

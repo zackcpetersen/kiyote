@@ -221,7 +221,7 @@ class Command(BaseCommand):
             api_username='RyanK1',
             api_password='WebNeu#@!',
             version=leadhoop_constants.LEADHOOP_API_V1)
-        self.api_integration_daypacer = integration_models.LeadHoopApiIntegration.objects.create(
+        self.api_integration_astoria = integration_models.LeadHoopApiIntegration.objects.create(
             name='AstoriaWeb',
             contract=self.api_contract_astoria,
             search_url='http://astoria-api.leadhoop.com/v1/searches',
