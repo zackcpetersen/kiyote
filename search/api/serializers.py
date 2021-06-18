@@ -31,28 +31,35 @@ class SearchOfferContentBrandSerializer(serializers.ModelSerializer):
         return BrandLogoSerializer(logos, many=True).data
 
 
-class SearchOfferContentCampusSerializer(serializers.ModelSerializer):
+class SearchOfferContentProductGroupSerializer(serializers.ModelSerializer):
     banners = serializers.SerializerMethodField()
     logos = serializers.SerializerMethodField()
 
     class Meta:
-        model = Campus
+        model = ProductGroup
         exclude = ['created_at', 'updated_at']
 
     @staticmethod
-    def get_banners(campus):
-        banners = campus.banners.all()
-        return ProductGroupBannerSerializer(banners, many=True).data
+    def get_banners(product_group):
+        if product_group.banners.exists():
+            serializer = ProductGroupBannerSerializer(product_group.banners.all(), many=True)
+        else:
+            serializer = BrandBannerSerializer(product_group.brand.banners.all(), many=True)
+        return serializer.data
 
     @staticmethod
-    def get_logos(campus):
-        logos = campus.logos.all()
-        return ProductGroupLogoSerializer(logos, many=True).data
+    def get_logos(product_group):
+        if product_group.logos.exists():
+            serializer = ProductGroupLogoSerializer(product_group.logos.all(), many=True)
+        else:
+            serializer = BrandLogoSerializer(product_group.brand.logos.all(), many=True)
+        return serializer.data
 
 
-class SearchOfferContentProductGroupSerializer(serializers.ModelSerializer):
+class SearchOfferContentCampusSerializer(SearchOfferContentProductGroupSerializer):
+
     class Meta:
-        model = ProductGroup
+        model = Campus
         exclude = ['created_at', 'updated_at']
 
 
