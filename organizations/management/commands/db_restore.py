@@ -15,8 +15,8 @@ from integrations.controllers.leadhoop import constants as leadhoop_constants
 from integrations import models as integration_models
 from leads.models import Lead
 from partners.models import Campaign, Channel, PartnerContract
-from products.models.core_models import Brand, Product
-from products.models.education_models import Campus
+from products.models.core_models import Brand
+from products.models.education_models import Campus, EducationProduct
 
 
 class Command(BaseCommand):
@@ -161,9 +161,9 @@ class Command(BaseCommand):
         self.campus_secondary = Campus.objects.create(
             name='Boynton Beach', phone_number='4804206969',
             brand=self.brand_secondary)
-        self.product_main = Product.objects.create(
+        self.product_main = EducationProduct.objects.create(
             name='Medical Assistant', product_group=self.campus_main)
-        self.product_secondary = Product.objects.create(
+        self.product_secondary = EducationProduct.objects.create(
             name='Automotive Technician', product_group=self.campus_main)
         self.offer_contract_main = OfferContract.objects.create(
             client=self.buyer_client, name='Medical Assistant',

@@ -167,7 +167,7 @@ class ProductGroupBanner(BaseScalingImage):
         # override of BaseScalingImage create_scaled_image to include campus
         return self.__class__.objects.create(
             image=new_image_file, alt=self.alt, scale_name=scale_name,
-            campus=self.product_group)
+            product_group=self.product_group)
 
 
 class Product(BaseProduct):
