@@ -6,6 +6,7 @@ from contracts.models import Contract
 from integrations.controllers.leadhoop import constants as leadhoop_constants
 from integrations import mixins as integration_mixins
 from neutron.mixins import TimestampMixin
+from neutron.utils import hash_obj
 
 
 class ApiIntegrationContract(integration_mixins.ApiIntegrationContractCapsMixin,

@@ -4,6 +4,7 @@ from buyers.models import Offer
 from forms.api.serializers import FormSerializer, FieldRelatedField
 from forms.models import Form
 from integrations.api.serializers import IntegrationSearchSerializer
+from neutron.utils import hash_obj
 from products.api.serializers import BrandBannerSerializer, \
     BrandLogoSerializer, ProductGroupBannerSerializer, ProductGroupLogoSerializer
 from products.models.core_models import Brand, Product, ProductGroup
