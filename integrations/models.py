@@ -97,49 +97,53 @@ class IntegrationSearch(TimestampMixin, models.Model):
     def standardize_response(self):
         """
         Take parsed_response and turn it into a standardized response
+        See SearchAPISerializer for details on standardized format
         """
         raise NotImplementedError('All subclasses must override the `standardize_response()` method')
 
 
 class LeadHoopIntegrationSearch(IntegrationSearch):
     def standardize_response(self):
+        # TODO leaving the commented out parts for now in case we need them later
         if self.has_results:
-            offers = []
+            results = {'id': self.parsed_response.get('search').get('id'),
+                       'offers': []}
             for offer in self.parsed_response.get('search').get('offers'):
-                # offer_data = SomeNewSerializer(offer).data
                 offer_dict = {
                     'id': offer.get('id'),
                     'name': offer.get('name'),
-                    'description': offer.get('short_description'),
-                    'logo': offer.get('logo_url'),
-                    'offer_type': offer.get('offer_type'),
-                    'payout': offer.get('payout'),
-                    'warm_transfer': offer.get('is_warm_transfer'),
-                    'campuses': [],
+                    'short_description': offer.get('short_description'),
+                    # 'logo': offer.get('logo_url'),
+                    # 'offer_type': offer.get('offer_type'),
+                    # 'payout': offer.get('payout'),
+                    # 'warm_transfer': offer.get('is_warm_transfer'),
+                    'product_groups': [],
                     'custom_questions': []
                 }
                 for campus in offer.get('campuses'):
-                    campus_dict = {
+                    product_group_dict = {
                         'id': campus.get('id'),
                         'name': campus.get('name'),
-                        'school_type': campus.get('school_type'),
-                        'programs': []
+                        # 'school_type': campus.get('school_type'),
+                        'products': []
                     }
                     for program in campus.get('programs'):
-                        campus_dict['programs'].append({
+                        product_pre_hash = '{}{}'.format(program.get('id'), offer.get('id'))
+                        product_group_dict['products'].append({
                             'id': program.get('id'),
                             'name': program.get('name'),
-                            'degree': program.get('degree_name')
+                            'short_description': program.get('degree_name'),
+                            'offer_hash': hash_obj(product_pre_hash)
                         })
-                    offer_dict['campuses'].append(campus_dict)
+                    offer_dict['product_groups'].append(product_group_dict)
                 for field in offer.get('form_fields'):
                     field_dict = {
                         'id': field.get('id'),
-                        'label': field.get('label'),
+                        'label': field.get('label_text'),
                         'name': field.get('name'),
-                        'type': field.get('form_field_type_name'),
+                        # 'type': field.get('form_field_type_name'),
                         'mapping': field.get('post_key'),
-                        'override_id': field.get('element_id'),
+                        # 'override_id': field.get('element_id'),
                         'order': field.get('sequence'),
                         'value': field.get('prefilled_value'),
                         'required': field.get('required'),
