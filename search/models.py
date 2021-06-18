@@ -19,5 +19,9 @@ class ParentSearch(TimestampMixin, models.Model):
 class InternalSearch(TimestampMixin, models.Model):
     parent = models.ForeignKey(ParentSearch, on_delete=models.CASCADE,
                                related_name='internal_searches')
+    vendable_offers = models.ManyToManyField('buyers.Offer', related_name='internal_searches')
     response = models.JSONField()
-    has_results = models.BooleanField(default=False)
+
+    def __str__(self):
+        return '{} - Parent: {} - Offers: {}'.format(
+            self.__class__.__name__, self.parent, self.vendable_offers.values_list('pk', flat=True))

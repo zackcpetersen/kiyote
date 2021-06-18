@@ -150,7 +150,7 @@ class LeadHoopIntegrationSearch(IntegrationSearch):
                             'value': option.get('value')
                         })
                     offer_dict['custom_questions'].append(field_dict)
-                offers.append(offer_dict)
+                results['offers'].append(offer_dict)
 
-            self.standardized_response = offers
+            self.standardized_response = results
             self.save()
