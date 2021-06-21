@@ -96,9 +96,6 @@ class BrandApiTests(TenantTestCase):
             get_brand_logo_response.status_code,
             200)
 
-        response = self.c.get('/api/brand-logos/brand/9999999/')
-        self.assertEqual(response.status_code, 409)
-
 
 class CampusApiTests(TenantTestCase):
     def setUp(self):
