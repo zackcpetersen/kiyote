@@ -5,6 +5,10 @@ from partners.models import Campaign
 
 
 class LeadSubmitForm(Form):
-    offer = ModelChoiceField(queryset=Offer.objects.all())
-    campaign = ModelChoiceField(queryset=Campaign.objects.all(),
-                                to_field_name='code')
+    offer_id = ModelChoiceField(queryset=Offer.objects.all())
+    adid = ModelChoiceField(queryset=Campaign.objects.all(),
+                            to_field_name='code')
+
+    def clean(self):
+        self.cleaned_data['offer'] = self.cleaned_data['offer_id']
+        self.cleaned_data['campaign'] = self.cleaned_data['adid']
