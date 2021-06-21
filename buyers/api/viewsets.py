@@ -261,7 +261,7 @@ class FpiDownloadView(views.APIView):
         for offer_contract in contract.offer_contracts.all().prefetch_related('form__fields'):
             if offer_contract.active:
                 if offer_contract.form:
-                    offer_contract_fields |= offer_contract.inherited_fields
+                    offer_contract_fields |= offer_contract.form.fields.all()
         return offer_contract_fields
 
     def format_fields(self, fields, offers=None):
