@@ -80,9 +80,19 @@ class Command(BaseCommand):
             parent=self.partner_contract_descendant1)
         self.partner_contract_2 = PartnerContract.objects.create(
             client=self.partner_client,
-            name='Api Campaign',
+            name='Api Contract',
             status=contract_constants.STATUS_ACTIVE,
             channel=self.api_channel)
+        self.partner_contract_organic = PartnerContract.objects.create(
+            client=self.partner_client,
+            name='Organic Partner Contract',
+            status=contract_constants.STATUS_ACTIVE)
+        self.organic_campaign = Campaign.objects.create(
+            contract=self.partner_contract_organic, name='organic'
+        )
+        # Override organic campaign code from default to 'organic'
+        self.organic_campaign.code = 'organic'
+        self.organic_campaign.save()
         self.api_campaign = Campaign.objects.create(
             contract=self.partner_contract_2, name='api campaign')
         self.campaign_contract = Campaign.objects.create(
