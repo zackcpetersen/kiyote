@@ -1,4 +1,4 @@
-from rest_framework.authentication import SessionAuthentication, BasicAuthentication, TokenAuthentication
+from rest_framework.authentication import SessionAuthentication, TokenAuthentication
 from rest_framework import mixins
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import views, viewsets
@@ -28,8 +28,6 @@ class LeadRetrieveUpdateViewSet(viewsets.GenericViewSet,
 
 
 class SubmissionView(views.APIView):
-    # authentication_classes = [SessionAuthentication, BasicAuthentication]
-
     def post(self, request):
         form = LeadSubmitForm(request.data)
         if form.is_valid():
