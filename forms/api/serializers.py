@@ -143,6 +143,7 @@ class BaseBooleanFieldSerializer(serializers.ModelSerializer):
 class TextFieldSerializer(serializers.ModelSerializer):
     contract = serializers.ReadOnlyField()
     type = serializers.ReadOnlyField()
+    mapping = serializers.CharField(required=False)
 
     class Meta:
         model = form_models.TextField
@@ -190,6 +191,7 @@ class OptionFieldSerializer(serializers.ModelSerializer):
 
 class BooleanFieldSerializer(serializers.ModelSerializer):
     contract = serializers.ReadOnlyField()
+    mapping = serializers.CharField(required=False)
 
     class Meta:
         model = form_models.BooleanField
@@ -204,6 +206,7 @@ class BooleanFieldSerializer(serializers.ModelSerializer):
 class HiddenFieldSerializer(serializers.ModelSerializer):
     contract = serializers.ReadOnlyField()
     type = serializers.ReadOnlyField()
+    mapping = serializers.CharField(required=False)
 
     class Meta:
         model = form_models.HiddenField
