@@ -24,7 +24,7 @@ from partners.models import Campaign, Channel, PartnerContract, \
     PricingTierGroup, PricingTier
 from products.models.core_models import Brand
 from products.models.education_models import Campus, EducationProduct
-from search.api.serializers import CompleteOfferContentSerializer
+from search.api.serializers import SearchAPISerializer
 from search import constants as search_constants
 
 
@@ -238,9 +238,12 @@ class GeoVendabilityTests(TenantTestCase):
         base_geo_vendability_response = self.c.get(
             '/api/search/', data=data)
 
-        expected = CompleteOfferContentSerializer([offer], many=True).data
+        offers = {'id': base_geo_vendability_response.json().get('id'),
+                   'offers': [offer]}
+
+        expected = SearchAPISerializer(offers).data
         self.assertEqual(
-            base_geo_vendability_response.json()['offers'], expected)
+            base_geo_vendability_response.json(), expected)
 
     def test_nested_contract_geo_vendability(self):
         location3 = Location.objects.create(
@@ -285,9 +288,12 @@ class GeoVendabilityTests(TenantTestCase):
         nested_contract_geo_vendability_response = self.c.get(
             '/api/search/', data=data)
 
-        expected = CompleteOfferContentSerializer([offer], many=True).data
+        offers = {'id': nested_contract_geo_vendability_response.json().get('id'),
+                  'offers': [offer]}
+
+        expected = SearchAPISerializer(offers).data
         self.assertEqual(
-            nested_contract_geo_vendability_response.json()['offers'], expected)
+            nested_contract_geo_vendability_response.json(), expected)
 
 
 class GeoApiTest(TenantTestCase):

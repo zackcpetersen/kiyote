@@ -18,7 +18,7 @@ from partners.models import Campaign, Channel, PartnerContract, \
     PricingTierGroup, PricingTier
 from products.models.core_models import *
 from products.models.education_models import *
-from search.api.serializers import CompleteOfferContentSerializer
+from search.api.serializers import SearchAPISerializer
 
 
 class SearchAPITest(TenantTestCase):
@@ -133,8 +133,11 @@ class SearchAPITest(TenantTestCase):
         non_suppressed_response = self.c.get('/api/search/', data)
 
         # Assert that non suppressed offers return correct response
-        expected = CompleteOfferContentSerializer([self.offer], many=True).data
-        self.assertEqual(non_suppressed_response.json()['offers'], expected)
+        offers = {'id': non_suppressed_response.json().get('id'),
+                  'offers': [self.offer]}
+
+        expected = SearchAPISerializer(offers).data
+        self.assertEqual(non_suppressed_response.json(), expected)
 
         # Suppress Contract Relation to test the difference in response
         contract_relation_api = '{}{}/'.format('/api/contract-relations/',
@@ -470,7 +473,7 @@ class SearchFullTest(TenantTestCase):
         full_implementation_response = self.c.get('/api/search/', self.search_data)
 
         form_fields = []
-        for i, field in enumerate(self.buyer_contract.fields):
+        for i, field in enumerate(self.buyer_contract.inherited_fields):
             if field.type == form_constants.FIELD_TYPE_SELECT or field.type == form_constants.FIELD_TYPE_RADIO:
                 form_fields.append({
                     'id': field.optionfield.pk,
@@ -516,10 +519,12 @@ class SearchFullTest(TenantTestCase):
                     'base_field': field.textfield.base_field.pk,
                     'required': field.textfield.required
                 })
+        offers = {'id': full_implementation_response.json().get('id'),
+                  'offers': [self.offer]}
 
-        expected = CompleteOfferContentSerializer([self.offer], many=True).data
+        expected = SearchAPISerializer(offers).data
         self.assertEqual(
-            full_implementation_response.json()['offers'], expected)
+            full_implementation_response.json(), expected)
 
 
 class SearchCompleteOfferContentTest(TenantTestCase):
