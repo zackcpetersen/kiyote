@@ -21,6 +21,7 @@ package_dirs = [
     "deliveries",
     "forms",
     "geos",
+    "integrations",
     "leads",
     "locations",
     "neutron",
