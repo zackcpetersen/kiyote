@@ -18,7 +18,7 @@ from partners.models import Campaign, Channel, PartnerContract, \
     PricingTierGroup, PricingTier
 from products.models.core_models import *
 from products.models.education_models import *
-from search.api.serializers import SearchAPISerializer
+from search.api.serializers import CompleteOfferContentSerializer, SearchAPISerializer
 
 
 class SearchAPITest(TenantTestCase):
