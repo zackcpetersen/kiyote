@@ -178,6 +178,7 @@ class OptionFieldSerializer(serializers.ModelSerializer):
     options = OptionGetSerializer(many=True, read_only=True)
     inactive_options = serializers.ReadOnlyField()
     contract = serializers.ReadOnlyField()
+    mapping = serializers.CharField(required=False)
 
     class Meta:
         model = form_models.OptionField
