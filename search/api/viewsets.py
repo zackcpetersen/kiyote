@@ -8,7 +8,6 @@ from buyers.models import BuyerContract, Offer, OfferContract
 from contracts import constants as contract_constants
 from integrations.controllers.search_aggregator import SearchAggregator
 from integrations.models import ApiIntegrationContract, IntegrationSearch
-from integrations import utils as integration_utils
 from partners.models import Campaign
 from products.models.core_models import Brand
 from search.api import serializers as search_serializers
@@ -21,8 +20,8 @@ from integrations.controllers.leadhoop.controller import LeadHoopController
 
 
 class SearchView(views.APIView):
-    # authentication_classes = [SessionAuthentication, BasicAuthentication]
-    # permission_classes = [IsAuthenticated]
+    authentication_classes = [SessionAuthentication, BasicAuthentication]
+    permission_classes = [IsAuthenticated]
 
     def get(self, request):
         form = SearchForm(data=request.GET)
