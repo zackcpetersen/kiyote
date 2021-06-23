@@ -80,5 +80,5 @@ class BaseIntegrationController:
 
     def is_successful(self):
         # Can override for custom functionality
-        if hasattr(self.response, 'status_code') and self.response.status_code in [i for i in range(200, 300)]:
+        if hasattr(self.response, 'status_code') and self.response.ok:
             self.successful = True
