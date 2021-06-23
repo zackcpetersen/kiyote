@@ -68,11 +68,8 @@ class CampusBanner(BaseScalingImage):
 
 
 class EducationProduct(Product):
-    area_of_interest = models.ForeignKey('AreaOfInterest', null=True,
-                                         blank=True, on_delete=models.SET_NULL)
-    degree_level = models.ForeignKey('EducationDegreeLevel', null=True,
-                                     blank=True, on_delete=models.SET_NULL,
-                                     verbose_name='Degree Level')
+    area_of_interest = models.CharField(max_length=255, choices=search_constants.AREAS_OF_INTEREST)
+    degree_level = models.CharField(max_length=255, choices=search_constants.DEGREE_LEVEL)
     description = models.CharField(max_length=9999, null=True, blank=True)
 
     def has_area_of_interest(self, area_of_interest):
