@@ -35,7 +35,6 @@ class SearchForm(forms.Form):
         if kwargs.get('contract'):
             self.contract = kwargs.pop('contract')
         super(SearchForm, self).__init__(*args, **kwargs)
-        self.generate_base_fields(kwargs.get('data'))
 
     def clean(self):
         postal = Location.validate_location(
@@ -49,20 +48,6 @@ class SearchForm(forms.Form):
         # Override if vertical form data needs to return
         # JSON serializable values instead of model instances
         return self.cleaned_data
-
-    def generate_base_fields(self, data):
-        # @mikrel is this method necessary?
-        # potential for issues if there is a base field with the same name as a form field
-        for key, val in data.items():
-            # do not generate fields for fields defined explicitly in this form
-            if key not in self.fields.keys():
-                try:
-                    base_field = BaseField.objects.get(name=key)
-                    base_type_field = base_field.get_base_type_field
-                    if base_type_field:
-                        self.fields[key] = base_type_field.generate()
-                except BaseField.DoesNotExist:
-                    pass
 
 
 class SearchEducationForm(SearchForm):
