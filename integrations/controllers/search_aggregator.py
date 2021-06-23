@@ -60,11 +60,9 @@ class SearchAggregator:
                 api_contract.apiintegration.name: controller_instance.parsed_response
             })
         if controller_instance.errors:
-            request_params = integration_utils.parse_request_body(
-                controller_instance.response.request.body)
             self.external_results['errors'].append({
                 api_contract.apiintegration.name: {
                     'errors': controller_instance.errors,
-                    'raw_request_params': request_params
+                    'raw_request_params': controller.parsed_request_body
                 }
             })

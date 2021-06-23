@@ -1,6 +1,7 @@
 import base64
 import json
 import requests
+import urllib.parse
 
 from django.conf import settings
 
@@ -15,12 +16,14 @@ class BaseIntegrationController:
         self.fields = self.map_search_fields(search_fields)
         self.is_testing()
         self.static_params()
+        self.parsed_request_body = None
         self.response = None
         self.parsed_response = None
         self.has_results = False
         self.successful = False
 
         self.search()
+        self.parse_request_body()
         self.parse_search_results()
         self.is_successful()
 
@@ -77,6 +80,14 @@ class BaseIntegrationController:
             return search_results.json()
         else:
             return json.loads(search_results)
+
+    def parse_request_body(self):
+        if hasattr(self.response, 'request'):
+            request_body = self.response.request.body
+            try:
+                self.parsed_request_body = urllib.parse.parse_qs(request_body)
+            except AttributeError:
+                self.parsed_request_body = request_body
 
     def is_successful(self):
         # Can override for custom functionality

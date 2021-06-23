@@ -89,14 +89,13 @@ class SearchView(views.APIView):
 
     def save_api_results(self, aggregator, parent_search):
         for controller in aggregator.controller_results:
-            parsed_request_body = integration_utils.parse_request_body(controller.response.request.body)
             IntegrationSearch.objects.create(
                 integration=controller.api_integration,
                 parent=parent_search,
                 converted_params=controller.fields,
                 status_code=controller.response.status_code,
                 raw_response=controller.response.content,
-                request_body=parsed_request_body,
+                request_body=controller.parsed_request_body,
                 request_headers=dict(controller.response.request.headers),
                 parsed_response=controller.parsed_response,
                 has_results=controller.has_results,
