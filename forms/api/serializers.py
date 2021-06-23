@@ -30,7 +30,14 @@ class InjectedFieldRelatedSerializer(serializers.ModelSerializer):
         return serializer.data
 
 
-class CreatedAtInjectedFieldSerializer(serializers.ModelSerializer):
+class InjectedFieldBaseSerializer(serializers.ModelSerializer):
+    type = serializers.SerializerMethodField()
+
+    def get_type(self, injected_field):
+        return injected_field.__class__.__name__
+
+
+class CreatedAtInjectedFieldSerializer(InjectedFieldBaseSerializer):
     class Meta:
         model = form_models.CreatedAtInjectedField
         fields = '__all__'
@@ -178,6 +185,7 @@ class OptionFieldSerializer(serializers.ModelSerializer):
     options = OptionGetSerializer(many=True, read_only=True)
     inactive_options = serializers.ReadOnlyField()
     contract = serializers.ReadOnlyField()
+    mapping = serializers.CharField(required=False)
 
     class Meta:
         model = form_models.OptionField
