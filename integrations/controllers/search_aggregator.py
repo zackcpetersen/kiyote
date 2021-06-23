@@ -53,23 +53,18 @@ class SearchAggregator:
         return {}
 
     def handle_controller(self, api_contract, controller, search_fields):
-        try:
-            controller_instance = eval(controller)(search_fields, api_contract)
-            self.controller_results.append(controller_instance)
-            if controller_instance.parsed_response:
-                self.external_results['external_results'].append({
-                    api_contract.apiintegration.name: controller_instance.parsed_response
-                })
-            if controller_instance.errors:
-                request_params = integration_utils.parse_request_body(
-                    controller_instance.response.request.body)
-                self.external_results['errors'].append({
-                    api_contract.apiintegration.name: {
-                        'errors': controller_instance.errors,
-                        'raw_request_params': request_params
-                    }
-                })
-        except Exception as e:
-            print(e)
-            # TODO this may be too much to include in API, but keeping for now
-            self.external_results['errors'].append({'internal_error': str(e)})
+        controller_instance = eval(controller)(search_fields, api_contract)
+        self.controller_results.append(controller_instance)
+        if controller_instance.parsed_response:
+            self.external_results['external_results'].append({
+                api_contract.apiintegration.name: controller_instance.parsed_response
+            })
+        if controller_instance.errors:
+            request_params = integration_utils.parse_request_body(
+                controller_instance.response.request.body)
+            self.external_results['errors'].append({
+                api_contract.apiintegration.name: {
+                    'errors': controller_instance.errors,
+                    'raw_request_params': request_params
+                }
+            })
