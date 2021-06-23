@@ -4,6 +4,8 @@ import requests
 
 from django.conf import settings
 
+from contracts import constants as contract_constants
+
 
 class BaseIntegrationController:
     def __init__(self, search_fields, contract):
@@ -53,8 +55,7 @@ class BaseIntegrationController:
         return mapped_fields
 
     def is_testing(self):
-        # TODO could look at contract status as well
-        if settings.DEBUG:
+        if settings.DEBUG or self.contract.inherited_status == contract_constants.STATUS_TESTING:
             self.fields['test'] = True
 
     def post_request(self, url, data, headers, timeout):
