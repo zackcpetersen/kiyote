@@ -19,7 +19,8 @@ class SearchForm(forms.Form):
     vertical = forms.ModelChoiceField(queryset=Vertical.objects.all(), to_field_name='name')
     exclude_sister_brands_by_offer_id = forms.ModelMultipleChoiceField(
         queryset=Offer.objects.all(), required=False)
-    leadidtoken = forms.CharField(max_length=255, required=False)  # todo may be required
+    # todo leadidtoken may be required - see note on SearchEducationForm
+    leadidtoken = forms.CharField(max_length=255, required=False)
     ip_address = forms.CharField(max_length=39, required=False)
     postal_code = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(
         scope=location_constants.SCOPE_POSTAL_CODE), to_field_name='code')
@@ -85,6 +86,9 @@ class SearchEducationForm(SearchForm):
         choices=search_constants.START_DATE)
     how_likely_to_enroll = forms.ChoiceField(
         choices=search_constants.HOW_LIKELY_TO_ENROLL)
+    # TODO create toggle (on a contract level?) to make these required -
+    #  add clean() methods to check them against partner contract? buyer contract? -
+    #  see leadid in SearchForm as well
     xxTrustedFormToken = forms.CharField(max_length=255, required=False)
     xxTrustedFormCertUrl = forms.CharField(max_length=255, required=False)
     optin_leadid = forms.CharField(max_length=255, required=False)
