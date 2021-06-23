@@ -30,7 +30,7 @@ class SearchView(views.APIView):
             vertical_form = self.get_vertical_search_form(form)
             if vertical_form.is_valid():
                 save_data = vertical_form.custom_clean()
-                parent_search = self.create_parent_search_obj(save_data, vertical_form.cleaned_data)
+                parent_search = self.create_parent_search(save_data, vertical_form.cleaned_data)
                 # internal_offers = self.find_internal_offers(form.cleaned_data, vertical_form.cleaned_data)
                 external_results = self.find_api_offers(vertical_form, parent_search)
 
@@ -48,7 +48,7 @@ class SearchView(views.APIView):
         return vertical_form
 
     @staticmethod
-    def create_parent_search_obj(save_data, vertical_params):
+    def create_parent_search(save_data, vertical_params):
         return ParentSearch.objects.create(
             vertical=vertical_params['vertical'],
             search_params=save_data,
