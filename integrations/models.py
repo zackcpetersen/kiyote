@@ -90,6 +90,7 @@ class IntegrationSearch(TimestampMixin, models.Model):
     has_results = models.BooleanField(default=False)
     successful = models.BooleanField(default=False)
 
+    @property
     def get_search_integration_type(self):
         if hasattr(self, 'leadhoopintegrationsearch'):
             return self.leadhoopintegrationsearch

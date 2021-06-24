@@ -21,4 +21,7 @@ def hash_obj(obj):
     """
     When hashing for internal and api responses, pass '{}{}'.format(product.id, offer.id) as obj
     """
-    return str(hash(obj))
+    hashed = hash(obj)
+    if isinstance(hashed, int):
+        hashed = abs(hashed)
+    return str(hashed)
