@@ -19,7 +19,8 @@ class SearchForm(forms.Form):
     vertical = forms.ModelChoiceField(queryset=Vertical.objects.all(), to_field_name='name')
     exclude_sister_brands_by_offer_id = forms.ModelMultipleChoiceField(
         queryset=Offer.objects.all(), required=False)
-    leadidtoken = forms.CharField(max_length=255, required=False)  # todo may be required
+    # todo leadidtoken may be required - see note on SearchEducationForm
+    leadidtoken = forms.CharField(max_length=255, required=False)
     ip_address = forms.CharField(max_length=39, required=False)
     postal_code = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(
         scope=location_constants.SCOPE_POSTAL_CODE), to_field_name='code')
@@ -35,7 +36,6 @@ class SearchForm(forms.Form):
         if kwargs.get('contract'):
             self.contract = kwargs.pop('contract')
         super(SearchForm, self).__init__(*args, **kwargs)
-        self.generate_base_fields(kwargs.get('data'))
 
     def clean(self):
         postal = Location.validate_location(
@@ -49,20 +49,6 @@ class SearchForm(forms.Form):
         # Override if vertical form data needs to return
         # JSON serializable values instead of model instances
         return self.cleaned_data
-
-    def generate_base_fields(self, data):
-        # @mikrel is this method necessary?
-        # potential for issues if there is a base field with the same name as a form field
-        for key, val in data.items():
-            # do not generate fields for fields defined explicitly in this form
-            if key not in self.fields.keys():
-                try:
-                    base_field = BaseField.objects.get(name=key)
-                    base_type_field = base_field.get_base_type_field
-                    if base_type_field:
-                        self.fields[key] = base_type_field.generate()
-                except BaseField.DoesNotExist:
-                    pass
 
 
 class SearchEducationForm(SearchForm):
@@ -100,6 +86,9 @@ class SearchEducationForm(SearchForm):
         choices=search_constants.START_DATE)
     how_likely_to_enroll = forms.ChoiceField(
         choices=search_constants.HOW_LIKELY_TO_ENROLL)
+    # TODO create toggle (on a contract level?) to make these required -
+    #  add clean() methods to check them against partner contract? buyer contract? -
+    #  see leadid in SearchForm as well
     xxTrustedFormToken = forms.CharField(max_length=255, required=False)
     xxTrustedFormCertUrl = forms.CharField(max_length=255, required=False)
     optin_leadid = forms.CharField(max_length=255, required=False)

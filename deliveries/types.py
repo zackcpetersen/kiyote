@@ -46,8 +46,6 @@ class HttpPostDelivery(BaseDelivery):
             response_parser = eval(self.response_parser)()
             self.parsed_response = response_parser.parse(self.response)
             self.success = response_parser.is_successful(self.parsed_response)
-        except requests.exceptions.Timeout as e:
-            self.exception = e
         except Exception as e:
             self.exception = e
         return self
