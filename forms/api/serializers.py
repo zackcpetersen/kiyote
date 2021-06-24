@@ -47,8 +47,11 @@ class CreatedAtInjectedFieldSerializer(InjectedFieldBaseSerializer):
         try:
             testing_datetime = datetime.datetime.now()
             date_string = testing_datetime.strftime(datetime_format)
-            valid = datetime.datetime.strptime(date_string, datetime_format)
-            if valid < datetime.datetime(year=1901, month=1, day=1):
+            try:
+                valid = datetime.datetime.strptime(date_string, datetime_format)
+                if valid < datetime.datetime(year=1901, month=1, day=1):
+                    raise ValueError()
+            except ValueError:
                 help_url = 'https://docs.python.org/3/library/datetime.html#strftime-and-strptime-format-codes'
                 raise serializers.ValidationError(
                     'Invalid Format - see {} for details'.format(help_url))
