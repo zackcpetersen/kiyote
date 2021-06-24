@@ -118,12 +118,8 @@ post_save.connect(remove_descendant_buyer_groups, sender='buyers.BuyerContract')
 
 
 class BuyerContractFormMixin(models.Model):
-    form = models.OneToOneField(Form,
-                                on_delete=models.SET_NULL,
-                                null=True,
-                                default=None,
-                                blank=True,
-                                related_name='%(class)s')
+    form = models.OneToOneField(Form, null=True, blank=True,
+                                on_delete=models.SET_NULL)
 
     class Meta:
         abstract = True
@@ -251,12 +247,8 @@ class ContractSuppressionMixin:
 
 
 class OfferContractCapsMixin(models.Model, ContractCapsMixin):
-    caps = models.OneToOneField(Caps,
-                                on_delete=models.SET_NULL,
-                                null=True,
-                                blank=True,
-                                default=None,
-                                related_name='%(class)s')
+    caps = models.OneToOneField(Caps, null=True, blank=True,
+                                on_delete=models.SET_NULL)
 
     class Meta:
         abstract = True
@@ -342,12 +334,8 @@ class OfferContractCapsMixin(models.Model, ContractCapsMixin):
 
 
 class BuyerContractCapsMixin(models.Model, ContractCapsMixin):
-    caps = models.OneToOneField(Caps,
-                                on_delete=models.SET_NULL,
-                                null=True,
-                                blank=True,
-                                default=None,
-                                related_name='%(class)s')
+    caps = models.OneToOneField(Caps, null=True, blank=True,
+                                on_delete=models.SET_NULL)
 
     class Meta:
         abstract = True
@@ -433,9 +421,8 @@ class BuyerContractCapsMixin(models.Model, ContractCapsMixin):
 
 
 class ContractGeosMixin(models.Model):
-    geo = models.OneToOneField(Geo, on_delete=models.SET_NULL, null=True,
-                               default=None, blank=True,
-                               related_name='%(class)s')
+    geo = models.OneToOneField(Geo, null=True, blank=True,
+                               on_delete=models.SET_NULL)
     toggle_geo_inheritance = models.BooleanField(default=True)
 
     class Meta:

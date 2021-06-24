@@ -1,5 +1,3 @@
-import copy
-
 from rest_framework.authentication import SessionAuthentication, \
     BasicAuthentication
 from rest_framework.permissions import IsAuthenticated
@@ -8,10 +6,8 @@ from rest_framework.response import Response
 
 from buyers.models import BuyerContract, Offer, OfferContract
 from contracts import constants as contract_constants
-from integrations import constants as integration_constants
 from integrations.controllers.search_aggregator import SearchAggregator
 from integrations.models import ApiIntegrationContract, IntegrationSearch
-from integrations import utils as integration_utils
 from search.api import serializers as search_serializers
 from search.forms import SearchForm, CompleteOfferContentForm
 from search.models import InternalSearch, ParentSearch
@@ -23,21 +19,21 @@ from search.forms import SearchEducationForm
 
 
 class SearchView(views.APIView):
-    # authentication_classes = [SessionAuthentication, BasicAuthentication]
-    # permission_classes = [IsAuthenticated]
+    authentication_classes = [SessionAuthentication, BasicAuthentication]
+    permission_classes = [IsAuthenticated]
 
     def get(self, request):
         form = SearchForm(data=request.GET)
         if form.is_valid():
             vertical_form = self.get_vertical_search_form(form)
             if vertical_form.is_valid():
-                parent_search = self.create_parent_search_obj(vertical_form)
+                parent_search = self.create_parent_search(vertical_form)
                 internal_offers = self.find_internal_offers(vertical_form)
                 api_offers = self.find_api_offers(vertical_form, parent_search)
-                results = copy.deepcopy(integration_constants.API_STANDARDIZED_RESPONSE_TEMPLATE)
-                results['id'] = parent_search.pk
-                results['offers'].extend(internal_offers)
-                results['offers'].extend(api_offers)
+                results = {
+                    'offers': internal_offers,
+                    'api_offers': api_offers,
+                }
                 serializer = search_serializers.SearchAPISerializer(results)
                 response_data = serializer.data
                 if internal_offers:
@@ -54,13 +50,13 @@ class SearchView(views.APIView):
         return vertical_form
 
     @staticmethod
-    def create_parent_search_obj(vertical_form):
+    def create_parent_search(vertical_form):
         vertical_params = vertical_form.cleaned_data
         save_data = vertical_form.custom_clean()
         return ParentSearch.objects.create(
-            vertical=vertical_params['vertical'],
-            search_params=save_data,
-            campaign=vertical_params['campaign'])
+                    vertical=vertical_params['vertical'],
+                    search_params=save_data,
+                    campaign=vertical_params['campaign'])
 
     @staticmethod
     def save_internal_results(parent_search, vendable_offers, response):
@@ -105,14 +101,13 @@ class SearchView(views.APIView):
     def save_api_results(self, aggregator, parent_search):
         integration_searches = IntegrationSearch.objects.none()
         for controller in aggregator.controller_results:
-            parsed_request_body = integration_utils.parse_request_body(controller.response.request.body)
             saved_search = eval(controller.api_integration.save_model).objects.create(
                 integration=controller.api_integration,
                 parent=parent_search,
                 converted_params=controller.fields,
                 status_code=controller.response.status_code,
                 raw_response=controller.response.content,
-                request_body=parsed_request_body,
+                request_body=controller.parsed_request_body,
                 request_headers=dict(controller.response.request.headers),
                 parsed_response=controller.parsed_response,
                 has_results=controller.has_results,
@@ -165,12 +160,12 @@ class SearchView(views.APIView):
     @staticmethod
     def find_offers(vertical_form_data, offer_contracts):
         vendable_offers = Offer.objects.none()
-        relevant_offers = Offer.objects.filter(contract__pk__in=offer_contracts.values_list('pk'))
+        relevant_offers = Offer.objects.filter(contract__pk__in=offer_contracts.values_list('pk'),
+                                               contract__parent__vertical=vertical_form_data['vertical'])
         for offer in relevant_offers:
-            if offer.contract.parent.vertical == vertical_form_data['vertical']:
-                is_vendable, exceptions = offer.product.is_vendable(vertical_form_data)
-                if is_vendable:
-                    vendable_offers |= Offer.objects.filter(pk=offer.pk)
+            is_vendable, exceptions = offer.product.is_vendable(vertical_form_data)
+            if is_vendable:
+                vendable_offers |= Offer.objects.filter(pk=offer.pk)
         return vendable_offers
 
 
