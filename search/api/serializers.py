@@ -240,6 +240,13 @@ class SearchProductRelatedSerializer(serializers.Serializer):
                     product.pk, [offer.pk for offer in self.vendable_offers]))
         return offer
 
+    @staticmethod
+    def hash_offer(product, offer):
+        offer_pre_hash = '{}{}'.format(product.id, offer.id)
+        offer_hash = hash_obj(offer_pre_hash)
+        return {'offer_id': offer.pk,
+                'offer_hash': hash_obj(offer_hash)}
+
 
 class SearchOfferSerializer(serializers.Serializer):
     brand = serializers.SerializerMethodField()
@@ -344,9 +351,8 @@ class SearchAPISerializer(serializers.Serializer):
                         'product_groups': [{
                             **dict(SearchProductGroupRelatedSerializer(product_group).data),
                             # product data - unique based on product_group and vendable_offer_list
-                            'products': SearchProductRelatedSerializer(product_group.product_set.filter(
-                                offer__in=vendable_offer_list
-                            ).distinct(), many=True, vendable_offers=vendable_offer_list).data
+                            'products': self.format_offers(product_group.product_set.filter(
+                                offer__in=vendable_offer_list).distinct(), vendable_offers=vendable_offer_list)
                         } for product_group in brand.productgroup_set.filter(
                             product__offer__in=vendable_offer_list, brand=brand).distinct()
                         ],

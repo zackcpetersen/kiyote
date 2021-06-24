@@ -28,29 +28,33 @@ class LeadRetrieveUpdateViewSet(viewsets.GenericViewSet,
 
 
 class SubmissionView(views.APIView):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    # authentication_classes = [SessionAuthentication, TokenAuthentication]
+    # permission_classes = [IsAuthenticated]
 
     def post(self, request):
         form = LeadSubmitForm(request.data)
         if form.is_valid():
+            parent_search = form.cleaned_data['search_id']
+            if form.cleaned_data.get('external_search'):
+                # TODO submit to external offer - create lead
+                return Response(status=200, data=None)
             offer_form = form.cleaned_data['offer'].contract.form.generate(request.data)
             if offer_form.is_valid():
-            # CREATE LEAD
+                campaign = parent_search.campaign
+                lead_data = {**parent_search.search_params,
+                             **offer_form.cleaned_data}
                 lead = Lead.objects.create(
                     offer=form.cleaned_data.get('offer'),
-                    campaign=form.cleaned_data.get('campaign'),
-                    data=offer_form.cleaned_data)
+                    campaign=campaign,
+                    data=lead_data)
 
                 #change to syncrenous stages only
                 stages = INTERNAL_SCRUB_ORDER
                 controller = LeadStageController(lead=lead, stages=stages)
                 successful = controller.execute_stages(False)
                 if successful:
-                    campaign_code = form.cleaned_data.get(
-                        'campaign').code if form.cleaned_data.get('campaign') else None
                     data = {'lead_id': lead.pk,
-                            'campaign': campaign_code}
+                            'campaign': campaign.code}
                     return Response(status=200, data=data)
                 else:
                     return Response(status=400)

@@ -41,7 +41,7 @@ class SearchView(views.APIView):
                 response_data = serializer.data
                 if internal_offers:
                     self.save_internal_results(
-                        parent_search, internal_offers, serializer.internal_offers)
+                        parent_search, serializer)
                 return Response(status=200, data=response_data)
             return Response(status=400, data=vertical_form.errors)
         return Response(status=400, data=form.errors)
@@ -62,9 +62,10 @@ class SearchView(views.APIView):
                     campaign=vertical_params['campaign'])
 
     @staticmethod
-    def save_internal_results(parent_search, vendable_offers, response):
-        internal_search = InternalSearch.objects.create(parent=parent_search, response=response)
-        internal_search.vendable_offers.add(*vendable_offers)
+    def save_internal_results(parent_search, serializer):
+        InternalSearch.objects.create(parent=parent_search,
+                                      response=serializer.internal_offers,
+                                      offer_hashes=serializer.offer_hashes)
 
     def find_internal_offers(self, vertical_form):
         vertical_form_data = vertical_form.cleaned_data
