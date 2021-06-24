@@ -6,12 +6,8 @@ from integrations import exceptions as integration_exceptions
 
 
 class ApiIntegrationContractCapsMixin(models.Model, ContractCapsMixin):
-    caps = models.OneToOneField(Caps,
-                                on_delete=models.SET_NULL,
-                                null=True,
-                                blank=True,
-                                default=None,
-                                related_name='%(class)s')
+    caps = models.OneToOneField(Caps, null=True, blank=True,
+                                on_delete=models.SET_NULL)
 
     class Meta:
         abstract = True
