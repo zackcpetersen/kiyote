@@ -28,8 +28,8 @@ class LeadRetrieveUpdateViewSet(viewsets.GenericViewSet,
 
 
 class SubmissionView(views.APIView):
-    # authentication_classes = [SessionAuthentication, TokenAuthentication]
-    # permission_classes = [IsAuthenticated]
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
 
     def post(self, request):
         form = LeadSubmitForm(request.data)
