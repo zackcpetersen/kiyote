@@ -1,3 +1,5 @@
+import copy
+
 from rest_framework.authentication import SessionAuthentication, \
     BasicAuthentication
 from rest_framework.permissions import IsAuthenticated
@@ -7,6 +9,7 @@ from rest_framework.response import Response
 from buyers.models import BuyerContract, Offer, OfferContract
 from contracts import constants as contract_constants
 from integrations.controllers.search_aggregator import SearchAggregator
+from integrations import constants as integration_constants
 from integrations.models import ApiIntegrationContract, IntegrationSearch
 from search.api import serializers as search_serializers
 from search.forms import SearchForm, CompleteOfferContentForm
@@ -30,10 +33,10 @@ class SearchView(views.APIView):
                 parent_search = self.create_parent_search(vertical_form)
                 internal_offers = self.find_internal_offers(vertical_form)
                 api_offers = self.find_api_offers(vertical_form, parent_search)
-                results = {
-                    'offers': internal_offers,
-                    'api_offers': api_offers,
-                }
+                results = copy.deepcopy(integration_constants.API_STANDARDIZED_RESPONSE_TEMPLATE)
+                results['id'] = parent_search.pk
+                results['offers'].extend(internal_offers)
+                results['offers'].extend(api_offers)
                 serializer = search_serializers.SearchAPISerializer(results)
                 response_data = serializer.data
                 if internal_offers:
