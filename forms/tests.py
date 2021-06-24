@@ -294,16 +294,15 @@ class CreateInjectedFieldApiTest(TenantTestCase):
         self.assertFalse(serializer.is_valid())
 
     def test_form_generate_injected_fields(self):
-        mapping = 'lead_created'
+        key = 'created_at'
         CreatedAtInjectedField.objects.create(
             form=self.buyer_contract.form,
-            key='created_at',
-            mapping=mapping,
+            key=key,
             format=self.testing_date_format)
         lead = Lead.objects.create()
 
         today = datetime.datetime.now().strftime(self.testing_date_format)
-        expected = {mapping: today}
+        expected = {key: today}
         actual = self.buyer_contract.form.generate_injected_fields(lead)
 
         self.assertEqual(expected, actual)
