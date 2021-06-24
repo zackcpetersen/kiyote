@@ -194,3 +194,11 @@ class ParentSearchViewSet(viewsets.ReadOnlyModelViewSet):
 
     queryset = ParentSearch.objects.all()
     serializer_class = search_serializers.ParentSearchSerializer
+
+
+class InternalSearchViewSet(viewsets.ReadOnlyModelViewSet):
+    authentication_classes = [SessionAuthentication, BasicAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    queryset = InternalSearch.objects.all()
+    serializer_class = search_serializers.InternalSearchSerializer
