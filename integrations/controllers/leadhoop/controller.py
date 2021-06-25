@@ -1,8 +1,22 @@
+import json
+import requests
+
 from integrations.controllers.base_controller import BaseIntegrationController
 from integrations.controllers.leadhoop import constants as leadhoop_constants
 
 
 class LeadHoopController(BaseIntegrationController):
+    @staticmethod
+    def submit(api_integration, submit_fields):
+        headers = LeadHoopController.create_headers(api_integration.api_name)
+        response = requests.post(url=api_integration.submit_url,
+                                 data=submit_fields, headers=headers)
+        try:
+            parsed_response = response.json()
+        except json.JSONDecodeError:
+            parsed_response = response.content
+        return parsed_response
+
     def get_field_mappings(self):
         return leadhoop_constants.LEADHOOP_MAPPINGS
 
@@ -11,17 +25,19 @@ class LeadHoopController(BaseIntegrationController):
             'partner_code': self.api_integration.api_partner_code,
         })
 
-    def create_headers(self):
-        username = self.api_integration.api_username
-        password = self.api_integration.api_password
-        b54_encoded = self.base64_encode('{}:{}'.format(username, password)).decode('utf-8')
+    @staticmethod
+    def create_headers(api_integration):
+        username = api_integration.api_username
+        password = api_integration.api_password
+        b54_encoded = BaseIntegrationController.base64_encode(
+            '{}:{}'.format(username, password)).decode('utf-8')
         return {'Authorization': 'Basic {}'.format(b54_encoded)}
 
     def search(self):
         self.post_request(
             url=self.api_integration.search_url,
             data=self.fields,
-            headers=self.create_headers(),
+            headers=self.create_headers(self.api_integration),
             timeout=self.api_integration.timeout)
 
     def parse_search_results(self):
