@@ -70,7 +70,8 @@ class BaseIntegrationController:
         except Exception as e:
             self.errors.append({'post_request': str(e)})
 
-    def base64_encode(self, raw_str):
+    @staticmethod
+    def base64_encode(raw_str):
         byte_str = raw_str.encode('ascii')
         return base64.b64encode(byte_str)
 

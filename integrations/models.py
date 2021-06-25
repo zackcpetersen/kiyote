@@ -89,6 +89,7 @@ class IntegrationSearch(TimestampMixin, models.Model):
     standardized_response = models.JSONField(null=True, blank=True)
     has_results = models.BooleanField(default=False)
     successful = models.BooleanField(default=False)
+    offer_hashes = models.JSONField(null=True, blank=True)
 
     @property
     def get_search_integration_type(self):
