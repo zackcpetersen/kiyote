@@ -10,7 +10,7 @@ class ParentSearch(TimestampMixin, models.Model):
     campaign = models.ForeignKey('partners.Campaign',
                                  related_name='searches',
                                  on_delete=models.PROTECT)
-    search_params = models.JSONField()
+    search_params = models.JSONField(default=dict)
 
     def __str__(self):
         return '{} - {}'.format(self.vertical, self.created_at.strftime('%Y-%m-%d %H:%m:%S'))
@@ -19,8 +19,8 @@ class ParentSearch(TimestampMixin, models.Model):
 class InternalSearch(TimestampMixin, models.Model):
     parent = models.ForeignKey(ParentSearch, on_delete=models.CASCADE,
                                related_name='internal_searches')
-    offer_hashes = models.JSONField()
-    response = models.JSONField()
+    offer_hashes = models.JSONField(default=dict)
+    response = models.JSONField(default=dict)
 
     def __str__(self):
         return '{} - Parent: {} - Offers: {}'.format(

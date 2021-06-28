@@ -175,7 +175,7 @@ class OfferContract(BuyerContractFormMixin, OfferContractCapsMixin,
                             on_delete=models.CASCADE,
                             related_name='offer_contracts')
     # product_id is currently REQUIRED in the offer_data - see OfferContract Signal above
-    offer_data = models.JSONField(blank=True, null=True)
+    offer_data = models.JSONField(default=dict)
     priority = models.IntegerField(
         default=buyer_constants.CONTRACT_PRIORITY_DEFAULT,
         choices=buyer_constants.CONTRACT_PRIORITY_CHOICES)
