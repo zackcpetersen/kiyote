@@ -82,16 +82,16 @@ class IntegrationSearch(TimestampMixin, models.Model):
     parent = models.ForeignKey('search.ParentSearch',
                                related_name='integration_searches',
                                on_delete=models.PROTECT)
-    converted_params = models.JSONField()
+    converted_params = models.JSONField(default=dict)
     status_code = models.PositiveSmallIntegerField()
     raw_response = models.CharField(max_length=10000)
-    request_body = models.JSONField()
-    request_headers = models.JSONField()
-    parsed_response = models.JSONField(null=True, blank=True)
-    standardized_response = models.JSONField(null=True, blank=True)
+    request_body = models.JSONField(default=dict)
+    request_headers = models.JSONField(default=dict)
+    parsed_response = models.JSONField(default=dict)
+    standardized_response = models.JSONField(default=dict)
     has_results = models.BooleanField(default=False)
     successful = models.BooleanField(default=False)
-    offer_hashes = models.JSONField(null=True, blank=True)
+    offer_hashes = models.JSONField(default=dict)
 
     @property
     def get_search_integration_type(self):

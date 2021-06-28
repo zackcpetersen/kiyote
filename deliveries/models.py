@@ -8,7 +8,7 @@ from neutron.mixins import TimestampMixin
 class Deliveries(TimestampMixin, models.Model):
     target = models.CharField(max_length=255)
     test_target = models.CharField(max_length=255, blank=True, null=True)
-    headers = models.JSONField(null=True, blank=True)
+    headers = models.JSONField(default=dict)
     type = models.CharField(max_length=255, choices=BUYER_DELIVERY_METHODS)
 
 
