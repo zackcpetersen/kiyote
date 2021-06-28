@@ -143,9 +143,8 @@ class Form(models.Model):
         mapped_data = {}
         for field in self.injected_fields.all():
             processed_value = field.get_injected_field_type.process(lead)
-            key = field.mapping if field.mapping else field.key
             if processed_value is not None and processed_value != '':
-                mapped_data.update({key: processed_value})
+                mapped_data.update({field.key: processed_value})
         return mapped_data
 
     def generate(self, data=None):
@@ -435,7 +434,6 @@ class InjectedField(models.Model):
     form = models.ForeignKey(Form, related_name='injected_fields',
                              on_delete=models.CASCADE)
     key = models.CharField(max_length=255)
-    mapping = models.CharField(max_length=1020, null=True, blank=True)
 
     def __str__(self):
         return '{} - {}'.format(self.__class__.__name__, self.key)
