@@ -10,6 +10,6 @@ router.register(r'api-integration-contracts', integration_views.ApiIntegrationCo
 router.register(r'api-integration-searches', integration_views.ApiIntegrationSearchViewSet)
 
 url_patterns = [
-    path('update-status/api-integration-contract/',
+    path('update-status/api-integration-contracts/',
          integration_views.BulkUpdateApiIntegrationContractStatus.as_view())
 ]
