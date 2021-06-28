@@ -11,5 +11,7 @@ router.register(r'api-integration-searches', integration_views.ApiIntegrationSea
 
 url_patterns = [
     path('update-status/api-integration-contracts/',
-         integration_views.BulkUpdateApiIntegrationContractStatus.as_view())
+         integration_views.BulkUpdateApiIntegrationContractStatus.as_view()),
+    path('update-order/api-integration-contracts/',
+         integration_views.BulkUpdateApiIntegrationContractOrder.as_view())
 ]

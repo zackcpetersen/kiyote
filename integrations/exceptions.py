@@ -7,3 +7,11 @@ class ApiIntegrationChannelRestrictedException(APIException):
     def __init__(self, partner_contract, api_contract):
         self.detail = 'Partner Contract {} is not associated with a channel for {}'.format(
             partner_contract, api_contract)
+
+
+class DuplicateOrderException(APIException):
+    status_code = 409
+
+    def __init__(self, duplicated_orders):
+        self.detail = 'The following contracts have duplicate order numbers: {}'.format(
+            duplicated_orders)
