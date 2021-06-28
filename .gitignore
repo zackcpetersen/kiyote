@@ -147,7 +147,3 @@ media/
 # local
 .coveragerc
 .DS_Store
-*/migrations/*
-Pipfile
-Pipfile.lock
-static/*
