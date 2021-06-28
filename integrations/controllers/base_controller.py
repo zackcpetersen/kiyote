@@ -1,8 +1,11 @@
 import base64
 import json
 import requests
+import urllib.parse
 
 from django.conf import settings
+
+from contracts import constants as contract_constants
 
 
 class BaseIntegrationController:
@@ -13,12 +16,14 @@ class BaseIntegrationController:
         self.fields = self.map_search_fields(search_fields)
         self.is_testing()
         self.static_params()
+        self.parsed_request_body = None
         self.response = None
         self.parsed_response = None
         self.has_results = False
         self.successful = False
 
         self.search()
+        self.parse_request_body()
         self.parse_search_results()
         self.is_successful()
 
@@ -34,14 +39,7 @@ class BaseIntegrationController:
 
     def parse_search_results(self):
         # Can override for custom functionality
-        try:
-            self.parsed_response = self.results_to_json(self.response)
-        except (ValueError, AttributeError) as e:
-            self.errors.append({
-                'parse_search_results': {
-                    'exception': str(e), 'raw_response': self.response
-                }
-            })
+        self.parsed_response = self.results_to_json(self.response)
 
     def map_search_fields(self, search_fields):
         mappings = self.get_field_mappings()
@@ -53,8 +51,7 @@ class BaseIntegrationController:
         return mapped_fields
 
     def is_testing(self):
-        # TODO could look at contract status as well
-        if settings.DEBUG:
+        if settings.DEBUG or self.contract.inherited_status == contract_constants.STATUS_TESTING:
             self.fields['test'] = True
 
     def post_request(self, url, data, headers, timeout):
@@ -66,18 +63,27 @@ class BaseIntegrationController:
         except Exception as e:
             self.errors.append({'post_request': str(e)})
 
-    def base64_encode(self, raw_str):
+    @staticmethod
+    def base64_encode(raw_str):
         byte_str = raw_str.encode('ascii')
         return base64.b64encode(byte_str)
 
     @staticmethod
     def results_to_json(search_results):
-        if isinstance(search_results, requests.models.Response):
+        try:
             return search_results.json()
-        else:
+        except json.JSONDecodeError:
             return json.loads(search_results)
+
+    def parse_request_body(self):
+        if hasattr(self.response, 'request'):
+            request_body = self.response.request.body
+            try:
+                self.parsed_request_body = urllib.parse.parse_qs(request_body)
+            except AttributeError:
+                self.parsed_request_body = request_body
 
     def is_successful(self):
         # Can override for custom functionality
-        if hasattr(self.response, 'status_code') and self.response.status_code in [i for i in range(200, 300)]:
+        if hasattr(self.response, 'status_code') and self.response.ok:
             self.successful = True

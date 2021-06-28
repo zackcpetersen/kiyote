@@ -40,11 +40,8 @@ pre_save.connect(add_vertical_form, sender='contracts.Vertical')
 
 class ContractFormMixin(models.Model):
     form = models.OneToOneField(Form,
-                                on_delete=models.SET_NULL,
-                                null=True,
-                                default=None,
-                                blank=True,
-                                related_name='%(class)s')
+                                null=True, blank=True,
+                                on_delete=models.SET_NULL,)
 
     class Meta:
         abstract = True

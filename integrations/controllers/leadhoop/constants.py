@@ -36,7 +36,7 @@ LEADHOOP_MAPPINGS = {
 LEADHOOP_EDUCATION_LEVEL_MAPPINGS = {
     "no_hs_diploma": "1",
     "hs_current": "1",
-    "High School Graduate": "2",
+    "hs_grad": "2",
     "ged": "3",
     "some_college": "4",
     "certificate": "4",
