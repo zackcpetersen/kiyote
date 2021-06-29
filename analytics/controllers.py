@@ -55,13 +55,13 @@ class PartnerClientAnalyticsController(AnalyticsBaseController):
     def __init__(self, *args, **kwargs):
         super(PartnerClientAnalyticsController, self).__init__(*args, **kwargs)
         self.clients = Client.objects.filter(
-            partnercontract__campaign__lead__created_at__range=(
+            partnercontracts__campaign__lead__created_at__range=(
                 self.start_date, self.end_date))
         self.leads = self.leads.filter(
             campaign__contract__client__in=self.clients)
 
     def generate_queryset(self):
-        traversal = 'partnercontract__campaign__lead'
+        traversal = 'partnercontracts__campaign__lead'
         self.clients = self.annotations(traversal, self.clients)
 
 
@@ -69,13 +69,13 @@ class BuyerClientAnalyticsController(AnalyticsBaseController):
     def __init__(self, *args, **kwargs):
         super(BuyerClientAnalyticsController, self).__init__(*args, **kwargs)
         self.clients = Client.objects.filter(
-            buyercontract__offer_contracts__offer__lead__created_at__range=(
+            buyercontracts__offer_contracts__offer__lead__created_at__range=(
                 self.start_date, self.end_date))
         self.leads = self.leads.filter(
             offer__contract__parent__client__in=self.clients)
 
     def generate_queryset(self):
-        traversal = 'buyercontract__offer_contracts__offer__lead'
+        traversal = 'buyercontracts__offer_contracts__offer__lead'
         self.clients = self.annotations(traversal, self.clients)
 
 

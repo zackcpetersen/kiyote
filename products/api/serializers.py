@@ -32,7 +32,7 @@ class BrandSerializer(serializers.ModelSerializer):
 
     def get_clients(self, brand):
         return Client.objects.filter(
-            buyercontract__offer_contracts__offer__product__product_group__brand=brand
+            buyercontracts__offer_contracts__offer__product__product_group__brand=brand
         ).distinct().values_list('pk', flat=True)
 
     def get_offer_contracts(self, brand):
@@ -82,7 +82,7 @@ class ProductGroupSerializer(serializers.ModelSerializer):
 
     def get_clients(self, prod_group):
         return Client.objects.filter(
-            buyercontract__offer_contracts__offer__product__product_group=prod_group
+            buyercontracts__offer_contracts__offer__product__product_group=prod_group
         ).distinct().values_list('pk', flat=True)
 
     def get_offer_contracts(self, prod_group):
@@ -112,7 +112,7 @@ class ProductSerializer(serializers.ModelSerializer):
 
     def get_clients(self, product):
         return Client.objects.filter(
-            buyercontract__offer_contracts__offer__product=product
+            buyercontracts__offer_contracts__offer__product=product
         ).distinct().values_list('pk', flat=True)
 
     def get_offer_contracts(self, product):
