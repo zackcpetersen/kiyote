@@ -1,13 +1,18 @@
+import datetime
+import pytz
+
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
+from caps.models import DayCap, MonthCap
 from clients.models import Client
 from contracts import constants as contract_constants
 from contracts.models import Vertical
 from integrations.controllers.leadhoop import constants as leadhoop_constants
 from integrations import models as integration_models
-from partners.models import Channel, PartnerContract
+from leads.models import Lead
+from partners.models import Campaign, Channel, PartnerContract
 
 
 class ApiIntegrationTests(TenantTestCase):
@@ -46,11 +51,18 @@ class ApiIntegrationTests(TenantTestCase):
             api_partner_code='Kvq1piITHvLRokf7VaJbYw',
             api_username='Ninteractive',
             api_password='E6B139dfyXye')
-        self.partner_contract_2 = PartnerContract.objects.create(
+        self.partner_contract = PartnerContract.objects.create(
             client=self.api_client,
             name='Api Contract',
             status=contract_constants.STATUS_ACTIVE,
             channel=self.api_channel)
+        self.campaign = Campaign.objects.create(
+            contract=self.partner_contract,
+            name='Operation Quarantine Get-Swole',
+            code='get-swole')
+
+        self.month_date = datetime.datetime(2020, 3, 1, 0, 0, 0, 0, tzinfo=pytz.UTC)
+        self.day_date = datetime.datetime(2020, 3, 31, 20, 26, 0, 0, tzinfo=pytz.UTC)
 
         # Create User
         self.user = User.objects.create_user(email='test_admin@gmail.com',
@@ -64,6 +76,7 @@ class ApiIntegrationTests(TenantTestCase):
 
         self.update_integration_contract_order_url = '/api/update-order/api-integration-contracts/'
         self.update_integration_contract_status_url = '/api/update-status/api-integration-contracts/'
+        self.integration_caps_calendar_url = '/api/caps-calendar/integrations/{}/'
 
     def test_bulk_update_integration_contract_order(self):
         provide_order = 1
@@ -90,3 +103,77 @@ class ApiIntegrationTests(TenantTestCase):
         self.integration_contract_astoria.refresh_from_db()
         self.assertEqual(self.integration_contract_astoria.status, contract_constants.STATUS_PAUSED)
         self.assertEqual(self.integration_contract_provide.status, contract_constants.STATUS_PAUSED)
+
+    def test_integration_caps_calendar_creation(self):
+        month_cap = MonthCap.objects.create(
+            parent=self.integration_contract_astoria.caps,
+            date=self.month_date.date(),
+            limit=5
+        )
+        day_cap = DayCap.objects.create(
+            parent=self.integration_contract_astoria.caps,
+            date=self.day_date.date(),
+            limit=5
+        )
+        self.create_leads(self.day_date)
+
+        caps_calendar_response = self.c.get(self.integration_caps_calendar_url.format(
+            self.api_integration_astoria.pk), data={
+            'date': self.day_date.date().strftime('%Y-%m-%d')
+        })
+
+        calendar = caps_calendar_response.json()
+
+        month_date = self.month_date.date()
+        day_date = self.day_date.date()
+
+        for month in calendar['month_caps']:
+            if month['date'] == month_date.strftime('%Y-%m-%d'):
+                month_cap_pk = month_cap.pk
+                self.assertEqual(month_cap_pk, month['id'])
+                month_limit = month['limit']
+                month_leads = month['sold']
+                month_is_capped = month['is_capped']
+
+        for day in calendar['day_caps']:
+            if day['date'] == day_date.strftime('%Y-%m-%d'):
+                day_cap_pk = day_cap.pk
+                self.assertEqual(day_cap_pk, day['id'])
+                day_limit = day['limit']
+                day_leads = day['sold']
+                day_is_capped = day['is_capped']
+
+        # test month_cap_is_capped & day_cap_is_capped vs caps calendar
+        self.assertEqual(self.integration_contract_astoria.month_cap_is_capped(month_date)[0],
+                         month_is_capped)
+        self.assertEqual(self.integration_contract_astoria.day_cap_is_capped(day_date)[0],
+                         day_is_capped)
+
+        # test month_cap_leads_count & day_cap_leads_count vs caps calendar
+        self.assertEqual(self.integration_contract_astoria.month_cap_leads_sold_count(
+            month_cap), month_leads)
+        self.assertEqual(self.integration_contract_astoria.day_cap_leads_sold_count(
+            day_cap), day_leads)
+
+        # test month_cap limit & day_cap limit vs caps calendar
+        self.assertEqual(self.integration_contract_astoria.caps.monthcap_set.get(
+            date=month_date).limit, month_limit)
+        self.assertEqual(self.integration_contract_astoria.caps.daycap_set.get(
+            date=day_date).limit, day_limit)
+
+    def create_leads(self, date):
+        for i in range(1, 5):
+            Lead.objects.create(
+                campaign=self.campaign,
+                api_contract=self.integration_contract_astoria,
+                data={'email': 'test_lead_secondary_{}@gmail.com'.format(i)})
+            Lead.objects.create(
+                campaign=self.campaign,
+                api_contract=self.integration_contract_provide,
+                data={'email': 'test_lead_{}@gmail.com'.format(i)}
+            )
+
+        for lead in Lead.objects.filter(api_contract=self.integration_contract_astoria):
+            lead.created_at = date
+            lead.sold_at = date
+            lead.save()
