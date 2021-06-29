@@ -112,7 +112,7 @@ class DeliveryTests(TenantTestCase):
             if stage[0] == leads_constants.TRANSACTION_DELIVERIES:
                 delivery_stage = stage
 
-        stage = eval(delivery_stage[2])(self.lead.pk, str(uuid.uuid4()))
+        stage = eval(delivery_stage[2])(self.lead.pk)
         success, revenue_transaction = stage.process()
 
         revenue_method = None

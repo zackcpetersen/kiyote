@@ -111,46 +111,46 @@ class Transaction(models.Model):
 
 
 class ChannelTransaction(Transaction):
-    response = models.TextField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
 
 
 class DuplicateTransaction(Transaction):
-    response = models.TextField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
 
 
 class GeoTransaction(Transaction):
-    response = models.TextField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
 
 
 class FormTransaction(Transaction):
-    response = models.TextField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
 
 
 class CapTransaction(Transaction):
-    response = models.TextField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
 
 
 class SuppressionTransaction(Transaction):
-    response = models.TextField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
 
 
 class BuyerGroupTransaction(Transaction):
-    response = models.TextField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
 
 
 class PingBackTransaction(Transaction):
-    request = models.TextField(null=True, blank=True)
-    response = models.TextField(null=True, blank=True)
+    request = models.JSONField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
     ping_back_url = models.URLField(null=True, blank=True)
 
 
 class DeliveryTransaction(Transaction):
-    request = models.TextField(null=True, blank=True)
-    response = models.TextField(null=True, blank=True)
+    request = models.JSONField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
 
 
 class RevenueTransaction(Transaction):
-    response = models.TextField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
 
 
 class ReasonMapping(models.Model):
