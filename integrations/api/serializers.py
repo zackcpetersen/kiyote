@@ -24,7 +24,7 @@ class IntegrationBaseSerializer(serializers.ModelSerializer):
 class LeadHoopIntegrationSerializer(IntegrationBaseSerializer):
     class Meta:
         model = integration_models.LeadHoopApiIntegration
-        exclude = ['controller', 'form', 'save_model']
+        exclude = ['created_at', 'updated_at', 'controller', 'form', 'save_model']
 
 
 class IntegrationRelatedSerializer(serializers.Serializer):
