@@ -12,7 +12,7 @@ from leads.controllers import LeadStageController
 from leads.forms import LeadSubmitForm
 from leads.models import Lead, Reason, RegexPiece, ReasonMapping, Transaction
 from leads.api.serializers import LeadPageSerializer, ReasonSerializer, RegexPieceSerializer, ReasonMappingSerializer, \
-    TransactionSerializer, LeadModelSerializer
+    TransactionSerializer, LeadSerializer
 
 
 class LeadRetrieveUpdateViewSet(viewsets.GenericViewSet,
@@ -115,4 +115,4 @@ class LeadViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     queryset = Lead.objects.all()
-    serializer_class = LeadModelSerializer
+    serializer_class = LeadSerializer
