@@ -1,6 +1,3 @@
-import json
-import requests
-
 from integrations.controllers.base_controller import BaseIntegrationController
 from integrations.controllers.leadhoop import constants as leadhoop_constants
 

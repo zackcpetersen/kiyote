@@ -6,13 +6,15 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework import views, viewsets
 from rest_framework.response import Response
 
-from integrations.controllers.leadhoop.controller import LeadHoopController
 from leads.constants import INTERNAL_SCRUB_ORDER
 from leads.controllers import LeadStageController
 from leads.forms import LeadSubmitForm
 from leads.models import Lead, Reason, RegexPiece, ReasonMapping, Transaction
 from leads.api.serializers import LeadPageSerializer, ReasonSerializer, RegexPieceSerializer, ReasonMappingSerializer, \
     TransactionSerializer, LeadSerializer
+
+# LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
+from integrations.controllers.leadhoop.controller import LeadHoopController
 
 
 class LeadRetrieveUpdateViewSet(viewsets.GenericViewSet,
