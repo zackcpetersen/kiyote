@@ -387,4 +387,4 @@ class LeadTests(TenantTestCase):
 
         for stage_name, stage_description, stage_class_name in lead_constants.INTERNAL_SCRUB_ORDER:
             if stage_name == revenue:
-                return eval(stage_class_name)(self.lead.pk)
+                return eval(stage_class_name)(self.lead.pk, str(uuid.uuid4()))
