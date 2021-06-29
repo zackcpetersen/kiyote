@@ -24,15 +24,19 @@ class Lead(models.Model):
     offer = models.ForeignKey(
         'buyers.Offer', null=True, blank=True, on_delete=models.PROTECT)
 
+    api_contract = models.ForeignKey(
+        'integrations.ApiIntegrationContract',
+        blank=True, null=True, on_delete=models.PROTECT)
+
     reason = models.ForeignKey(
         'leads.Reason', blank=True, null=True, on_delete=models.PROTECT)
 
     def __str__(self):
         return "Lead {} {}".format(
-            self.pk, self.data.get('email',
-                                   '{} {}'.format(self.data.get('first_name'),
-                                                  self.data.get('last_name')
-                                                  )))
+            self.pk, self.data.get(
+                'email', '{} {}'.format(
+                    self.data.get('first_name'),
+                    self.data.get('last_name'))))
 
     # With larger querysets, select_related is very helpful for these properties
     @property

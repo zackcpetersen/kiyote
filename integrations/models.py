@@ -82,6 +82,9 @@ class IntegrationSearch(TimestampMixin, models.Model):
     parent = models.ForeignKey('search.ParentSearch',
                                related_name='integration_searches',
                                on_delete=models.PROTECT)
+    lead = models.OneToOneField('leads.Lead', blank=True, null=True,
+                                related_name='integration_search',
+                                on_delete=models.SET_NULL)
     converted_params = models.JSONField(default=dict)
     status_code = models.PositiveSmallIntegerField()
     raw_response = models.CharField(max_length=10000)

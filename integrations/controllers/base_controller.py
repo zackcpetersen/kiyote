@@ -1,4 +1,5 @@
 import base64
+import datetime
 import json
 import requests
 import urllib.parse
@@ -6,29 +7,55 @@ import urllib.parse
 from django.conf import settings
 
 from contracts import constants as contract_constants
+from leads import constants as lead_constants
+from leads.models import DeliveryTransaction
 
 
 class BaseIntegrationController:
-    def __init__(self, search_fields, contract):
+    def __init__(self, fields, contract=None, integration=None, search=True):
+        """
+        Pass `fields` and `contract` for search
+        - or -
+        `fields`, `integration`, and `search=False` for submit
+        """
         self.errors = []
-        self.contract = contract
-        self.api_integration = self.contract.apiintegration.api_name
-        self.fields = self.map_search_fields(search_fields)
-        self.is_testing()
-        self.static_params()
         self.parsed_request_body = None
         self.response = None
         self.parsed_response = None
-        self.has_results = False
         self.successful = False
 
-        self.search()
-        self.parse_request_body()
-        self.parse_search_results()
-        self.is_successful()
+        if search:
+            # Search
+            if not fields or not contract:
+                raise ValueError('Search requires `search_fields` and `contract`')
+            self.contract = contract
+            self.api_integration = self.contract.apiintegration.api_name
+            self.fields = self.map_search_fields(fields)
+            self.is_testing()
+            self.static_params()
+            self.search()
+            self.parse_request_body()
+            self.has_results = False
+            self.parse_response()
+            self.is_successful()
+        else:
+            # Submit
+            if not integration or not fields:
+                raise ValueError('Submit requires `search_fields` and `integration`')
+            self.api_integration = integration
+            self.fields = fields
+            self.response = None
+            self.parsed_response = None
+            self.submit()
+            self.parse_response()
+            self.parse_request_body()
+            self.is_successful()
 
     # Below methods must be implemented in each controller
     def search(self):
+        raise NotImplementedError()
+
+    def submit(self):
         raise NotImplementedError()
 
     def get_field_mappings(self):
@@ -37,7 +64,7 @@ class BaseIntegrationController:
     def static_params(self):
         raise NotImplementedError()
 
-    def parse_search_results(self):
+    def parse_response(self):
         # Can override for custom functionality
         self.parsed_response = self.results_to_json(self.response)
 
@@ -87,3 +114,13 @@ class BaseIntegrationController:
         # Can override for custom functionality
         if hasattr(self.response, 'status_code') and self.response.ok:
             self.successful = True
+
+    def create_delivery_transaction(self, lead):
+        # TODO is this what we had in mind? how will UUID work here?
+        return DeliveryTransaction.objects.create(
+            type=lead_constants.TRANSACTION_DELIVERIES,
+            completed_at=datetime.datetime.now(),
+            status=lead_constants.TRANSACTION_STATUS_SUCCESS,
+            lead=lead,
+            request=self.parsed_request_body,
+            response=self.parsed_response)
