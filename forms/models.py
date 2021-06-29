@@ -98,6 +98,9 @@ class BaseBooleanField(BaseField):
 
 
 class BaseHiddenField(BaseField):
+    type = models.CharField(
+        max_length=255, choices=constants.HIDDEN_FIELD_TYPE_CHOICES)
+
     def generate(self):
         return django_forms.CharField(max_length=1020, required=self.required)
 
@@ -408,7 +411,7 @@ class HiddenField(Field):
     def clone_base_field(cls, form, order, base_field):
         return cls.objects.create(base_field=base_field, form=form,
                                   label=base_field.label, mapping=base_field.name,
-                                  order=order)
+                                  order=order, type=base_field.type)
 
     def generate(self, initial=None, required=True):
         return django_forms.CharField(
