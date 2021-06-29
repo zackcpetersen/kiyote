@@ -10,6 +10,8 @@ router.register(r'reasons', lead_views.ReasonViewSet)
 router.register(r'regex-piece', lead_views.RegexPieceViewSet)
 router.register(r'reason-mapping', lead_views.ReasonMappingViewSet)
 router.register(r'leads', lead_views.LeadRetrieveUpdateViewSet)
+router.register(r'lead', lead_views.LeadViewSet)
+router.register(r'transactions', leads_views.TransactionViewSet)
 
 
 urlpatterns = [
