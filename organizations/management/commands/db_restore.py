@@ -213,23 +213,23 @@ class Command(BaseCommand):
 
     def create_api_integrations(self):
         self.api_client = Client.objects.create(name='LeadHoop', slug='leadhoop-api')
-        self.api_contract_provide = integration_models.ApiIntegrationContract.objects.create(
+        self.integration_contract_provide = integration_models.ApiIntegrationContract.objects.create(
             status=contract_constants.STATUS_ACTIVE,
             client=self.api_client,
             name='Provide Media',
             order=2,
             vertical=self.education_vertical)
-        self.api_contract_provide.channels.add(self.api_channel)
-        self.api_contract_astoria = integration_models.ApiIntegrationContract.objects.create(
+        self.integration_contract_provide.channels.add(self.api_channel)
+        self.integration_contract_astoria = integration_models.ApiIntegrationContract.objects.create(
             status=contract_constants.STATUS_ACTIVE,
             client=self.api_client,
             name='AstoriaWeb',
             order=1,
             vertical=self.education_vertical)
-        self.api_contract_astoria.channels.add(self.api_channel)
+        self.integration_contract_astoria.channels.add(self.api_channel)
         self.api_integration_provide = integration_models.LeadHoopApiIntegration.objects.create(
             name='ProvideMediaWeb',
-            contract=self.api_contract_provide,
+            contract=self.integration_contract_provide,
             search_url='http://providemedia-api.leadhoop.com/v1/searches',
             submit_url='http://providemedia-api.leadhoop.com/v1/lead_requests',
             api_partner_code='s0O5wBs6hmiRyf7cqp1Eqw',
@@ -238,7 +238,7 @@ class Command(BaseCommand):
             version=leadhoop_constants.LEADHOOP_API_V1)
         self.api_integration_astoria = integration_models.LeadHoopApiIntegration.objects.create(
             name='AstoriaWeb',
-            contract=self.api_contract_astoria,
+            contract=self.integration_contract_astoria,
             search_url='http://astoria-api.leadhoop.com/v1/searches',
             submit_url='http://astoria-api.leadhoop.com/v1/lead_requests',
             api_partner_code='Kvq1piITHvLRokf7VaJbYw',
