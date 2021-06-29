@@ -29,9 +29,9 @@ class LeadHoopController(BaseIntegrationController):
     def create_headers(api_integration):
         username = api_integration.api_username
         password = api_integration.api_password
-        b54_encoded = BaseIntegrationController.base64_encode(
+        b64_encoded = BaseIntegrationController.base64_encode(
             '{}:{}'.format(username, password)).decode('utf-8')
-        return {'Authorization': 'Basic {}'.format(b54_encoded)}
+        return {'Authorization': 'Basic {}'.format(b64_encoded)}
 
     def search(self):
         self.post_request(
