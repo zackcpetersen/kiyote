@@ -85,6 +85,7 @@ class SearchView(views.APIView):
         active_integration_contracts = ApiIntegrationContract.objects.filter(status=contract_constants.STATUS_ACTIVE)
         vendable_integration_contracts = ApiIntegrationContract.objects.none()
         for integration_contract in active_integration_contracts:
+            # todo do we need source_url_exists?
             is_vendable, exceptions = integration_contract.is_vendable(
                 vertical_form.cleaned_data, vertical_form.cleaned_data['campaign'].contract)
             if is_vendable:

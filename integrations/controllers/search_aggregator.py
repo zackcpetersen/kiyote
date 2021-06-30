@@ -19,7 +19,6 @@ class SearchAggregator:
         }
 
     def thread_search(self):
-        # todo do we need source_url_exists?
         for integration_contract in self.integration_contracts.order_by('order'):
             if hasattr(integration_contract, 'apiintegration'):
                 controller = integration_contract.apiintegration.api_name.controller
