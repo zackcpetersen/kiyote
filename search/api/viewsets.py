@@ -31,11 +31,11 @@ class SearchView(views.APIView):
             if vertical_form.is_valid():
                 save_data = vertical_form.custom_clean()
                 parent_search = self.create_parent_search(save_data, vertical_form.cleaned_data)
-                # internal_offers = self.find_internal_offers(form.cleaned_data, vertical_form.cleaned_data)
+                internal_offers = self.find_internal_offers(form.cleaned_data, vertical_form.cleaned_data)
                 external_results = self.find_api_offers(vertical_form, parent_search)
 
                 brands_dict.update(
-                    # **internal_offers,
+                    **internal_offers,
                     **external_results)
                 return Response(brands_dict)
             return Response(status=400, data=vertical_form.errors)
@@ -170,10 +170,10 @@ class SearchView(views.APIView):
                     # Calling filter so that the union (|=) returns a queryset instead of single instance
                     vendable_buyer_contracts |= BuyerContract.objects.filter(pk=buyer_contract.pk)
                 children = buyer_contract.get_children()
-                self.buyer_contract_is_vendable(
+                vendable_buyer_contracts |= self.buyer_contract_is_vendable(
                     data, children, partner_contract, postal_code,
                     vendable_buyer_contracts)
-        return vendable_buyer_contracts.distinct()
+        return vendable_buyer_contracts
 
     @staticmethod
     def find_offer_contracts(form_data, vertical_form_data, buyer_contracts):

@@ -83,7 +83,8 @@ class CreateTextFieldApiTest(TenantTestCase):
              "type": "text",
              "deliver": True,
              "form": self.buyer_contract.form.pk,
-             "base_field": self.base_text_field.pk}
+             "base_field": self.base_text_field.pk,
+             'value': None}
         )
 
 
@@ -136,7 +137,8 @@ class CreateBooleanFieldApiTest(TenantTestCase):
                 "type": boolean_field.type,
                 "deliver": boolean_field.deliver,
                 "form": boolean_field.form.pk,
-                "base_field": boolean_field.base_field.pk
+                "base_field": boolean_field.base_field.pk,
+                'value': None
             })
 
 
@@ -365,6 +367,7 @@ class CreateOptionFieldApiTest(TenantTestCase):
                 'inactive_options': option_field.inactive_options,
                 'label': option_field.label,
                 'mapping': option_field.mapping,
+                'value': None,
                 'options': [
                     {
                         'base_option': {

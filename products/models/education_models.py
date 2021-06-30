@@ -59,18 +59,18 @@ class EducationProduct(Product):
 
     def has_area_of_interest(self, area_of_interest):
         if area_of_interest:
-            if self.area_of_interest.pk == area_of_interest.pk:
+            if self.area_of_interest == area_of_interest:
                 return True, []
             return False, [EducationProductAreaOfInterestException(
-                self, area_of_interest.pk)]
+                self, area_of_interest)]
         return True, []
 
     def has_degree_level(self, degree_level):
         if degree_level:
-            if self.degree_level.pk == degree_level.pk:
+            if self.degree_level == degree_level:
                 return True, []
             return False, [EducationProductDegreeLevelException(
-                self, degree_level.pk)]
+                self, degree_level)]
         return True, []
 
     def is_vendable(self, data):

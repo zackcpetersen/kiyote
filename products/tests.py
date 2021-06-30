@@ -381,10 +381,8 @@ class EducationProductApiTests(TenantTestCase):
             postal_code='84101', phone_type='work', phone_number='8015551234',
             phone_extension='1234', description='longer testing description',
             is_online=False)
-        self.area_of_interest = AreaOfInterest.objects.create(
-            title='Business & Management')
-        self.degree_level = EducationDegreeLevel.objects.create(
-            name='Associates')
+        self.area_of_interest = search_constants.AREAS_OF_INTEREST[8][0]
+        self.degree_level = search_constants.DEGREE_LEVEL[0][0]
 
     @freeze_time("2020-04-22 12:00:01")
     def test_create_education_product(self):
@@ -394,8 +392,8 @@ class EducationProductApiTests(TenantTestCase):
             'created_at': datetime.now(),
             'updated_at': datetime.now(),
             'product_group': self.campus.pk,
-            'degree_level': self.degree_level.pk,
-            'area_of_interest': self.area_of_interest.pk,
+            'degree_level': self.degree_level,
+            'area_of_interest': self.area_of_interest,
             'description': 'longer description for the education product'
         }
 
@@ -407,8 +405,8 @@ class EducationProductApiTests(TenantTestCase):
             {
                 "product_group": 1,
                 "id": 1,
-                "degree_level": 1,
-                "area_of_interest": 1,
+                "degree_level": self.degree_level,
+                "area_of_interest": self.area_of_interest,
                 "name": "Test Education Product",
                 "short_description": "Testing education product creation",
                 "created_at": "2020-04-22T12:00:01Z",
