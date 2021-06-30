@@ -9,12 +9,13 @@ from accounts.models import User
 from buyers.models import BuyerContract, BuyerGroup, Offer, OfferContract
 from caps.models import MonthCap, DayCap, Caps
 from clients.models import Client as ClientModel
-from contracts.models import ContractRelation
+from contracts import constants as contract_constants
+from contracts.models import ContractRelation, Vertical
 from deliveries.models import BuyerDelivery
 from leads.models import Lead
+from neutron import constants as neutron_constants
 from partners.models import Campaign, PartnerContract, PricingTierGroup, \
     PricingTier
-from products import constants as product_constants
 from products.models.core_models import Brand, Product, ProductGroup
 
 
@@ -58,16 +59,19 @@ class ContractTests(TenantTestCase):
         )
 
         # Create BuyerContracts
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
             client=self.client,
             name='Online Fitness',
             buyer_group=self.buyer_group,
-            rpl=Decimal(10.0)
+            rpl=Decimal(10.0),
+            vertical=self.vertical
         )
         self.buyer_contract_secondary = BuyerContract.objects.create(
             client=self.client,
             name='Home Workouts',
-            buyer_group=self.buyer_group
+            buyer_group=self.buyer_group,
+            vertical=self.vertical
         )
 
         # Create Partner Contracts
@@ -129,8 +133,7 @@ class ContractTests(TenantTestCase):
             created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
         self.product_group = ProductGroup.objects.create(
             name='Test Product Group', short_description='testing',
-            brand=self.brand, vertical=product_constants.VERTICAL_EDUCATION,
-            created_at=datetime.now(), updated_at=datetime.now())
+            brand=self.brand, created_at=datetime.now(), updated_at=datetime.now())
         self.product = Product.objects.create(name='Quarantine Muscle Egg',
                                               short_description='testing',
                                               product_group=self.product_group)
@@ -192,38 +195,38 @@ class ContractTests(TenantTestCase):
         """
         Test Contract Relation API to update suppressions
         """
-        cr_url = '{}{}/'.format(self.contract_relation_url, self.contract_relation.pk)
-        cr_response = self.c.get(cr_url)
-        self.assertFalse(cr_response.json().get('suppressed'))
+        contract_relation_url = '{}{}/'.format(self.contract_relation_url, self.contract_relation.pk)
+        contract_relation_response = self.c.get(contract_relation_url)
+        self.assertFalse(contract_relation_response.json().get('suppressed'))
 
         update_data = {'suppressed': True}
-        cr_update_response = self.c.patch(
-            cr_url,
+        contract_relation_update_response = self.c.patch(
+            contract_relation_url,
             content_type='application/json',
             data=update_data
         )
 
-        self.assertTrue(cr_update_response.json().get('suppressed'))
+        self.assertTrue(contract_relation_update_response.json().get('suppressed'))
 
     def test_custom_pricing_tier(self):
         # Test that contract relation has no pricing tier group
-        cr_url = '{}{}/'.format(self.contract_relation_url, self.contract_relation.pk)
-        cr_response = self.c.get(cr_url)
-        self.assertFalse(cr_response.json().get('pricing_tier_group'))
+        contract_relation_url = '{}{}/'.format(self.contract_relation_url, self.contract_relation.pk)
+        contract_relation_response = self.c.get(contract_relation_url)
+        self.assertFalse(contract_relation_response.json().get('pricing_tier_group'))
 
         update_data = {'pricing_tier_group': self.custom_tier.pk}
-        cr_update_response = self.c.patch(
-            cr_url,
+        contract_relation_update_response = self.c.patch(
+            contract_relation_url,
             content_type='application/json',
             data=update_data
         )
 
-        self.assertEqual(cr_update_response.json().get('pricing_tier_group'),
+        self.assertEqual(contract_relation_update_response.json().get('pricing_tier_group'),
                          self.custom_tier.pk)
 
     def test_caps_before_limit(self):
-        cr_url = '{}{}/'.format(self.contract_relation_url, self.contract_relation.pk)
-        response = self.c.get(cr_url)
+        contract_relation_url = '{}{}/'.format(self.contract_relation_url, self.contract_relation.pk)
+        response = self.c.get(contract_relation_url)
         self.assertFalse(response.json()['caps']['month_caps'])
         self.assertFalse(response.json()['caps']['day_caps'])
 
@@ -397,7 +400,7 @@ class ContractTests(TenantTestCase):
         self.assertEqual(self.buyer_contract.contract_relations.get().partner_contract, self.partner_contract)
 
         # Copy buyer contract suppression to other buyer contract
-        new_bc = BuyerContract.objects.create(client=self.client, name='My Contract')
+        new_bc = BuyerContract.objects.create(client=self.client, name='My Contract', vertical=self.vertical)
         new_cr = ContractRelation.objects.create(
             buyer_contract=new_bc,
             partner_contract=self.partner_contract,
@@ -423,10 +426,10 @@ class ContractTests(TenantTestCase):
         self.assertEqual(copy_request.json(), response_data)
         # Copy partner contract suppression to other buyer contract
         new_pc = PartnerContract.objects.create(client=self.client, name='PC Main')
-        cr_caps = Caps.objects.create()
+        contract_relation_caps = Caps.objects.create()
         new_cr = ContractRelation.objects.create(partner_contract=new_pc,
                                                  buyer_contract=self.buyer_contract,
-                                                 caps=cr_caps,
+                                                 caps=contract_relation_caps,
                                                  suppressed=True)
         post_data = {
             'source_contract': new_pc.pk,
@@ -446,20 +449,21 @@ class ContractTests(TenantTestCase):
 
         self.assertEqual(copy_request.json(), response_data)
 
-    def test_update_contract_scheduled_start(self):
+    def test_update_contract_activate_at(self):
         # Assert that no schedules exists
         buyer_response = self.c.get('{}{}/'.format(self.buyer_url, self.buyer_contract.pk))
         partner_response = self.c.get('{}{}/'.format(self.partner_url, self.partner_contract.pk))
-        self.assertFalse(buyer_response.json()['scheduled_start'])
-        self.assertFalse(partner_response.json()['scheduled_start'])
+        self.assertFalse(buyer_response.json()['activate_at'])
+        self.assertFalse(partner_response.json()['activate_at'])
 
         buyer_response = self.c.get('{}{}/'.format(self.buyer_url, self.buyer_contract_secondary.pk))
         partner_response = self.c.get('{}{}/'.format(self.partner_url, self.partner_contract_secondary.pk))
-        self.assertFalse(buyer_response.json()['scheduled_start'])
-        self.assertFalse(partner_response.json()['scheduled_start'])
+        self.assertFalse(buyer_response.json()['activate_at'])
+        self.assertFalse(partner_response.json()['activate_at'])
 
         # Add schedules
-        start_at = str(date.today() + timedelta(days=7))
+        start_at = datetime.now(tz=pytz.utc) + timedelta(days=7)
+        start_at = start_at.strftime('%Y-%m-%dT%H:%m:%SZ')
         # Buyer contracts
         post_data = {
             "contracts": [self.buyer_contract.pk, self.buyer_contract_secondary.pk],
@@ -468,7 +472,7 @@ class ContractTests(TenantTestCase):
 
         response = self.c.post(self.schedule_buyer_contract_api, data=post_data)
         for contract in response.json():
-            self.assertEqual(contract['scheduled_start'], start_at)
+            self.assertEqual(contract['activate_at'], start_at)
 
         # Partner Contracts
         post_data = {
@@ -478,7 +482,7 @@ class ContractTests(TenantTestCase):
 
         response = self.c.post(self.schedule_partner_contract_api, data=post_data)
         for contract in response.json():
-            self.assertEqual(contract['scheduled_start'], start_at)
+            self.assertEqual(contract['activate_at'], start_at)
 
         # Try to set date in the past
         start_at = str(date.today() - timedelta(days=7))

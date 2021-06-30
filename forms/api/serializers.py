@@ -1,12 +1,14 @@
 from rest_framework import serializers
 
-from forms.models import TextField, OptionField, Form, Option, BaseTextField,\
-    BaseOptionField, BaseOption, InjectedField, InjectedFieldType, \
-    AdditionalFormContentTcpa
+from buyers.models import BuyerContract, OfferContract
+from forms.models import TextField, OptionField, BooleanField, Form, Option, \
+    BaseTextField, BaseOptionField, BaseOption, BaseBooleanField, \
+    InjectedField, InjectedFieldType, AdditionalFormContentTcpa
 
 
 class TextFieldSerializer(serializers.ModelSerializer):
     contract = serializers.ReadOnlyField()
+    type = serializers.ReadOnlyField()
 
     class Meta:
         model = TextField
@@ -24,6 +26,8 @@ class FieldRelatedField(serializers.RelatedField):
             serializer = TextFieldSerializer(field.get_type_field)
         elif isinstance(field.get_type_field, OptionField):
             serializer = OptionFieldSerializer(field.get_type_field)
+        elif isinstance(field.get_type_field, BooleanField):
+            serializer = BooleanFieldSerializer(field.get_type_field)
         else:
             raise Exception('Unexpected subclass type of Field object')
         return serializer.data
@@ -82,6 +86,12 @@ class BaseTextFieldSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
+class BaseBooleanFieldSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BaseBooleanField
+        fields = '__all__'
+
+
 class OptionGetSerializer(serializers.ModelSerializer):
     base_option = BaseOptionSerializer(read_only=True)
 
@@ -114,3 +124,40 @@ class OptionFieldSerializer(serializers.ModelSerializer):
         return OptionField.clone_base_field(validated_data.get('form'),
                                             validated_data.get('order'),
                                             validated_data.get('base_field'))
+
+
+class BooleanFieldSerializer(serializers.ModelSerializer):
+    contract = serializers.ReadOnlyField()
+
+    class Meta:
+        model = BooleanField
+        fields = '__all__'
+
+    def create(self, validated_data):
+        return BooleanField.clone_base_field(validated_data.get('form'),
+                                             validated_data.get('order'),
+                                             validated_data.get('base_field'))
+
+
+class ContractParentIdNameSerializer(serializers.Serializer):
+    parent = serializers.SerializerMethodField(required=False)
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+
+    def get_parent(self, contract):
+        if hasattr(contract.parent, 'pk'):
+            return contract.parent.pk
+
+
+class UsedBaseFieldSerializer(serializers.Serializer):
+    buyer_contract = serializers.SerializerMethodField()
+    offer_contract = serializers.SerializerMethodField()
+    used_fields = serializers.ListField(read_only=True)
+
+    def get_buyer_contract(self, data):
+        if isinstance(data.get('contract'), BuyerContract):
+            return ContractParentIdNameSerializer(data['contract']).data
+
+    def get_offer_contract(self, data):
+        if isinstance(data.get('contract'), OfferContract):
+            return ContractParentIdNameSerializer(data['contract']).data

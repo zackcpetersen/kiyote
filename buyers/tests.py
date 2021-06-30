@@ -7,17 +7,21 @@ from django_tenants.test.client import TenantClient
 
 from accounts.models import User
 from buyers import exceptions as buyer_exceptions
-from buyers.models import BuyerContract, Offer, BuyerGroup, OfferContract
+from buyers.models import BuyerContract, BuyerGroup, Offer, OfferUrl, \
+    OfferContract
 from caps.models import MonthCap, DayCap, Caps
 from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
-from contracts.models import ContractRelation
+from contracts import exceptions as contract_exceptions
+from contracts.models import ContractRelation, Vertical
 from deliveries.models import BuyerDelivery
-from forms.models import BaseTextField, TextField
+from forms import constants as form_constants
+from forms.models import BaseOption, BaseOptionField, BaseTextField, Option, OptionField, TextField
 from leads.models import Lead
+from locations import constants as location_constants
+from locations.models import Location
 from partners.models import Campaign, Channel, PartnerContract, PricingTier, \
     PricingTierGroup
-from products import constants as product_constants
 from products.models.core_models import Brand, Product, ProductGroup
 
 
@@ -61,16 +65,19 @@ class BuyerContractTests(TenantTestCase):
         )
 
         # Create BuyerContracts
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
             client=self.client,
             name='Online Fitness',
             buyer_group=self.buyer_group,
-            rpl=Decimal(10.0)
+            rpl=Decimal(10.0),
+            vertical=self.vertical
         )
         self.buyer_contract_secondary = BuyerContract.objects.create(
             client=self.client,
             name='Home Workouts',
-            buyer_group=self.buyer_group
+            buyer_group=self.buyer_group,
+            vertical=self.vertical
         )
 
         # Create Partner Contracts
@@ -132,8 +139,7 @@ class BuyerContractTests(TenantTestCase):
             created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
         self.product_group = ProductGroup.objects.create(
             name='Test Product Group', short_description='testing',
-            brand=self.brand, vertical=product_constants.VERTICAL_EDUCATION,
-            created_at=datetime.now(), updated_at=datetime.now())
+            brand=self.brand, created_at=datetime.now(), updated_at=datetime.now())
         self.product = Product.objects.create(name='Quarantine Muscle Egg',
                                               short_description='testing',
                                               product_group=self.product_group)
@@ -188,6 +194,8 @@ class BuyerContractTests(TenantTestCase):
         self.tier_api_url = '/api/pricing-tiers/'
         self.update_buyer_contract_status_url = '/api/update-status/buyers/'
         self.archived_contracts_url = '/api/archived-contracts/buyers/'
+        self.fpi_url = '/api/fpi-download/'
+        self.offer_url_url = '/api/offer-urls/'
 
     def test_buyer_group_api(self):
         group_name = 'My First Buyer Group'
@@ -219,18 +227,18 @@ class BuyerContractTests(TenantTestCase):
         Test ContractSuppressionMixin.is_suppressed
         """
         self.assertFalse(self.buyer_contract.is_suppressed(self.partner_contract)[0])
-        cr_url = '{}{}/'.format(self.contract_relation_url, self.contract_relation.pk)
-        response = self.c.get(cr_url, content_type='application/json')
+        contract_relation_url = '{}{}/'.format(self.contract_relation_url, self.contract_relation.pk)
+        response = self.c.get(contract_relation_url, content_type='application/json')
         update_data = response.json()
         update_data.update({'suppressed': True})
-        self.c.put(cr_url, content_type='application/json', data=update_data)
+        self.c.put(contract_relation_url, content_type='application/json', data=update_data)
 
         self.assertTrue(self.buyer_contract.is_suppressed(
             self.partner_contract))
 
     def test_caps_before_limit(self):
-        bc_url = '{}{}/'.format(self.buyer_url, self.buyer_contract.pk)
-        response = self.c.get(bc_url)
+        buyer_contract_url = '{}{}/'.format(self.buyer_url, self.buyer_contract.pk)
+        response = self.c.get(buyer_contract_url)
         self.assertFalse(response.json()['caps']['month_caps'])
         self.assertFalse(response.json()['caps']['day_caps'])
 
@@ -300,8 +308,8 @@ class BuyerContractTests(TenantTestCase):
         self.assertTrue(self.buyer_contract.is_capped(date=self.day_date)[0])
 
         # Test api endpoint
-        bc_url = '{}{}/'.format(self.buyer_url, self.buyer_contract.pk)
-        response = self.c.get(bc_url)
+        buyer_contract_url = '{}{}/'.format(self.buyer_url, self.buyer_contract.pk)
+        response = self.c.get(buyer_contract_url)
         self.assertTrue(response.json()['caps']['month_caps'])
         self.assertTrue(response.json()['caps']['day_caps'])
 
@@ -429,23 +437,40 @@ class BuyerContractTests(TenantTestCase):
         self.assertEqual(self.offer_contract.caps.daycap_set.get(
             date=day_date).limit, day_limit)
 
+    def create_leads(self, date):
+        for i in range(1, 5):
+            Lead.objects.create(
+                campaign=self.campaign,
+                offer=self.offer,
+                data={'email': 'test_lead_secondary_{}@gmail.com'.format(i)})
+            Lead.objects.create(
+                campaign=self.campaign,
+                offer=self.offer_secondary,
+                data={'email': 'test_lead_{}@gmail.com'.format(i)}
+            )
+
+        for lead in Lead.objects.filter(campaign=self.campaign):
+            lead.created_at = date
+            lead.sold_at = date
+            lead.save()
+
     def test_partner_channel_api(self):
         # Create Channels
         channel = Channel.objects.create(name="My Channel")
 
-        bc_url = '{}{}/'.format(self.buyer_url, self.buyer_contract_secondary.pk)
-        buyer_response_before_update = self.c.get(bc_url)
+        buyer_contract_url = '{}{}/'.format(self.buyer_url, self.buyer_contract_secondary.pk)
+        buyer_response_before_update = self.c.get(buyer_contract_url)
 
         # Test that no channels exist yet
         self.assertEqual(buyer_response_before_update.json().get('channels'), [])
 
         # Add channels via api
         self.c.patch(
-            bc_url,
+            buyer_contract_url,
             content_type='application/json',
             data={'channels': [channel.pk]}
         )
-        buyer_response_after_update = self.c.get(bc_url)
+        buyer_response_after_update = self.c.get(buyer_contract_url)
 
         # Test that channels exist
         self.assertEqual(buyer_response_after_update.json().get('channels'), [channel.pk])
@@ -457,33 +482,45 @@ class BuyerContractTests(TenantTestCase):
         self.partner_contract.save()
 
         # Testing Check channels from is_vendable
-        bc_channel_pc_channel = self.buyer_contract.check_channels(
+        buyer_contract_channel_partner_contract_channel = self.buyer_contract.check_channels(
             self.partner_contract)[0]
 
-        bc_channel_pc_no_channel = self.buyer_contract.check_channels(
+        buyer_contract_channel_partner_contract_no_channel = self.buyer_contract.check_channels(
             self.partner_contract_secondary)[0]
 
-        bc_no_channel_pc_channel = self.buyer_contract_secondary.check_channels(
+        buyer_contract_no_channel_partner_contract_channel = self.buyer_contract_secondary.check_channels(
             self.partner_contract)[0]
 
-        bc_no_channel_pc_no_channel = self.buyer_contract_secondary.check_channels(
+        buyer_contract_no_channel_partner_contract_no_channel = self.buyer_contract_secondary.check_channels(
             self.partner_contract_secondary)[0]
 
-        self.assertTrue(bc_channel_pc_channel)
-        self.assertFalse(bc_channel_pc_no_channel)
-        self.assertFalse(bc_no_channel_pc_channel)
-        self.assertFalse(bc_no_channel_pc_no_channel)
+        self.assertTrue(buyer_contract_channel_partner_contract_channel)
+        self.assertFalse(buyer_contract_channel_partner_contract_no_channel)
+        self.assertFalse(buyer_contract_no_channel_partner_contract_channel)
+        self.assertFalse(buyer_contract_no_channel_partner_contract_no_channel)
 
         # check receiver in buyers/mixins to make sure we can't create dupe channel in contract family
         self.buyer_contract_child = BuyerContract.objects.create(
             client=self.client,
             name='Online Fitness',
             rpl=Decimal(10.0),
-            parent=self.buyer_contract
+            parent=self.buyer_contract,
+            vertical=self.vertical
         )
         with self.assertRaises(buyer_exceptions.BuyerChannelNotAllowedException):
             self.buyer_contract_child.channel = channel
             self.buyer_contract_child.save()
+
+    def test_offer_url_create(self):
+        data = {
+            'buyer_contract': self.buyer_contract.pk,
+            'website_url': 'www.google.com',
+            'offer_uri': '/offer/{offer_id}/?campaign_code={campaign_code}'
+        }
+        self.c.post(self.offer_url_url, data)
+        offer_url = OfferUrl.objects.last()
+        self.assertEqual(offer_url.full_offer_url,
+                         self.buyer_contract.offer_url_template)
 
     def test_buyer_contract_form(self):
         base_field = BaseTextField.objects.create(
@@ -495,7 +532,7 @@ class BuyerContractTests(TenantTestCase):
         self.buyer_contract.save()
 
         # assert duplicate field exception gets raised
-        with self.assertRaises(buyer_exceptions.ContractDuplicateFieldException):
+        with self.assertRaises(contract_exceptions.ContractDuplicateFieldException):
             TextField.objects.create(
                 form=self.buyer_contract.form, label='Phone', mapping='phone1', order=0, base_field=base_field)
 
@@ -526,16 +563,17 @@ class BuyerContractTests(TenantTestCase):
             'contracts': [self.buyer_contract.pk, self.buyer_contract_secondary.pk],
             'status': status
         }
-        bc_status_response = self.c.post(self.update_buyer_contract_status_url, data=status_data)
+        buyer_contract_status_response = self.c.post(self.update_buyer_contract_status_url, data=status_data)
 
         archived_contracts = self.c.get(self.archived_contracts_url)
-        self.assertEqual(bc_status_response.json(), archived_contracts.json())
+        self.assertEqual(buyer_contract_status_response.json(), archived_contracts.json())
 
     def test_no_child_buyer_groups(self):
         # Create child buyer contract
         child_contract = BuyerContract.objects.create(client=self.client,
                                                       name='Child Contract',
-                                                      parent=self.buyer_contract)
+                                                      parent=self.buyer_contract,
+                                                      vertical=self.vertical)
         self.assertFalse(child_contract.buyer_group)
 
         child_bg = BuyerGroup.objects.create(name='Child Buyer Group')
@@ -546,13 +584,15 @@ class BuyerContractTests(TenantTestCase):
     def test_remove_bg_descendants(self):
         child_bg = BuyerGroup.objects.create(name='Child Bg')
         parent_contract = BuyerContract.objects.create(client=self.client,
-                                                       name='parent contract')
+                                                       name='parent contract',
+                                                       vertical=self.vertical)
         for i in range(3):
             BuyerContract.objects.create(
                 client=self.client,
                 name='contract-{}'.format(i),
                 buyer_group=child_bg,
-                parent=parent_contract
+                parent=parent_contract,
+                vertical=self.vertical
             )
 
         for contract in parent_contract.children.all():
@@ -568,13 +608,16 @@ class BuyerContractTests(TenantTestCase):
     def test_ancestor_buyer_group(self):
         child_contract = BuyerContract.objects.create(client=self.client,
                                                       name='Child Contract',
-                                                      parent=self.buyer_contract)
-        self.assertEqual(child_contract.ancestor_buyer_group.buyer_group, self.buyer_group)
+                                                      parent=self.buyer_contract,
+                                                      vertical=self.vertical)
+        self.assertEqual(child_contract.ancestor_buyer_group.buyer_group,
+                         self.buyer_group)
 
     def test_ancestor_buyer_group_serializer(self):
         child_contract = BuyerContract.objects.create(client=self.client,
                                                       name='Child Contract',
-                                                      parent=self.buyer_contract)
+                                                      parent=self.buyer_contract,
+                                                      vertical=self.vertical)
         buyer_api_url = '{}{}/'.format(self.buyer_url, child_contract.pk)
         response = self.c.get(buyer_api_url)
 
@@ -589,11 +632,13 @@ class BuyerContractTests(TenantTestCase):
     def test_descendant_buyer_group_serializer(self):
         buyer_group = BuyerGroup.objects.create(name='Child Buyer Group')
         parent_contract = BuyerContract.objects.create(client=self.client,
-                                                       name='Parent Contract')
+                                                       name='Parent Contract',
+                                                       vertical=self.vertical)
         child_contract = BuyerContract.objects.create(client=self.client,
                                                       name='Child Contract',
                                                       parent=parent_contract,
-                                                      buyer_group=buyer_group)
+                                                      buyer_group=buyer_group,
+                                                      vertical=self.vertical)
         self.buyer_contract.parent = parent_contract
         self.buyer_contract.save()
 
@@ -624,28 +669,86 @@ class BuyerContractTests(TenantTestCase):
         grandparent_contract = self.buyer_contract
         parent_contract = BuyerContract.objects.create(client=self.client,
                                                        name='Parent Contract',
-                                                       parent=grandparent_contract)
+                                                       parent=grandparent_contract,
+                                                       vertical=self.vertical)
         child_contract = BuyerContract.objects.create(client=self.client,
                                                       name='Child Contract',
-                                                      parent=parent_contract)
+                                                      parent=parent_contract,
+                                                      vertical=self.vertical)
 
         pk_list = [parent_contract.pk, child_contract.pk]
 
         self.assertEqual(list(grandparent_contract.descendants), pk_list)
 
-    def create_leads(self, date):
-        for i in range(1, 5):
-            Lead.objects.create(
-                campaign=self.campaign,
-                offer=self.offer,
-                data={'email': 'test_lead_secondary_{}@gmail.com'.format(i)})
-            Lead.objects.create(
-                campaign=self.campaign,
-                offer=self.offer_secondary,
-                data={'email': 'test_lead_{}@gmail.com'.format(i)}
-            )
+    def test_fpi(self):
+        offer_contract = self.buyer_contract.offer_contracts.first()
+        self.update_contract_status(self.buyer_contract, contract_constants.STATUS_ACTIVE)
+        self.update_contract_status(offer_contract, contract_constants.STATUS_ACTIVE)
 
-        for lead in Lead.objects.filter(campaign=self.campaign):
-            lead.created_at = date
-            lead.sold_at = date
-            lead.save()
+        # Add form fields to buyer and offer contracts
+        buyer_contract_form = self.buyer_contract.form
+        offer_contract_form = offer_contract.form
+        base_text_first_name = BaseTextField.objects.create(
+            name='first', label='first', type=form_constants.FIELD_TYPE_TEXT)
+        TextField.clone_base_field(
+            form=buyer_contract_form, order=1, base_field=base_text_first_name)
+        base_text_last_name = BaseTextField.objects.create(
+            name='first', label='first', type=form_constants.FIELD_TYPE_TEXT)
+        TextField.clone_base_field(
+            form=buyer_contract_form, order=2, base_field=base_text_last_name)
+        base_text_bio = BaseTextField.objects.create(
+            name='first', label='first', type=form_constants.FIELD_TYPE_TEXT)
+        TextField.clone_base_field(
+            form=offer_contract_form, order=3, base_field=base_text_bio)
+        base_option_hs_grad_year = BaseOptionField.objects.create(
+            name='hs_grad_year', label='HS Grad Year', type=form_constants.FIELD_TYPE_SELECT)
+        option_filed_hs_grad_year = OptionField.clone_base_field(
+            form=buyer_contract_form, order=4, base_field=base_option_hs_grad_year)
+        base_option_2000 = BaseOption.objects.create(
+            field=base_option_hs_grad_year, label='2000', value='2000')
+        base_option_2001 = BaseOption.objects.create(
+            field=base_option_hs_grad_year, label='2001', value='2001')
+        Option.clone_base_option(
+            field=option_filed_hs_grad_year, order=3, base_option=base_option_2000)
+        Option.clone_base_option(
+            field=option_filed_hs_grad_year, order=3, base_option=base_option_2001)
+
+        # add locations to buyer and offer contract
+        location_ut = Location.objects.create(
+            name='Utah', code='ut', scope=location_constants.SCOPE_REGION)
+        location_90210 = Location.objects.create(
+            name='90210', code='90210', scope=location_constants.SCOPE_POSTAL_CODE)
+        self.buyer_contract.geo.locations.add(location_ut)
+        offer_contract.geo.locations.add(location_90210)
+
+        response = self.c.get(self.fpi_url, data={'contract': self.buyer_contract.id})
+
+        buyer_contract_field_count = self.buyer_contract.form.fields.count()
+        offer_contract_field_count = offer_contract.form.fields.count()
+        self.assertEqual(len(response.json()['buyer_contract_fields']), buyer_contract_field_count)
+        self.assertEqual(len(response.json()['offer_contract_fields']), offer_contract_field_count)
+
+        active_offer_contracts = self.count_active_offer_contracts(self.buyer_contract)
+        self.assertEqual(len(response.json()['offer_contracts']), active_offer_contracts)
+
+        self.assertEqual(response.json()['buyer_contract_locations'][0], location_ut.code)
+        self.assertEqual(response.json()['offer_contracts'][0]['locations'][0], location_90210.code)
+
+        # Mess with contract statuses, should change what offer contracts show
+        self.update_contract_status(self.buyer_contract, contract_constants.STATUS_PAUSED)
+
+        response = self.c.get(self.fpi_url, data={'contract': self.buyer_contract.id})
+        active_offer_contracts = self.count_active_offer_contracts(self.buyer_contract)
+        self.assertEqual(len(response.json()['offer_contracts']), active_offer_contracts)
+
+    def update_contract_status(self, contract, status):
+        contract.status = status
+        contract.save()
+
+    def count_active_offer_contracts(self, buyer_contract):
+        active_offer_contracts = 0
+        for contract in buyer_contract.offer_contracts.all():
+            # contract.active is a custom property to check inherited status
+            if contract.active:
+                active_offer_contracts += 1
+        return active_offer_contracts

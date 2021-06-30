@@ -70,13 +70,13 @@ class LeadSearchForm(forms.Form):
     csv_download = forms.BooleanField(required=False)
 
     def clean_ids(self):
+        self.cleaned_data['invalid_ids'] = []
         ids = self.cleaned_data.get('ids')
         if ids:
             values = [id.strip() for id in ids.split(',')]
             leads = Lead.objects.filter(pk__in=values)
             matched = leads.values_list('pk', flat=True)
 
-            invalid_ids = []
             if len(values) > len(matched):
                 for id in values:
                     try:
@@ -84,24 +84,22 @@ class LeadSearchForm(forms.Form):
                     except ValueError:
                         raise analytics_exceptions.IntegerRequiredException(id)
                     if int_id not in matched:
-                        invalid_ids.append(id)
-                self.cleaned_data['invalid_ids'] = invalid_ids
+                        self.cleaned_data['invalid_ids'].append(id)
             return leads
         return Lead.objects.none()
 
     def clean_emails(self):
+        self.cleaned_data['invalid_emails'] = []
         emails = self.cleaned_data.get('emails')
         if emails:
             values = [email.strip() for email in emails.split(',')]
             leads = Lead.objects.filter(data__email__in=values)
             matched = leads.values_list('data__email', flat=True)
 
-            invalid_emails = []
             if len(values) > len(matched):
                 for email in values:
                     if email not in matched:
-                        invalid_emails.append(email)
-                self.cleaned_data['invalid_emails'] = invalid_emails
+                        self.cleaned_data['invalid_emails'].append(email)
             return leads
         return Lead.objects.none()
 

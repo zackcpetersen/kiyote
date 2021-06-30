@@ -7,15 +7,17 @@ from rest_framework.authentication import SessionAuthentication, \
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from buyers import forms as buyer_forms
 from buyers.api.serializers import BuyerContractSerializer, \
     BuyerContractStatusSerializer, BuyerGroupSerializer, OfferSerializer, \
-    OfferContractSerializer, OfferContractStatusSerializer
-from buyers.forms import BuyerContractCapsForm, ScheduleBuyerContractForm, \
-    BuyerContractStatusForm, OfferContractCapsForm, OfferContractStatusForm, \
-    ScheduleOfferContractForm
-from buyers.models import Offer, BuyerContract, BuyerGroup, OfferContract
+    OfferContractSerializer, OfferContractStatusSerializer, \
+    OfferUrlSerializer, FpiBuyerSerializer
+from buyers.models import BuyerContract, BuyerGroup, Offer, OfferUrl, \
+    OfferContract
 from caps.controllers import ContractCapsCalendarController
 from contracts import constants as contract_constants
+from forms import models as form_models
+from neutron.csv_controller import GenerateCSVController
 
 
 class OfferViewSet(viewsets.ModelViewSet):
@@ -27,6 +29,17 @@ class OfferViewSet(viewsets.ModelViewSet):
 
     queryset = Offer.objects.all()
     serializer_class = OfferSerializer
+
+
+class OfferUrlViewSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows offer urls to be viewed
+    """
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    queryset = OfferUrl.objects.all()
+    serializer_class = OfferUrlSerializer
 
 
 class OfferContractViewSet(viewsets.ModelViewSet):
@@ -63,7 +76,7 @@ class BuyerContractCalendar(ContractCapsCalendarController, views.APIView):
     def get(self, request, pk):
         data = copy.deepcopy(request.GET)
         data.update({'buyer_contract': pk})
-        form = BuyerContractCapsForm(data=data)
+        form = buyer_forms.BuyerContractCapsForm(data=data)
         if form.is_valid():
             buyer_contract = form.cleaned_data.get('buyer_contract')
             caps_pk = buyer_contract.caps.pk
@@ -89,7 +102,7 @@ class OfferContractCalendar(ContractCapsCalendarController, views.APIView):
     def get(self, request, pk):
         data = copy.deepcopy(request.GET)
         data.update({'offer_contract': pk})
-        form = OfferContractCapsForm(data=data)
+        form = buyer_forms.OfferContractCapsForm(data=data)
         if form.is_valid():
             offer_contract = form.cleaned_data['offer_contract']
             caps_pk = offer_contract.caps.pk
@@ -117,7 +130,7 @@ class BulkUpdateBuyerContractStatus(views.APIView):
     authentication_classes = [SessionAuthentication, TokenAuthentication]
 
     def post(self, request):
-        form = BuyerContractStatusForm(request.data)
+        form = buyer_forms.BuyerContractStatusForm(request.data)
         if form.is_valid():
             contracts = form.cleaned_data['contracts']
             status = form.cleaned_data['status']
@@ -141,10 +154,10 @@ class ArchivedBuyerContracts(views.APIView):
 
 class ScheduleBuyerContract(views.APIView):
     def post(self, request):
-        form = ScheduleBuyerContractForm(request.data)
+        form = buyer_forms.ScheduleBuyerContractForm(request.data)
         if form.is_valid():
             contracts = form.cleaned_data['contracts']
-            contracts.update(scheduled_start=form.cleaned_data['start'],
+            contracts.update(activate_at=form.cleaned_data['start'],
                              status=contract_constants.STATUS_PAUSED)
             serializer = BuyerContractStatusSerializer(contracts, many=True)
             return Response(status=200, data=serializer.data)
@@ -158,7 +171,7 @@ class BulkUpdateOfferContractStatus(views.APIView):
     authentication_classes = [SessionAuthentication, TokenAuthentication]
 
     def post(self, request):
-        form = OfferContractStatusForm(request.data)
+        form = buyer_forms.OfferContractStatusForm(request.data)
         if form.is_valid():
             contracts = form.cleaned_data['contracts']
             status = form.cleaned_data['status']
@@ -182,11 +195,104 @@ class ArchivedOfferContracts(views.APIView):
 
 class ScheduleOfferContract(views.APIView):
     def post(self, request):
-        form = ScheduleOfferContractForm(request.data)
+        form = buyer_forms.ScheduleOfferContractForm(request.data)
         if form.is_valid():
             contracts = form.cleaned_data['contracts']
-            contracts.update(scheduled_start=form.cleaned_data['start'],
+            contracts.update(activate_at=form.cleaned_data['start'],
                              status=contract_constants.STATUS_PAUSED)
             serializer = OfferContractStatusSerializer(contracts, many=True)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
+
+
+class FpiDownloadView(views.APIView):
+    def get(self, request):
+        form = buyer_forms.BuyerContractFpiForm(request.GET)
+        if form.is_valid():
+            contract = form.cleaned_data['contract']
+            active_offer_contracts = [offer_contract.pk for offer_contract in
+                                      contract.offer_contracts.all() if
+                                      offer_contract.active or offer_contract.paused]
+
+            fields_and_locations = {
+                'buyer_contract_fields': self.format_fields(
+                    contract.fields,
+                    offers=active_offer_contracts),
+                'buyer_contract_locations': list(contract.inherited_locations.values_list('code', flat=True)),
+                'offer_contract_fields': self.format_fields(self.offer_contract_fields(contract)),
+                'offer_contracts': self.offer_values(contract),
+            }
+
+            serializer = FpiBuyerSerializer(fields_and_locations)
+            if form.cleaned_data.get('csv_download'):
+                return self.fpi_csv(fields_and_locations, contract)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+    def offer_values(self, contract):
+        offers = []
+        for offer_contract in contract.offer_contracts.all().select_related(
+                'offer__product__product_group__brand'):
+            # Cannot call values() here because of 'active' and
+            # inherited_status custom properties
+            if offer_contract.active:
+                offer = offer_contract.offer
+                offer_values = {
+                    'offer_contract_id': offer_contract.id,
+                    'product': offer.product.name,
+                    'brand': offer.product.product_group.brand.name,
+                    'vertical': offer.contract.vertical,
+                    'status': offer.contract.inherited_status,
+                    'locations': None
+                }
+                locations = offer_contract.geo.locations
+                if locations.exists():
+                    offer_values['locations'] = list(locations.values_list('code', flat=True))
+                offers.append(offer_values)
+        return offers
+
+    def offer_contract_fields(self, contract):
+        offer_contract_fields = form_models.Field.objects.none()
+        for offer_contract in contract.offer_contracts.all().prefetch_related('form__fields'):
+            if offer_contract.active:
+                if offer_contract.form:
+                    offer_contract_fields = offer_contract_fields.union(
+                        offer_contract.form.fields.all())
+        return offer_contract_fields
+
+    def format_fields(self, fields, offers=None):
+        formatted_fields = []
+        for field in fields:
+            offers = [field.form.offercontract.pk] if hasattr(
+                field.form, 'offercontract') else offers
+            type_field = field.get_type_field
+            field_values = {
+                'id': type_field.id,
+                'name': type_field.base_field_name,
+                'label': type_field.label,
+                'type': type_field.type,
+                'offer_contract_ids': offers,
+                'options': None
+            }
+            if isinstance(type_field, form_models.OptionField):
+                field_values['options'] = type_field.options.values_list('label', 'mapping')
+            elif isinstance(type_field, form_models.BooleanField):
+                field_values['options'] = [('true', True), ('false', False)]
+            formatted_fields.append(field_values)
+        return formatted_fields
+
+    def fpi_csv(self, fields_and_locations, contract):
+        rows = []
+        for header, items in fields_and_locations.items():
+            if items:
+                rows.append([header])
+                row = list(items[0].keys()) if isinstance(items[0], dict) else [items]
+                rows.append(row)
+                for item in items:
+                    if isinstance(item, dict):
+                        rows.append(list(item.values()))
+            rows.append([''])
+
+        filename = 'FPI Download - {}'.format(contract.name)
+        controller = GenerateCSVController(headers=[filename], rows=rows, filename=filename)
+        return controller.create_csv()

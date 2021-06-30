@@ -15,5 +15,6 @@ urlpatterns = [
     path('caps-calendar/partners/<pk>/', partner_views.PartnerContractCalendar.as_view()),
     path('update-status/partners/', partner_views.BulkUpdatePartnerContractStatus.as_view()),
     path('archived-contracts/partners/', partner_views.ArchivedPartnerContracts.as_view()),
-    path('schedule-start/partners/', partner_views.SchedulePartnerContract.as_view())
+    path('schedule-start/partners/', partner_views.SchedulePartnerContract.as_view()),
+    path('update-alternate-id-status/', partner_views.UpdateAlternateIdStatus.as_view())
 ]

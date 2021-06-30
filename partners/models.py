@@ -1,21 +1,16 @@
 from django.db import models
 from django.db.models import Q
-from django.db.models.signals import pre_save
+from django.db.models.signals import pre_save, post_save
 from django.dispatch import receiver
 
 from contracts.models import Contract
+from neutron import utils as neutron_utils
 from neutron.mixins import TimestampMixin
+from partners import constants as partners_constants
 from partners.exceptions import PricingTierLowerBoundException, \
     UniquePricingTierException, PricingTierDoesNotExist
 from partners.mixins import PartnerContractPingBackMixin, \
     PartnerContractSuppressionMixin, PartnerContractCapsMixin
-
-
-class Channel(models.Model):
-    name = models.CharField(max_length=255, blank=True, null=True)
-
-    def __str__(self):
-        return '{}'.format(self.name)
 
 
 @receiver(pre_save, sender='partners.PricingTier')
@@ -34,6 +29,43 @@ def check_unique_pricing_tier(sender, instance, **kwargs):
 pre_save.connect(check_unique_pricing_tier, sender='partners.PricingTier')
 
 
+@receiver(pre_save, sender='partners.Campaign')
+def generate_campaign_code(sender, instance, **kwargs):
+    # generate prefix from first character of each word in contract name
+    split_name = instance.contract.name.split()
+    characters = [word[0] for word in split_name]
+    code_prefix = ''.join(characters)[:3]
+    # combine prefix with campaign_code
+    campaign_code = neutron_utils.generate_random_value(
+        partners_constants.CAMPAIGN_CODE_LENGTH)
+    campaign_code_complete = '{}-{}'.format(code_prefix, campaign_code)
+    # check if campaign code is unique & generate new one if not
+    fail_unique_check = Campaign.objects.filter(code=campaign_code_complete)
+    if fail_unique_check:
+        return generate_campaign_code(sender, instance, **kwargs)
+    instance.code = campaign_code_complete
+
+
+pre_save.connect(generate_campaign_code, sender='partners.Campaign')
+
+
+@receiver(post_save, sender='partners.PartnerContract')
+def generate_alternate_ids(sender, instance, **kwargs):
+    if not instance.campaigncodealternateid_set.exists():
+        instance.generate_campaign_code_alternate_ids(
+            size=partners_constants.DEFAULT_ALTERNATE_IDS_FOR_CONTRACT)
+
+
+post_save.connect(generate_alternate_ids, sender='partners.PartnerContract')
+
+
+class Channel(models.Model):
+    name = models.CharField(max_length=255, blank=True, null=True)
+
+    def __str__(self):
+        return '{}'.format(self.name)
+
+
 class PartnerContract(PartnerContractCapsMixin,
                       PartnerContractSuppressionMixin,
                       PartnerContractPingBackMixin,
@@ -43,23 +75,38 @@ class PartnerContract(PartnerContractCapsMixin,
     pricing_tier_group = models.ForeignKey('partners.PricingTierGroup',
                                            on_delete=models.SET_NULL,
                                            null=True, blank=True)
+    minimum_rpl = models.DecimalField(max_digits=20, decimal_places=2,
+                                      blank=True, null=True)
 
     def __str__(self):
         return '{} ({})'.format(self.name, self.pk)
+
+    def get_alternate_ids(self):
+        return self.campaigncodealternateid_set.all()
+
+    def generate_campaign_code_alternate_ids(self, size):
+        for i in range(size):
+            CampaignCodeAlternateId.create_with_random(self)
+
+    def select_random_alternate_id(self):
+        q = self.campaigncodealternateid_set.filter(enabled=True)
+        if q.count() == 0:
+            return None
+        return q.order_by('?')[0].random_id
 
 
 class Campaign(TimestampMixin, models.Model):
     contract = models.ForeignKey(PartnerContract, on_delete=models.PROTECT)
 
     name = models.CharField(max_length=255, verbose_name='Campaign Name')
-    code = models.CharField(max_length=255, verbose_name='Campaign Code')
+    code = models.CharField(max_length=255, unique=True)
+
+    def __str__(self):
+        return 'Campaign {}'.format(self.name)
 
     @property
     def client(self):
         return self.contract.client.pk
-
-    def __str__(self):
-        return 'Campaign {}'.format(self.name)
 
 
 class PricingTierGroup(models.Model):
@@ -97,3 +144,24 @@ class PricingTier(models.Model):
                                          self.upper_bound,
                                          self.payout,
                                          self.pricing_tier_group)
+
+
+class CampaignCodeAlternateId(models.Model):
+    contract = models.ForeignKey(PartnerContract, on_delete=models.CASCADE)
+    random_id = models.CharField(max_length=12, unique=True)
+    enabled = models.BooleanField(default=True)
+
+    @classmethod
+    def create_with_random(cls, contract):
+        return cls.objects.create(
+            contract=contract, random_id=cls.generate_random_id())
+
+    @classmethod
+    def generate_random_id(cls):
+        random_id = neutron_utils.generate_random_value(
+            partners_constants.ALTERNATE_ID_RANDOM_ID_LENGTH)
+        if not cls.objects.filter(random_id=random_id).exists():
+            return random_id
+
+    class Meta:
+        ordering = ['id']

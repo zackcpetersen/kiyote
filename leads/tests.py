@@ -12,7 +12,8 @@ from accounts.models import User
 from buyers.models import BuyerContract, Offer, OfferContract
 from caps.models import Caps
 from clients.models import Client
-from contracts.models import ContractRelation
+from contracts import constants as contract_constants
+from contracts.models import ContractRelation, Vertical
 from deliveries import constants as delivery_constants
 from deliveries.models import BuyerDelivery
 from leads import constants as lead_constants
@@ -29,8 +30,9 @@ class LeadTests(TenantTestCase):
                                             slug='powerlifting-gym-utah')
 
         # Create BuyerContracts
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
-            client=self.client, name='Utah Gyms')
+            client=self.client, name='Utah Gyms', vertical=self.vertical)
 
         # Create Tier J
         self.tier_j = PricingTierGroup.objects.create(name='Tier J')
@@ -93,7 +95,7 @@ class LeadTests(TenantTestCase):
             created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
         self.product_group = ProductGroup.objects.create(
             name='Test Product Group', short_description='testing',
-            brand=self.brand, vertical='solar', created_at=datetime.now(),
+            brand=self.brand, created_at=datetime.now(),
             updated_at=datetime.now())
         self.product = Product.objects.create(name='Quarantine Muscle Egg',
                                               short_description='testing',

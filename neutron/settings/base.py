@@ -26,6 +26,19 @@ SECRET_KEY = '#qsb&(_m*q3rrir=h0ai)cop3)ux3t1!x_s5s!)%y+=+o8me5i'
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
 
+# For automatic server (5xx) error emails
+# https://docs.djangoproject.com/en/3.2/howto/error-reporting/
+ADMINS = [
+    ('Zack', 'zack@neutroninteractive.com'),
+    ('Kevin', 'kevin@neutroninteractive.com'),
+    ('Emily', 'emily@neutroninteractive.com'),
+    ('Mickey', 'mickey@neutroninteractive.com'),
+    ('Felicia', 'felicia@neutroninteractive.com'),
+    ('Ryan', 'ryank@neutroninteractive.com'),
+    ('Adam', 'adamf@neutroninteractive.com'),
+]
+SERVER_EMAIL = 'dev@neutroninteractive.com'
+
 ALLOWED_HOSTS = ['*']
 
 # Django Tenants Database Settings
@@ -178,7 +191,6 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/3.0/howto/static-files/
 
 REST_FRAMEWORK = {
-    'EXCEPTION_HANDLER': 'neutron.exception_handler.neutron_exception_handler',
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework.authentication.SessionAuthentication',
         'rest_framework.authentication.TokenAuthentication',
@@ -204,3 +216,4 @@ CELERY_TIMEZONE = 'America/Denver'
 # Elasticsearch
 USE_ELASTIC = True
 ELASTIC_SEARCH_URL = 'http://localhost:9200/'
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'

@@ -66,7 +66,7 @@ class ProductGroupViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows Products to be viewed or edited.
     """
-    queryset = ProductGroup.objects.all().order_by('-created_at')
+    queryset = ProductGroup.objects.all().order_by('-created_at').select_related('brand')
     serializer_class = ProductGroupSerializer
 
 
@@ -74,7 +74,7 @@ class ProductViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows Products to be viewed or edited.
     """
-    queryset = Product.objects.all().order_by('-created_at')
+    queryset = Product.objects.all().order_by('-created_at').select_related('product_group__brand', 'product_group__campus')
     serializer_class = ProductSerializer
 
 
@@ -82,7 +82,7 @@ class CampusViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows Campuses to be viewed or edited.
     """
-    queryset = Campus.objects.all().order_by('-created_at')
+    queryset = Campus.objects.all().order_by('-created_at').select_related('brand')
     serializer_class = CampusSerializer
 
 
