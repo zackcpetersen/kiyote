@@ -41,7 +41,10 @@ def sync_offer_offercontract(sender, instance, **kwargs):
 @receiver(post_save, sender='buyers.OfferContract')
 def create_offer(sender, instance, **kwargs):
     if not hasattr(instance, 'offer'):
-        product = Product.objects.get(pk=instance.offer_data.get('product_id'))
+        product_id = instance.offer_data.get('product_id')
+        if not product_id or not isinstance(product_id, int):
+            raise OfferDataRequiredException(instance)
+        product = Product.objects.get(pk=product_id)
         Offer.objects.create(name=instance.name, product=product, contract=instance)
 
 

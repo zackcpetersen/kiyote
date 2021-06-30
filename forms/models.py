@@ -220,7 +220,11 @@ class Field(models.Model):
 
     @property
     def contract(self):
-        return self.form.buyercontract.pk if self.form.buyercontract else self.form.offercontract.pk
+        if hasattr(self.form, 'buyercontract'):
+            return self.form.buyercontract.pk
+        elif hasattr(self.form, 'offercontract'):
+            return self.form.offercontract.pk
+        return None
 
     def generate(self):
         return self.get_type_field.generate()
