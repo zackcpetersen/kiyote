@@ -2,13 +2,12 @@ from rest_framework import serializers
 
 from buyers.models import BuyerContract, Offer, OfferContract
 from forms.api.serializers import FieldRelatedField, FormSerializer
-from forms.models import Form
+from integrations.api.serializers import IntegrationSearchSerializer
 from products.api.serializers import BrandBannerSerializer, \
     BrandLogoSerializer, CampusBannerSerializer, CampusLogoSerializer
-from products.models.core_models import Brand, Product, ProductGroup, \
-    BrandBanner, BrandLogo
-from products.models.education_models import Campus, CampusBanner, \
-    CampusLogo, EducationProduct
+from products.models.core_models import Brand, Product, ProductGroup
+from products.models.education_models import Campus, EducationProduct
+from search.models import ParentSearch
 
 
 class SearchProductSerializer(serializers.ModelSerializer):
@@ -257,3 +256,11 @@ class CompleteOfferContentSerializer(serializers.Serializer):
             'vertical_id': offer.contract.parent.vertical.id
         }
         return offer_meta
+
+
+class ParentSearchSerializer(serializers.ModelSerializer):
+    integration_searches = IntegrationSearchSerializer(read_only=True, many=True)
+
+    class Meta:
+        model = ParentSearch
+        fields = ['id', 'created_at', 'updated_at', 'vertical', 'campaign', 'search_params', 'integration_searches']
