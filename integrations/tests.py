@@ -10,13 +10,17 @@ from clients.models import Client
 from contracts import constants as contract_constants
 from contracts.models import Vertical
 from integrations.controllers.leadhoop import constants as leadhoop_constants
+from integrations.controllers.leadhoop.example_search_response import astoria_search_response, \
+    standardized_response
 from integrations import models as integration_models
 from leads.models import Lead
 from partners.models import Campaign, Channel, PartnerContract
+from search.models import ParentSearch
 
 
 class ApiIntegrationTests(TenantTestCase):
     def setUp(self):
+        self.maxDiff = None
         self.api_client = Client.objects.create(name='LeadHoop', slug='leadhoop-api')
         self.api_channel = Channel.objects.create(name='API Contracts')
         self.education_vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
@@ -177,3 +181,16 @@ class ApiIntegrationTests(TenantTestCase):
             lead.created_at = date
             lead.sold_at = date
             lead.save()
+
+    def test_leadhoop_standardization(self):
+        parent_search = ParentSearch.objects.create(vertical=self.education_vertical, campaign=self.campaign)
+        leadhoop_search = integration_models.LeadHoopIntegrationSearch.objects.create(
+            integration=self.api_integration_astoria, parent=parent_search,
+            parsed_response=astoria_search_response, status_code=200,
+            raw_response=str(astoria_search_response),
+            has_results=True, successful=True)
+
+        leadhoop_search.standardize_response()
+
+        self.assertEqual(len(leadhoop_search.standardized_response['offers']),
+                         len(standardized_response['offers']))
