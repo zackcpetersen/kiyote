@@ -231,7 +231,7 @@ class Command(BaseCommand):
             name='ProvideMediaWeb',
             contract=self.integration_contract_provide,
             search_url='http://providemedia-api.leadhoop.com/v1/searches',
-            submit_url='http://providemedia-api.leadhoop.com/v1/lead_requests',
+            # submit_url='http://providemedia-api.leadhoop.com/v1/lead_requests',
             api_partner_code='s0O5wBs6hmiRyf7cqp1Eqw',
             api_username='RyanK1',
             api_password='WebNeu#@!',
@@ -240,7 +240,7 @@ class Command(BaseCommand):
             name='AstoriaWeb',
             contract=self.integration_contract_astoria,
             search_url='http://astoria-api.leadhoop.com/v1/searches',
-            submit_url='http://astoria-api.leadhoop.com/v1/lead_requests',
+            # submit_url='http://astoria-api.leadhoop.com/v1/lead_requests',
             api_partner_code='Kvq1piITHvLRokf7VaJbYw',
             api_username='Ninteractive',
             api_password='E6B139dfyXye')

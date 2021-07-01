@@ -10,10 +10,10 @@ from buyers.exceptions import BuyerGroupDuplicateLeadException, OfferDataRequire
     ValidProductRequiredException
 from buyers.mixins import BuyerContractChannelMixin, BuyerContractFormMixin, \
     BuyerContractCapsMixin, ContractSuppressionMixin, ContractGeosMixin, \
-    BuyerContractDeliveriesMixin, OfferContractCapsMixin, SisterBrandMixin, \
+    OfferContractCapsMixin, SisterBrandMixin, \
     MinimumRplMixin
+from contracts.mixins import ContractDeliveriesMixin
 from contracts.models import Contract
-from forms.models import Field
 from leads.models import Lead
 from neutron.mixins import TimestampMixin
 from products.models.core_models import Product
@@ -59,7 +59,7 @@ class BuyerGroup(TimestampMixin, models.Model):
         return 'BuyerGroup: {}'.format(self.name)
 
 
-class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
+class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
                     BuyerContractFormMixin, BuyerContractCapsMixin,
                     ContractSuppressionMixin, ContractGeosMixin,
                     SisterBrandMixin, MinimumRplMixin, Contract):

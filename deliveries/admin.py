@@ -1,10 +1,6 @@
 from django.contrib import admin
 
-from deliveries.models import BuyerDelivery
+from deliveries.models import BuyerDelivery, IntegrationDelivery
 
-
-class DeliveriesAdmin(admin.ModelAdmin):
-    pass
-
-
-admin.site.register(BuyerDelivery, DeliveriesAdmin)
+admin.site.register(BuyerDelivery, admin.ModelAdmin)
+admin.site.register(IntegrationDelivery, admin.ModelAdmin)
