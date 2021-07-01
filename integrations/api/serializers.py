@@ -38,7 +38,7 @@ class ApiIntegrationContractSerializer(serializers.ModelSerializer):
     form = FormSerializer(read_only=True)
     caps = CapsSerializer(read_only=True)
     client_data = serializers.SerializerMethodField()
-    apiintegration = IntegrationRelatedSerializer()
+    integration = serializers.SerializerMethodField()
 
     class Meta:
         model = integration_models.ApiIntegrationContract
@@ -46,6 +46,10 @@ class ApiIntegrationContractSerializer(serializers.ModelSerializer):
 
     def get_client_data(self, integration_contract):
         return IntegrationIdNameSlugSerializer(integration_contract.client).data
+
+    def get_integration(self, integration_contract):
+        if hasattr(integration_contract, 'apiintegration'):
+            return IntegrationRelatedSerializer(integration_contract.apiintegration).data
 
 
 class IntegrationSearchSerializer(serializers.ModelSerializer):
