@@ -16,6 +16,8 @@ class ApiIntegrationContract(integration_mixins.ApiIntegrationContractCapsMixin,
                              ContractDeliveriesMixin, ContractFormMixin,
                              ContractSuppressionMixin, ContractGeosMixin, Contract):
     order = models.PositiveIntegerField()
+    revenue_method = models.ForeignKey('deliveries.IntegrationDelivery', null=True,
+                                       blank=True, on_delete=models.SET_NULL)
 
     def __str__(self):
         return 'API Contract - {}'.format(self.name)

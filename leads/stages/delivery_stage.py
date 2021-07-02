@@ -44,8 +44,8 @@ class DeliveryStage(StageInterface):
                 transaction.save()
                 processed.append(transaction)
 
-        # TODO we will want to set a constraint so that a buyer contract must have a
-        #  revenue method if it has deliveries - will allow us to eliminate this code
+        # TODO update buyer contract revenue method to first found delivery if rev method doesn't exist
+        #  should be able to remove this code after
         if processed:
             successful_transaction = processed[0]
             for transaction in processed:
