@@ -38,7 +38,13 @@ TRANSACTION_TYPE_CHOICES = [
     (TRANSACTION_REVENUE, 'RevenueTransaction'),
 ]
 
-INTERNAL_SCRUB_ORDER = (
+INTEGRATION_STAGE_ORDER = (
+    (TRANSACTION_DELIVERIES, 'Lead Delivery', 'DeliveryStage'),
+    (TRANSACTION_PING_BACK, 'Ping Back', 'PingBackStage'),
+    (TRANSACTION_REVENUE, 'Revenue', 'RevenueStage')
+)
+
+INTERNAL_STAGED_ORDER = (
     # (TRANSACTION_CHANNELS, 'Channels Check', 'ChannelStage'),
     (TRANSACTION_DUPES, 'Duplicates Check', 'DuplicateStage'),
     (TRANSACTION_BUYER_GROUP, 'Buyer Group Duplicate Check', 'BuyerGroupStage'),

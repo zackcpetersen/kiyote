@@ -33,4 +33,4 @@ class LeadSubmitForm(forms.Form):
             self.cleaned_data['external_search'] = external_search.first().get_search_integration_type
         else:
             self.add_error('offer_hash', 'Offer hash not found - check the search_id and try again!')
-        return self.data['offer_hash']
+        return offer_hash

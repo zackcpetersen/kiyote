@@ -34,65 +34,19 @@ class LeadRetrieveUpdateViewSet(viewsets.GenericViewSet,
 
 
 class SubmissionView(views.APIView):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    # authentication_classes = [SessionAuthentication, TokenAuthentication]
+    # permission_classes = [IsAuthenticated]
 
     def post(self, request):
         form = LeadSubmitForm(request.data)
         if form.is_valid():
             parent_search = form.cleaned_data['search_id']
-            external_search = form.cleaned_data.get('external_search')
-            if external_search:
-                return self.submit_external(external_search, parent_search, form, request)
-            return self.submit_internal(parent_search, form, request)
+            lead_controller = LeadCreationController(parent_search, form, request)
+            stages_controller = LeadStageController(lead=lead_controller.lead, stages=lead_controller.stage_order)
+            successful = stages_controller.execute_stages(False)
+            lead_controller.stage_status['successful'] = successful
+            return Response(status=200, data=lead_controller.stage_status)
         return Response(status=400, data=form.errors)
-
-    @staticmethod
-    def submit_external(external_search, parent_search, form, request):
-        params = external_search.offer_hashes.get(form.cleaned_data['offer_hash'])
-        request_data = copy.deepcopy(request.data)
-
-        # Removing fields not in one of our forms - assuming they belong in external submit
-        [request_data.pop(key) for key in form.cleaned_data.keys() if key in request_data]
-        params.update(request_data)
-        controller = eval(external_search.integration.api_name.controller)(
-            fields=params, integration=external_search.integration.api_name, search=False)
-
-        if controller.successful:
-            lead_data = {**parent_search.search_params, **request_data}
-            lead = Lead.objects.create(
-                api_contract=external_search.integration.contract,
-                campaign=parent_search.campaign,
-                data=lead_data)
-            external_search.lead = lead
-            external_search.save()
-
-            controller.create_delivery_transaction(lead)
-        return Response(status=200, data=controller.parsed_response)
-
-    @staticmethod
-    def submit_internal(parent_search, form, request):
-        offer_form = form.cleaned_data['offer'].contract.form.generate(request.data)
-        if offer_form.is_valid():
-            campaign = parent_search.campaign
-            lead_data = {**parent_search.search_params,
-                         **offer_form.cleaned_data}
-            lead = Lead.objects.create(
-                offer=form.cleaned_data['offer'],
-                campaign=campaign,
-                data=lead_data)
-
-            # TODO change to synchronous stages only
-            stages = INTERNAL_SCRUB_ORDER
-            controller = LeadStageController(lead=lead, stages=stages)
-            successful = controller.execute_stages(False)
-            if successful:
-                data = {'lead_id': lead.pk,
-                        'campaign': campaign.code}
-                return Response(status=200, data=data)
-            else:
-                return Response(status=400)
-        return Response(status=400, data=offer_form.errors)
 
 
 class ReasonViewSet(viewsets.ModelViewSet):

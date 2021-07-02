@@ -79,7 +79,7 @@ class ContractDeliveriesMixin:
             for ancestor in self.get_ancestors(ascending=True, include_self=True):
                 if ancestor.deliveries.exists():
                     for delivery in ancestor.deliveries.all():
-                        testing = True if ancestor.status == contract_constants.STATUS_TESTING else False
+                        testing = True if ancestor.inherited_status == contract_constants.STATUS_TESTING else False
                         delivery_type = eval(delivery.type)(lead_data, delivery, testing=testing)
                         deliveries.append(delivery_type.deliver())
             return deliveries
