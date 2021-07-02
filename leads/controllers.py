@@ -25,12 +25,45 @@ class LeadStageController:
             else:
                 for stage_name, stage_description, stage_class_name in self.stages:
                     stage = eval(stage_class_name).process(self.lead.pk, self.transaction_group_uuid)
+        # TODO return if lead was successful or not
 
     def execute_stage(self, lead, stage, task=False):
         success, transaction = stage.process(self.lead.pk, self.transaction_group_uuid)
 
-# API Submit Case.  Syncrenously processes all stages other than delivery, post delivery, and ping back
-    # If a pre delivery stage fails run all other pre delivery stages as group.
-    # If all stages are successful run delivery, post delivery, and ping back as chain
-# Pre Delivery Stage Restart.  Rerun Stage as chord and check if delivery stages should run with callback
-# Delivery Stage Restart, Re Run delivery, post delivery, and ping back as chain.
+
+class LeadCreationController:
+    def __init__(self, parent_search, form, request):
+        self.parent_search = parent_search
+        self.form = form
+        self.form_data = self.form.cleaned_data
+        self.request = request
+        self.external_search = self.form.cleaned_data.get('external_search')
+        lead_serializer = LeadDataSerializer(self.form.cleaned_data)
+
+        self.lead = Lead.objects.create(
+            campaign=parent_search.campaign,
+            data=lead_serializer.data)
+        self.create_lead_request()
+
+        if self.external_search:
+            self.stage_order = lead_constants.INTEGRATION_STAGE_ORDER
+            self.lead.api_contract = self.external_search.integration.contract
+            lead_data = form.cleaned_data.get('external_search').offer_hashes.get(
+                form.cleaned_data['offer_hash'])
+            lead_data.update(**form.data)
+        else:
+            self.stage_order = lead_constants.INTERNAL_STAGED_ORDER
+            self.lead.offer = self.form.cleaned_data['offer']
+            lead_data = {**form.data, **form.cleaned_data}
+        [lead_data.pop(key) for key in form.cleaned_data.keys() if key in lead_data]
+        self.lead.data['submit_data'] = lead_data
+        self.lead.save()
+
+        self.stage_status = {'lead_id': self.lead.pk,
+                             'successful': False}
+
+    def create_lead_request(self):
+        return LeadRequest.objects.create(
+            lead=self.lead,
+            headers=dict(self.request.headers),
+            data=self.request.data)

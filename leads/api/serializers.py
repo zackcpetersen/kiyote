@@ -1,9 +1,12 @@
 from rest_framework import serializers
 
+from buyers.api.serializers import OfferSerializer
+from integrations.api.serializers import IntegrationSearchSerializer
 from leads.models import Lead, Reason, RegexPiece, ReasonMapping, Transaction, \
     ChannelTransaction, DuplicateTransaction, GeoTransaction, FormTransaction, \
     CapTransaction, SuppressionTransaction, BuyerGroupTransaction,\
     PingBackTransaction, DeliveryTransaction, RevenueTransaction
+from search.api.serializers import ParentSearchSerializer
 
 
 class LeadIdNameSerializer(serializers.Serializer):
@@ -204,3 +207,15 @@ class RegexPieceSerializer(serializers.ModelSerializer):
     class Meta:
         model = RegexPiece
         fields = '__all__'
+
+
+class LeadDataSerializer(serializers.Serializer):
+    parent_search = serializers.SerializerMethodField()
+    offer_hash = serializers.CharField()
+    offer = OfferSerializer(required=False)
+    external_search = IntegrationSearchSerializer(required=False)
+
+    def get_parent_search(self, lead_data):
+        parent_search = lead_data.get('search_id')
+        if parent_search:
+            return ParentSearchSerializer(parent_search).data

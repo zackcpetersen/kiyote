@@ -14,12 +14,8 @@ class DeliveryStage(StageInterface):
     @app.task(name="DeliveryStage")
     def process(lead_pk, transaction_group_uuid):
         lead = Lead.objects.get(pk=lead_pk)
-
-        buyer_contract = lead.offer.contract.parent
-        mappings = buyer_contract.generate_delivery_form(lead.data)
-        lead_data = mappings if mappings else lead.data
-        deliveries = buyer_contract.attempt_delivery(lead_data)
-
+        contract = lead.get_revenue_method_contract()
+        deliveries = lead.get_deliveries(contract)
         processed = []
         revenue_transaction = None
         for delivery in deliveries:
@@ -33,8 +29,9 @@ class DeliveryStage(StageInterface):
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
 
             if delivery.success:
-                if buyer_contract.revenue_method == delivery.delivery:
+                if contract.revenue_method == delivery.delivery:
                     lead.sold_at = datetime.datetime.now(tz=pytz.UTC)
+                    lead.save()
                     revenue_transaction = transaction
                 transaction.status = TRANSACTION_STATUS_SUCCESS
                 transaction.save()
