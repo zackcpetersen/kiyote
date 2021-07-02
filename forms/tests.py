@@ -4,12 +4,17 @@ from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
-from buyers.exceptions import ContractDuplicateFieldException
-from buyers.models import BuyerContract
+from buyers.models import BuyerContract, OfferContract
 from clients.models import Client
+from contracts import constants as contract_constants
+from contracts import exceptions as contract_exceptions
+from contracts.models import Vertical
 from forms import constants
 from forms.models import BaseOption, BaseOptionField, BaseTextField, \
-    Option, OptionField, TextField, InjectedFieldType, InjectedField
+    BaseBooleanField, Option, OptionField, TextField, BooleanField, \
+    InjectedFieldType, InjectedField, AdditionalFormContentTcpa
+from neutron import constants as neutron_constants
+from products.models.core_models import Brand, Product, ProductGroup
 
 
 class CreateFormApiTest(TenantTestCase):
@@ -43,8 +48,9 @@ class CreateTextFieldApiTest(TenantTestCase):
         self.c = TenantClient(self.tenant)
         self.c.login(username='test@gmail.com', password='test')
         self.client = Client.objects.create(name='test_client')
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
-            client=self.client, name='buyer contract 1')
+            client=self.client, name='buyer contract 1', vertical=self.vertical)
         self.base_text_field = BaseTextField.objects.create(
             name='text-field-1',
             label='Text Field 1',
@@ -70,15 +76,68 @@ class CreateTextFieldApiTest(TenantTestCase):
         self.assertEqual(
             text_field_create_response.json(),
             {"id": 1,
-             "contract": 1,
+             "contract": self.buyer_contract.pk,
              "label": "Text Test Field 1",
              "mapping": "text-test-field-1",
              "order": 0,
              "type": "text",
              "deliver": True,
-             "form": 1,
-             "base_field": 1}
+             "form": self.buyer_contract.form.pk,
+             "base_field": self.base_text_field.pk}
         )
+
+
+class CreateBooleanFieldApiTest(TenantTestCase):
+    def setUp(self):
+        self.maxDiff = None
+
+        User.objects.create_user(email='test@gmail.com', first_name='test',
+                                 last_name='test', password='test')
+        self.c = TenantClient(self.tenant)
+        self.c.login(username='test@gmail.com', password='test')
+        self.client = Client.objects.create(name='test_client')
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
+        self.buyer_contract = BuyerContract.objects.create(
+            client=self.client, name='buyer contract 1', vertical=self.vertical)
+        self.base_boolean_field = BaseBooleanField.objects.create(
+            name='base-boolean-field-1',
+            label='Base Boolean Field 1',
+            description='This is a base boolean field.',
+            type=constants.FIELD_TYPE_CHECKBOX)
+
+    def test_api_boolean_field_create(self):
+        base_boolean_field_clone_response = self.c.post(
+            '/api/boolean-fields/', {
+                'label': self.base_boolean_field.label,
+                'mapping': '',
+                'form': self.buyer_contract.form.pk,
+                'type': 'checkbox',
+                'order': 0,
+                'base_field': self.base_boolean_field.pk
+            })
+        boolean_field_create_response = self.c.put(
+            '/api/boolean-fields/1/', {
+                'label': 'Test Boolean Field 1',
+                'mapping': 'test-boolean-field-1',
+                'deliver': True,
+                'form': self.buyer_contract.form.pk,
+                'base_field': self.base_boolean_field.pk
+            }, content_type='application/json')
+
+        boolean_field = BooleanField.objects.last()
+        self.assertEqual(
+            boolean_field_create_response.json(),
+            {
+                "id": boolean_field.id,
+                "contract": boolean_field.contract,
+                "label": boolean_field.label,
+                "mapping": boolean_field.mapping,
+                "order": boolean_field.order,
+                "type": boolean_field.type,
+                "deliver": boolean_field.deliver,
+                "form": boolean_field.form.pk,
+                "base_field": boolean_field.base_field.pk
+            })
 
 
 class CreateInjectedFieldApiTest(TenantTestCase):
@@ -88,8 +147,9 @@ class CreateInjectedFieldApiTest(TenantTestCase):
         self.c = TenantClient(self.tenant)
         self.c.login(username='test@gmail.com', password='test')
         self.client = Client.objects.create(name='test_client')
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
-            client=self.client, name='buyer contract 1')
+            client=self.client, name='buyer contract 1', vertical=self.vertical)
 
     def test_api_injected_field_type_create(self):
         injected_field_type_create_response = self.c.post(
@@ -133,8 +193,26 @@ class CreateAdditionalFormContentTcpaTest(TenantTestCase):
         self.c = TenantClient(self.tenant)
         self.c.login(username='test@gmail.com', password='test')
         self.client = Client.objects.create(name='test_client')
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
-            client=self.client, name='buyer contract 1')
+            client=self.client, name='buyer contract 1', vertical=self.vertical)
+        self.injected_field_type = InjectedFieldType.objects.create(
+            field_type='hidden')
+        self.leadid_toggle_field = InjectedField.objects.create(
+            form=self.buyer_contract.form, field_type=self.injected_field_type,
+            field_key='leadid_toggle', field_value='', posting_params='')
+        self.base_boolean_field = BaseBooleanField.objects.create(
+            name='double_optin', label='Base Double Opt-In',
+            description='testing', type=constants.FIELD_TYPE_CHECKBOX)
+        self.double_optin_field = BooleanField.objects.create(
+            form=self.buyer_contract.form,
+            label=self.base_boolean_field.label,
+            type=self.base_boolean_field.type,
+            base_field=self.base_boolean_field)
+        self.double_optin_field.label = 'TCPA Double Opt-In'
+        self.double_optin_field.mapping = 'tcpa-double-optin'
+        self.double_optin_field.deliver = True
+        self.double_optin_field.save()
 
     def test_create_additional_form_content_tcpa(self):
         additional_form_content_create_response = self.c.post(
@@ -143,16 +221,21 @@ class CreateAdditionalFormContentTcpaTest(TenantTestCase):
                 'additional_content_type': 'tcpa',
                 'additional_content_block': 'This is a test of TCPA content.',
                 'leadid_toggle': True,
-                'double_optin': False
+                'leadid_toggle_field': self.leadid_toggle_field.pk,
+                'double_optin': True,
+                'double_optin_field': self.double_optin_field.pk
             }, content_type='application/json')
+        additional_form_content_tcpa = AdditionalFormContentTcpa.objects.last()
         self.assertEqual(
             additional_form_content_create_response.json(),
-            {"id": 1,
-             "leadid_toggle": True,
-             "double_optin": False,
-             "additional_content_type": "tcpa",
-             "additional_content_block": "This is a test of TCPA content.",
-             "form": 1}
+            {"id": additional_form_content_tcpa.id,
+             "leadid_toggle": additional_form_content_tcpa.leadid_toggle,
+             "leadid_toggle_field": additional_form_content_tcpa.leadid_toggle_field.pk,
+             "double_optin": additional_form_content_tcpa.double_optin,
+             "double_optin_field": additional_form_content_tcpa.double_optin_field.pk,
+             "additional_content_type": additional_form_content_tcpa.additional_content_type,
+             "additional_content_block": additional_form_content_tcpa.additional_content_block,
+             "form": additional_form_content_tcpa.form.pk}
         )
 
 
@@ -163,8 +246,9 @@ class DuplicateFieldExceptionTest(TenantTestCase):
         self.c = TenantClient(self.tenant)
         self.c.login(username='test@gmail.com', password='test')
         self.client = Client.objects.create(name='test_client')
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
-            client=self.client, name='buyer contract 1')
+            client=self.client, name='buyer contract 1', vertical=self.vertical)
         self.base_text_field = BaseTextField.objects.create(
             name='text-field-1',
             label='Text Field 1',
@@ -183,7 +267,7 @@ class DuplicateFieldExceptionTest(TenantTestCase):
                                    form=self.buyer_contract.form,
                                    base_field=self.base_option_field)
 
-        with self.assertRaises(ContractDuplicateFieldException):
+        with self.assertRaises(contract_exceptions.ContractDuplicateFieldException):
             OptionField.objects.create(label='Option Test Field 1',
                                        mapping='option-test-field-1',
                                        deliver=True,
@@ -197,7 +281,7 @@ class DuplicateFieldExceptionTest(TenantTestCase):
                                  form=self.buyer_contract.form,
                                  base_field=self.base_text_field)
 
-        with self.assertRaises(ContractDuplicateFieldException):
+        with self.assertRaises(contract_exceptions.ContractDuplicateFieldException):
             TextField.objects.create(label='Text Test Field 1',
                                      mapping='text-test-field-1',
                                      deliver=True,
@@ -215,8 +299,9 @@ class CreateOptionFieldApiTest(TenantTestCase):
         self.c = TenantClient(self.tenant)
         self.c.login(username='test@gmail.com', password='test')
         self.client = Client.objects.create(name='test_client')
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
-            client=self.client, name='buyer contract 1')
+            client=self.client, name='buyer contract 1', vertical=self.vertical)
         self.base_option_field = BaseOptionField.objects.create(
             name='option-field-1',
             label='Option Field 1',
@@ -327,15 +412,28 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
             name='Regular Client', slug='regular')
 
         # Create BuyerContracts
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
             client=self.client,
             name='Online Fitness',
-            rpl=Decimal(10.0)
+            rpl=Decimal(10.0),
+            vertical=self.vertical
         )
         self.buyer_contract_secondary = BuyerContract.objects.create(
             client=self.client,
             name='Home Workouts',
+            vertical=self.vertical
         )
+        self.brand = Brand.objects.create(name='test brand')
+        self.prod_group = ProductGroup.objects.create(
+            name='test prod group', brand=self.brand)
+        self.product = Product.objects.create(name='test product', product_group=self.prod_group)
+        offer_data = {'product_id': self.product.pk}
+        self.offer_contract = OfferContract.objects.create(
+            client=self.client,
+            name='Test offercontract',
+            parent=self.buyer_contract,
+            offer_data=offer_data)
 
         # Create User
         self.user = User.objects.create_user(email='test_admin@gmail.com',
@@ -355,8 +453,8 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
 
     def test_buyer_contract_form_field_add_delete(self):
         # Assert no form fields exist
-        bc_response = self.c.get('{}{}/'.format(self.buyer_url, self.buyer_contract.pk))
-        self.assertFalse(bc_response.json()['form']['fields'])
+        buyer_contract_response = self.c.get('{}{}/'.format(self.buyer_url, self.buyer_contract.pk))
+        self.assertFalse(buyer_contract_response.json()['form']['fields'])
 
         # Create base form fields
         self.base_text_first_name = BaseTextField.objects.create(
@@ -453,3 +551,27 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
         for form in response.json():
             ordered_fields = sorted(form['fields'], key=lambda x: x['id'])
             self.assertEqual(ordered_fields[-1]['label'], label)
+
+    def test_used_base_fields(self):
+        used_base_field_endpoint = '/api/used-base-fields/'
+
+        form = self.buyer_contract.form
+        base_text_field_first = BaseTextField.objects.create(
+            type=constants.FIELD_TYPE_TEXT, name='first', label='First')
+        base_text_field_last = BaseTextField.objects.create(
+            type=constants.FIELD_TYPE_TEXT, name='last', label='Last')
+
+        TextField.objects.create(form=form, base_field=base_text_field_first)
+        TextField.objects.create(form=form, base_field=base_text_field_last)
+
+        offercontract_form_pk = self.offer_contract.form.pk
+
+        response = self.c.get(used_base_field_endpoint, {'form': offercontract_form_pk})
+        expected_offercontract_data = {'parent': self.offer_contract.parent.pk,
+                                       'id': self.offer_contract.pk,
+                                       'name': self.offer_contract.name}
+        expected_used_fields = [base_text_field_first.pk, base_text_field_last.pk]
+
+        self.assertEqual(response.json()[0].get('offer_contract'), expected_offercontract_data)
+        self.assertEqual(sorted(response.json()[1].get('used_fields')),
+                         sorted(expected_used_fields))

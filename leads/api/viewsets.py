@@ -11,7 +11,7 @@ from leads.models import Lead, Reason, RegexPiece, ReasonMapping, Transaction, C
     DuplicateTransaction, GeoTransaction, FormTransaction, CapTransaction, SuppressionTransaction,\
     BuyerGroupTransaction, PingBackTransaction, DeliveryTransaction, RevenueTransaction
 from leads.api.serializers import LeadPageSerializer, ReasonSerializer, RegexPieceSerializer, ReasonMappingSerializer, \
-    TransactionSerializer, LeadModelSerializer, ChannelTransactionSerializer, DuplicateTransactionSerializer, \
+    TransactionSerializer, LeadSerializer, ChannelTransactionSerializer, DuplicateTransactionSerializer, \
     GeoTransactionSerializer, FormTransactionSerializer, CapTransactionSerializer, SuppressTransactionSerializer, \
     BuyerGroupTransactionSerializer, PingBackTransactionSerializer, DeliveryTransactionSerializer, \
     RevenueTransactionSerializer
@@ -182,4 +182,4 @@ class LeadViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     queryset = Lead.objects.all()
-    serializer_class = LeadModelSerializer
+    serializer_class = LeadSerializer

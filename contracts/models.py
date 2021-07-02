@@ -1,8 +1,23 @@
 from django.db import models
 from mptt.models import MPTTModel, TreeForeignKey
 
+from contracts import constants as contract_constants
+from contracts import exceptions as contract_exceptions
 from contracts.mixins import ContractRelationCapsMixin, ScheduledStartMixin, StatusMixin
+from forms.models import Field, Form
 from neutron.mixins import TimestampMixin
+
+
+class Vertical(models.Model):
+    name = models.CharField(max_length=255, unique=True,
+                            choices=contract_constants.VERTICAL_CHOICES)
+    form = models.OneToOneField(Form,
+                                on_delete=models.SET_NULL,
+                                null=True,
+                                blank=True)
+
+    def __str__(self):
+        return self.name
 
 
 class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
@@ -11,9 +26,64 @@ class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
 
     parent = TreeForeignKey('self', on_delete=models.CASCADE, null=True,
                             blank=True, related_name='children')
+    vertical = models.ForeignKey(Vertical, on_delete=models.PROTECT,
+                                 blank=True, null=True)
 
     class Meta:
         abstract = True
+
+    def get_contract_type(self):
+        class_name = self.__class__.__name__
+        if class_name == 'OfferContract':
+            # isinstance(self, OfferContract) would require circular import
+            contract = self.parent
+        elif class_name == 'BuyerContract' or class_name == 'PartnerContract':
+            contract = self
+        else:
+            raise contract_exceptions.OfferBuyerPartnerContractRequiredException(self)
+        return contract, class_name
+
+    @property
+    def inherited_status(self):
+        """
+        Returns highest level inherited status if not active and if it differs from self.status
+        """
+        contract, class_name = self.get_contract_type()
+        inherited = contract.get_ancestors(include_self=True).exclude(
+            status=self.status).exclude(status=contract_constants.STATUS_ACTIVE)
+        if inherited:
+            return inherited.first().status
+        return self.status
+
+    @property
+    def active(self):
+        return self.inherited_status == contract_constants.STATUS_ACTIVE
+
+    @property
+    def paused(self):
+        return self.inherited_status == contract_constants.STATUS_PAUSED
+
+    @property
+    def inherited_form(self):
+        contract, class_name = self.get_contract_type()
+        ancestors = contract.get_ancestors(include_self=True).prefetch_related('form__fields')
+        form_fields = Field.objects.none()
+        for ancestor in ancestors:
+            if ancestor.form:
+                form_fields = form_fields.union(ancestor.form.fields.all().select_related(
+                    'form__offercontract', 'form__buyercontract'))
+        if 'Buyer' in class_name:
+            form_fields = form_fields.order_by('form__buyercontract__level', 'order')
+        elif 'Partner' in class_name:
+            form_fields = form_fields.order_by('form__partnercontract__level', 'order')
+        elif 'Offer' in class_name and self.form:
+            form_fields = form_fields.union(self.form.fields.all().order_by(
+                'order').select_related('form__offercontract', 'form__buyercontract'))
+        return form_fields
+
+    @property
+    def fields(self):
+        return self.inherited_form
 
 
 class ContractRelation(ContractRelationCapsMixin):

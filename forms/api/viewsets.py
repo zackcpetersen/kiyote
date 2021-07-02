@@ -3,16 +3,17 @@ from rest_framework.response import Response
 
 from forms import forms as form_forms
 from forms.api import serializers as form_serializers
-from forms.models import Form, BaseTextField, BaseOptionField, BaseOption, \
-    TextField, OptionField, Option, InjectedField, InjectedFieldType, \
-    AdditionalFormContentTcpa
+from forms.models import Form, BaseTextField, BaseBooleanField, \
+    BaseOptionField, BaseOption, TextField, BooleanField, OptionField, \
+    Option, InjectedField, InjectedFieldType, AdditionalFormContentTcpa
 
 
 class FormViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows Forms to be viewed.
     """
-    queryset = Form.objects.all()
+    queryset = Form.objects.all().select_related('buyercontract', 'offercontract').prefetch_related(
+        'fields', 'injected_fields', 'additional_form_content_tcpa')
     serializer_class = form_serializers.FormSerializer
 
 
@@ -22,6 +23,14 @@ class BaseTextFieldFormSet(viewsets.ModelViewSet):
     """
     queryset = BaseTextField.objects.all()
     serializer_class = form_serializers.BaseTextFieldSerializer
+
+
+class BaseBooleanFieldFormSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows BaseBooleanFields to be viewed
+    """
+    queryset = BaseBooleanField.objects.all()
+    serializer_class = form_serializers.BaseBooleanFieldSerializer
 
 
 class BaseOptionFieldFormSet(viewsets.ModelViewSet):
@@ -68,6 +77,14 @@ class TextFieldFormSet(viewsets.ModelViewSet):
     serializer_class = form_serializers.TextFieldSerializer
 
 
+class BooleanFieldFormSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows BooleanFields to be viewed
+    """
+    queryset = BooleanField.objects.all()
+    serializer_class = form_serializers.BooleanFieldSerializer
+
+
 class InjectedFieldTypeFormSet(viewsets.ModelViewSet):
     """
     API endpoint that allows InjectedFieldTypes to be viewed.
@@ -82,6 +99,13 @@ class InjectedFieldFormSet(viewsets.ModelViewSet):
     """
     queryset = InjectedField.objects.all()
     serializer_class = form_serializers.InjectedFieldSerializer
+
+class AdditionalFormContentFormSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows InjectedFields to be viewed.
+    """
+    queryset = AdditionalFormContentTcpa.objects.all()
+    serializer_class = form_serializers.AdditionalFormContentTcpaSerializer
 
 
 class AdditionalFormContentFormSet(viewsets.ModelViewSet):
@@ -119,6 +143,18 @@ class CreateBuyerContractFormTextFields(CreateFormFields):
         return Response(status=400, data=form.errors)
 
 
+class CreateBuyerContractFormBooleanFields(CreateFormFields):
+    def post(self, request):
+        form = form_forms.BuyerContractCreateBooleanFieldForm(request.data)
+
+        if form.is_valid():
+            self.create_fields(form, BooleanField)
+            serializer = form_serializers.FormSerializer(
+                form.cleaned_data['contract_forms'], many=True)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+
 class CreateBuyerContractFormOptionFields(CreateFormFields):
     def post(self, request):
         form = form_forms.BuyerContractCreateOptionFieldForm(request.data)
@@ -141,5 +177,15 @@ class DeleteBuyerContractFormFields(views.APIView):
             contract_form.fields.filter(pk__in=field_pks).delete()
             serializer = form_serializers.FormSerializer(contract_form)
 
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+
+class UsedBaseFieldView(views.APIView):
+    def get(self, request):
+        form = form_forms.UsedBaseFieldForm(request.GET)
+        if form.is_valid():
+            serializer = form_serializers.UsedBaseFieldSerializer(
+                form.cleaned_data['used_fields'], many=True)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)

@@ -6,6 +6,8 @@ import pytz
 from django_tenants.test.cases import TenantTestCase
 
 from buyers.models import BuyerContract, Offer, OfferContract
+from contracts import constants as contract_constants
+from contracts.models import Vertical
 from clients.models import Client
 from deliveries import constants as delivery_constants
 from deliveries.models import BuyerDelivery
@@ -15,9 +17,9 @@ from leads import constants as leads_constants
 from leads.models import DeliveryTransaction
 from leads.models import Lead
 from leads.stages import DeliveryStage
+from neutron import constants as neutron_constants
 from partners.models import Campaign
 from partners.models import PartnerContract
-from products import constants as product_constants
 from products.models.core_models import Brand, Product, ProductGroup
 
 
@@ -28,10 +30,11 @@ class DeliveryTests(TenantTestCase):
                                             slug='powerlifting-gym-utah')
 
         # Create BuyerContracts
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
-            client=self.client, name='Utah Gyms')
+            client=self.client, name='Utah Gyms', vertical=self.vertical)
         self.secondary_bc = BuyerContract.objects.create(
-            client=self.client, name='Crossfit Gyms')
+            client=self.client, name='Crossfit Gyms', vertical=self.vertical)
 
         # Create Buyer Deliveries
         self.delivery_main = BuyerDelivery.objects.create(
@@ -67,8 +70,7 @@ class DeliveryTests(TenantTestCase):
             created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
         self.product_group = ProductGroup.objects.create(
             name='Test Product Group', short_description='testing',
-            brand=self.brand, vertical=product_constants.VERTICAL_EDUCATION,
-            created_at=datetime.now(), updated_at=datetime.now())
+            brand=self.brand, created_at=datetime.now(), updated_at=datetime.now())
         self.product = Product.objects.create(name='Quarantine Muscle Egg',
                                               short_description='testing',
                                               product_group=self.product_group)
@@ -95,6 +97,15 @@ class DeliveryTests(TenantTestCase):
         self.assertEqual(delivery.success, True)
         self.assertEqual(delivery.response, delivery_constants.mock_response)
         self.assertEqual(delivery.request, delivery_constants.mock_request)
+
+    def test_http_post_test_delivery(self):
+        test_target = 'https://www.google.com'
+        self.delivery_main.test_target = test_target
+        self.delivery_main.save()
+        delivery_type = eval(self.delivery_main.type)(self.lead, self.delivery_main)
+        delivery = delivery_type.deliver()
+
+        self.assertEqual(delivery.delivery.test_target, test_target)
 
     def test_delivery_stage(self):
         for stage in leads_constants.INTERNAL_SCRUB_ORDER:

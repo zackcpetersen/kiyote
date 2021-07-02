@@ -7,12 +7,14 @@ from rest_framework import views
 from rest_framework.response import Response
 
 from buyers.models import BuyerContract, Offer, OfferContract
+from leads.models import Lead
 from products import constants as products_constants
 from products.models.core_models import Brand
 from search.api.serializers import SearchBrandSerializer, \
     SearchBuyerContractSerializer, SearchOfferContractSerializer, \
-    SearchOfferSerializer
-from search.forms import SearchForm, SearchEducationForm
+    SearchOfferSerializer, CompleteOfferContentSerializer
+from search.forms import SearchForm, SearchEducationForm, \
+    CompleteOfferContentForm
 
 
 class SearchView(views.APIView):
@@ -34,15 +36,16 @@ class SearchView(views.APIView):
                     parent__isnull=True)
                 vendable_buyer_contracts_pks = set()
                 self.find_vendable_buyer_contracts(
-                    request.GET, parent_buyer_contracts, partner_contract,
+                    form.cleaned_data, parent_buyer_contracts, partner_contract,
                     postal_code, vendable_buyer_contracts_pks)
                 vendable_buyer_contracts = BuyerContract.objects.filter(
                     pk__in=vendable_buyer_contracts_pks).distinct()
                 # get vendable_offer_contracts
                 vendable_offer_contracts_pks = set()
                 self.find_vendable_offer_contracts(
-                    request.GET, vendable_buyer_contracts, partner_contract,
-                    postal_code, vendable_offer_contracts_pks)
+                    form.cleaned_data, vendable_buyer_contracts,
+                    partner_contract, postal_code,
+                    vendable_offer_contracts_pks)
                 vendable_offer_contracts = OfferContract.objects.filter(
                     pk__in=vendable_offer_contracts_pks)
 
@@ -50,7 +53,7 @@ class SearchView(views.APIView):
                 vendable_offers_pks = set()
                 vendable_offer_contract_offers = Offer.objects.filter(
                     contract__in=vendable_offer_contracts).distinct()
-                self.find_vendable_offers(request.GET,
+                self.find_vendable_offers(form.cleaned_data,
                                           vertical,
                                           vendable_offer_contract_offers,
                                           vendable_offers_pks)
@@ -150,7 +153,23 @@ class SearchView(views.APIView):
     def find_vendable_offers(data, vertical, vendable_offer_contract_offers,
                              vendable_offers_pks):
         for offer in vendable_offer_contract_offers:
-            if offer.product.product_group.vertical == vertical:
+            if offer.contract.parent.vertical.name == vertical:
                 is_vendable, exceptions = offer.product.is_vendable(data)
                 if is_vendable:
                     vendable_offers_pks.add(offer.pk)
+
+
+class CompleteOfferContent(views.APIView):
+    def get(self, request):
+        form = CompleteOfferContentForm(data=request.GET)
+        if form.is_valid():
+            offer_id = form.cleaned_data.get('offer_id')
+            offer = Offer.objects.select_related(
+                'contract__caps', 'contract__form', 'contract__parent',
+                'product__educationproduct', 'product__product_group__brand',
+                'product__product_group__campus'
+            ).get(pk=offer_id)
+            if offer:
+                serializer = CompleteOfferContentSerializer(offer)
+                return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)

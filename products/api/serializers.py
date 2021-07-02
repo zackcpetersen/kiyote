@@ -49,7 +49,7 @@ class BrandBannerSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class IdNameSerializer(serializers.Serializer):
+class ProductIdNameSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField(max_length=255)
 
@@ -81,7 +81,7 @@ class ProductGroupSerializer(serializers.ModelSerializer):
 
     def get_brand_data(self, prod_group):
         if hasattr(prod_group, 'brand'):
-            return IdNameSerializer(prod_group.brand).data
+            return ProductIdNameSerializer(prod_group.brand).data
 
 
 class ProductSerializer(serializers.ModelSerializer):
@@ -106,10 +106,10 @@ class ProductSerializer(serializers.ModelSerializer):
 
     def get_campus_data(self, product):
         if hasattr(product.product_group, 'campus'):
-            return IdNameSerializer(product.product_group.campus).data
+            return ProductIdNameSerializer(product.product_group.campus).data
 
     def get_brand_data(self, product):
-        return IdNameSerializer(product.product_group.brand).data
+        return ProductIdNameSerializer(product.product_group.brand).data
 
 
 class CampusSerializer(ProductGroupSerializer):

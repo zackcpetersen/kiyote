@@ -5,7 +5,7 @@ from deliveries import constants
 
 
 class BaseDelivery:
-    def __init__(self, lead_data, buyer_delivery):
+    def __init__(self, lead_data, buyer_delivery, testing=False):
         self.lead_data = lead_data
         self.target = buyer_delivery.target
         self.response_parser = buyer_delivery.response_parser
@@ -15,6 +15,9 @@ class BaseDelivery:
         self.parsed_response = None
         self.exception = None
         self.success = False
+
+        if testing and buyer_delivery.test_target:
+            self.target = buyer_delivery.test_target
 
     def deliver(self):
         raise NotImplementedError('The subclass must override this method.')

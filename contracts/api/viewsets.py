@@ -10,10 +10,10 @@ from buyers.models import BuyerContract
 from caps.controllers import ContractCapsCalendarController
 from caps.models import Caps
 from contracts.api.serializers import CopyContractRelationSerializer, ContractRelationSerializer, \
-    SuppressionUpdateSerializer
+    SuppressionUpdateSerializer, VerticalSerializer
 from contracts.forms import BulkUpdateSuppressionsForm, ContractRelationCapsForm, CopyBuyerContractSuppressionForm, \
     CopyPartnerContractSuppressionForm
-from contracts.models import ContractRelation
+from contracts.models import ContractRelation, Vertical
 
 
 class ContractRelationViewSet(viewsets.ModelViewSet):
@@ -124,3 +124,11 @@ class CopyPartnerContractSuppressions(CopyContractRelations):
             serializer = CopyContractRelationSerializer(copied_relations)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
+
+
+class VerticalViewSet(viewsets.ReadOnlyModelViewSet):
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    queryset = Vertical.objects.all()
+    serializer_class = VerticalSerializer

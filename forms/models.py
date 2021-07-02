@@ -18,6 +18,8 @@ class BaseField(TimestampMixin, models.Model):
             return self.basetextfield
         elif hasattr(self, 'baseoptionfield'):
             return self.baseoptionfield
+        elif hasattr(self, 'basebooleanfield'):
+            return self.basebooleanfield
         else:
             return None
 
@@ -65,22 +67,36 @@ class BaseOption(models.Model):
         return 'BaseOption: {} for {}'.format(self.value, self.field)
 
 
-# Form and Fields
-class Form(models.Model):
+class BaseBooleanField(BaseField):
+    type = models.CharField(
+        max_length=255, choices=constants.BOOLEAN_FIELD_TYPE_CHOICES)
+
+    def generate(self):
+        return django_forms.BooleanField(label=self.label,
+                                         help_text=self.description,
+                                         required=False)
 
     def __str__(self):
-        return 'Form: {} ({})'.format(self.pk, len(self.fields.all()))
+        return 'BaseBooleanField: {}'.format(self.name)
+
+
+# Form and Fields
+class Form(models.Model):
+    def __str__(self):
+        return 'Form: {} ({})'.format(self.pk, self.fields.count())
 
     def __bool__(self):
         return self.fields.exists()
 
     @property
     def buyer_contract(self):
-        return self.buyercontract.pk
+        if hasattr(self, 'buyercontract'):
+            return self.buyercontract.pk
 
     @property
     def offer_contract(self):
-        return self.offercontract.pk
+        if hasattr(self, 'offercontract'):
+            return self.offercontract.pk
 
     def generate(self, data=None):
         django_form = django_forms.Form(data=data)
@@ -121,12 +137,11 @@ class Field(models.Model):
     mapping = models.CharField(max_length=2048, null=True, blank=True)
     order = models.PositiveSmallIntegerField(default=0)
     deliver = models.BooleanField(default=True)
-    # TODO should type come from Base Option/Text Field?
     type = models.CharField(max_length=1020, null=True, blank=True)
 
     def __str__(self):
         return 'Field: {} Mapping: {} for {}'.format(self.label, self.mapping,
-                                                   self.form.pk)
+                                                     self.form.pk)
 
     @property
     def get_type_field(self):
@@ -134,8 +149,20 @@ class Field(models.Model):
             return self.textfield
         elif hasattr(self, 'optionfield'):
             return self.optionfield
+        elif hasattr(self, 'booleanfield'):
+            return self.booleanfield
         else:
             return None
+
+    @property
+    def base_field_type(self):
+        if hasattr(self, 'base_field'):
+            return self.base_field.type
+
+    @property
+    def base_field_name(self):
+        if hasattr(self, 'base_field'):
+            return self.base_field.name
 
     @property
     def contract(self):
@@ -151,7 +178,7 @@ class Field(models.Model):
         return self.get_type_field.generate_search_field()
 
     def generate_delivery_field(self, value):
-        return self.get_type_field.generate_delivery_field(value)
+        return self.get_type_field.generate_delivery_field(value=value)
 
 
 class TextField(Field):
@@ -173,29 +200,19 @@ class TextField(Field):
                                   label=base_field.label, mapping=None,
                                   type=base_field.type, order=order)
 
-    @property
-    def base_field_type(self):
-        return self.base_field.type
-
-    @property
-    def base_field_name(self):
-        return self.base_field.name
-
-    def generate(self):
+    def generate(self, required=True, initial=None):
         return django_forms.CharField(label=self.label,
                                       help_text=self.base_field.description,
-                                      required=True)
+                                      required=required, initial=initial)
 
-    def generate_scrub_field(self):
-        return self.generate()
+    def generate_scrub_field(self, required=True):
+        return self.generate(required=required)
 
-    def generate_search_field(self):
-        return django_forms.CharField(label=self.label,
-                                      help_text=self.base_field.description,
-                                      required=False)
+    def generate_search_field(self, required=False):
+        return self.generate(required=required)
 
-    def generate_delivery_field(self, value):
-        return django_forms.CharField(initial=value)
+    def generate_delivery_field(self, value, required=True):
+        return self.generate(required=required, initial=value)
 
 
 class OptionField(Field):
@@ -207,14 +224,6 @@ class OptionField(Field):
                                                                 self.label,
                                                                 self.mapping,
                                                                 self.form.pk)
-
-    @property
-    def base_field_type(self):
-        return self.base_field.type
-
-    @property
-    def base_field_name(self):
-        return self.base_field.name
 
     @property
     def inactive_options(self):
@@ -231,30 +240,24 @@ class OptionField(Field):
             })
         return inactive_options
 
-    def generate(self):
+    def generate(self, required=True, options=None):
+        options = options if options else self.options.all()
         return django_forms.ChoiceField(
             choices=[(option.base_option.value, option.label)
-                     for option in self.options.all()],
+                     for option in options],
             label=self.label,
-            help_text=self.base_field.description, required=True)
+            help_text=self.base_field.description, required=required)
 
-    def generate_scrub_field(self):
-        return django_forms.ChoiceField(
-            choices=[(option.base_option.value, option.label)
-                     for option in self.options.filter(scrub=False)],
-            label=self.label,
-            help_text=self.base_field.description, required=True)
+    def generate_scrub_field(self, required=True):
+        return self.generate(required=required,
+                             options=self.options.filter(scrub=False))
 
-    def generate_search_field(self):
-        return django_forms.ChoiceField(
-            choices=[(option.base_option.value, option.label)
-                     for option in self.options.filter(scrub=False)],
-            label=self.label,
-            help_text=self.base_field.description, required=False)
+    def generate_search_field(self, required=False):
+        return self.generate(required=required, options=self.options.filter(scrub=False))
 
-    def generate_delivery_field(self, value):
+    def generate_delivery_field(self, value, required=True):
         value_mapping = self.options.get(base_option__value=value)
-        return django_forms.CharField(initial=value_mapping.mapping)
+        return django_forms.CharField(initial=value_mapping.mapping, required=required)
 
     @classmethod
     def clone_base_field(cls, form, order, base_field):
@@ -316,6 +319,36 @@ class Option(models.Model):
         return option
 
 
+class BooleanField(Field):
+    base_field = models.ForeignKey('forms.BaseBooleanField',
+                                   on_delete=models.PROTECT)
+
+    def __str__(self):
+        return 'BooleanField: {} Mapping: {} for {}'.format(self.label,
+                                                            self.mapping,
+                                                            self.form.pk)
+
+    @classmethod
+    def clone_base_field(cls, form, order, base_field):
+        return cls.objects.create(base_field=base_field, form=form,
+                                  label=base_field.label, mapping=None,
+                                  type=base_field.type, order=order)
+
+    def generate(self, required=True, initial=None):
+        return django_forms.BooleanField(label=self.label,
+                                         help_text=self.base_field.description,
+                                         required=required, initial=initial)
+
+    def generate_scrub_field(self, required=True):
+        return self.generate(required=required)
+
+    def generate_search_field(self, required=False):
+        return self.generate(required=required)
+
+    def generate_delivery_field(self, value, required=True):
+        return self.generate(initial=value, required=required)
+
+
 class InjectedFieldType(models.Model):
     field_type = models.CharField(max_length=255)
 
@@ -343,8 +376,14 @@ class AdditionalFormContentTcpa(models.Model):
     additional_content_type = models.CharField(
         choices=constants.ADDITIONAL_FORM_CONTENT_TYPE_CHOICES, max_length=255)
     additional_content_block = models.CharField(max_length=10000)
-    leadid_toggle = models.BooleanField()
-    double_optin = models.BooleanField()
+    leadid_toggle = models.BooleanField(default=False, blank=True, null=True)
+    leadid_toggle_field = models.ForeignKey(InjectedField,
+                                            on_delete=models.CASCADE,
+                                            related_name='leadid_toggle_field')
+    double_optin = models.BooleanField(default=False, blank=True, null=True)
+    double_optin_field = models.ForeignKey(BooleanField,
+                                           on_delete=models.CASCADE,
+                                           related_name='double_optin_field')
 
     def __str__(self):
         return 'Additional Form Content Type: {} Form: {}'.format(
