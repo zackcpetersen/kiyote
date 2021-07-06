@@ -729,6 +729,7 @@ class GeoApiTest(TenantTestCase):
                 'inherited_locations': []
             }
         )
+        bc1.refresh_from_db()
         self.assertEqual(
             [location.code for location in bc1.geo.locations.all()],
             [location1.code, location2.code, location3.code, location4.code]
@@ -823,30 +824,18 @@ class GeoApiTest(TenantTestCase):
 
     def test_geo_search_locations(self):
         location1 = Location.objects.create(
-            name='84101', code='84101',
-            scope=location_constants.SCOPE_POSTAL_CODE, parent=self.location3,
-            world=self.earth)
-        location2 = Location.objects.create(
             name='Texas', code='tx',
             scope=location_constants.SCOPE_REGION, parent=self.location1,
             world=self.earth)
-        location3 = Location.objects.create(
+        location2 = Location.objects.create(
             name='California', code='ca',
             scope=location_constants.SCOPE_REGION, parent=self.location1,
-            world=self.earth)
-        location4 = Location.objects.create(
-            name='Beverly Hills', code='beverly hills',
-            scope=location_constants.SCOPE_CITY, parent=location3,
-            world=self.earth)
-        location5 = Location.objects.create(
-            name='90210', code='90210',
-            scope=location_constants.SCOPE_POSTAL_CODE, parent=location4,
             world=self.earth)
 
         bc1 = BuyerContract.objects.create(name='BuyerContract1',
                                            client=self.client1,
                                            parent=None, vertical=self.vertical)
-        bc1.geo.locations.add(location3)
+        bc1.geo.locations.add(location2)
         bc1.save()
         bc2 = BuyerContract.objects.create(name='BuyerContract2',
                                            client=self.client1,
@@ -857,13 +846,31 @@ class GeoApiTest(TenantTestCase):
         geo_search_locations_response = self.c.get(
             '{}?geo={}&locations={},{},{}'.format(
                 self.search_locations_api, bc2.geo.pk, self.location2.code,
-                location2.code, location3.code))
+                location1.code, location2.code))
+
+        inherited_location_utah = bc2.inherited_locations.get(
+            code=self.location2.code)
+        inherited_location_cali = bc2.inherited_locations.get(
+            code=location2.code)
 
         self.assertEqual(
             geo_search_locations_response.json(),
-            {"found": [self.location2.code, location1.code, location3.code,
-                       location5.code],
-             "not_found": [location2.code]}
+            {
+                "found_locations": [
+                    {"code": inherited_location_utah.code,
+                     "name": inherited_location_utah.name,
+                     "contract_id": inherited_location_utah.contract_id,
+                     "contract_name": inherited_location_utah.contract_name},
+                    {"code": inherited_location_cali.code,
+                     "name": inherited_location_cali.name,
+                     "contract_id": inherited_location_cali.contract_id,
+                     "contract_name": inherited_location_cali.contract_name}
+                ],
+                "not_found_locations": [
+                    {"code": location1.code, "name": location1.name}
+                ],
+                "invalid_locations": []
+            }
         )
 
     def test_x_flat_csv_failed_upload(self):
