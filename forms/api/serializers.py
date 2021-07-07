@@ -1,9 +1,9 @@
+import datetime
+
 from rest_framework import serializers
 
 from buyers.models import BuyerContract, OfferContract
-from forms.models import TextField, OptionField, BooleanField, Form, Option, \
-    BaseTextField, BaseOptionField, BaseOption, BaseBooleanField, \
-    InjectedField, InjectedFieldType, AdditionalFormContentTcpa
+from forms import models as form_models
 
 
 class TextFieldSerializer(serializers.ModelSerializer):
@@ -11,56 +11,73 @@ class TextFieldSerializer(serializers.ModelSerializer):
     type = serializers.ReadOnlyField()
 
     class Meta:
-        model = TextField
+        model = form_models.TextField
         fields = '__all__'
 
     def create(self, validated_data):
-        return TextField.clone_base_field(validated_data.get('form'),
+        return form_models.TextField.clone_base_field(validated_data.get('form'),
                                           validated_data.get('order'),
                                           validated_data.get('base_field'))
 
 
 class FieldRelatedField(serializers.RelatedField):
     def to_representation(self, field):
-        if isinstance(field.get_type_field, TextField):
+        if isinstance(field.get_type_field, form_models.TextField):
             serializer = TextFieldSerializer(field.get_type_field)
-        elif isinstance(field.get_type_field, OptionField):
+        elif isinstance(field.get_type_field, form_models.OptionField):
             serializer = OptionFieldSerializer(field.get_type_field)
-        elif isinstance(field.get_type_field, BooleanField):
+        elif isinstance(field.get_type_field, form_models.BooleanField):
             serializer = BooleanFieldSerializer(field.get_type_field)
         else:
-            raise Exception('Unexpected subclass type of Field object')
+            raise serializers.ValidationError('Unexpected subclass type of Field object')
         return serializer.data
 
 
-class InjectedFieldTypeSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = InjectedFieldType
-        fields = '__all__'
+class InjectedFieldRelatedSerializer(serializers.ModelSerializer):
+    def to_representation(self, injected_field):
+        if isinstance(injected_field.get_injected_field_type, form_models.CreatedAtInjectedField):
+            serializer = CreatedAtInjectedFieldSerializer(injected_field.get_injected_field_type)
+        else:
+            raise serializers.ValidationError('Unexpected subclass type of InjectedField object')
+        return serializer.data
 
 
-class InjectedFieldSerializer(serializers.ModelSerializer):
+class CreatedAtInjectedFieldSerializer(serializers.ModelSerializer):
     class Meta:
-        model = InjectedField
+        model = form_models.CreatedAtInjectedField
         fields = '__all__'
+
+    @staticmethod
+    def validate_format(datetime_format):
+        try:
+            testing_datetime = datetime.datetime.now()
+            date_string = testing_datetime.strftime(datetime_format)
+            valid = datetime.datetime.strptime(date_string, datetime_format)
+            if valid < datetime.datetime(year=1901, month=1, day=1):
+                help_url = 'https://docs.python.org/3/library/datetime.html#strftime-and-strptime-format-codes'
+                raise serializers.ValidationError(
+                    'Invalid Format - see {} for details'.format(help_url))
+            return datetime_format
+        except AttributeError as e:
+            raise serializers.ValidationError(e)
 
 
 class AdditionalFormContentTcpaSerializer(serializers.ModelSerializer):
     class Meta:
-        model = AdditionalFormContentTcpa
+        model = form_models.AdditionalFormContentTcpa
         fields = '__all__'
 
 
 class FormSerializer(serializers.ModelSerializer):
     fields = FieldRelatedField(many=True, read_only=True)
-    injected_fields = InjectedFieldSerializer(many=True, read_only=True)
+    injected_fields = InjectedFieldRelatedSerializer(many=True, read_only=True)
     additional_form_content_tcpa = AdditionalFormContentTcpaSerializer(
         many=True, read_only=True)
     buyer_contract = serializers.ReadOnlyField()
     offer_contract = serializers.ReadOnlyField()
 
     class Meta:
-        model = Form
+        model = form_models.Form
         fields = ['id', 'buyer_contract', 'offer_contract', 'fields',
                   'injected_fields', 'additional_form_content_tcpa']
 
@@ -68,7 +85,7 @@ class FormSerializer(serializers.ModelSerializer):
 # Base Field Serializers
 class BaseOptionSerializer(serializers.ModelSerializer):
     class Meta:
-        model = BaseOption
+        model = form_models.BaseOption
         fields = '__all__'
 
 
@@ -76,19 +93,19 @@ class BaseOptionFieldSerializer(serializers.ModelSerializer):
     base_options = BaseOptionSerializer(many=True, read_only=True)
 
     class Meta:
-        model = BaseOptionField
+        model = form_models.BaseOptionField
         fields = '__all__'
 
 
 class BaseTextFieldSerializer(serializers.ModelSerializer):
     class Meta:
-        model = BaseTextField
+        model = form_models.BaseTextField
         fields = '__all__'
 
 
 class BaseBooleanFieldSerializer(serializers.ModelSerializer):
     class Meta:
-        model = BaseBooleanField
+        model = form_models.BaseBooleanField
         fields = '__all__'
 
 
@@ -96,17 +113,17 @@ class OptionGetSerializer(serializers.ModelSerializer):
     base_option = BaseOptionSerializer(read_only=True)
 
     class Meta:
-        model = Option
+        model = form_models.Option
         fields = '__all__'
 
 
 class OptionPostSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Option
+        model = form_models.Option
         fields = '__all__'
 
     def create(self, validated_data):
-        return Option.clone_base_option(validated_data.get('field'),
+        return form_models.Option.clone_base_option(validated_data.get('field'),
                                         validated_data.get('order'),
                                         validated_data.get('base_option'))
 
@@ -117,11 +134,11 @@ class OptionFieldSerializer(serializers.ModelSerializer):
     contract = serializers.ReadOnlyField()
 
     class Meta:
-        model = OptionField
+        model = form_models.OptionField
         fields = '__all__'
 
     def create(self, validated_data):
-        return OptionField.clone_base_field(validated_data.get('form'),
+        return form_models.OptionField.clone_base_field(validated_data.get('form'),
                                             validated_data.get('order'),
                                             validated_data.get('base_field'))
 
@@ -130,11 +147,11 @@ class BooleanFieldSerializer(serializers.ModelSerializer):
     contract = serializers.ReadOnlyField()
 
     class Meta:
-        model = BooleanField
+        model = form_models.BooleanField
         fields = '__all__'
 
     def create(self, validated_data):
-        return BooleanField.clone_base_field(validated_data.get('form'),
+        return form_models.BooleanField.clone_base_field(validated_data.get('form'),
                                              validated_data.get('order'),
                                              validated_data.get('base_field'))
 
