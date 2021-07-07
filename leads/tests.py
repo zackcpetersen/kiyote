@@ -18,7 +18,7 @@ from deliveries import constants as delivery_constants
 from deliveries.models import BuyerDelivery
 from leads import constants as lead_constants
 from leads.models import DeliveryTransaction, Lead, Reason, RegexPiece, ReasonMapping
-from leads.stages import RevenueStage
+from leads.stages import RevenueStage, TestEmailStage
 from partners.models import Campaign, PartnerContract, PricingTier, PricingTierGroup
 from products.models.core_models import Brand, Product, ProductGroup
 
@@ -158,6 +158,12 @@ class LeadTests(TenantTestCase):
         self.assertEqual(self.lead.payout, Decimal(75.0))
         self.assertEqual(self.lead.margin, Decimal(100.0))
 
+    def test_internal_scrub_test_email_stage(self):
+        test_email_stage = self.get_stage()
+        success, transaction = test_email_stage.process()
+        self.lead = transaction.lead
+        self.assertEqual(transaction.status, lead_constants.TRANSACTION_STATUS_FAILED)
+
     def test_revenue_stage(self):
         # Test lead revenue, margin, payout with regular and custom pricing
         # tiers in revenue stage
@@ -176,7 +182,7 @@ class LeadTests(TenantTestCase):
         self.lead.sold_at = datetime.now(tz=pytz.UTC)
         self.lead.save()
 
-        rev_stage = self.get_rev_stage()
+        rev_stage = self.get_stage()
         success, transaction = rev_stage.process()
         self.lead = transaction.lead  # need to manually set the lead here or the metrics don't populate
 
@@ -382,9 +388,10 @@ class LeadTests(TenantTestCase):
         self.assertTrue(Lead.objects.get(pk=successful_delivery.lead.pk).reason)
         self.assertTrue(Lead.objects.get(pk=failed_delivery.lead.pk).reason)
 
-    def get_rev_stage(self):
+    def get_stage(self):
+        test_email = lead_constants.TRANSACTION_TEST_EMAIL
         revenue = lead_constants.TRANSACTION_REVENUE
 
         for stage_name, stage_description, stage_class_name in lead_constants.INTERNAL_SCRUB_ORDER:
-            if stage_name == revenue:
+            if stage_name == test_email or stage_name == revenue:
                 return eval(stage_class_name)(self.lead.pk, str(uuid.uuid4()))
