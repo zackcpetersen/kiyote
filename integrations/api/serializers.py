@@ -45,6 +45,7 @@ class ApiIntegrationContractSerializer(serializers.ModelSerializer):
     caps = CapsSerializer(read_only=True)
     client_data = serializers.SerializerMethodField()
     apiintegration = IntegrationRelatedSerializer(read_only=True)
+    geo = serializers.ReadOnlyField()
 
     class Meta:
         model = integration_models.ApiIntegrationContract
