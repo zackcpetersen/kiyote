@@ -42,7 +42,7 @@ class ApiIntegrationContractSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = integration_models.ApiIntegrationContract
-        exclude = ['toggle_geo_inheritance', 'geo', 'parent']
+        exclude = ['toggle_geo_inheritance', 'parent']
 
     def get_client_data(self, integration_contract):
         return IntegrationIdNameSlugSerializer(integration_contract.client).data
