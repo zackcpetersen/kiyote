@@ -98,6 +98,16 @@ class Form(models.Model):
         if hasattr(self, 'offercontract'):
             return self.offercontract.pk
 
+    def generate_injected_fields(self, lead):
+        # TODO hook this in during delivery
+        mapped_data = {}
+        for field in self.injected_fields.all():
+            processed_value = field.get_injected_field_type.process(lead)
+            key = field.mapping if field.mapping else field.key
+            if processed_value is not None and processed_value != '':
+                mapped_data.update({key: processed_value})
+        return mapped_data
+
     def generate(self, data=None):
         django_form = django_forms.Form(data=data)
         for field in self.fields.all():
@@ -152,8 +162,7 @@ class Field(models.Model):
             return self.optionfield
         elif hasattr(self, 'booleanfield'):
             return self.booleanfield
-        else:
-            return None
+        return None
 
     @property
     def base_field_type(self):
@@ -350,25 +359,32 @@ class BooleanField(Field):
         return self.generate(initial=value, required=required)
 
 
-class InjectedFieldType(models.Model):
-    field_type = models.CharField(max_length=255)
-
-    def __str__(self):
-        return 'Injected Field Type: {}'.format(self.field_type)
-
-
 class InjectedField(models.Model):
-    form = models.ForeignKey(Form, on_delete=models.CASCADE,
-                             related_name='injected_fields')
-    field_type = models.ForeignKey(InjectedFieldType, on_delete=models.PROTECT,
-                                   related_name='injected_field_types')
-    field_key = models.CharField(max_length=255)
-    field_value = models.CharField(max_length=1020, null=True, blank=True)
-    posting_params = models.CharField(max_length=1020, null=True, blank=True)
+    form = models.ForeignKey(Form, related_name='injected_fields',
+                             on_delete=models.CASCADE)
+    key = models.CharField(max_length=255)
+    mapping = models.CharField(max_length=1020, null=True, blank=True)
 
     def __str__(self):
-        return 'Injected Field: {} Posting Params: {}'.format(
-            self.field_key, self.posting_params)
+        return '{} - {}'.format(self.__class__.__name__, self.key)
+
+    @property
+    def get_injected_field_type(self):
+        if hasattr(self, 'createdatinjectedfield'):
+            return self.createdatinjectedfield
+        return None
+
+    def process(self, lead):
+        raise NotImplementedError
+
+
+class CreatedAtInjectedField(InjectedField):
+    format = models.CharField(max_length=255,
+                              help_text='Example: %Y-%m-%d',
+                              default='%Y-%m-%d')
+
+    def process(self, lead):
+        return lead.created_at.strftime(self.format)
 
 
 class AdditionalFormContentTcpa(models.Model):

@@ -65,6 +65,10 @@ class BuyerContractViewSet(viewsets.ModelViewSet):
 
 
 class BuyerGroupViewSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows BuyerGroups to be viewed.
+    """
+
     authentication_classes = [SessionAuthentication, TokenAuthentication]
     permission_classes = [IsAuthenticated]
 
@@ -128,6 +132,7 @@ class OfferContractCalendar(ContractCapsCalendarController, views.APIView):
         month_leads = self.queryset_to_dict(month, ['sold_date', 'sold'])
 
         return day_leads, month_leads
+
 
 class BulkUpdateBuyerContractStatus(views.APIView):
     """
