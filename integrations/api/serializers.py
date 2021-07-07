@@ -27,6 +27,12 @@ class LeadHoopIntegrationSerializer(IntegrationBaseSerializer):
         exclude = ['created_at', 'updated_at', 'controller', 'form', 'save_model']
 
 
+class LeadCurrentIntegrationSerializer(IntegrationBaseSerializer):
+    class Meta:
+        model = integration_models.LeadCurrentApiIntegration
+        exclude = ['created_at', 'updated_at', 'controller', 'form', 'save_model']
+
+
 class IntegrationRelatedSerializer(serializers.Serializer):
     def to_representation(self, integration):
         if hasattr(integration, 'leadhoopapiintegration'):

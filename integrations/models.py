@@ -69,12 +69,27 @@ class LeadHoopApiIntegration(ApiIntegration):
     api_partner_code = models.CharField(max_length=255)
     api_username = models.CharField(max_length=255)
     api_password = models.CharField(max_length=255)
+    version = models.CharField(max_length=10, choices=leadhoop_constants.LEADHOOP_API_VERSIONS,
+                               default=leadhoop_constants.LEADHOOP_API_V2)
     controller = models.CharField(max_length=255, editable=False,
                                   default='LeadHoopController')
     form = models.CharField(max_length=255, editable=False, default='LeadHoopSearchForm')
     save_model = models.CharField(max_length=255, editable=False, default='LeadHoopIntegrationSearch')
-    version = models.CharField(max_length=10, choices=leadhoop_constants.LEADHOOP_API_VERSIONS,
-                               default=leadhoop_constants.LEADHOOP_API_V2)
+
+
+class LeadCurrentApiIntegration(ApiIntegration):
+    # TODO I don't forsee any issues with this - thoughts?
+    #  this is used as the callable for the api_header JSONField
+    def set_default_headers(self):
+        return {"Accept": "application/json",
+                "Content-Type": "application/json-patch+json"}
+
+    access_key = models.CharField(max_length=255)
+    api_header = models.JSONField(default=set_default_headers)
+    controller = models.CharField(max_length=255, editable=False,
+                                  default='LeadCurrentController')
+    form = models.CharField(max_length=255, editable=False, default='LeadCurrentSearchForm')
+    save_model = models.CharField(max_length=255, editable=False, default='LeadCurrentIntegrationSearch')
 
 
 class IntegrationSearch(TimestampMixin, models.Model):
