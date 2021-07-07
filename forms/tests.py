@@ -1,3 +1,4 @@
+import datetime
 from decimal import Decimal
 
 from django_tenants.test.cases import TenantTestCase
@@ -11,9 +12,10 @@ from contracts import exceptions as contract_exceptions
 from contracts.models import Vertical
 from forms import constants
 from forms.models import BaseOption, BaseOptionField, BaseTextField, \
-    BaseBooleanField, Option, OptionField, TextField, BooleanField, \
-    InjectedFieldType, InjectedField, AdditionalFormContentTcpa
-from neutron import constants as neutron_constants
+    BaseBooleanField, CreatedAtInjectedField, Option, OptionField, \
+    TextField, BooleanField, AdditionalFormContentTcpa
+from forms.api.serializers import CreatedAtInjectedFieldSerializer
+from leads.models import Lead
 from products.models.core_models import Brand, Product, ProductGroup
 
 
@@ -152,40 +154,31 @@ class CreateInjectedFieldApiTest(TenantTestCase):
         self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
             client=self.client, name='buyer contract 1', vertical=self.vertical)
+        self.testing_date_format = '%Y-%m-%d'
 
-    def test_api_injected_field_type_create(self):
-        injected_field_type_create_response = self.c.post(
-            '/api/injected-field-types/',
-            {'field_type': 'testing'})
-        injected_field_type = InjectedFieldType.objects.get(
-            field_type='testing')
-        self.assertEqual(
-            injected_field_type_create_response.json(),
-            {"id": injected_field_type.pk,
-             "field_type": injected_field_type.field_type}
-        )
+    def test_created_at_injected_field_serializer_validation(self):
+        injected_field = CreatedAtInjectedField.objects.create(
+            form=self.buyer_contract.form,
+            key='created_at',
+            format='yyyy-mm-dd')
 
-    def test_api_injected_field_create(self):
-        injected_field_type = InjectedFieldType.objects.create(
-            field_type='hidden')
-        injected_field_create_response = self.c.post(
-            '/api/injected-fields/', {
-                'form': self.buyer_contract.form.pk,
-                'field_type': injected_field_type.pk,
-                'field_key': 'testing',
-                'field_value': '',
-                'posting_params': 'testing[param]'
-            }, content_type='application/json')
-        injected_field = InjectedField.objects.get(field_key='testing')
-        self.assertEqual(
-            injected_field_create_response.json(),
-            {"id": 1,
-             "field_type": injected_field.field_type.pk,
-             "field_key": injected_field.field_key,
-             "field_value": injected_field.field_value,
-             "posting_params": injected_field.posting_params,
-             "form": self.buyer_contract.form.pk}
-        )
+        serializer = CreatedAtInjectedFieldSerializer(data=injected_field)
+        self.assertFalse(serializer.is_valid())
+
+    def test_form_generate_injected_fields(self):
+        mapping = 'lead_created'
+        CreatedAtInjectedField.objects.create(
+            form=self.buyer_contract.form,
+            key='created_at',
+            mapping=mapping,
+            format=self.testing_date_format)
+        lead = Lead.objects.create()
+
+        today = datetime.datetime.now().strftime(self.testing_date_format)
+        expected = {mapping: today}
+        actual = self.buyer_contract.form.generate_injected_fields(lead)
+
+        self.assertEqual(expected, actual)
 
 
 class CreateAdditionalFormContentTcpaTest(TenantTestCase):
