@@ -54,6 +54,8 @@ class ApiIntegration(TimestampMixin, models.Model):
         if not hasattr(self, 'controller') or not hasattr(self, 'form') or not hasattr(self, 'save_model'):
             raise NotImplementedError('All subclasses must define a controller, form, and '
                                       'save_model - see LeadHoopApiIntegration for details')
+        if not self.timeout:
+            self.timeout = 10
         super(ApiIntegration, self).save(*args, **kwargs)
 
     def __str__(self):
@@ -78,18 +80,18 @@ class LeadHoopApiIntegration(ApiIntegration):
 
 
 class LeadCurrentApiIntegration(ApiIntegration):
-    # TODO I don't forsee any issues with this - thoughts?
-    #  this is used as the callable for the api_header JSONField
-    def set_default_headers(self):
-        return {"Accept": "application/json",
-                "Content-Type": "application/json-patch+json"}
-
     access_key = models.CharField(max_length=255)
-    api_header = models.JSONField(default=set_default_headers)
+    api_header = models.JSONField(default=dict)
     controller = models.CharField(max_length=255, editable=False,
                                   default='LeadCurrentController')
     form = models.CharField(max_length=255, editable=False, default='LeadCurrentSearchForm')
     save_model = models.CharField(max_length=255, editable=False, default='LeadCurrentIntegrationSearch')
+
+    def save(self, *args, **kwargs):
+        if not self.api_header:
+            self.api_header = {"Accept": "application/json",
+                               "Content-Type": "application/json-patch+json"}
+        super(LeadCurrentApiIntegration, self).save(*args, **kwargs)
 
 
 class IntegrationSearch(TimestampMixin, models.Model):
