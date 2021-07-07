@@ -83,6 +83,11 @@ class BooleanFieldViewSet(viewsets.ModelViewSet):
     serializer_class = form_serializers.BooleanFieldSerializer
 
 
+class HiddenFieldViewSet(viewsets.ModelViewSet):
+    queryset = form_models.HiddenField.objects.all()
+    serializer_class = form_serializers.HiddenFieldSerializer
+
+
 class CreatedAtInjectedFieldViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows InjectedFields to be viewed.
