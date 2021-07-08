@@ -129,8 +129,13 @@ class IntegrationSearch(TimestampMixin, models.Model):
         raise NotImplementedError('All subclasses must override the `standardize_response()` method')
 
 
+class LeadCurrentIntegrationSearch(IntegrationSearch):
+    def standardize_response(self):
+        # TODO
+        pass
+
+
 class LeadHoopIntegrationSearch(IntegrationSearch):
-    # TODO could move this into a controller models file - it's v big
     def standardize_response(self):
         if self.has_results:
             results = response_controllers.SearchResultController(
