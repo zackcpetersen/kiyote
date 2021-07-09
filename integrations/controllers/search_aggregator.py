@@ -3,7 +3,10 @@ import threading
 from search import exceptions as search_exceptions
 
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
+from integrations.controllers.leadcurrent.controller import LeadCurrentController
 from integrations.controllers.leadhoop.controller import LeadHoopController
+
+from integrations.controllers.leadcurrent.forms import LeadCurrentSearchForm
 from integrations.controllers.leadhoop.forms import LeadHoopSearchForm
 
 

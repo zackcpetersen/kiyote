@@ -12,7 +12,7 @@ class LeadCurrentController(BaseIntegrationController):
     def map_search_fields(self, search_fields):
         initial_mappings = super(LeadCurrentController, self).map_search_fields(search_fields)
         mapped_fields = self.map_formatted_search_fields(initial_mappings)
-        self.fields = self.nest_dict(mapped_fields)
+        return self.nest_dict(mapped_fields)
 
     def static_params(self):
         self.fields.update({'accesskey': self.api_integration.access_key,
@@ -22,7 +22,7 @@ class LeadCurrentController(BaseIntegrationController):
         self.post_request(
             url=self.api_integration.search_url,
             data=self.fields,
-            headers=self.api_integration.integration_type.api_headers,
+            headers=self.api_integration.api_headers,
             timeout=self.api_integration.timeout)
 
     def parse_response(self):
