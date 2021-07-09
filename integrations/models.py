@@ -83,16 +83,19 @@ class LeadHoopApiIntegration(ApiIntegration):
 
 class LeadCurrentApiIntegration(ApiIntegration):
     access_key = models.CharField(max_length=255)
-    api_header = models.JSONField(default=dict)
+    api_headers = models.JSONField(default=dict)
+    results_url = models.URLField(default='https://leadcurrentcrm.com/onesearch/xapiv3/results/')
+    transfers_url = models.URLField(default='https://leadcurrentcrm.com/onesearch/xapiv3/transfers/')
+    ping_url = models.URLField(default='https://leadcurrentcrm.com/onesearch/xapiv3/ping/')
     controller = models.CharField(max_length=255, editable=False,
                                   default='LeadCurrentController')
     form = models.CharField(max_length=255, editable=False, default='LeadCurrentSearchForm')
     save_model = models.CharField(max_length=255, editable=False, default='LeadCurrentIntegrationSearch')
 
     def save(self, *args, **kwargs):
-        if not self.api_header:
-            self.api_header = {"Accept": "application/json",
-                               "Content-Type": "application/json-patch+json"}
+        if not self.api_headers:
+            self.api_headers = {"Accept": "application/json",
+                                "Content-Type": "application/json-patch+json"}
         super(LeadCurrentApiIntegration, self).save(*args, **kwargs)
 
 
