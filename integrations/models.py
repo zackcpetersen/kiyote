@@ -62,9 +62,11 @@ class ApiIntegration(TimestampMixin, models.Model):
         return '{} - {}'.format(self.__class__.__name__, self.name)
 
     @property
-    def api_name(self):
+    def integration_type(self):
         if hasattr(self, 'leadhoopapiintegration'):
             return self.leadhoopapiintegration
+        if hasattr(self, 'leadcurrentapiintegration'):
+            return self.leadcurrentapiintegration
 
 
 class LeadHoopApiIntegration(ApiIntegration):

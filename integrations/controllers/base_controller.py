@@ -26,7 +26,7 @@ class BaseIntegrationController:
             if not fields or not contract:
                 raise ValueError('Search requires `search_fields` and `contract`')
             self.contract = contract
-            self.api_integration = self.contract.apiintegration.api_name
+            self.api_integration = self.contract.apiintegration.integration_type
             self.fields = self.map_search_fields(fields)
             self.is_testing()
             self.static_params()

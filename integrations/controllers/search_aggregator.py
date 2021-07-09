@@ -21,7 +21,7 @@ class SearchAggregator:
     def thread_search(self):
         for integration_contract in self.integration_contracts.order_by('order'):
             if hasattr(integration_contract, 'apiintegration'):
-                controller = integration_contract.apiintegration.api_name.controller
+                controller = integration_contract.apiintegration.integration_type.controller
                 search_fields = self.get_search_fields(integration_contract)
                 process = threading.Thread(
                     target=self.handle_controller,
@@ -33,7 +33,7 @@ class SearchAggregator:
             process.join()
 
     def get_search_fields(self, integration_contract):
-        controller_form_class = integration_contract.apiintegration.api_name.form
+        controller_form_class = integration_contract.apiintegration.integration_type.form
         controller_form = eval(controller_form_class)(data=self.raw_search_params, contract=integration_contract)
         if controller_form.is_valid():
             contract_form_data = self.get_contract_form_fields(integration_contract)

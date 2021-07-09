@@ -22,7 +22,7 @@ class LeadCurrentController(BaseIntegrationController):
         self.post_request(
             url=self.api_integration.search_url,
             data=self.fields,
-            headers=self.api_integration.api_name.api_headers,
+            headers=self.api_integration.integration_type.api_headers,
             timeout=self.api_integration.timeout)
 
     def parse_response(self):
