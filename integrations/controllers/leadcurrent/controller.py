@@ -53,8 +53,8 @@ class LeadCurrentController(BaseIntegrationController):
 
     def _nest_dict_rec(self, key, value, out):
         """
-        converts a key, such as 'prospect-military-status' and turns it into a dict like so:
-        'prospect': {'military-status': <val>}
+        converts a key: val pair, such as 'prospect-military-status: True' and turns it into a dict like so:
+        'prospect': {'military-status': True}
         This is the required formatting for the leadcurrent search API
         """
         key, *rest = key.split('-', 1)
