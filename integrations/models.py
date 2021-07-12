@@ -17,6 +17,7 @@ from integrations.controllers.leadhoop.forms import LeadHoopSearchForm
 
 class ApiIntegrationContract(integration_mixins.ApiIntegrationContractCapsMixin,
                              integration_mixins.ApiIntegrationContractChannelMixin,
+                             integration_mixins.ApiIntegrationFormValidMixin,
                              ContractDeliveriesMixin, ContractFormMixin,
                              ContractSuppressionMixin, ContractGeosMixin, Contract):
     order = models.PositiveIntegerField()
@@ -27,18 +28,19 @@ class ApiIntegrationContract(integration_mixins.ApiIntegrationContractCapsMixin,
         return 'API Contract - {}'.format(self.name)
 
     def is_vendable(self, data, partner_contract):
-        # todo is_active? - also for other is_vendable checks?
-        #  do we also need data? could do more validation
         channel_allowed, channel_exceptions = self.check_channels(partner_contract)
         is_suppressed, suppression_exceptions = self.is_suppressed(
             partner_contract, check_ancestors=False)
         is_capped, caps_exceptions = self.is_capped(
             check_ancestors=False)
+        form_valid, form_exceptions = self.integration_form_is_valid(data)
 
         vendability = all([channel_allowed,
+                           form_valid,
                            not is_suppressed,
                            not is_capped])
         exceptions = channel_exceptions + \
+            form_exceptions + \
             suppression_exceptions + \
             caps_exceptions
         return vendability, exceptions

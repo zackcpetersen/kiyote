@@ -104,3 +104,11 @@ class ApiIntegrationContractChannelMixin(models.Model):
             return True, []
         return False, [integration_exceptions.ApiIntegrationChannelRestrictedException(
             partner_contract, self)]
+
+
+class ApiIntegrationFormValidMixin:
+    def integration_form_is_valid(self, data):
+        form = eval(self.apiintegration.integration_type.form)(data)
+        if form.is_valid():
+            return True, []
+        return False, [integration_exceptions.FormInvalidException(form.errors)]
