@@ -31,7 +31,7 @@ LEAD_CURRENT_FIELD_MAPPINGS = {
     "birthdate": "dob",
     "referrer_url": "search_url",
     "ip_address": "ipaddress",
-    "leadid_token": "uleadid",
+    "leadidtoken": "uleadid",
     "adid": "adid",
     "sub_campaign": "sub_campaign",
     "sub_campaign2": "sub_campaign2",
@@ -99,16 +99,16 @@ LEAD_CURRENT_AREA_OF_INTEREST_MAPPINGS = {
 }
 
 LEAD_CURRENT_EDUCATION_LEVEL_MAPPINGS = {
-    "No HS Diploma/GED": "No High School Diploma or GED",
-    "High School Current": "No High School Diploma or GED",
-    "High School Graduate": "High School Diploma",
-    "GED": "GED",
-    "Some College Credits": "Some College 1-10 Credits",
-    "Certificate of Completion": "Some College 11-30 Credits",
-    "College Associate's": "Associates",
-    "College Bachelor's": "Bachelors",
-    "College Master's": "Masters",
-    "College Doctoral": "Doctoral",
+    "no_hs_diploma": "No High School Diploma or GED",
+    "hs_current": "No High School Diploma or GED",
+    "hs_grad": "High School Diploma",
+    "ged": "GED",
+    "some_college": "Some College 1-10 Credits",
+    "certificate": "Some College 11-30 Credits",
+    "associates": "Associates",
+    "bachelors": "Bachelors",
+    "masters": "Masters",
+    "doctoral": "Doctoral",
 }
 
 LEAD_CURRENT_MILITARY_STATUS_MAPPINGS = {

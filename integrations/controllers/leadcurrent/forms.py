@@ -9,6 +9,7 @@ class LeadCurrentSearchForm(SearchEducationForm):
     postal_code = forms.CharField(max_length=255)
     city = forms.CharField(max_length=255)
     state = forms.CharField(max_length=255)
+    referrer_url = forms.CharField(max_length=255)
 
     def clean_area_of_interest(self):
         return leadcurrent_constants.LEAD_CURRENT_AREA_OF_INTEREST_MAPPINGS.get(

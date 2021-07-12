@@ -1,3 +1,5 @@
+import json
+
 from integrations.controllers.base_controller import BaseIntegrationController
 from integrations.controllers.leadcurrent import constants as leadcurrent_constants
 
@@ -11,17 +13,18 @@ class LeadCurrentController(BaseIntegrationController):
 
     def map_search_fields(self, search_fields):
         initial_mappings = super(LeadCurrentController, self).map_search_fields(search_fields)
+        self.static_params(initial_mappings)
         mapped_fields = self.map_formatted_search_fields(initial_mappings)
         return self.nest_dict(mapped_fields)
 
-    def static_params(self):
-        self.fields.update({'accesskey': self.api_integration.access_key,
-                            'traffic_url': self.fields.get('search_url')})
+    def static_params(self, fields):
+        fields.update({'accesskey': self.api_integration.access_key,
+                       'traffic_url': fields.get('search_url')})
 
     def search(self):
         self.post_request(
             url=self.api_integration.search_url,
-            data=self.fields,
+            data=json.dumps(self.fields),
             headers=self.api_integration.api_headers,
             timeout=self.api_integration.timeout)
 
