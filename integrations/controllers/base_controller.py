@@ -16,6 +16,7 @@ class BaseIntegrationController:
         `fields`, `integration`, and `search=False` for submit
         """
         self.errors = []
+        self.extra_data = {}
         self.parsed_request_body = None
         self.response = None
         self.parsed_response = None
@@ -30,7 +31,7 @@ class BaseIntegrationController:
             self.map_search_fields(fields)
             self.search()
             self.has_results = False
-            self.parse_response()
+            self.parsed_response = self.parse_response()
             self.is_successful()
         else:
             # Submit
@@ -41,7 +42,7 @@ class BaseIntegrationController:
             self.response = None
             self.parsed_response = None
             self.submit()
-            self.parse_response()
+            self.parsed_response = self.parse_response()
             self.parse_request_body()
             self.is_successful()
 
@@ -60,7 +61,7 @@ class BaseIntegrationController:
 
     def parse_response(self):
         # Can override for custom functionality
-        self.parsed_response = self.results_to_json(self.response)
+        return self.results_to_json(self.response)
 
     def map_search_fields(self, search_fields):
         mappings = self.get_field_mappings()
@@ -77,9 +78,10 @@ class BaseIntegrationController:
 
     def post_request(self, url, data, headers, timeout):
         try:
-            self.response = requests.post(
+            return requests.post(
                 url, data=data, headers=headers, timeout=timeout)
         except requests.exceptions.Timeout as e:
+            # TODO what to do with this error handling?
             self.errors.append({'post_request_timeout': str(e)})
         except Exception as e:
             self.errors.append({'post_request': str(e)})
@@ -94,7 +96,7 @@ class BaseIntegrationController:
         try:
             return search_results.json()
         except json.JSONDecodeError:
-            return json.loads(search_results)
+            return search_results.text
 
     def parse_request_body(self):
         if hasattr(self.response, 'request'):

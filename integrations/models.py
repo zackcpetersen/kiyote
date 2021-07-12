@@ -10,10 +10,6 @@ from neutron.mixins import TimestampMixin
 from neutron.utils import hash_obj
 from search import response_controllers
 
-# LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
-from integrations.controllers.leadcurrent.forms import LeadCurrentSearchForm
-from integrations.controllers.leadhoop.forms import LeadHoopSearchForm
-
 
 class ApiIntegrationContract(integration_mixins.ApiIntegrationContractCapsMixin,
                              integration_mixins.ApiIntegrationContractChannelMixin,
@@ -125,6 +121,8 @@ class IntegrationSearch(TimestampMixin, models.Model):
     has_results = models.BooleanField(default=False)
     successful = models.BooleanField(default=False)
     offer_hashes = models.JSONField(default=dict)
+    errors = models.JSONField(default=dict)
+    data = models.JSONField(default=dict)
 
     @property
     def get_search_integration_type(self):

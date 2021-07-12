@@ -4,7 +4,7 @@ from integrations.controllers.leadhoop import constants as leadhoop_constants
 
 class LeadHoopController(BaseIntegrationController):
     def submit(self):
-        self.post_request(
+        self.response = self.post_request(
             url=self.api_integration.submit_url,
             data=self.fields,
             headers=self.create_headers(),
@@ -31,7 +31,7 @@ class LeadHoopController(BaseIntegrationController):
         return {'Authorization': 'Basic {}'.format(b64_encoded)}
 
     def search(self):
-        self.post_request(
+        self.response = self.post_request(
             url=self.api_integration.search_url,
             data=self.fields,
             headers=self.create_headers(),
@@ -39,6 +39,6 @@ class LeadHoopController(BaseIntegrationController):
         self.parse_request_body()
 
     def parse_response(self):
-        super(LeadHoopController, self).parse_response()
+        self.parsed_response = super(LeadHoopController, self).parse_response()
         if self.parsed_response and self.parsed_response.get('search'):
             self.has_results = bool(self.parsed_response['search'].get('offers'))

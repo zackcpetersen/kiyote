@@ -116,7 +116,9 @@ class SearchView(views.APIView):
                 request_headers=dict(controller.response.request.headers),
                 parsed_response=controller.parsed_response,
                 has_results=controller.has_results,
-                successful=controller.successful)
+                successful=controller.successful,
+                errors=controller.errors,
+                data=controller.extra_data)
             saved_search.standardize_response()
             integration_searches |= IntegrationSearch.objects.filter(pk=saved_search.pk)
         return self.create_response(integration_searches)

@@ -22,15 +22,37 @@ class LeadCurrentController(BaseIntegrationController):
                             'traffic_url': self.fields.get('search_url')})
 
     def search(self):
-        self.post_request(
+        self.response = self.post_request(
             url=self.api_integration.search_url,
             data=json.dumps(self.fields),
             headers=self.api_integration.api_headers,
             timeout=self.api_integration.timeout)
 
-    def parse_response(self):
-        # TODO here! will need to POST to results API with search response fields and get results fields
-        pass
+        self.parse_request_body()
+        # self.parsed response gets overridden in `get_results()`
+        # saving to extra data here to be added to the model in search view
+        parsed_response = self.parse_response()
+        self.parsed_response = parsed_response
+        self.extra_data = parsed_response
+        self.get_results()
+        # TODO test this
+        self.has_results = bool(self.parsed_response)
+
+    def get_results(self):
+        if self.parsed_response and isinstance(self.parsed_response, dict):
+            results_response = self.post_request(url=self.api_integration.results_url,
+                                                 data=json.dumps(self.parsed_response),
+                                                 headers=self.api_integration.api_headers,
+                                                 timeout=self.api_integration.timeout)
+            self.parsed_response = self.results_to_json(results_response)
+
+    def parse_request_body(self):
+        if hasattr(self.response, 'request'):
+            request_body = self.response.request.body
+            try:
+                self.parsed_request_body = json.loads(request_body)
+            except AttributeError:
+                self.parsed_request_body = request_body
 
     def map_formatted_search_fields(self):
         field_mappings = leadcurrent_constants.LEAD_CURRENT_FORMATTED_FIELD_MAPPINGS

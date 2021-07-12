@@ -7,6 +7,10 @@ from caps.models import Caps
 from integrations import exceptions as integration_exceptions
 from leads.models import Lead
 
+# LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
+from integrations.controllers.leadcurrent.forms import LeadCurrentSearchForm
+from integrations.controllers.leadhoop.forms import LeadHoopSearchForm
+
 
 class ApiIntegrationContractCapsMixin(models.Model, ContractCapsMixin):
     caps = models.OneToOneField(Caps, null=True, blank=True,
