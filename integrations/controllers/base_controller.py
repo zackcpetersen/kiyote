@@ -29,7 +29,6 @@ class BaseIntegrationController:
             self.api_integration = self.contract.apiintegration.integration_type
             self.map_search_fields(fields)
             self.search()
-            self.parse_request_body()
             self.has_results = False
             self.parse_response()
             self.is_successful()

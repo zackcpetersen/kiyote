@@ -36,6 +36,7 @@ class LeadHoopController(BaseIntegrationController):
             data=self.fields,
             headers=self.create_headers(),
             timeout=self.api_integration.timeout)
+        self.parse_request_body()
 
     def parse_response(self):
         super(LeadHoopController, self).parse_response()
