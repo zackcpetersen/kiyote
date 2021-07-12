@@ -10,6 +10,10 @@ from neutron.mixins import TimestampMixin
 from neutron.utils import hash_obj
 from search import response_controllers
 
+# LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
+from integrations.controllers.leadcurrent.forms import LeadCurrentSearchForm
+from integrations.controllers.leadhoop.forms import LeadHoopSearchForm
+
 
 class ApiIntegrationContract(integration_mixins.ApiIntegrationContractCapsMixin,
                              integration_mixins.ApiIntegrationContractChannelMixin,

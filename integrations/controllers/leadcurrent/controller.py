@@ -12,14 +12,14 @@ class LeadCurrentController(BaseIntegrationController):
         return leadcurrent_constants.LEAD_CURRENT_FIELD_MAPPINGS
 
     def map_search_fields(self, search_fields):
-        initial_mappings = super(LeadCurrentController, self).map_search_fields(search_fields)
-        self.static_params(initial_mappings)
-        mapped_fields = self.map_formatted_search_fields(initial_mappings)
-        return self.nest_dict(mapped_fields)
+        super(LeadCurrentController, self).map_search_fields(search_fields)
+        self.static_params()
+        self.map_formatted_search_fields()
+        self.nest_dict()
 
-    def static_params(self, fields):
-        fields.update({'accesskey': self.api_integration.access_key,
-                       'traffic_url': fields.get('search_url')})
+    def static_params(self):
+        self.fields.update({'accesskey': self.api_integration.access_key,
+                            'traffic_url': self.fields.get('search_url')})
 
     def search(self):
         self.post_request(
@@ -29,12 +29,13 @@ class LeadCurrentController(BaseIntegrationController):
             timeout=self.api_integration.timeout)
 
     def parse_response(self):
+        # TODO here! will need to POST to results API with search response fields and get results fields
         pass
 
-    def map_formatted_search_fields(self, initial_mappings):
+    def map_formatted_search_fields(self):
         field_mappings = leadcurrent_constants.LEAD_CURRENT_FORMATTED_FIELD_MAPPINGS
         mapped_search_fields = {}
-        for key, value in initial_mappings.items():
+        for key, value in self.fields.items():
             map_key = field_mappings.get(key)
             if map_key:
                 if isinstance(map_key, list):
@@ -43,13 +44,13 @@ class LeadCurrentController(BaseIntegrationController):
                 else:
                     mapped_search_fields[map_key] = value
 
-        return mapped_search_fields
+        self.fields = mapped_search_fields
 
-    def nest_dict(self, search_fields):
+    def nest_dict(self):
         result = {}
-        for key, value in search_fields.items():
+        for key, value in self.fields.items():
             self._nest_dict_rec(key, value, result)
-        return result
+        self.fields = result
 
     def _nest_dict_rec(self, key, value, out):
         """

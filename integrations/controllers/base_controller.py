@@ -27,9 +27,7 @@ class BaseIntegrationController:
                 raise ValueError('Search requires `search_fields` and `contract`')
             self.contract = contract
             self.api_integration = self.contract.apiintegration.integration_type
-            self.fields = self.map_search_fields(fields)
-            self.is_testing()
-            self.static_params()
+            self.map_search_fields(fields)
             self.search()
             self.parse_request_body()
             self.has_results = False
@@ -72,7 +70,7 @@ class BaseIntegrationController:
             mapped_key = mappings.get(key)
             if mapped_key:
                 mapped_fields[mapped_key] = val
-        return mapped_fields
+        self.fields = mapped_fields
 
     def is_testing(self):
         if settings.DEBUG or self.contract.inherited_status == contract_constants.STATUS_TESTING:

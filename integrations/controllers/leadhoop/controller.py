@@ -13,6 +13,11 @@ class LeadHoopController(BaseIntegrationController):
     def get_field_mappings(self):
         return leadhoop_constants.LEADHOOP_MAPPINGS
 
+    def map_search_fields(self, search_fields):
+        super(LeadHoopController, self).map_search_fields(search_fields)
+        self.is_testing()
+        self.static_params()
+
     def static_params(self):
         self.fields.update({
             'partner_code': self.api_integration.api_partner_code,
