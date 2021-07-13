@@ -29,11 +29,11 @@ class SearchOfferController:
 
 
 class SearchProductGroupController:
-    def __init__(self, product_group_id=None, name=None, short_description=None,
+    def __init__(self, id=None, name=None, short_description=None,
                  is_online=False, address1=None, address2=None, city=None, state=None,
                  postal_code=None, phone_type=None, phone_number=None, phone_extension=None,
                  description=None):
-        self.id = product_group_id
+        self.id = id
         self.name = name
         self.short_description = short_description
         self.is_online = is_online

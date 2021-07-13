@@ -11,6 +11,7 @@ class ParentSearch(TimestampMixin, models.Model):
                                  related_name='searches',
                                  on_delete=models.PROTECT)
     search_params = models.JSONField(default=dict)
+    integration_search_exceptions = models.JSONField(default=dict)
 
     def __str__(self):
         return '{} - {}'.format(self.vertical, self.created_at.strftime('%Y-%m-%d %H:%m:%S'))

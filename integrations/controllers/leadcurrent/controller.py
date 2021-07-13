@@ -31,12 +31,11 @@ class LeadCurrentController(BaseIntegrationController):
         self.parse_request_body()
         # self.parsed response gets overridden in `get_results()`
         # saving to extra data here to be added to the model in search view
-        parsed_response = self.parse_response()
-        self.parsed_response = parsed_response
-        self.extra_data = parsed_response
+        parsed_search_response = self.parse_response()
+        self.parsed_response = parsed_search_response
+        self.extra_data['search_response'] = parsed_search_response
         self.get_results()
-        # TODO test this
-        self.has_results = bool(self.parsed_response)
+        self.check_results()
 
     def get_results(self):
         if self.parsed_response and isinstance(self.parsed_response, dict):
@@ -85,3 +84,6 @@ class LeadCurrentController(BaseIntegrationController):
             self._nest_dict_rec(rest[0], value, out.setdefault(key, {}))
         else:
             out[key] = value
+
+    def check_results(self):
+        self.has_results = bool(self.parsed_response)

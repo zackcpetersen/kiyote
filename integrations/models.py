@@ -128,6 +128,8 @@ class IntegrationSearch(TimestampMixin, models.Model):
     def get_search_integration_type(self):
         if hasattr(self, 'leadhoopintegrationsearch'):
             return self.leadhoopintegrationsearch
+        elif hasattr(self, 'leadcurrentintegrationsearch'):
+            return self.leadcurrentintegrationsearch
         return NotImplementedError('You must use one of the subclassed IntegrationSearch models')
 
     def standardize_response(self):
@@ -159,7 +161,7 @@ class LeadHoopIntegrationSearch(IntegrationSearch):
 
                 for product_group in offer.get('campuses'):
                     product_group_controller = response_controllers.SearchProductGroupController(
-                        product_group_id=product_group.get('id'),
+                        id=product_group.get('id'),
                         name=product_group.get('name'))
                     offer_controller.product_groups.append(product_group_controller)
 

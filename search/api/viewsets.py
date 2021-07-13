@@ -40,8 +40,7 @@ class SearchView(views.APIView):
                 serializer = search_serializers.SearchAPISerializer(results)
                 response_data = serializer.data
                 if internal_offers:
-                    self.save_internal_results(
-                        parent_search, serializer)
+                    self.save_internal_results(parent_search, serializer)
                 return Response(status=200, data=response_data)
             return Response(status=400, data=vertical_form.errors)
         return Response(status=400, data=form.errors)
@@ -100,11 +99,12 @@ class SearchView(views.APIView):
     def create_response(integration_searches):
         api_offers = []
         for search in integration_searches.filter(standardized_response__isnull=False):
-            api_offers.append(search.standardized_response)
+            if search.standardized_response:
+                api_offers.append(search.standardized_response)
         return api_offers
 
     def save_api_results(self, aggregator, parent_search):
-        integration_searches = IntegrationSearch.objects.none()
+        search_pks = []
         for controller in aggregator.controller_results:
             saved_search = eval(controller.api_integration.save_model).objects.create(
                 integration=controller.api_integration,
@@ -120,8 +120,8 @@ class SearchView(views.APIView):
                 errors=controller.errors,
                 data=controller.extra_data)
             saved_search.standardize_response()
-            integration_searches |= IntegrationSearch.objects.filter(pk=saved_search.pk)
-        return self.create_response(integration_searches)
+            search_pks.append(saved_search.pk)
+        return self.create_response(IntegrationSearch.objects.filter(pk__in=search_pks))
 
     def find_buyer_contracts(self, form_data):
         vendable_buyer_contracts = BuyerContract.objects.none()
@@ -174,6 +174,11 @@ class SearchView(views.APIView):
             if is_vendable:
                 vendable_offers |= Offer.objects.filter(pk=offer.pk)
         return vendable_offers
+
+    @staticmethod
+    def save_vendability_exceptions(parent_search, exceptions):
+        parent_search.integration_search_exceptions = exceptions
+        parent_search.save()
 
 
 class CompleteOfferContent(views.APIView):
