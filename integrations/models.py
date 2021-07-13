@@ -139,11 +139,94 @@ class IntegrationSearch(TimestampMixin, models.Model):
         """
         raise NotImplementedError('All subclasses must override the `standardize_response()` method')
 
+    def hash_product(self, *args):
+        raise NotImplementedError('Each subclassed IntegrationSearch must have a `hash_product()` method')
+
+    def add_hash_dict(self, *args):
+        raise NotImplementedError('Each subclassed IntegrationSearch must have a `add_hash_dict()` method')
+
 
 class LeadCurrentIntegrationSearch(IntegrationSearch):
     def standardize_response(self):
-        # TODO
-        pass
+        if self.has_results:
+            hash_dict = {}
+            results = response_controllers.SearchResultController()
+            for offer in self.parsed_response:
+                offer_controller = response_controllers.SearchOfferController(
+                    offer_id=offer.get('result_identifier'),
+                    name=offer.get('brand_name'))
+                if offer_controller.name not in [offer.name for offer in results.offers]:
+                    results.offers.append(offer_controller)
+                else:
+                    # set offer_controller to already existing one that matches name
+                    for existing_offer in results.offers:
+                        if offer_controller.name == existing_offer.name:
+                            offer_controller = existing_offer
+                product_group_controller = response_controllers.SearchProductGroupController(
+                    id=offer.get('schoolid'),
+                    name=offer.get('school'),
+                    is_online=offer.get('online'))
+                if product_group_controller.id not in [product_group.id for offer in
+                                                       results.offers for product_group in offer.product_groups]:
+                    offer_controller.product_groups.append(product_group_controller)
+                else:
+                    # set product_group_controller to already existing one that matches id
+                    for existing_offer in results.offers:
+                        for existing_product_group in existing_offer.product_groups:
+                            if product_group_controller.id == existing_product_group.id:
+                                product_group_controller = existing_product_group
+                hashed_product, hash_dict = self.hash_product(
+                    self.integration.integration_type.access_key,
+                    self.data.get('search_response').get('search_identifier'),
+                    offer.get('result_identifier'),
+                    offer.get('result_set_identifier'))
+                results.offer_hashes.update(hash_dict)
+
+                product_controller = response_controllers.SearchEducationProductController(
+                    name=offer.get('program'),
+                    product_id=offer.get('result_identifier'),
+                    offer_hash=hashed_product)
+                product_group_controller.products.append(product_controller)
+
+                order = 0
+                for question in offer.get('questions'):
+                    custom_question_controller = response_controllers.SearchCustomQuestionController(
+                        field_type=question.get('QuestionType'),
+                        mapping=question.get('QuestionFieldName'),
+                        label=question.get('QuestionDescription'),
+                        order=order,
+                        required=question.get('QuestionRequired'))
+                    if question.get('QuestionOptions'):
+                        for option in question.get('QuestionOptions'):
+                            option_controller = response_controllers.SearchCustomQuestionOptionController(
+                                label=option.get('OptionLabel'),
+                                value=option.get('OptionValue'))
+                            custom_question_controller.options.append(option_controller)
+                    offer_controller.custom_questions.append(custom_question_controller)
+                    order += 1
+
+            serializer = SearchStandardizedResultSerializer(results)
+            self.standardized_response = serializer.data
+            self.offer_hashes = hash_dict
+            self.save()
+
+    def hash_product(self, access_key, search_id, search_result_id, search_result_set_id):
+        product_pre_hash = '{}{}{}{}'.format(
+            access_key, search_id, search_result_id, search_result_set_id)
+        hashed_product = hash_obj(product_pre_hash)
+        hash_dict = self.add_hash_dict(
+            hashed_product, access_key, search_id, search_result_id, search_result_set_id)
+        return hashed_product, hash_dict
+
+    def add_hash_dict(self, hashed_product, access_key, search_id, search_result_id, search_result_set_id):
+        return {
+            hashed_product: {
+                'access_key': access_key,
+                'search_identifier': search_id,
+                'search_result_identifier': search_result_id,
+                'search_result_set_identifier': search_result_set_id
+            }
+        }
 
 
 class LeadHoopIntegrationSearch(IntegrationSearch):
