@@ -89,11 +89,16 @@ class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
 
 class ContractRelation(ContractRelationCapsMixin):
     buyer_contract = models.ForeignKey('buyers.BuyerContract',
+                                       null=True,
                                        related_name='contract_relations',
                                        on_delete=models.PROTECT)
     partner_contract = models.ForeignKey('partners.PartnerContract',
                                          related_name='contract_relations',
                                          on_delete=models.PROTECT)
+    integration_contract = models.ForeignKey('integrations.ApiIntegrationContract',
+                                             null=True,
+                                             related_name='contract_relations',
+                                             on_delete=models.PROTECT)
     suppressed = models.BooleanField(default=False)
     pricing_tier_group = models.ForeignKey('partners.PricingTierGroup',
                                            null=True,
@@ -102,7 +107,7 @@ class ContractRelation(ContractRelationCapsMixin):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=['buyer_contract', 'partner_contract'],
+            models.UniqueConstraint(fields=['buyer_contract', 'partner_contract', 'integration_contract'],
                                     name='unique_contract_relation')
         ]
 
