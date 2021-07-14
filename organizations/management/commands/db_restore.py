@@ -11,8 +11,12 @@ from buyers.models import BuyerContract, OfferContract
 from clients.models import Client
 from contracts import constants as contract_constants
 from contracts.models import Vertical
+from integrations.controllers.leadhoop import constants as leadhoop_constants
+from integrations import models as integration_models
 from leads.models import Lead
-from partners.models import Campaign, PartnerContract
+from locations import constants as location_constants
+from locations.models import Location
+from partners.models import Campaign, Channel, PartnerContract
 from products.models.core_models import Brand, Product
 from products.models.education_models import Campus
 
@@ -36,6 +40,7 @@ class Command(BaseCommand):
                                               password='sw33tc4ndy')
                 self.create_partner()
                 self.create_buyer()
+                self.create_api_integrations()
                 self.create_leads()
 
                 self.stdout.write(self.style.SUCCESS(
@@ -44,10 +49,11 @@ class Command(BaseCommand):
     def create_partner(self):
         self.partner_client = Client.objects.create(name='Education Dynamics',
                                                     slug='education_dynamics')
+        self.api_channel = Channel.objects.create(name='API Contracts')
         self.partner_contract = PartnerContract.objects.create(
             client=self.partner_client,
             name='Education Dynamics',
-            status=contract_constants.STATUS_ACTIVE)
+            status=contract_constants.STATUS_ACTIVE, channel=self.api_channel)
         self.partner_contract_child1 = PartnerContract.objects.create(
             client=self.partner_client,
             name='Education Dynamics Web',
@@ -182,6 +188,40 @@ class Command(BaseCommand):
         self.offer_contract_deep_descendant1 = OfferContract.objects.create(
             client=self.buyer_client, name='Doctorate in Medical Assistanting', status=contract_constants.STATUS_ACTIVE,
             offer_data={'product_id': self.product_main.pk}, parent=self.buyer_contract_deep_descendant1)
+
+    def create_api_integrations(self):
+        self.api_client = Client.objects.create(name='LeadHoop', slug='leadhoop-api')
+        self.api_contract_provide = integration_models.ApiIntegrationContract.objects.create(
+            status=contract_constants.STATUS_ACTIVE,
+            client=self.api_client,
+            name='Provide Media',
+            order=1,
+            vertical=self.education_vertical)
+        self.api_contract_provide.channels.add(self.api_channel)
+        self.api_contract_daypacer = integration_models.ApiIntegrationContract.objects.create(
+            status=contract_constants.STATUS_ACTIVE,
+            client=self.api_client,
+            name='DayPacer',
+            order=2,
+            vertical=self.education_vertical)
+        self.api_contract_daypacer.channels.add(self.api_channel)
+        self.api_integration_provide = integration_models.LeadHoopApiIntegration.objects.create(
+            name='ProvideMediaWeb',
+            contract=self.api_contract_provide,
+            search_url='http://providemedia-api.leadhoop.com/v1/searches',
+            submit_url='http://providemedia-api.leadhoop.com/v1/lead_requests',
+            api_partner_code='s0O5wBs6hmiRyf7cqp1Eqw',
+            api_username='RyanK1',
+            api_password='WebNeu#@!',
+            version=leadhoop_constants.LEADHOOP_API_V1)
+        self.api_integration_daypacer = integration_models.LeadHoopApiIntegration.objects.create(
+            name='DayPacerWeb',
+            contract=self.api_contract_daypacer,
+            search_url='http://daypacer-api.leadhoop.com/v1/searches',
+            submit_url='http://daypacer-api.leadhoop.com/v1/lead_requests',
+            api_partner_code='EWDT1xk_6yMu3g2AexlDew',
+            api_username='neutronweb1',
+            api_password='neutronweb1')
 
     def create_leads(self):
         first_names = [ 'Alexa', 'Kayden', 'Janiyah', 'Alden', 'Amara', 'Julianna', 'Teresa', 'Mark', 'Cason', 'Phoenix', 'August', 'Jocelynn', ]

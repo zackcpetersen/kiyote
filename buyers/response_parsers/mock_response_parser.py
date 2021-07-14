@@ -1,4 +1,4 @@
-from deliveries.response_parsers.base import BaseResponseParser
+from deliveries.base_response_parser import BaseResponseParser
 
 
 class MockResponseParser(BaseResponseParser):

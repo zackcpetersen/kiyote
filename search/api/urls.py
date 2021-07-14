@@ -1,5 +1,11 @@
 from django.urls import path
+from rest_framework import routers
+
 from search.api import viewsets as search_views
+
+router = routers.DefaultRouter()
+
+router.register(r'parent-searches', search_views.ParentSearchViewSet)
 
 
 urlpatterns = [
