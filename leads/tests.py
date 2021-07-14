@@ -159,10 +159,12 @@ class LeadTests(TenantTestCase):
         self.assertEqual(self.lead.margin, Decimal(100.0))
 
     def test_internal_scrub_test_email_stage(self):
-        test_email_stage = self.get_stage()
-        success, transaction = test_email_stage.process()
+        test_email_stage = TestEmailStage(self.lead.pk)
+        success, transaction = test_email_stage.process(self.lead.pk,
+                                                        str(uuid.uuid4()))
         self.lead = transaction.lead
-        self.assertEqual(transaction.status, lead_constants.TRANSACTION_STATUS_FAILED)
+        self.assertEqual(transaction.status,
+                         lead_constants.TRANSACTION_STATUS_FAILED)
 
     def test_revenue_stage(self):
         # Test lead revenue, margin, payout with regular and custom pricing
