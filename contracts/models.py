@@ -4,9 +4,20 @@ from mptt.models import MPTTModel, TreeForeignKey
 from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
 from contracts.mixins import ContractRelationCapsMixin, ScheduledStartMixin, StatusMixin
-from forms.models import Field
-from locations.models import Location
+from forms.models import Field, Form
 from neutron.mixins import TimestampMixin
+
+
+class Vertical(models.Model):
+    name = models.CharField(max_length=255, unique=True,
+                            choices=contract_constants.VERTICAL_CHOICES)
+    form = models.OneToOneField(Form,
+                                on_delete=models.SET_NULL,
+                                null=True,
+                                blank=True)
+
+    def __str__(self):
+        return self.name
 
 
 class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
@@ -15,6 +26,8 @@ class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
 
     parent = TreeForeignKey('self', on_delete=models.CASCADE, null=True,
                             blank=True, related_name='children')
+    vertical = models.ForeignKey(Vertical, on_delete=models.PROTECT,
+                                 blank=True, null=True)
 
     class Meta:
         abstract = True
@@ -24,18 +37,18 @@ class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
         if class_name == 'OfferContract':
             # isinstance(self, OfferContract) would require circular import
             contract = self.parent
-        elif class_name == 'BuyerContract' or class_name == 'PartnerContract':
+        elif class_name in ['BuyerContract', 'PartnerContract', 'ApiIntegrationContract']:
             contract = self
         else:
             raise contract_exceptions.OfferBuyerPartnerContractRequiredException(self)
-        return contract
+        return contract, class_name
 
     @property
     def inherited_status(self):
         """
         Returns highest level inherited status if not active and if it differs from self.status
         """
-        contract = self.get_contract_type()
+        contract, class_name = self.get_contract_type()
         inherited = contract.get_ancestors(include_self=True).exclude(
             status=self.status).exclude(status=contract_constants.STATUS_ACTIVE)
         if inherited:
@@ -47,32 +60,25 @@ class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
         return self.inherited_status == contract_constants.STATUS_ACTIVE
 
     @property
-    def inherited_locations(self):
-        """
-        If self is an OfferContract, this WILL NOT return
-        self.geo.locations - only parent/ancestor locations
-
-        Returns queryset of Location objects
-        """
-        contract = self.get_contract_type()
-        contracts = contract.get_ancestors(include_self=True).filter(geo__locations__isnull=False)
-        inherited_locations = Location.objects.none()
-        for contract in contracts:
-            inherited_locations = inherited_locations.union(contract.geo.locations.all())
-        return inherited_locations
+    def paused(self):
+        return self.inherited_status == contract_constants.STATUS_PAUSED
 
     @property
     def inherited_form(self):
-        contract = self.get_contract_type()
+        contract, class_name = self.get_contract_type()
         ancestors = contract.get_ancestors(include_self=True).prefetch_related('form__fields')
         form_fields = Field.objects.none()
         for ancestor in ancestors:
             if ancestor.form:
                 form_fields = form_fields.union(ancestor.form.fields.all().select_related(
                     'form__offercontract', 'form__buyercontract'))
-        if self.__class__.__name__ == 'OfferContract' and self.form:
-            form_fields = form_fields.union(self.form.fields.all().select_related(
-                    'form__offercontract', 'form__buyercontract'))
+        if 'Buyer' in class_name:
+            form_fields = form_fields.order_by('form__buyercontract__level', 'order')
+        elif 'Partner' in class_name:
+            form_fields = form_fields.order_by('form__partnercontract__level', 'order')
+        elif 'Offer' in class_name and self.form:
+            form_fields = form_fields.union(self.form.fields.all().order_by(
+                'order').select_related('form__offercontract', 'form__buyercontract'))
         return form_fields
 
     @property

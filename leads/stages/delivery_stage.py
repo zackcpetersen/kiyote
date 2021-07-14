@@ -2,7 +2,8 @@ import datetime
 import pytz
 
 from leads.constants import TRANSACTION_STATUS_SUCCESS, \
-    TRANSACTION_STATUS_FAILED, TRANSACTION_STATUS_INITIALIZED, TRANSACTION_STATUS_SKIPPED
+    TRANSACTION_STATUS_FAILED, TRANSACTION_STATUS_INITIALIZED, TRANSACTION_STATUS_SKIPPED, \
+    TRANSACTION_DELIVERIES
 from leads.stages.base_stage import StageInterface
 from leads.models import *
 from neutron.celery import app
@@ -22,7 +23,8 @@ class DeliveryStage(StageInterface):
         processed = []
         revenue_transaction = None
         for delivery in deliveries:
-            transaction = DeliveryTransaction(lead=lead,
+            transaction = DeliveryTransaction(type=TRANSACTION_DELIVERIES,
+                                              lead=lead,
                                               status=TRANSACTION_STATUS_INITIALIZED,
                                               group_uuid=transaction_group_uuid)
 

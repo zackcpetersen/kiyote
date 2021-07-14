@@ -2,7 +2,8 @@ import datetime
 import pytz
 
 from leads.constants import TRANSACTION_STATUS_SUCCESS, \
-    TRANSACTION_STATUS_FAILED, TRANSACTION_STATUS_INITIALIZED, TRANSACTION_STATUS_SKIPPED
+    TRANSACTION_STATUS_FAILED, TRANSACTION_STATUS_INITIALIZED, \
+    TRANSACTION_STATUS_SKIPPED, TRANSACTION_FORMS
 from leads.stages.base_stage import StageInterface
 from leads.models import *
 from neutron.celery import app
@@ -13,7 +14,7 @@ class FormStage(StageInterface):
     @app.task(name="FormStage")
     def process(lead_pk, transaction_group_uuid):
         lead = Lead.objects.get(pk=lead_pk)
-        transaction = FormTransaction(
+        transaction = FormTransaction(type=TRANSACTION_FORMS,
             lead=lead, status=TRANSACTION_STATUS_INITIALIZED,
             group_uuid=transaction_group_uuid)
         buyer_contract = lead.offer.contract

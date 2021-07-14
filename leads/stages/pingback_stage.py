@@ -1,7 +1,8 @@
 import datetime
 
 from leads.constants import TRANSACTION_STATUS_SUCCESS, \
-    TRANSACTION_STATUS_FAILED, TRANSACTION_STATUS_INITIALIZED, TRANSACTION_STATUS_SKIPPED
+    TRANSACTION_STATUS_FAILED, TRANSACTION_STATUS_INITIALIZED, \
+    TRANSACTION_STATUS_SKIPPED, TRANSACTION_PING_BACK
 from leads.stages.base_stage import StageInterface
 from leads.models import *
 from neutron.celery import app
@@ -12,7 +13,7 @@ class PingBackStage(StageInterface):
     @app.task(name="PingBackStage")
     def process(lead_pk, transaction_group_uuid):
         lead = Lead.objects.get(pk=lead_pk)
-        transaction = PingBackTransaction(
+        transaction = PingBackTransaction(type=TRANSACTION_PING_BACK,
             lead=lead, status=TRANSACTION_STATUS_INITIALIZED,
             group_uuid=transaction_group_uuid)
         partner_contract = lead.campaign.contract

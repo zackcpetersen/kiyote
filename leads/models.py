@@ -104,6 +104,7 @@ class Lead(models.Model):
 
 
 class Transaction(models.Model):
+    type = models.CharField(max_length=1020, choices=leads_constants.TRANSACTION_TYPE_CHOICES)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     completed_at = models.DateTimeField(null=True, blank=True)
@@ -115,52 +116,77 @@ class Transaction(models.Model):
     lead = models.ForeignKey(Lead, null=True, blank=True,
                              on_delete=models.PROTECT)
 
+    @property
+    def get_type_transaction(self):
+        if hasattr(self, 'channeltransaction'):
+            return self.channeltransaction
+        elif hasattr(self, 'duplicatetransaction'):
+            return self.duplicatetransaction
+        elif hasattr(self, 'geotransaction'):
+            return self.geotransaction
+        elif hasattr(self, 'formtransaction'):
+            return self.formtransaction
+        elif hasattr(self, 'captransaction'):
+            return self.captransaction
+        elif hasattr(self, 'suppressiontransaction'):
+            return self.suppressiontransaction
+        elif hasattr(self, 'buyergrouptransaction'):
+            return self.buyergrouptransaction
+        elif hasattr(self, 'pingbacktransaction'):
+            return self.pingbacktransaction
+        elif hasattr(self, 'deliverytransaction'):
+            return self.deliverytransaction
+        elif hasattr(self, 'revenuetransaction'):
+            return self.revenuetransaction
+        else:
+            return None
+
 
 class TestEmailTransaction(Transaction):
     response = models.TextField(null=True, blank=True)
 
 
 class ChannelTransaction(Transaction):
-    response = models.TextField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
 
 
 class DuplicateTransaction(Transaction):
-    response = models.TextField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
 
 
 class GeoTransaction(Transaction):
-    response = models.TextField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
 
 
 class FormTransaction(Transaction):
-    response = models.TextField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
 
 
 class CapTransaction(Transaction):
-    response = models.TextField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
 
 
 class SuppressionTransaction(Transaction):
-    response = models.TextField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
 
 
 class BuyerGroupTransaction(Transaction):
-    response = models.TextField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
 
 
 class PingBackTransaction(Transaction):
-    request = models.TextField(null=True, blank=True)
-    response = models.TextField(null=True, blank=True)
+    request = models.JSONField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
     ping_back_url = models.URLField(null=True, blank=True)
 
 
 class DeliveryTransaction(Transaction):
-    request = models.TextField(null=True, blank=True)
-    response = models.TextField(null=True, blank=True)
+    request = models.JSONField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
 
 
 class RevenueTransaction(Transaction):
-    response = models.TextField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
 
 
 class ReasonMapping(models.Model):

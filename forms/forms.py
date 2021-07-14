@@ -56,23 +56,31 @@ class UsedBaseFieldForm(forms.Form):
     def clean(self):
         form = self.cleaned_data.get('form')
         self.cleaned_data['used_fields'] = []
-        if hasattr(form, 'pk'):
-            if hasattr(form, 'buyercontract'):
-                contracts = self.cleaned_data['form'].buyercontract.get_family()
-            elif hasattr(form, 'offercontract'):
-                contracts = form.offercontract.parent.get_ancestors(include_self=True)
-                fields = [field.get_type_field.base_field.pk for field in form.fields.all()]
-                self.append_fields(form.offercontract, fields)
-            else:
-                raise form_exceptions.BuyerOrOfferContractRequiredException(form)
+        if hasattr(form, 'buyercontract'):
+            buyercontract = self.cleaned_data['form'].buyercontract
+            # Fields must be unique for the whole family of buyer contracts
+            contracts = buyercontract.get_family()
+            # Fields must be unique for only descendant offer contracts
+            descendants = buyercontract.get_descendants(include_self=True)
+            for contract in descendants:
+                for offer_contract in contract.offer_contracts.all():
+                    fields = [field.get_type_field.base_field.pk for field in offer_contract.form.fields.all() if offer_contract.form]
+                    self.append_fields(offer_contract, fields)
+        elif hasattr(form, 'offercontract'):
+            contracts = form.offercontract.parent.get_ancestors(include_self=True)
+            fields = [field.get_type_field.base_field.pk for field in form.fields.all()]
+            self.append_fields(form.offercontract, fields)
+        else:
+            raise form_exceptions.BuyerOrOfferContractRequiredException(form)
 
-            for contract in contracts:
-                if contract.form.fields.exists():
-                    fields = [field.get_type_field.base_field.pk for field in contract.form.fields.all()]
-                    self.append_fields(contract, fields)
+        for contract in contracts:
+            if contract.form.fields.exists():
+                fields = [field.get_type_field.base_field.pk for field in contract.form.fields.all()]
+                self.append_fields(contract, fields)
 
     def append_fields(self, contract, fields):
-        self.cleaned_data['used_fields'].append({
-            'contract': contract,
-            'used_fields': fields
-        })
+        if contract not in [data.get('contract') for data in self.cleaned_data['used_fields']]:
+            self.cleaned_data['used_fields'].append({
+                'contract': contract,
+                'used_fields': fields
+            })

@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from caps.api.serializers import CapsSerializer
 from partners.models import Campaign, Channel, PartnerContract, PricingTier, \
-    PricingTierGroup
+    PricingTierGroup, CampaignCodeAlternateId
 
 
 class PartnerIdNameSerializer(serializers.Serializer):
@@ -56,12 +56,19 @@ class ChannelSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
+class CampaignCodeAlternateIdSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CampaignCodeAlternateId
+        fields = '__all__'
+
+
 class PartnerContractSerializer(serializers.ModelSerializer):
     client_data = serializers.SerializerMethodField()
     caps = CapsSerializer(read_only=True)
     children = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
     campaigns = serializers.SerializerMethodField()
     ancestors = serializers.SerializerMethodField()
+    alternate_ids = serializers.SerializerMethodField()
 
     class Meta:
         model = PartnerContract
@@ -79,6 +86,10 @@ class PartnerContractSerializer(serializers.ModelSerializer):
     def get_client_data(self, contract):
         return PartnerIdNameSlugSerializer(contract.client).data
 
+    def get_alternate_ids(self, contract):
+        return CampaignCodeAlternateIdSerializer(contract.get_alternate_ids(),
+                                                 many=True).data
+
 
 class PartnerContractStatusSerializer(serializers.ModelSerializer):
     class Meta:
@@ -89,4 +100,4 @@ class PartnerContractStatusSerializer(serializers.ModelSerializer):
 class SchedulePartnerContractSerializer(serializers.ModelSerializer):
     class Meta:
         model = PartnerContract
-        fields = ['id', 'name', 'status', 'scheduled_start']
+        fields = ['id', 'name', 'status', 'activate_at']

@@ -21,6 +21,6 @@ def run_tasks_all_schemas():
 def schedule_start_contracts():
     """Task that sets all contracts scheduled to start to active"""
     for model in [BuyerContract, PartnerContract]:
-        model.objects.filter(scheduled_start=datetime.date.today()).update(
-            scheduled_start=None,
+        model.objects.filter(activate_at=datetime.date.today()).update(
+            activate_at=None,
             status=contract_constants.STATUS_ACTIVE)

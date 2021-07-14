@@ -8,7 +8,7 @@ from mptt.models import TreeForeignKey
 from buyers import constants as buyer_constants
 from buyers.exceptions import BuyerGroupDuplicateLeadException, OfferDataRequiredException, \
     ValidProductRequiredException
-from buyers.mixins import BuyerContractChannelMixin, ContractFormMixin, \
+from buyers.mixins import BuyerContractChannelMixin, BuyerContractFormMixin, \
     BuyerContractCapsMixin, ContractSuppressionMixin, ContractGeosMixin, \
     BuyerContractDeliveriesMixin, OfferContractCapsMixin, SisterBrandMixin, \
     MinimumRplMixin
@@ -57,14 +57,13 @@ class BuyerGroup(TimestampMixin, models.Model):
 
 
 class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
-                    ContractFormMixin, BuyerContractCapsMixin,
+                    BuyerContractFormMixin, BuyerContractCapsMixin,
                     ContractSuppressionMixin, ContractGeosMixin,
                     SisterBrandMixin, MinimumRplMixin, Contract):
     buyer_group = models.ForeignKey(BuyerGroup, null=True,
                                     blank=True, on_delete=models.PROTECT)
     revenue_method = models.ForeignKey('deliveries.BuyerDelivery', null=True,
                                        blank=True, on_delete=models.SET_NULL)
-    channels = models.ManyToManyField('partners.Channel', blank=True)
     rpl = models.DecimalField(max_digits=20, decimal_places=2, default=0.00)
     priority = models.IntegerField(
         default=buyer_constants.CONTRACT_PRIORITY_DEFAULT,
@@ -93,6 +92,12 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
     @property
     def offers(self):
         return self.offer_contracts.count()
+
+    @property
+    def offer_url_template(self):
+        if hasattr(self, 'offerurl'):
+            return self.offerurl.full_offer_url
+        return None
 
     @property
     def get_buyer_group_ancestor_contract(self):
@@ -163,7 +168,7 @@ class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
         return False, []
 
 
-class OfferContract(ContractFormMixin, OfferContractCapsMixin,
+class OfferContract(BuyerContractFormMixin, OfferContractCapsMixin,
                     ContractSuppressionMixin, ContractGeosMixin,
                     SisterBrandMixin, Contract):
     parent = TreeForeignKey(BuyerContract,
@@ -203,3 +208,18 @@ class Offer(TimestampMixin, models.Model):
 
     def __str__(self):
         return 'Offer: {}'.format(self.name)
+
+
+class OfferUrl(models.Model):
+    buyer_contract = models.OneToOneField('buyers.BuyerContract',
+                                          on_delete=models.PROTECT)
+    website_url = models.CharField(help_text='Website for offer pages',
+                                   max_length=255)
+    offer_uri = models.CharField(
+        help_text='Available parameters to pass: {offer_id}, {campaign_code}. '
+                  'Ex: /offer/{offer_id}/?campaign_code={campaign_code}',
+        max_length=255)
+
+    @property
+    def full_offer_url(self):
+        return '{}{}'.format(self.website_url, self.offer_uri)

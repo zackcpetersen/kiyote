@@ -1,6 +1,6 @@
 from django.conf import settings
 from django.db import models
-from django.db.models import Count
+from django.db.models import Count, QuerySet
 from django.db.models.functions import TruncDay, TruncMonth
 from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
@@ -9,6 +9,8 @@ from buyers import exceptions as buyer_exceptions
 from caps.mixins import ContractCapsMixin
 from caps.models import Caps
 from contracts import constants as contract_constants
+from contracts import exceptions as contract_exceptions
+from contracts.mixins import ContractFormMixin
 from deliveries.types import HttpPostDelivery, MockHttpPostDelivery
 from forms.models import BooleanField, Form, OptionField, TextField
 from geos import constants as geos_constants
@@ -16,6 +18,7 @@ from geos.elastic.elasticsearch_wrapper import ElasticSearchWrapper
 from geos.exceptions import GeoLocationNotFoundException
 from geos.models import Geo
 from leads.models import Lead
+from locations.models import Location
 
 
 def check_buyer_contract_dupe(instance, field_type):
@@ -24,7 +27,7 @@ def check_buyer_contract_dupe(instance, field_type):
         base_field=instance.base_field,
         form__buyercontract__in=family).first()
     if duplicate_field and duplicate_field != instance:
-        raise buyer_exceptions.ContractDuplicateFieldException(
+        raise contract_exceptions.ContractDuplicateFieldException(
             instance.form.buyercontract,
             duplicate_field.form.buyercontract,
             duplicate_field.base_field.name)
@@ -36,7 +39,7 @@ def check_offer_contract_dupe(instance, field_type):
         base_field=instance.base_field,
         form__offercontract__in=family).first()
     if duplicate_field and duplicate_field != instance:
-        raise buyer_exceptions.ContractDuplicateFieldException(
+        raise contract_exceptions.ContractDuplicateFieldException(
             instance.form.offercontract,
             duplicate_field.form.offercontract,
             duplicate_field.base_field.name)
@@ -114,13 +117,9 @@ pre_save.connect(check_ancestor_buyer_group, sender='buyers.BuyerContract')
 post_save.connect(remove_descendant_buyer_groups, sender='buyers.BuyerContract')
 
 
-class ContractFormMixin(models.Model):
-    form = models.OneToOneField(Form,
-                                on_delete=models.SET_NULL,
-                                null=True,
-                                default=None,
-                                blank=True,
-                                related_name='%(class)s')
+class BuyerContractFormMixin(models.Model):
+    form = models.OneToOneField(Form, null=True, blank=True,
+                                on_delete=models.SET_NULL)
 
     class Meta:
         abstract = True
@@ -128,9 +127,9 @@ class ContractFormMixin(models.Model):
     def save(self, *args, **kwargs):
         if not self.form:
             self.form = Form.objects.create()
-            super(ContractFormMixin, self).save(*args, **kwargs)
+            super(BuyerContractFormMixin, self).save(*args, **kwargs)
         else:
-            super(ContractFormMixin, self).save(*args, **kwargs)
+            super(BuyerContractFormMixin, self).save(*args, **kwargs)
             self.check_inherited_form_rules()
 
     def check_inherited_form_rules(self):
@@ -248,12 +247,8 @@ class ContractSuppressionMixin:
 
 
 class OfferContractCapsMixin(models.Model, ContractCapsMixin):
-    caps = models.OneToOneField(Caps,
-                                on_delete=models.SET_NULL,
-                                null=True,
-                                blank=True,
-                                default=None,
-                                related_name='%(class)s')
+    caps = models.OneToOneField(Caps, null=True, blank=True,
+                                on_delete=models.SET_NULL)
 
     class Meta:
         abstract = True
@@ -339,12 +334,8 @@ class OfferContractCapsMixin(models.Model, ContractCapsMixin):
 
 
 class BuyerContractCapsMixin(models.Model, ContractCapsMixin):
-    caps = models.OneToOneField(Caps,
-                                on_delete=models.SET_NULL,
-                                null=True,
-                                blank=True,
-                                default=None,
-                                related_name='%(class)s')
+    caps = models.OneToOneField(Caps, null=True, blank=True,
+                                on_delete=models.SET_NULL)
 
     class Meta:
         abstract = True
@@ -430,9 +421,9 @@ class BuyerContractCapsMixin(models.Model, ContractCapsMixin):
 
 
 class ContractGeosMixin(models.Model):
-    geo = models.OneToOneField(Geo, on_delete=models.SET_NULL, null=True,
-                               default=None, blank=True,
-                               related_name='%(class)s')
+    geo = models.OneToOneField(Geo, null=True, blank=True,
+                               on_delete=models.SET_NULL)
+    toggle_geo_inheritance = models.BooleanField(default=True)
 
     class Meta:
         abstract = True
@@ -441,6 +432,32 @@ class ContractGeosMixin(models.Model):
         if not self.geo:
             self.geo = Geo.objects.create()
         super(ContractGeosMixin, self).save(*args, **kwargs)
+
+    @property
+    def inherited_locations(self):
+        """
+        If self is an OfferContract, this WILL NOT return
+        self.geo.locations - only parent/ancestor locations
+
+        Returns queryset of Location objects
+        """
+        contract, class_name = self.get_contract_type()
+        contracts = contract.get_ancestors(include_self=True).filter(
+            geo__locations__isnull=False).distinct()
+        inherited_locations = Location.objects.none()
+        for contract in contracts:
+            if hasattr(contract, 'buyercontract'):
+                inherited_locations |= contract.geo.locations.annotate(
+                    contract_id=models.F('geo__buyercontract__id'),
+                    contract_name=models.F('geo__buyercontract__name'))
+        return inherited_locations
+
+    @property
+    def inherited_location_contracts(self):
+        contract, class_name = self.get_contract_type()
+        inherited_location_contracts = contract.get_ancestors(
+            include_self=True).filter(geo__locations__isnull=False).distinct()
+        return inherited_location_contracts
 
     def has_location(self, location, check_ancestors=True, lead_stage=False):
         if settings.USE_ELASTIC:
@@ -554,7 +571,9 @@ class BuyerContractDeliveriesMixin:
         return deliveries
 
 
-class BuyerContractChannelMixin:
+class BuyerContractChannelMixin(models.Model):
+    channels = models.ManyToManyField('partners.Channel', blank=True)
+
     def check_channels(self, partner_contract, check_ancestors=True):
         if check_ancestors:
             vendability = []
@@ -586,6 +605,9 @@ class SisterBrandMixin:
         # grab list of offer ids passed in exclude_sister_brands_by_offer_id
         exclude_sister_brands_by_offer_id = data.get(
             'exclude_sister_brands_by_offer_id')
+        if isinstance(exclude_sister_brands_by_offer_id, QuerySet):
+            exclude_sister_brands_by_offer_id = list(
+                exclude_sister_brands_by_offer_id.values_list('pk', flat=True))
 
         # check for previously submitted leads by user
         if data.get('email'):
