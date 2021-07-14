@@ -175,11 +175,15 @@ class LeadCurrentIntegrationSearch(IntegrationSearch):
                         for existing_product_group in existing_offer.product_groups:
                             if product_group_controller.id == existing_product_group.id:
                                 product_group_controller = existing_product_group
+                hidden_custom_questions = [question for question in offer.get('questions')
+                                           if question.get('QuestionType') == 'HiddenField'
+                                           and 'tcpa' not in question.get('QuestionFieldName')]
                 hashed_product, hash_dict = self.hash_product(
                     self.integration.integration_type.access_key,
                     self.data.get('search_response').get('search_identifier'),
                     offer.get('result_identifier'),
-                    offer.get('result_set_identifier'))
+                    offer.get('result_set_identifier'),
+                    hidden_custom_questions)
                 results.offer_hashes.update(hash_dict)
 
                 product_controller = response_controllers.SearchEducationProductController(
@@ -190,41 +194,52 @@ class LeadCurrentIntegrationSearch(IntegrationSearch):
 
                 order = 0
                 for question in offer.get('questions'):
-                    custom_question_controller = response_controllers.SearchCustomQuestionController(
-                        field_type=question.get('QuestionType'),
-                        mapping=question.get('QuestionFieldName'),
-                        label=question.get('QuestionDescription'),
-                        order=order,
-                        required=question.get('QuestionRequired'))
-                    if question.get('QuestionOptions'):
-                        for option in question.get('QuestionOptions'):
-                            option_controller = response_controllers.SearchCustomQuestionOptionController(
-                                label=option.get('OptionLabel'),
-                                value=option.get('OptionValue'))
-                            custom_question_controller.options.append(option_controller)
-                    offer_controller.custom_questions.append(custom_question_controller)
-                    order += 1
+                    tcpa_or_not_hidden = not question.get(
+                        'QuestionType') == 'HiddenField' or 'tcpa_consent' in question.get('QuestionFieldName')
+                    duplicate_question = question.get('QuestionFieldName') in [question.mapping for question in
+                                                                               offer_controller.custom_questions]
+                    if tcpa_or_not_hidden and not duplicate_question:
+                        custom_question_controller = response_controllers.SearchCustomQuestionController(
+                            field_type=question.get('QuestionType'),
+                            mapping=question.get('QuestionFieldName'),
+                            label=question.get('QuestionDescription'),
+                            order=order,
+                            required=question.get('QuestionRequired'),
+                            value=question.get('QuestionValue'))
+                        if question.get('QuestionOptions'):
+                            for option in question.get('QuestionOptions'):
+                                option_controller = response_controllers.SearchCustomQuestionOptionController(
+                                    label=option.get('OptionLabel'),
+                                    value=option.get('OptionValue'))
+                                custom_question_controller.options.append(option_controller)
+                        offer_controller.custom_questions.append(custom_question_controller)
+                        order += 1
 
             serializer = SearchStandardizedResultSerializer(results)
             self.standardized_response = serializer.data
             self.offer_hashes = hash_dict
             self.save()
 
-    def hash_product(self, access_key, search_id, search_result_id, search_result_set_id):
+    def hash_product(self, access_key, search_id, search_result_id,
+                     search_result_set_id, hidden_custom_questions):
         product_pre_hash = '{}{}{}{}'.format(
             access_key, search_id, search_result_id, search_result_set_id)
         hashed_product = hash_obj(product_pre_hash)
         hash_dict = self.add_hash_dict(
-            hashed_product, access_key, search_id, search_result_id, search_result_set_id)
+            hashed_product, access_key, search_id, search_result_id,
+            search_result_set_id, hidden_custom_questions)
         return hashed_product, hash_dict
 
-    def add_hash_dict(self, hashed_product, access_key, search_id, search_result_id, search_result_set_id):
+    def add_hash_dict(self, hashed_product, access_key, search_id,
+                      search_result_id, search_result_set_id, hidden_custom_questions):
         return {
             hashed_product: {
                 'access_key': access_key,
                 'search_identifier': search_id,
                 'search_result_identifier': search_result_id,
-                'search_result_set_identifier': search_result_set_id
+                'search_result_set_identifier': search_result_set_id,
+                **{question.get('QuestionFieldName'): question.get(
+                    'QuestionValue') for question in hidden_custom_questions}
             }
         }
 

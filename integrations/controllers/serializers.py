@@ -49,6 +49,7 @@ class SearchStandardizedCustomQuestionSerializer(serializers.Serializer):
     label = serializers.CharField()
     order = serializers.IntegerField()
     required = serializers.BooleanField()
+    value = serializers.CharField()
     options = SearchStandardizedCustomQuestionOptionSerializer(many=True)
 
 

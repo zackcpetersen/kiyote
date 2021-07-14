@@ -51,13 +51,14 @@ class SearchProductGroupController:
 
 class SearchCustomQuestionController:
     def __init__(self, field_id=None, field_type=None, mapping=None,
-                 label=None, order=None, required=None):
+                 label=None, order=None, required=None, value=None):
         self.id = field_id
         self.type = field_type
         self.mapping = mapping
         self.label = label
         self.order = order
         self.required = required
+        self.value = value
         self.options = []
 
 
