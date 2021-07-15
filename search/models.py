@@ -14,3 +14,10 @@ class ParentSearch(TimestampMixin, models.Model):
 
     def __str__(self):
         return '{} - {}'.format(self.vertical, self.created_at.strftime('%Y-%m-%d %H:%m:%S'))
+
+
+class InternalSearch(TimestampMixin, models.Model):
+    parent = models.ForeignKey(ParentSearch, on_delete=models.CASCADE,
+                               related_name='internal_searches')
+    response = models.JSONField()
+    has_results = models.BooleanField(default=False)

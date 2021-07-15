@@ -1,17 +1,26 @@
-from django.db import models
 from django import forms as django_forms
+from django.core.validators import RegexValidator
+from django.db import models
 
 from forms import constants
+from forms import exceptions as form_exceptions
 from neutron.mixins import TimestampMixin
 
 
 # Base Fields
 class BaseField(TimestampMixin, models.Model):
-    name = models.CharField(verbose_name='Form Field Name', max_length=255)
+    name = models.CharField(
+        verbose_name='Form Field Name',
+        max_length=255, unique=True,
+        validators=[RegexValidator(
+            regex=r'^\w+$',
+            message='No spaces or special symbols allowed, '
+                    'use underscores to separate words')])
     label = models.CharField(verbose_name='Form Field Label', max_length=255)
     description = models.CharField(verbose_name='Form Field Description',
                                    max_length=510, null=True, blank=True)
     required = models.BooleanField(default=True)
+    override_id = models.CharField(max_length=255, blank=True, null=True)
 
     @property
     def get_base_type_field(self):
@@ -28,6 +37,11 @@ class BaseField(TimestampMixin, models.Model):
 
     def __str__(self):
         return 'BaseField: {}'.format(self.name)
+
+    def save(self, *args, **kwargs):
+        if not self.override_id:
+            self.override_id = 'id_{}'.format(self.name)
+        super(BaseField, self).save(*args, **kwargs)
 
 
 class BaseTextField(BaseField):
@@ -84,8 +98,6 @@ class BaseBooleanField(BaseField):
 
 
 class BaseHiddenField(BaseField):
-    # show_on_frontend = models.BooleanField(default=False)
-
     def generate(self):
         return django_forms.CharField(max_length=1020, required=self.required)
 
@@ -156,7 +168,7 @@ class Field(models.Model):
     form = models.ForeignKey(Form, on_delete=models.CASCADE,
                              related_name='fields')
     label = models.CharField(max_length=1020, null=True, blank=True)
-    mapping = models.CharField(max_length=2048, null=True, blank=True)
+    mapping = models.CharField(max_length=2048)
     order = models.PositiveSmallIntegerField(default=0)
     deliver = models.BooleanField(default=True)
     type = models.CharField(max_length=1020, null=True, blank=True)
@@ -221,7 +233,7 @@ class TextField(Field):
                              'BaseTextField')
 
         return cls.objects.create(base_field=base_field, form=form,
-                                  label=base_field.label, mapping=None,
+                                  label=base_field.label, mapping=base_field.name,
                                   type=base_field.type, order=order)
 
     def generate(self, initial=None):
@@ -291,7 +303,7 @@ class OptionField(Field):
                              'BaseOptionField')
 
         field = cls.objects.create(base_field=base_field, form=form,
-                                   label=base_field.label, mapping=None,
+                                   label=base_field.label, mapping=base_field.name,
                                    type=base_field.type, order=order)
 
         base_options = BaseOption.objects.filter(field=base_field)
@@ -355,7 +367,7 @@ class BooleanField(Field):
     @classmethod
     def clone_base_field(cls, form, order, base_field):
         return cls.objects.create(base_field=base_field, form=form,
-                                  label=base_field.label, mapping=None,
+                                  label=base_field.label, mapping=base_field.name,
                                   type=base_field.type, order=order)
 
     def generate(self, initial=None):
@@ -380,7 +392,7 @@ class HiddenField(Field):
     @classmethod
     def clone_base_field(cls, form, order, base_field):
         return cls.objects.create(base_field=base_field, form=form,
-                                  label=base_field.label, mapping=None,
+                                  label=base_field.label, mapping=base_field.name,
                                   order=order)
 
     def generate(self, initial=None):
@@ -431,21 +443,42 @@ class CreatedAtInjectedField(InjectedField):
         return lead.created_at.strftime(self.format)
 
 
-class AdditionalFormContentTcpa(models.Model):
-    form = models.ForeignKey(Form, on_delete=models.CASCADE,
-                             related_name='additional_form_content_tcpa')
-    additional_content_type = models.CharField(
-        choices=constants.ADDITIONAL_FORM_CONTENT_TYPE_CHOICES, max_length=255)
-    additional_content_block = models.CharField(max_length=10000)
-    leadid_toggle = models.BooleanField(default=False, blank=True, null=True)
-    leadid_toggle_field = models.ForeignKey(InjectedField,
-                                            on_delete=models.CASCADE,
-                                            related_name='leadid_toggle_field')
-    double_optin = models.BooleanField(default=False, blank=True, null=True)
-    double_optin_field = models.ForeignKey(BooleanField,
-                                           on_delete=models.CASCADE,
-                                           related_name='double_optin_field')
+class AdditionalFormContent(models.Model):
+    # TODO make sure these show in api responses and FPI
+    """
+    This and AdditionalFormContentDoubleOptIn are separated so that field
+    ordering can be maintained with its additional content
 
-    def __str__(self):
-        return 'Additional Form Content Type: {} Form: {}'.format(
-            self.additional_content_type, self.form)
+    This model can be appended to any form to show content at the end.
+
+    Double opt-in content will always be linked to the double opt-in boolean field -
+    otherwise it's possible to separate the boolean field and the content to be accepted
+    """
+    form = models.ForeignKey(Form, on_delete=models.CASCADE,
+                             related_name='additional_form_content')
+    embed_hidden_field = models.BooleanField(default=False,
+                                             help_text='For use with LeadId and other validation fields')
+    hidden_field = models.ForeignKey(HiddenField,
+                                     on_delete=models.CASCADE,
+                                     blank=True, null=True)
+    additional_content_block = models.CharField(max_length=10000)
+
+    def save(self, *args, **kwargs):
+        if self.embed_hidden_field and not self.hidden_field:
+            raise form_exceptions.AdditionalContentFieldRequiredException()
+
+
+class AdditionalFormContentDoubleOptIn(models.Model):
+    embed_hidden_field = models.BooleanField(default=False,
+                                             help_text='For use with LeadId and other validation fields')
+    hidden_field = models.ForeignKey(HiddenField,
+                                     on_delete=models.CASCADE,
+                                     related_name='additional_form_content',
+                                     blank=True, null=True)
+    additional_content_block = models.CharField(max_length=10000)
+    boolean_field = models.ForeignKey(BooleanField, on_delete=models.CASCADE,
+                                      related_name='additional_form_content')
+
+    def save(self, *args, **kwargs):
+        if self.embed_hidden_field and not self.hidden_field:
+            raise form_exceptions.AdditionalContentFieldRequiredException()

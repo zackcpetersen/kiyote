@@ -6,16 +6,18 @@ from forms.api import viewsets as form_views
 router = routers.DefaultRouter()
 
 router.register(r'forms', form_views.FormViewSet)
+router.register(r'base-hidden-fields', form_views.BaseHiddenFieldViewSet)
 router.register(r'base-text-fields', form_views.BaseTextFieldViewSet)
 router.register(r'base-boolean-fields', form_views.BaseBooleanFieldViewSet)
 router.register(r'base-option-fields', form_views.BaseOptionFieldViewSet)
 router.register(r'base-options', form_views.BaseOptionViewSet)
+router.register(r'hidden-fields', form_views.HiddenFieldViewSet)
 router.register(r'text-fields', form_views.TextFieldViewSet)
 router.register(r'boolean-fields', form_views.BooleanFieldViewSet)
 router.register(r'option-fields', form_views.OptionFieldViewSet)
 router.register(r'options', form_views.OptionViewSet)
-router.register(r'hidden-fields', form_views.HiddenFieldViewSet)
 router.register(r'additional-form-content', form_views.AdditionalFormContentViewSet)
+router.register(r'additional-form-content-double-opt-in', form_views.AdditionalFormContentDoubleOptInViewSet)
 router.register(r'injected-fields/created-at', form_views.CreatedAtInjectedFieldViewSet)
 
 urlpatterns = [

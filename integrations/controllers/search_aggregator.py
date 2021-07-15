@@ -1,6 +1,5 @@
 import threading
 
-from integrations import utils as integration_utils
 from search import exceptions as search_exceptions
 
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
@@ -15,7 +14,7 @@ class SearchAggregator:
         self.threads = []
         self.controller_results = []
         self.external_results = {
-            'external_results': [],
+            'api_results': [],
             'errors': []
         }
 
@@ -44,6 +43,7 @@ class SearchAggregator:
     @staticmethod
     def get_contract_form_fields(api_contract):
         if api_contract.form:
+            # todo check that this works with hidden field functionality
             data = {key: val for key, val in api_contract.form.fields.values_list('label', 'value')}
             static_form = api_contract.form.generate(data=data)
             if static_form.is_valid():

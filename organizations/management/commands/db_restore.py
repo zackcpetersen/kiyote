@@ -14,8 +14,6 @@ from contracts.models import Vertical
 from integrations.controllers.leadhoop import constants as leadhoop_constants
 from integrations import models as integration_models
 from leads.models import Lead
-from locations import constants as location_constants
-from locations.models import Location
 from partners.models import Campaign, Channel, PartnerContract
 from products.models.core_models import Brand, Product
 from products.models.education_models import Campus
@@ -50,10 +48,11 @@ class Command(BaseCommand):
         self.partner_client = Client.objects.create(name='Education Dynamics',
                                                     slug='education_dynamics')
         self.api_channel = Channel.objects.create(name='API Contracts')
+        self.main_channel = Channel.objects.create(name='Best Buyers')
         self.partner_contract = PartnerContract.objects.create(
             client=self.partner_client,
             name='Education Dynamics',
-            status=contract_constants.STATUS_ACTIVE, channel=self.api_channel)
+            status=contract_constants.STATUS_ACTIVE, channel=self.main_channel)
         self.partner_contract_child1 = PartnerContract.objects.create(
             client=self.partner_client,
             name='Education Dynamics Web',
@@ -79,6 +78,13 @@ class Command(BaseCommand):
             name='Education Dynamics Web Capped Nested',
             status=contract_constants.STATUS_ACTIVE,
             parent=self.partner_contract_descendant1)
+        self.partner_contract_2 = PartnerContract.objects.create(
+            client=self.partner_client,
+            name='Api Campaign',
+            status=contract_constants.STATUS_ACTIVE,
+            channel=self.api_channel)
+        self.api_campaign = Campaign.objects.create(
+            contract=self.partner_contract_2, name='api campaign')
         self.campaign_contract = Campaign.objects.create(
             contract=self.partner_contract,
             name='Web - Primary')
@@ -110,6 +116,7 @@ class Command(BaseCommand):
             rpl=10,
             status=contract_constants.STATUS_ACTIVE,
             vertical=self.education_vertical)
+        self.buyer_contract.channels.add(self.main_channel)
         self.buyer_contract_child1 = BuyerContract.objects.create(
             client=self.buyer_client,
             name='Capped',
