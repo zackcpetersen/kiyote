@@ -90,6 +90,7 @@ class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
 class ContractRelation(ContractRelationCapsMixin):
     buyer_contract = models.ForeignKey('buyers.BuyerContract',
                                        null=True,
+                                       blank=True,
                                        related_name='contract_relations',
                                        on_delete=models.PROTECT)
     partner_contract = models.ForeignKey('partners.PartnerContract',
@@ -97,6 +98,7 @@ class ContractRelation(ContractRelationCapsMixin):
                                          on_delete=models.PROTECT)
     integration_contract = models.ForeignKey('integrations.ApiIntegrationContract',
                                              null=True,
+                                             blank=True,
                                              related_name='contract_relations',
                                              on_delete=models.PROTECT)
     suppressed = models.BooleanField(default=False)
@@ -112,5 +114,6 @@ class ContractRelation(ContractRelationCapsMixin):
         ]
 
     def __str__(self):
+        # Should be updated to account for api contracts
         return 'Contract Relation: {} and {}'.format(self.buyer_contract,
                                                      self.partner_contract)
