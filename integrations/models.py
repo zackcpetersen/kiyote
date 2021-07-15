@@ -3,9 +3,12 @@ from django.db import models
 from buyers.mixins import ContractSuppressionMixin, ContractGeosMixin
 from contracts.mixins import ContractFormMixin
 from contracts.models import Contract
+from integrations.controllers.serializers import SearchStandardizedResultSerializer
 from integrations.controllers.leadhoop import constants as leadhoop_constants
 from integrations import mixins as integration_mixins
 from neutron.mixins import TimestampMixin
+from neutron.utils import hash_obj
+from search import response_controllers
 
 
 class ApiIntegrationContract(integration_mixins.ApiIntegrationContractCapsMixin,
@@ -45,6 +48,12 @@ class ApiIntegration(TimestampMixin, models.Model):
     search_url = models.URLField()
     submit_url = models.URLField()
 
+    def save(self, *args, **kwargs):
+        if not self.controller or not self.form or not self.save_model:
+            raise NotImplementedError('All subclasses must define a controller, form, and '
+                                      'save_model - see LeadHoopApiIntegration for details')
+        super(ApiIntegration, self).save(*args, **kwargs)
+
     def __str__(self):
         return '{} - {}'.format(self.__class__.__name__, self.name)
 
@@ -61,6 +70,7 @@ class LeadHoopApiIntegration(ApiIntegration):
     controller = models.CharField(max_length=255, editable=False,
                                   default='LeadHoopController')
     form = models.CharField(max_length=255, editable=False, default='LeadHoopSearchForm')
+    save_model = models.CharField(max_length=255, editable=False, default='LeadHoopIntegrationSearch')
     version = models.CharField(max_length=10, choices=leadhoop_constants.LEADHOOP_API_VERSIONS,
                                default=leadhoop_constants.LEADHOOP_API_V2)
 
@@ -72,11 +82,100 @@ class IntegrationSearch(TimestampMixin, models.Model):
     parent = models.ForeignKey('search.ParentSearch',
                                related_name='integration_searches',
                                on_delete=models.PROTECT)
-    converted_params = models.JSONField()
+    converted_params = models.JSONField(default=dict)
     status_code = models.PositiveSmallIntegerField()
     raw_response = models.CharField(max_length=10000)
-    request_body = models.JSONField()
-    request_headers = models.JSONField()
-    parsed_response = models.JSONField(null=True, blank=True)
+    request_body = models.JSONField(default=dict)
+    request_headers = models.JSONField(default=dict)
+    parsed_response = models.JSONField(default=dict)
+    standardized_response = models.JSONField(default=dict)
     has_results = models.BooleanField(default=False)
     successful = models.BooleanField(default=False)
+    offer_hashes = models.JSONField(default=dict)
+
+    @property
+    def get_search_integration_type(self):
+        if hasattr(self, 'leadhoopintegrationsearch'):
+            return self.leadhoopintegrationsearch
+        return NotImplementedError('You must use one of the subclassed IntegrationSearch models')
+
+    def standardize_response(self):
+        """
+        Take parsed_response and turn it into a standardized response
+        See SearchResultController for details on standardized format
+        """
+        raise NotImplementedError('All subclasses must override the `standardize_response()` method')
+
+
+class LeadHoopIntegrationSearch(IntegrationSearch):
+    # TODO could move this into a controller models file - it's v big
+    def standardize_response(self):
+        if self.has_results:
+            results = response_controllers.SearchResultController(
+                search_id=self.parsed_response.get('search').get('id'))
+
+            for offer in self.parsed_response.get('search').get('offers'):
+                offer_controller = response_controllers.SearchOfferController(
+                    offer_id=offer.get('id'),
+                    name=offer.get('name'),
+                    short_description=offer.get('short_description'))
+                results.offers.append(offer_controller)
+
+                for product_group in offer.get('campuses'):
+                    product_group_controller = response_controllers.SearchProductGroupController(
+                        product_group_id=product_group.get('id'),
+                        name=product_group.get('name'))
+                    offer_controller.product_groups.append(product_group_controller)
+
+                    for product in product_group.get('programs'):
+                        hashed_product, hash_dict = self.hash_product(
+                            results.id, offer_controller.id, product.get('id'),
+                            product_group_controller.id)
+                        results.offer_hashes.update(hash_dict)
+                        product_controller = response_controllers.SearchEducationProductController(
+                            product_id=product.get('id'),
+                            name=product.get('name'),
+                            short_description=product.get('degree_name'),
+                            offer_hash=hashed_product)
+                        product_group_controller.products.append(product_controller)
+
+                for custom_question in offer.get('form_fields'):
+                    custom_question_controller = response_controllers.SearchCustomQuestionController(
+                        field_id=custom_question.get('id'),
+                        field_type=custom_question.get('form_field_type_name'),
+                        mapping=custom_question.get('post_key'),
+                        label=custom_question.get('label_text'),
+                        order=custom_question.get('sequence'),
+                        required=custom_question.get('required'))
+                    offer_controller.custom_questions.append(custom_question_controller)
+
+                    if custom_question.get('form_list_items'):
+                        for option in custom_question.get('form_list_items'):
+                            option_controller = response_controllers.SearchCustomQuestionOptionController(
+                                label=option.get('display'),
+                                value=option.get('value'))
+                            custom_question_controller.options.append(option_controller)
+
+            serializer = SearchStandardizedResultSerializer(results)
+            self.standardized_response = serializer.data
+            self.offer_hashes = results.offer_hashes
+            self.save()
+
+    def hash_product(self, search_id, offer_id, program_id, campus_id):
+        product_pre_hash = '{}{}{}{}'.format(
+            search_id, offer_id, program_id, campus_id)
+        hashed_product = hash_obj(product_pre_hash)
+        hash_dict = self.add_hash_dict(hashed_product, search_id,
+                                       offer_id, program_id, campus_id)
+        return hashed_product, hash_dict
+
+    @staticmethod
+    def add_hash_dict(hashed_product, search_id, offer_id, program_id, campus_id):
+        return {
+            hashed_product: {
+                'search_id': search_id,
+                'offer_id': offer_id,
+                'lead_education[program_id]': program_id,
+                'lead_education[campus_id]': campus_id
+            }
+        }

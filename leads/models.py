@@ -15,7 +15,7 @@ class Lead(models.Model):
     payout = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
     revenue = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
 
-    data = models.JSONField(null=True)
+    data = models.JSONField(default=dict)
 
     campaign = models.ForeignKey(
         'partners.Campaign', default=None, blank=True, null=True,

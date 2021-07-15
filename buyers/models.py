@@ -175,10 +175,13 @@ class OfferContract(BuyerContractFormMixin, OfferContractCapsMixin,
                             on_delete=models.CASCADE,
                             related_name='offer_contracts')
     # product_id is currently REQUIRED in the offer_data - see OfferContract Signal above
-    offer_data = models.JSONField(blank=True, null=True)
+    offer_data = models.JSONField(default=dict)
     priority = models.IntegerField(
         default=buyer_constants.CONTRACT_PRIORITY_DEFAULT,
         choices=buyer_constants.CONTRACT_PRIORITY_CHOICES)
+
+    def __str__(self):
+        return '{} - {}'.format(self.__class__.__name__, self.parent)
 
     def is_vendable(self, data, postal_code, partner_contract):
         is_suppressed, suppression_exceptions = self.is_suppressed(

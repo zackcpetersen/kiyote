@@ -1,10 +1,12 @@
 from rest_framework import serializers
 
 from buyers.models import Offer
-from forms.api.serializers import FormSerializer
+from forms.api.serializers import FormSerializer, FieldRelatedField
+from forms.models import Form
 from integrations.api.serializers import IntegrationSearchSerializer
+from neutron.utils import hash_obj
 from products.api.serializers import BrandBannerSerializer, \
-    BrandLogoSerializer, CampusBannerSerializer, CampusLogoSerializer
+    BrandLogoSerializer, ProductGroupBannerSerializer, ProductGroupLogoSerializer
 from products.models.core_models import Brand, Product, ProductGroup
 from products.models.education_models import Campus, EducationProduct
 from search.models import InternalSearch, ParentSearch
@@ -29,28 +31,35 @@ class SearchOfferContentBrandSerializer(serializers.ModelSerializer):
         return BrandLogoSerializer(logos, many=True).data
 
 
-class SearchOfferContentCampusSerializer(serializers.ModelSerializer):
+class SearchOfferContentProductGroupSerializer(serializers.ModelSerializer):
     banners = serializers.SerializerMethodField()
     logos = serializers.SerializerMethodField()
 
     class Meta:
-        model = Campus
+        model = ProductGroup
         exclude = ['created_at', 'updated_at']
 
     @staticmethod
-    def get_banners(campus):
-        banners = campus.banners.all()
-        return CampusBannerSerializer(banners, many=True).data
+    def get_banners(product_group):
+        if product_group.banners.exists():
+            serializer = ProductGroupBannerSerializer(product_group.banners.all(), many=True)
+        else:
+            serializer = BrandBannerSerializer(product_group.brand.banners.all(), many=True)
+        return serializer.data
 
     @staticmethod
-    def get_logos(campus):
-        logos = campus.logos.all()
-        return CampusLogoSerializer(logos, many=True).data
+    def get_logos(product_group):
+        if product_group.logos.exists():
+            serializer = ProductGroupLogoSerializer(product_group.logos.all(), many=True)
+        else:
+            serializer = BrandLogoSerializer(product_group.brand.logos.all(), many=True)
+        return serializer.data
 
 
-class SearchOfferContentProductGroupSerializer(serializers.ModelSerializer):
+class SearchOfferContentCampusSerializer(SearchOfferContentProductGroupSerializer):
+
     class Meta:
-        model = ProductGroup
+        model = Campus
         exclude = ['created_at', 'updated_at']
 
 
@@ -145,14 +154,223 @@ class CompleteOfferContentSerializer(serializers.Serializer):
         return offer_meta
 
 
-class SearchApiIntegrationSerializer(serializers.Serializer):
-    api_results = serializers.ListField()
-    errors = serializers.ListField()
+class SearchCampusSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Campus
+        exclude = ['created_at', 'updated_at', 'brand']
+
+
+class SearchProductGroupSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = ProductGroup
+        exclude = ['created_at', 'updated_at', 'brand']
+
+
+class SearchProductGroupRelatedSerializer(serializers.Serializer):
+    def to_representation(self, product_group):
+        if isinstance(product_group.get_product_group_type, Campus):
+            serializer = SearchCampusSerializer(product_group.campus)
+        else:
+            serializer = SearchProductGroupSerializer(product_group)
+        return serializer.data
+
+
+class SearchBrandSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Brand
+        exclude = ['created_at', 'updated_at']
+
+
+class SearchFormSerializer(FormSerializer):
+
+    class Meta:
+        model = Form
+        fields = ['id', 'fields', 'injected_fields', 'additional_form_content']
+
+
+class SearchProductSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Product
+        exclude = ['created_at', 'updated_at']
+
+
+class SearchEducationProductSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = EducationProduct
+        exclude = ['created_at', 'updated_at']
+
+
+class SearchProductRelatedSerializer(serializers.Serializer):
+    def __init__(self, *args, **kwargs):
+        if kwargs.get('vendable_offers'):
+            self.vendable_offers = kwargs.pop('vendable_offers')
+        super(SearchProductRelatedSerializer, self).__init__(*args, **kwargs)
+
+    def to_representation(self, product):
+        """
+        This is where unique offer and product hash is added for internal offers
+        External offer unique hash should happen on each integration's
+        `standardize_response()` method
+        """
+        if isinstance(product.get_product_type, EducationProduct):
+            serializer = SearchEducationProductSerializer(product.educationproduct)
+        else:
+            serializer = SearchProductSerializer(product)
+
+        offer = self.match_offer_product(product)
+        data = dict(serializer.data)
+        data.update(self.hash_offer(product, offer))
+        return data
+
+    def match_offer_product(self, product):
+        offer = None
+        for internal_offer in self.vendable_offers:
+            if isinstance(internal_offer, Offer):
+                if internal_offer.product == product:
+                    offer = internal_offer
+                    break
+        if not offer:
+            raise AssertionError(
+                'No offers matched product id: {} - offer id list: {}'.format(
+                    product.pk, [offer.pk for offer in self.vendable_offers]))
+        return offer
+
+    @staticmethod
+    def hash_offer(product, offer):
+        offer_pre_hash = '{}{}'.format(product.id, offer.id)
+        offer_hash = hash_obj(offer_pre_hash)
+        return {'offer_id': offer.pk,
+                'offer_hash': hash_obj(offer_hash)}
+
+
+class SearchOfferSerializer(serializers.Serializer):
+    brand = serializers.SerializerMethodField()
+    product_group = serializers.SerializerMethodField()
+    custom_questions = serializers.SerializerMethodField()
+    product = SearchProductSerializer()
+
+    class Meta:
+        model = Offer
+        fields = ['id', 'name', 'brand', 'product_group', 'custom_questions', 'product']
+
+    def get_brand(self, offer):
+        return SearchBrandSerializer(offer.product.product_group.brand).data
+
+    def get_product_group(self, offer):
+        return SearchProductGroupRelatedSerializer(offer.product.product_group).data
+
+    def get_custom_questions(self, offer):
+        # TODO need to return inherited fields in this serializer
+        return SearchFormSerializer(offer.contract.form).data
+
+    def get_product(self, offer):
+        return SearchProductSerializer(offer.product).data
+
+
+class SearchFormRelatedSerializer(serializers.Serializer):
+    custom_questions = serializers.SerializerMethodField()
+
+    def get_custom_questions(self, forms):
+        return_fields = []
+        base_fields = []
+        for form in forms:
+            if hasattr(form, 'offercontract'):
+                fields = form.offercontract.inherited_fields
+                for field in fields:
+                    base_field = field.get_type_field.base_field.pk
+                    if base_field not in base_fields:
+                        base_fields.append(base_field)
+                        return_fields.append(FieldRelatedField(field).data)
+        return return_fields
 
 
 class SearchAPISerializer(serializers.Serializer):
-    offers = CompleteOfferContentSerializer(many=True)
-    api_offers = SearchApiIntegrationSerializer()
+    """
+    This serializer attempts to take a Queryset of vendable_offers and turn them inside-out,
+    with brand at the highest level. The final result will be structured as follows:
+    {
+        'id': ParentSearch.id,
+        'offers': [
+            {
+                {brand_data - id, name, etc..},
+                'product_groups': [
+                    {product_group_data - id, name, etc..},
+                    'products': [
+                        {product_data - including it's offer_id and offer_hash}
+                    ],
+                ],
+                'custom_questions': [
+                    {field_data - for all fields in each vendable_offer.contract.form.inherited_fields}
+                    (fields do a check on their base_field to remove any duplicates)
+                ]
+            }
+        ]
+    }
+    The goal of this structure is to remove any duplication of product_groups and brands -
+    returning a clean and concise response in a standardized hierarchy
+    """
+    id = serializers.IntegerField()
+    offers = serializers.SerializerMethodField()
+
+    def __init__(self, *args, **kwargs):
+        super(SearchAPISerializer, self).__init__(*args, **kwargs)
+        # Including this for `save_internal_results()` in search view
+        self.internal_offers = []
+        self.offer_hashes = {}
+
+    def format_offers(self, products, vendable_offers):
+        serializer = SearchProductRelatedSerializer(products, many=True, vendable_offers=vendable_offers)
+        data = serializer.data
+        for product_data in data:
+            self.offer_hashes.update({
+                product_data.get('offer_hash'): product_data.get('offer_id')
+            })
+        return data
+
+    def get_offers(self, results):
+        vendable_offer_list = results.get('offers')
+        external_offers = []
+        brand_list = []
+        for offer in vendable_offer_list:
+            # Internal offers need formatted
+            if isinstance(offer, Offer):
+                brand = offer.product.product_group.brand
+                # Removing any brand duplication
+                if brand.pk not in brand_list:
+                    brand_list.append(brand.pk)
+
+                    self.internal_offers.append({
+                        # brand data
+                        **dict(SearchBrandSerializer(brand).data),
+                        # product_group data - unique based on vendable offers and brand
+                        'product_groups': [{
+                            **dict(SearchProductGroupRelatedSerializer(product_group).data),
+                            # product data - unique based on product_group and vendable_offer_list
+                            'products': self.format_offers(product_group.product_set.filter(
+                                offer__in=vendable_offer_list).distinct(), vendable_offers=vendable_offer_list)
+                        } for product_group in brand.productgroup_set.filter(
+                            product__offer__in=vendable_offer_list, brand=brand).distinct()
+                        ],
+                        # form data - labeled as `custom_questions`.
+                        # all vendable offer form fields (including inherited) within a brand's
+                        # vendable offers will be added to this list.
+                        # only one of each field cloned from any base field will be added (no duplicate fields)
+                        **dict(SearchFormRelatedSerializer(Form.objects.filter(
+                            pk__in=brand.productgroup_set.filter(
+                                product__offer__in=vendable_offer_list, brand=brand
+                            ).distinct().values_list('product__offer__contract__form__pk', flat=True))
+                        ).data),
+                    })
+            else:
+                # External offers will already be formatted -
+                # see each IntegrationSearch model's `standardize_response()` method
+                external_offers.append(offer)
+        return self.internal_offers + external_offers
 
 
 class InternalSearchSerializer(serializers.ModelSerializer):

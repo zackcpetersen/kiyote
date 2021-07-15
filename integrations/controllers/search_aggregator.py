@@ -21,13 +21,14 @@ class SearchAggregator:
     def thread_search(self):
         # todo do we need source_url_exists?
         for api_contract in self.api_contracts.order_by('order'):
-            controller = api_contract.apiintegration.api_name.controller
-            search_fields = self.get_search_fields(api_contract)
-            process = threading.Thread(
-                target=self.handle_controller,
-                args=(api_contract, controller, search_fields))
-            process.start()
-            self.threads.append(process)
+            if hasattr(api_contract, 'apiintegration'):
+                controller = api_contract.apiintegration.api_name.controller
+                search_fields = self.get_search_fields(api_contract)
+                process = threading.Thread(
+                    target=self.handle_controller,
+                    args=(api_contract, controller, search_fields))
+                process.start()
+                self.threads.append(process)
 
         for process in self.threads:
             process.join()
@@ -43,8 +44,9 @@ class SearchAggregator:
     @staticmethod
     def get_contract_form_fields(api_contract):
         if api_contract.form:
-            # todo check that this works with hidden field functionality
-            data = {key: val for key, val in api_contract.form.fields.values_list('label', 'value')}
+            # TODO check that this works with hidden field functionality
+            data = {field.base_field_name: field.value for field in
+                    api_contract.form.fields.all() if hasattr(field, 'value')}
             static_form = api_contract.form.generate(data=data)
             if static_form.is_valid():
                 return static_form.cleaned_data
@@ -56,7 +58,7 @@ class SearchAggregator:
         controller_instance = eval(controller)(search_fields, api_contract)
         self.controller_results.append(controller_instance)
         if controller_instance.parsed_response:
-            self.external_results['external_results'].append({
+            self.external_results['api_results'].append({
                 api_contract.apiintegration.name: controller_instance.parsed_response
             })
         if controller_instance.errors:

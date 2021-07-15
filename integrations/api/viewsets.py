@@ -8,12 +8,12 @@ from integrations.api import serializers as integration_serializers
 from integrations import models as api_models
 
 
-class ApiIntegrationViewSet(viewsets.ModelViewSet):
+class LeadHoopIntegrationViewSet(viewsets.ModelViewSet):
     authentication_classes = [SessionAuthentication, TokenAuthentication]
     permission_classes = [IsAuthenticated]
 
-    queryset = api_models.ApiIntegration.objects.all()
-    serializer_class = integration_serializers.ApiIntegrationSerializer
+    queryset = api_models.LeadHoopApiIntegration.objects.all()
+    serializer_class = integration_serializers.LeadHoopIntegrationSerializer
 
 
 class ApiIntegrationContractViewSet(viewsets.ModelViewSet):

@@ -6,13 +6,13 @@ from integrations import models as integration_models
 class ApiIntegrationContractSerializer(serializers.ModelSerializer):
     class Meta:
         model = integration_models.ApiIntegrationContract
-        fields = '__all__'
+        exclude = ['toggle_geo_inheritance', 'form', 'geo', 'parent']
 
 
-class ApiIntegrationSerializer(serializers.ModelSerializer):
+class LeadHoopIntegrationSerializer(serializers.ModelSerializer):
     class Meta:
-        model = integration_models.ApiIntegration
-        fields = '__all__'
+        model = integration_models.LeadHoopApiIntegration
+        exclude = ['controller', 'form', 'save_model']
 
 
 class IntegrationSearchSerializer(serializers.ModelSerializer):

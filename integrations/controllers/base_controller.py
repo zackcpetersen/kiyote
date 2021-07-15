@@ -39,14 +39,7 @@ class BaseIntegrationController:
 
     def parse_search_results(self):
         # Can override for custom functionality
-        try:
-            self.parsed_response = self.results_to_json(self.response)
-        except (ValueError, AttributeError) as e:
-            self.errors.append({
-                'parse_search_results': {
-                    'exception': str(e), 'raw_response': self.response
-                }
-            })
+        self.parsed_response = self.results_to_json(self.response)
 
     def map_search_fields(self, search_fields):
         mappings = self.get_field_mappings()
@@ -70,15 +63,16 @@ class BaseIntegrationController:
         except Exception as e:
             self.errors.append({'post_request': str(e)})
 
-    def base64_encode(self, raw_str):
+    @staticmethod
+    def base64_encode(raw_str):
         byte_str = raw_str.encode('ascii')
         return base64.b64encode(byte_str)
 
     @staticmethod
     def results_to_json(search_results):
-        if isinstance(search_results, requests.models.Response):
+        try:
             return search_results.json()
-        else:
+        except json.JSONDecodeError:
             return json.loads(search_results)
 
     def parse_request_body(self):

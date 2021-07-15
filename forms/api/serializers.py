@@ -6,7 +6,7 @@ from buyers.models import BuyerContract, OfferContract
 from forms import models as form_models
 
 
-class FieldRelatedField(serializers.RelatedField):
+class FieldRelatedField(serializers.Serializer):
     def to_representation(self, field):
         if isinstance(field.get_type_field, form_models.TextField):
             serializer = TextFieldSerializer(field.get_type_field)
@@ -30,7 +30,14 @@ class InjectedFieldRelatedSerializer(serializers.ModelSerializer):
         return serializer.data
 
 
-class CreatedAtInjectedFieldSerializer(serializers.ModelSerializer):
+class InjectedFieldBaseSerializer(serializers.ModelSerializer):
+    type = serializers.SerializerMethodField()
+
+    def get_type(self, injected_field):
+        return injected_field.__class__.__name__
+
+
+class CreatedAtInjectedFieldSerializer(InjectedFieldBaseSerializer):
     class Meta:
         model = form_models.CreatedAtInjectedField
         fields = '__all__'
@@ -55,7 +62,7 @@ class AdditionalFormContentRelatedSerializer(serializers.Serializer):
         representation = []
         if hasattr(instance, 'additional_form_content'):
             representation.extend(AdditionalFormContentSerializer(instance.additional_form_content, many=True).data)
-        for field in instance.fields.all():
+        for field in instance.inherited_fields.all():
             if isinstance(field.get_type_field, form_models.BooleanField):
                 if field.booleanfield.additional_form_content.exists():
                     representation.extend(AdditionalFormContentDoubleOptInSerializer(
@@ -76,7 +83,7 @@ class AdditionalFormContentDoubleOptInSerializer(serializers.ModelSerializer):
 
 
 class FormSerializer(serializers.ModelSerializer):
-    fields = FieldRelatedField(many=True, read_only=True)
+    fields = serializers.SerializerMethodField('get_inherited_fields')
     injected_fields = InjectedFieldRelatedSerializer(many=True, read_only=True)
     additional_form_content = serializers.SerializerMethodField()
     buyer_contract = serializers.ReadOnlyField()
@@ -87,6 +94,9 @@ class FormSerializer(serializers.ModelSerializer):
         fields = ['id', 'buyer_contract', 'offer_contract', 'fields',
                   'injected_fields', 'additional_form_content']
 
+    def get_inherited_fields(self, form):
+        return FieldRelatedField(form.get_fields().all(), many=True).data
+
     # TODO need to write tests
     def get_additional_form_content(self, form):
         """
@@ -96,7 +106,7 @@ class FormSerializer(serializers.ModelSerializer):
         representation = []
         if hasattr(form, 'additional_form_content'):
             representation.extend(AdditionalFormContentSerializer(form.additional_form_content, many=True).data)
-        for field in form.fields.all():
+        for field in form.get_fields().all():
             if isinstance(field.get_type_field, form_models.BooleanField):
                 if field.booleanfield.additional_form_content.exists():
                     representation.extend(AdditionalFormContentDoubleOptInSerializer(
@@ -140,6 +150,7 @@ class BaseBooleanFieldSerializer(serializers.ModelSerializer):
 class TextFieldSerializer(serializers.ModelSerializer):
     contract = serializers.ReadOnlyField()
     type = serializers.ReadOnlyField()
+    mapping = serializers.CharField(required=False)
 
     class Meta:
         model = form_models.TextField
@@ -174,6 +185,7 @@ class OptionFieldSerializer(serializers.ModelSerializer):
     options = OptionGetSerializer(many=True, read_only=True)
     inactive_options = serializers.ReadOnlyField()
     contract = serializers.ReadOnlyField()
+    mapping = serializers.CharField(required=False)
 
     class Meta:
         model = form_models.OptionField
@@ -187,6 +199,7 @@ class OptionFieldSerializer(serializers.ModelSerializer):
 
 class BooleanFieldSerializer(serializers.ModelSerializer):
     contract = serializers.ReadOnlyField()
+    mapping = serializers.CharField(required=False)
 
     class Meta:
         model = form_models.BooleanField
@@ -201,6 +214,7 @@ class BooleanFieldSerializer(serializers.ModelSerializer):
 class HiddenFieldSerializer(serializers.ModelSerializer):
     contract = serializers.ReadOnlyField()
     type = serializers.ReadOnlyField()
+    mapping = serializers.CharField(required=False)
 
     class Meta:
         model = form_models.HiddenField

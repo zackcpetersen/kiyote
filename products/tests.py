@@ -88,66 +88,13 @@ class BrandApiTests(TenantTestCase):
              'image': 'http://tenant.test.com/media/test/products_brandlogo/test_image.jpg',
              'height': 300, 'width': 300, 'total_size': 90000,
              'alt': 'test-image', 'scale_name': 'original',
-             'file_name': 'test_image.jpg', 'brand': 2}
+             'file_name': 'test_image.jpg', 'brand': brand.pk}
         )
 
         get_brand_logo_response = self.c.get('/api/brand-logos/1/')
         self.assertEqual(
             get_brand_logo_response.status_code,
-            200
-        )
-
-        get_all_logos_brand_response = self.c.get(
-            '/api/brand-logos/brand/{}/'.format(brand.pk))
-        self.assertEqual(
-            sorted(get_all_logos_brand_response.json(), key=lambda k: k['id']),
-            [
-                {
-                    "id": 1,
-                    "created_at": "2020-04-22T12:00:01Z",
-                    "updated_at": "2020-04-22T12:00:01Z",
-                    "image": "/media/test/products_brandlogo/test_image.jpg",
-                    "height": 300,
-                    "width": 300,
-                    "total_size": 90000,
-                    "alt": "test-image",
-                    "scale_name": "original",
-                    "file_name": "test_image.jpg",
-                    "brand": brand.pk
-                },
-                {
-                    "id": 2,
-                    "created_at": "2020-04-22T12:00:01Z",
-                    "updated_at": "2020-04-22T12:00:01Z",
-                    "image":
-                        "/media/test/products_brandlogo/test_image_medium.jpg",
-                    "height": 150,
-                    "width": 150,
-                    "total_size": 22500,
-                    "alt": "test-image",
-                    "scale_name": "medium",
-                    "file_name": "test_image_medium.jpg",
-                    "brand": brand.pk
-                },
-                {
-                    "id": 3,
-                    "created_at": "2020-04-22T12:00:01Z",
-                    "updated_at": "2020-04-22T12:00:01Z",
-                    "image":
-                        "/media/test/products_brandlogo/test_image_small.jpg",
-                    "height": 75,
-                    "width": 75,
-                    "total_size": 5625,
-                    "alt": "test-image",
-                    "scale_name": "small",
-                    "file_name": "test_image_small.jpg",
-                    "brand": brand.pk
-                }
-            ]
-        )
-
-        response = self.c.get('/api/brand-logos/brand/9999999/')
-        self.assertEqual(response.status_code, 409)
+            200)
 
 
 class CampusApiTests(TenantTestCase):
@@ -237,81 +184,27 @@ class CampusApiTests(TenantTestCase):
             'width': 300,
             'total_size': 90000,
             'alt': 'test-image',
-            'campus': campus.pk,
+            'product_group': campus.pk,
             'scale_name': 'original',
             'file_name': 'test_image'
         }
-        add_campus_logo_response = self.c.post('/api/campus-logos/',
+        add_campus_logo_response = self.c.post('/api/product-group-logos/',
                                                imagefield_content)
 
         self.assertEqual(
             add_campus_logo_response.json(),
             {'id': 1, 'created_at': '2020-04-22T12:00:01Z',
              'updated_at': '2020-04-22T12:00:01Z',
-             'image': 'http://tenant.test.com/media/test/products_campuslogo/test_image.jpg',
+             'image': 'http://tenant.test.com/media/test/products_productgrouplogo/test_image.jpg',
              'height': 300, 'width': 300, 'total_size': 90000,
              'alt': 'test-image', 'scale_name': 'original',
-             'file_name': 'test_image.jpg', 'campus': 2}
+             'file_name': 'test_image.jpg', 'product_group': campus.pk}
         )
 
-        get_campus_logo_response = self.c.get('/api/campus-logos/1/')
+        get_campus_logo_response = self.c.get('/api/product-group-logos/1/')
         self.assertEqual(
             get_campus_logo_response.status_code,
-            200
-        )
-
-        get_all_logos_campus_response = self.c.get(
-            '/api/campus-logos/campus/{}/'.format(campus.pk))
-        self.assertEqual(
-            sorted(get_all_logos_campus_response.json(), key=lambda k: k['id']),
-            [
-                {
-                    "id": 1,
-                    "created_at": "2020-04-22T12:00:01Z",
-                    "updated_at": "2020-04-22T12:00:01Z",
-                    "image": "/media/test/products_campuslogo/test_image.jpg",
-                    "height": 300,
-                    "width": 300,
-                    "total_size": 90000,
-                    "alt": "test-image",
-                    "scale_name": "original",
-                    "file_name": "test_image.jpg",
-                    "campus": campus.pk
-                },
-                {
-                    "id": 2,
-                    "created_at": "2020-04-22T12:00:01Z",
-                    "updated_at": "2020-04-22T12:00:01Z",
-                    "image":
-                        "/media/test/products_campuslogo/test_image_medium"
-                        ".jpg",
-                    "height": 150,
-                    "width": 150,
-                    "total_size": 22500,
-                    "alt": "test-image",
-                    "scale_name": "medium",
-                    "file_name": "test_image_medium.jpg",
-                    "campus": campus.pk
-                },
-                {
-                    "id": 3,
-                    "created_at": "2020-04-22T12:00:01Z",
-                    "updated_at": "2020-04-22T12:00:01Z",
-                    "image":
-                        "/media/test/products_campuslogo/test_image_small.jpg",
-                    "height": 75,
-                    "width": 75,
-                    "total_size": 5625,
-                    "alt": "test-image",
-                    "scale_name": "small",
-                    "file_name": "test_image_small.jpg",
-                    "campus": campus.pk
-                }
-            ]
-        )
-
-        response = self.c.get('/api/campus-logos/campus/999999999/')
-        self.assertEqual(response.status_code, 409)
+            200)
 
 
 class ProductApiTests(TenantTestCase):
