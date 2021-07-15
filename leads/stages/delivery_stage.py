@@ -19,10 +19,10 @@ class DeliveryStage(StageInterface):
         processed = []
         revenue_transaction = None
         for delivery in deliveries:
-            transaction = DeliveryTransaction(type=TRANSACTION_DELIVERIES,
-                                              lead=lead,
-                                              status=TRANSACTION_STATUS_INITIALIZED,
-                                              group_uuid=transaction_group_uuid)
+            transaction = DeliveryTransaction.objects.create(
+                type=TRANSACTION_DELIVERIES, lead=lead,
+                status=TRANSACTION_STATUS_INITIALIZED,
+                group_uuid=transaction_group_uuid)
 
             transaction.response = delivery.parsed_response
             transaction.request = delivery.request

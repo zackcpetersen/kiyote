@@ -1,10 +1,11 @@
+import json
 import requests
 
 from deliveries import constants
 
 # BELOW IMPORTS MUST STAY
 from buyers.response_parsers import MockResponseParser, Proton
-from integrations.response_parsers import LeadHoopResponseParser
+from integrations.response_parsers import LeadCurrentResponseParser, LeadHoopResponseParser
 
 
 class BaseDelivery:
@@ -43,13 +44,22 @@ class HttpPostDelivery(BaseDelivery):
             self.response = requests.post(self.target, data=self.lead_data,
                                           headers=self.delivery.headers,
                                           timeout=self.timeout)
-            self.request = self.parse_request()
-            response_parser = eval(self.response_parser)()
-            self.parsed_response = response_parser.parse(self.response)
-            self.success = response_parser.is_successful(self.parsed_response)
+            self.parse_response()
         except Exception as e:
             self.exception = e
         return self
+    
+    def parse_response(self):
+        self.request = self.parse_request()
+        response_parser = eval(self.response_parser)()
+        self.parsed_response = response_parser.parse(self.response)
+        self.success = response_parser.is_successful(self.parsed_response)
+    
+
+class RawJsonHttpPostDelivery(HttpPostDelivery):
+    def deliver(self):
+        self.lead_data = json.dumps(self.lead_data)
+        return super(RawJsonHttpPostDelivery, self).deliver()
 
 
 class MockHttpPostDelivery(BaseDelivery):

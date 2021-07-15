@@ -12,7 +12,7 @@ from clients.models import Client
 from contracts import constants as contract_constants
 from contracts.models import Vertical
 from deliveries.models import IntegrationDelivery
-from deliveries.types import HttpPostDelivery
+from deliveries.types import HttpPostDelivery, RawJsonHttpPostDelivery
 from integrations.controllers.leadhoop import constants as leadhoop_constants
 from integrations import models as integration_models
 from integrations.response_parsers.leadcurrent_response_parser import LeadCurrentResponseParser

@@ -150,8 +150,7 @@ class Transaction(models.Model):
             return self.deliverytransaction
         elif hasattr(self, 'revenuetransaction'):
             return self.revenuetransaction
-        else:
-            return None
+        return None
 
 
 class ChannelTransaction(Transaction):
