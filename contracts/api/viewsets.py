@@ -65,7 +65,8 @@ class BulkUpdateSuppressions(views.APIView):
                     relation.suppressed = form.cleaned_data['suppressed']
                     relation.save()
                     contract_relations.append(relation)
-            serializer = SuppressionUpdateSerializer(contract_relations, many=True)
+            serializer = SuppressionUpdateSerializer(sorted(
+                contract_relations, key=lambda contract_relation: contract_relation.pk), many=True)
 
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
