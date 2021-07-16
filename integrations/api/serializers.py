@@ -37,6 +37,8 @@ class IntegrationRelatedSerializer(serializers.Serializer):
     def to_representation(self, integration):
         if hasattr(integration, 'leadhoopapiintegration'):
             return LeadHoopIntegrationSerializer(integration.integration_type).data
+        if hasattr(integration, 'leadcurrentapiintegration'):
+            return LeadCurrentIntegrationSerializer(integration.integration_type.data)
         raise NotImplementedError('Unexpected subclass for integration')
 
 
