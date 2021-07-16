@@ -167,6 +167,7 @@ class IntegrationSearch(TimestampMixin, models.Model):
 
 class LeadCurrentIntegrationSearch(IntegrationSearch):
     def standardize_response(self):
+        # TODO add logo
         if self.has_results:
             hash_dict = {}
             results = response_controllers.SearchResultController()

@@ -56,6 +56,7 @@ class ContractFormMixin(models.Model):
 
 
 class StatusMixin(models.Model):
+    # todo is_active vendability check
     status = models.CharField(max_length=40,
                               choices=contract_constants.CONTRACT_STATUS_CHOICES,
                               default=contract_constants.STATUS_PAUSED)

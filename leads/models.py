@@ -46,7 +46,7 @@ class Lead(models.Model):
         return self.api_contract
 
     def get_deliveries(self, contract):
-        # TODO need to add ancestors
+        # TODO need to add ancestors?
         lead_data = contract.form.generate_delivery_data(
             self.data['submit_data']
         ) if self.offer else self.data['submit_data']
