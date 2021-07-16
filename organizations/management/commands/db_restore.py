@@ -266,13 +266,13 @@ class Command(BaseCommand):
             access_key='6e296fe9-635f-48d0-a480-42eae54984d3')
 
         self.provide_delivery = IntegrationDelivery.objects.create(
-            type=HttpPostDelivery, integration_contract=self.integration_contract_provide,
+            type=HttpPostDelivery.label(), integration_contract=self.integration_contract_provide,
             response_parser=LeadHoopResponseParser)
         self.astoria_delivery = IntegrationDelivery.objects.create(
-            type=HttpPostDelivery, integration_contract=self.integration_contract_astoria,
+            type=HttpPostDelivery.label(), integration_contract=self.integration_contract_astoria,
             response_parser=LeadHoopResponseParser)
         self.degreescout_delivery = IntegrationDelivery.objects.create(
-            type=HttpPostDelivery, integration_contract=self.integration_contract_degreescout,
+            type=RawJsonHttpPostDelivery.label(), integration_contract=self.integration_contract_degreescout,
             response_parser=LeadCurrentResponseParser)
 
     def create_leads(self):
