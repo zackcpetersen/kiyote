@@ -41,7 +41,8 @@ LEAD_CURRENT_FIELD_MAPPINGS = {
     "sub_campaign2": "sub_campaign2",
     "xxTrustedFormToken": "trustedform_token",
     "xxTrustedFormCertUrl": "trustedform_url",
-    "generic_token": "trackingtoken"
+    "generic_token": "trackingtoken",
+    "source_url": "traffic_url"
 }
 
 # If multiple mappings need to be made, make the value a list of necessary keys.

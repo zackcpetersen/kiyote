@@ -217,7 +217,7 @@ class LeadCurrentIntegrationSearch(IntegrationSearch):
 
             serializer = SearchStandardizedResultSerializer(results)
             self.standardized_response = serializer.data
-            self.offer_hashes = hash_dict
+            self.offer_hashes = results.offer_hashes
             self.save()
 
     def hash_product(self, access_key, search_id, search_result_id,
@@ -234,11 +234,11 @@ class LeadCurrentIntegrationSearch(IntegrationSearch):
                       search_result_id, search_result_set_id, hidden_custom_questions):
         return {
             hashed_product: {
-                'access_key': access_key,
+                'accesskey': access_key,
                 'search_identifier': search_id,
                 'search_result_identifier': search_result_id,
                 'search_result_set_identifier': search_result_set_id,
-                **{question.get('QuestionFieldName'): question.get(
+                'answers': {question.get('QuestionFieldName'): question.get(
                     'QuestionValue') for question in hidden_custom_questions}
             }
         }

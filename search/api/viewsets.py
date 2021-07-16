@@ -82,14 +82,21 @@ class SearchView(views.APIView):
 
     def find_api_offers(self, vertical_form, parent_search):
         active_integration_contracts = ApiIntegrationContract.objects.filter(status=contract_constants.STATUS_ACTIVE)
-        vendable_integration_contracts = ApiIntegrationContract.objects.none()
+        vendable_integration_contract_pks = []
+        vendability_exceptions = []
         for integration_contract in active_integration_contracts:
             # todo do we need source_url_exists?
             is_vendable, exceptions = integration_contract.is_vendable(
                 vertical_form.cleaned_data, vertical_form.cleaned_data['campaign'].contract)
             if is_vendable:
-                vendable_integration_contracts |= ApiIntegrationContract.objects.filter(pk=integration_contract.pk)
+                vendable_integration_contract_pks.append(integration_contract.pk)
+            else:
+                vendability_exceptions.append(exceptions)
 
+        if vendability_exceptions:
+            self.save_vendability_exceptions(parent_search, vendability_exceptions)
+            
+        vendable_integration_contracts = ApiIntegrationContract.objects.filter(pk__in=vendable_integration_contract_pks)
         aggregator = SearchAggregator(vendable_integration_contracts, vertical_form.data.dict())
         aggregator.thread_search()
         results = self.save_api_results(aggregator, parent_search)
