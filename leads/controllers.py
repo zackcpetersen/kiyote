@@ -6,6 +6,7 @@ from leads.models import Lead, LeadRequest
 from neutron.celery import app
 
 # LEAVE IMPORTED STAGES EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
+from integrations.models import LeadCurrentIntegrationSearch
 from leads.stages import *
 
 

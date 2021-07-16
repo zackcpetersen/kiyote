@@ -10,6 +10,10 @@ from neutron.mixins import TimestampMixin
 from neutron.utils import hash_obj
 from search import response_controllers
 
+# LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
+from integrations.controllers.leadcurrent.controller import LeadCurrentController
+from integrations.controllers.leadhoop.controller import LeadHoopController
+
 
 class ApiIntegrationContract(integration_mixins.ApiIntegrationContractCapsMixin,
                              integration_mixins.ApiIntegrationContractChannelMixin,
@@ -70,6 +74,12 @@ class ApiIntegration(TimestampMixin, models.Model):
         if hasattr(self, 'leadcurrentapiintegration'):
             return self.leadcurrentapiintegration
 
+    def prepare_delivery(self, lead, lead_data, external_search):
+        """
+        Override to format lead data or pre-ping
+        """
+        return lead_data
+
 
 class LeadHoopApiIntegration(ApiIntegration):
     api_partner_code = models.CharField(max_length=255)
@@ -99,6 +109,15 @@ class LeadCurrentApiIntegration(ApiIntegration):
             self.api_headers = {"Accept": "application/json",
                                 "Content-Type": "application/json-patch+json"}
         super(LeadCurrentApiIntegration, self).save(*args, **kwargs)
+
+    def prepare_delivery(self, lead, lead_data, external_search):
+        controller = eval(self.controller)(search=False, integration=self, fields=lead_data)
+        lead.data['ping_response'] = controller.extra_data
+        lead.save()
+        if controller.errors:
+            external_search.errors['submit_errors'] = controller.errors
+            external_search.save()
+        return controller.fields
 
 
 class IntegrationSearch(TimestampMixin, models.Model):
