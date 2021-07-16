@@ -138,6 +138,11 @@ class Form(models.Model):
         if hasattr(self, 'offercontract'):
             return self.offercontract.pk
 
+    @property
+    def apiintegration_contract(self):
+        if hasattr(self, 'apiintegrationcontract'):
+            return self.apiintegrationcontract.pk
+
     def get_fields(self):
         if self.get_contract_type:
             return self.get_contract_type.inherited_fields
@@ -225,6 +230,8 @@ class Field(models.Model):
             return self.form.buyercontract.pk
         elif hasattr(self.form, 'offercontract'):
             return self.form.offercontract.pk
+        elif hasattr(self.form, 'apiintegrationcontract'):
+            return self.form.apiintegrationcontract.pk
         return None
 
     def generate(self):
