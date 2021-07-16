@@ -16,10 +16,6 @@ class SearchAggregator:
         self.raw_search_params = raw_search_params
         self.threads = []
         self.controller_results = []
-        self.external_results = {
-            'api_results': [],
-            'errors': []
-        }
 
     def thread_search(self):
         for integration_contract in self.integration_contracts.order_by('order'):
@@ -59,14 +55,3 @@ class SearchAggregator:
     def handle_controller(self, integration_contract, controller, search_fields):
         controller_instance = eval(controller)(search_fields, integration_contract)
         self.controller_results.append(controller_instance)
-        if controller_instance.parsed_response:
-            self.external_results['api_results'].append({
-                integration_contract.apiintegration.name: controller_instance.parsed_response
-            })
-        if controller_instance.errors:
-            self.external_results['errors'].append({
-                integration_contract.apiintegration.name: {
-                    'errors': controller_instance.errors,
-                    'raw_request_params': controller.parsed_request_body
-                }
-            })

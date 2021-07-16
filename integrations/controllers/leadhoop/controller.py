@@ -3,12 +3,8 @@ from integrations.controllers.leadhoop import constants as leadhoop_constants
 
 
 class LeadHoopController(BaseIntegrationController):
-    def submit(self):
-        self.response = self.post_request(
-            url=self.api_integration.submit_url,
-            data=self.fields,
-            headers=self.create_headers(),
-            timeout=self.api_integration.timeout)
+    def pre_submit(self):
+        pass
 
     def get_field_mappings(self):
         return leadhoop_constants.LEADHOOP_MAPPINGS

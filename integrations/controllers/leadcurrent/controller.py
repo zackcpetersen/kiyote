@@ -5,8 +5,43 @@ from integrations.controllers.leadcurrent import constants as leadcurrent_consta
 
 
 class LeadCurrentController(BaseIntegrationController):
-    def submit(self):
-        pass
+    def pre_submit(self):
+        ping_params = {'accesskey': self.fields['accesskey'],
+                       'search_result_identifier': self.fields['search_result_identifier'],
+                       'answers': []}
+        questions = {**self.fields['answers']}
+        self.collect_custom_questions(questions)
+
+        formatted_custom_questions = self.format_custom_questions(questions)
+        ping_params['answers'] = formatted_custom_questions
+        self.fields['answers'] = formatted_custom_questions
+
+        self.pre_ping(ping_params)
+        parsed_response = self.parse_response()
+        if parsed_response.get('ping_passed'):
+            self.successful = True
+        self.extra_data = parsed_response
+
+    def collect_custom_questions(self, questions):
+        for key, val in self.fields.items():
+            if key not in leadcurrent_constants.LEAD_CURRENT_STATIC_FIELDS:
+                questions[key] = self.fields[key]
+
+    def format_custom_questions(self, answers):
+        formatted_answers = []
+        for key, val in answers.items():
+            if self.fields.get(key):
+                self.fields.pop(key)
+            formatted_answers.append({'question_key': key,
+                                      'question_val': val})
+        return formatted_answers
+
+    def pre_ping(self, ping_params):
+        self.response = self.post_request(
+            self.api_integration.ping_url,
+            data=json.dumps(ping_params),
+            headers=self.api_integration.api_headers,
+            timeout=self.api_integration.timeout)
 
     def get_field_mappings(self):
         return leadcurrent_constants.LEAD_CURRENT_FIELD_MAPPINGS

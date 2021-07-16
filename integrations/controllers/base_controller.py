@@ -38,18 +38,13 @@ class BaseIntegrationController:
                 raise ValueError('Submit requires `search_fields` and `integration`')
             self.api_integration = integration
             self.fields = fields
-            self.response = None
-            self.parsed_response = None
-            self.submit()
-            self.parsed_response = self.parse_response()
-            self.parse_request_body()
-            self.check_successful()
+            self.pre_submit()
 
     # Below methods must be implemented in each controller
     def search(self):
         raise NotImplementedError()
 
-    def submit(self):
+    def pre_submit(self):
         raise NotImplementedError()
 
     def get_field_mappings(self):
@@ -91,7 +86,6 @@ class BaseIntegrationController:
             return requests.post(
                 url, data=data, headers=headers, timeout=timeout)
         except requests.exceptions.Timeout as e:
-            # TODO what to do with this error handling?
             self.errors.append({'post_request_timeout': str(e)})
         except Exception as e:
             self.errors.append({'post_request': str(e)})
@@ -101,11 +95,11 @@ class BaseIntegrationController:
         byte_str = raw_str.encode('ascii')
         return base64.b64encode(byte_str)
 
-    @staticmethod
-    def results_to_json(search_results):
+    def results_to_json(self, search_results):
         try:
             return search_results.json()
         except json.JSONDecodeError:
+            self.errors.append({'JSONDecodeError': search_results.text})
             return search_results.text
 
     def parse_request_body(self):

@@ -13,6 +13,10 @@ LEAD_CURRENT_ADDITIONAL_PARAMS = {
     "callcenter_sessionid": ""
 }
 
+LEAD_CURRENT_STATIC_FIELDS = ['accesskey', 'search_identifier',
+                              'search_result_identifier',
+                              'search_result_set_identifier', 'answers']
+
 LEAD_CURRENT_FIELD_MAPPINGS = {
     "first_name": "firstname",
     "last_name": "lastname",
