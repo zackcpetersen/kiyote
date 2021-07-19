@@ -21,7 +21,8 @@ class Vertical(models.Model):
 
 
 class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
-    client = models.ForeignKey('clients.Client', on_delete=models.PROTECT)
+    client = models.ForeignKey('clients.Client', on_delete=models.PROTECT,
+                               related_name='%(class)ss')
     name = models.CharField(max_length=100, db_index=True)
 
     parent = TreeForeignKey('self', on_delete=models.CASCADE, null=True,

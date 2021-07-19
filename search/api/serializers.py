@@ -224,7 +224,7 @@ class SearchProductRelatedSerializer(serializers.Serializer):
 
         offer = self.match_offer_product(product)
         data = dict(serializer.data)
-        data.update(self.hash_offer(product, offer))
+        data.update(self.hash_offer(offer))
         return data
 
     def match_offer_product(self, product):
@@ -241,11 +241,11 @@ class SearchProductRelatedSerializer(serializers.Serializer):
         return offer
 
     @staticmethod
-    def hash_offer(product, offer):
-        offer_pre_hash = '{}{}'.format(product.id, offer.id)
+    def hash_offer(offer):
+        offer_pre_hash = '{}{}'.format(offer.product.pk, offer.pk)
         offer_hash = hash_obj(offer_pre_hash)
         return {'offer_id': offer.pk,
-                'offer_hash': hash_obj(offer_hash)}
+                'offer_hash': offer_hash}
 
 
 class SearchOfferSerializer(serializers.Serializer):

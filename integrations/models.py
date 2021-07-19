@@ -1,7 +1,7 @@
 from django.db import models
 
 from buyers.mixins import ContractSuppressionMixin, ContractGeosMixin
-from contracts.mixins import ContractFormMixin
+from contracts.mixins import ContractDeliveriesMixin, ContractFormMixin
 from contracts.models import Contract
 from integrations.controllers.serializers import SearchStandardizedResultSerializer
 from integrations.controllers.leadhoop import constants as leadhoop_constants
@@ -13,8 +13,8 @@ from search import response_controllers
 
 class ApiIntegrationContract(integration_mixins.ApiIntegrationContractCapsMixin,
                              integration_mixins.ApiIntegrationContractChannelMixin,
-                             ContractFormMixin, ContractSuppressionMixin,
-                             ContractGeosMixin, Contract):
+                             ContractDeliveriesMixin, ContractFormMixin,
+                             ContractSuppressionMixin, ContractGeosMixin, Contract):
     order = models.PositiveIntegerField()
 
     def __str__(self):
@@ -46,7 +46,7 @@ class ApiIntegration(TimestampMixin, models.Model):
         default=10,
         help_text='The longest you are willing to wait for an API to respond')
     search_url = models.URLField()
-    submit_url = models.URLField()
+    # submit_url = models.URLField()
 
     def save(self, *args, **kwargs):
         if not self.controller or not self.form or not self.save_model:
@@ -82,6 +82,9 @@ class IntegrationSearch(TimestampMixin, models.Model):
     parent = models.ForeignKey('search.ParentSearch',
                                related_name='integration_searches',
                                on_delete=models.PROTECT)
+    lead = models.OneToOneField('leads.Lead', blank=True, null=True,
+                                related_name='integration_search',
+                                on_delete=models.SET_NULL)
     converted_params = models.JSONField(default=dict)
     status_code = models.PositiveSmallIntegerField()
     raw_response = models.CharField(max_length=10000)

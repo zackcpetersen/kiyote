@@ -10,7 +10,6 @@ from freezegun import freeze_time
 
 from accounts.models import User
 from contracts import constants as contract_constants
-from products.exceptions import *
 from products.models.core_models import *
 from products.models.education_models import *
 
@@ -50,7 +49,9 @@ class BrandApiTests(TenantTestCase):
                 'clients': [],
                 'offer_contracts': [],
                 'products': [],
-                'campuses': []
+                'campuses': [],
+                'banners': [],
+                'logos': []
             }
         )
 
@@ -157,7 +158,9 @@ class CampusApiTests(TenantTestCase):
                 "updated_at": "2020-04-22T12:00:01Z",
                 'clients': [],
                 'offer_contracts': [],
-                'products': []
+                'products': [],
+                'banners': [],
+                'logos': []
             }
         )
 

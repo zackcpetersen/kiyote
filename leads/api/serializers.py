@@ -32,7 +32,7 @@ class TransactionRelatedField(serializers.RelatedField):
         elif isinstance(transaction.get_type_transaction, CapTransaction):
             serializer = CapTransactionSerializer(transaction.get_type_transaction)
         elif isinstance(transaction.get_type_transaction, SuppressionTransaction):
-            serializer = SuppressTransactionSerializer(transaction.get_type_transaction)
+            serializer = SuppressionTransactionSerializer(transaction.get_type_transaction)
         elif isinstance(transaction.get_type_transaction, BuyerGroupTransaction):
             serializer = BuyerGroupTransactionSerializer(transaction.get_type_transaction)
         elif isinstance(transaction.get_type_transaction, PingBackTransaction):
@@ -82,7 +82,7 @@ class CapTransactionSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class SuppressTransactionSerializer(serializers.ModelSerializer):
+class SuppressionTransactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = SuppressionTransaction
         fields = '__all__'

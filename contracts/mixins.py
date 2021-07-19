@@ -9,7 +9,7 @@ from django.db.models.signals import pre_save
 from django.dispatch import receiver
 
 from caps.models import Caps
-from contracts import constants
+from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
 from forms.models import Form
 from leads.models import Lead
@@ -54,8 +54,8 @@ class ContractFormMixin(models.Model):
 
 class StatusMixin(models.Model):
     status = models.CharField(max_length=40,
-                              choices=constants.CONTRACT_STATUS_CHOICES,
-                              default=constants.STATUS_PAUSED)
+                              choices=contract_constants.CONTRACT_STATUS_CHOICES,
+                              default=contract_constants.STATUS_PAUSED)
 
     class Meta:
         abstract = True
@@ -66,6 +66,24 @@ class ScheduledStartMixin(models.Model):
 
     class Meta:
         abstract = True
+
+
+class ContractDeliveriesMixin:
+    """
+    Only to be used with Buyer and Api Integration Contracts
+    """
+    def attempt_delivery(self, lead_data):
+        class_name = self.__class__.__name__
+        if class_name in ['BuyerContract', 'ApiIntegrationContract']:
+            deliveries = []
+            for ancestor in self.get_ancestors(ascending=True, include_self=True):
+                if ancestor.deliveries.exists():
+                    for delivery in ancestor.deliveries.all():
+                        testing = True if ancestor.status == contract_constants.STATUS_TESTING else False
+                        delivery_type = eval(delivery.type)(lead_data, delivery, testing=testing)
+                        deliveries.append(delivery_type.deliver())
+            return deliveries
+        raise NotImplementedError('Deliveries mixin can only be used on Buyer and Api Integration Contracts')
 
 
 class ContractRelationCapsMixin(models.Model):
