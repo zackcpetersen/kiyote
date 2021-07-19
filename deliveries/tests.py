@@ -107,7 +107,7 @@ class DeliveryTests(TenantTestCase):
         self.assertEqual(delivery.delivery.test_target, test_target)
 
     def test_delivery_stage(self):
-        for stage in leads_constants.INTERNAL_SCRUB_ORDER:
+        for stage in leads_constants.INTERNAL_STAGED_ORDER:
             if stage[0] == leads_constants.TRANSACTION_DELIVERIES:
                 delivery_stage = stage
 

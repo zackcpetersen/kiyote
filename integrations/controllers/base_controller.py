@@ -1,5 +1,4 @@
 import base64
-import datetime
 import json
 import requests
 import urllib.parse
@@ -7,8 +6,6 @@ import urllib.parse
 from django.conf import settings
 
 from contracts import constants as contract_constants
-from leads import constants as lead_constants
-from leads.models import DeliveryTransaction
 
 
 class BaseIntegrationController:
@@ -114,13 +111,3 @@ class BaseIntegrationController:
         # Can override for custom functionality
         if hasattr(self.response, 'status_code') and self.response.ok:
             self.successful = True
-
-    def create_delivery_transaction(self, lead):
-        # TODO is this what we had in mind? how will UUID work here?
-        return DeliveryTransaction.objects.create(
-            type=lead_constants.TRANSACTION_DELIVERIES,
-            completed_at=datetime.datetime.now(),
-            status=lead_constants.TRANSACTION_STATUS_SUCCESS,
-            lead=lead,
-            request=self.parsed_request_body,
-            response=self.parsed_response)

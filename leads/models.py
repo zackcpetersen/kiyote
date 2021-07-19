@@ -38,6 +38,19 @@ class Lead(models.Model):
                     self.data.get('first_name'),
                     self.data.get('last_name'))))
 
+    def get_revenue_method_contract(self):
+        if self.offer and self.api_contract:
+            raise AttributeError('Lead cannot have both ApiIntegrationContract and Offer')
+        if self.offer:
+            return self.offer.contract.parent
+        return self.api_contract
+
+    def get_deliveries(self, contract):
+        lead_data = contract.form.generate_delivery_data(
+            self.data['submit_data']
+        ) if self.offer else self.data['submit_data']
+        return contract.attempt_delivery(lead_data)
+
     # With larger querysets, select_related is very helpful for these properties
     @property
     def buyer_client(self):
@@ -244,3 +257,12 @@ class RegexPiece(models.Model):
 
     def __str__(self):
         return '{} - {}'.format(self.regex_type, self.regex_pattern)
+
+
+class LeadRequest(models.Model):
+    lead = models.OneToOneField(Lead, on_delete=models.CASCADE,
+                                related_name='request')
+    data = models.JSONField(default=dict)
+    headers = models.JSONField(default=dict)
+    # TODO some middleware is preventing me from saving request.body.decode() - could remove this altogether
+    raw = models.CharField(max_length=10000, blank=True, null=True)

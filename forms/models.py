@@ -77,7 +77,6 @@ class BaseOption(models.Model):
                               related_name='base_options')
     label = models.CharField(max_length=255, default='')
     value = models.CharField(max_length=255, default='')
-    # TODO do we need a unique constraint here?
     order = models.PositiveIntegerField(default=999)
 
     def __str__(self):
@@ -124,6 +123,8 @@ class Form(models.Model):
             return self.partnercontract
         elif hasattr(self, 'offercontract'):
             return self.offercontract
+        elif hasattr(self, 'apiintegrationcontract'):
+            return self.apiintegrationcontract
         else:
             return None
 
@@ -136,6 +137,11 @@ class Form(models.Model):
     def offer_contract(self):
         if hasattr(self, 'offercontract'):
             return self.offercontract.pk
+
+    @property
+    def apiintegration_contract(self):
+        if hasattr(self, 'apiintegrationcontract'):
+            return self.apiintegrationcontract.pk
 
     def get_fields(self):
         if self.get_contract_type:
@@ -224,6 +230,8 @@ class Field(models.Model):
             return self.form.buyercontract.pk
         elif hasattr(self.form, 'offercontract'):
             return self.form.offercontract.pk
+        elif hasattr(self.form, 'apiintegrationcontract'):
+            return self.form.apiintegrationcontract.pk
         return None
 
     def generate(self):

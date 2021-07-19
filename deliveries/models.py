@@ -1,9 +1,41 @@
 from django.db import models
+from django.db.models.signals import pre_save, post_save
+from django.dispatch import receiver
 
 from buyers.response_parsers import BUYER_RESPONSE_PARSERS
 from deliveries import DELIVERY_METHODS
 from integrations.response_parsers import INTEGRATION_RESPONSE_PARSERS
 from neutron.mixins import TimestampMixin
+
+
+@receiver(pre_save, sender='deliveries.IntegrationDelivery')
+def auto_add_integration_delivery_target(sender, instance, **kwargs):
+    if not instance.target and hasattr(instance, 'integration_contract'):
+        instance.target = instance.integration_contract.apiintegration.submit_url
+
+
+def set_revenue_method(contract, delivery):
+    if not contract.revenue_method:
+        contract.revenue_method = delivery
+        contract.save()
+
+
+@receiver(post_save, sender='deliveries.IntegrationDelivery')
+def auto_add_integration_delivery_contract_revenue_method(sender, instance, **kwargs):
+    set_revenue_method(instance.integration_contract, instance)
+
+
+@receiver(post_save, sender='deliveries.BuyerDelivery')
+def auto_add_buyer_delivery_contract_revenue_method(sender, instance, **kwargs):
+    set_revenue_method(instance.buyer_contract, instance)
+
+
+pre_save.connect(auto_add_integration_delivery_target,
+                 sender='deliveries.IntegrationDelivery')
+post_save.connect(auto_add_integration_delivery_contract_revenue_method,
+                  sender='deliveries.IntegrationDelivery')
+post_save.connect(auto_add_buyer_delivery_contract_revenue_method,
+                  sender='deliveries.BuyerDelivery')
 
 
 class Deliveries(TimestampMixin, models.Model):

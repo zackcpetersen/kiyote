@@ -193,18 +193,6 @@ class BuyerContractFormMixin(models.Model):
         else:
             return True, []
 
-    def generate_delivery_form(self, data):
-        mappings = {}
-        ansc_forms = [ancestor.form.generate_delivery_data(data) for ancestor in
-                      self.get_ancestors(ascending=True, include_self=True)]
-
-        for form in ansc_forms:
-            if form:
-                mappings.update({field_name: field.initial for (
-                    field_name, field) in form.fields.items()})
-
-        return mappings
-
 
 class ContractSuppressionMixin:
     def is_suppressed(self, partner_contract, check_ancestors=True,

@@ -11,8 +11,11 @@ from buyers.models import BuyerContract, OfferContract
 from clients.models import Client
 from contracts import constants as contract_constants
 from contracts.models import Vertical
+from deliveries.models import IntegrationDelivery
+from deliveries.types import HttpPostDelivery
 from integrations.controllers.leadhoop import constants as leadhoop_constants
 from integrations import models as integration_models
+from integrations.response_parsers.leadhoop_response_parser import LeadHoopResponseParser
 from leads.models import Lead
 from partners.models import Campaign, Channel, PartnerContract
 from products.models.core_models import Brand
@@ -231,19 +234,25 @@ class Command(BaseCommand):
             name='ProvideMediaWeb',
             contract=self.integration_contract_provide,
             search_url='http://providemedia-api.leadhoop.com/v1/searches',
-            # submit_url='http://providemedia-api.leadhoop.com/v1/lead_requests',
+            submit_url='http://providemedia-api.leadhoop.com/v1/lead_requests',
             api_partner_code='s0O5wBs6hmiRyf7cqp1Eqw',
             api_username='RyanK1',
             api_password='WebNeu#@!',
             version=leadhoop_constants.LEADHOOP_API_V1)
+        self.provide_delivery = IntegrationDelivery.objects.create(
+            type=HttpPostDelivery, integration_contract=self.integration_contract_provide,
+            response_parser=LeadHoopResponseParser)
         self.api_integration_astoria = integration_models.LeadHoopApiIntegration.objects.create(
             name='AstoriaWeb',
             contract=self.integration_contract_astoria,
             search_url='http://astoria-api.leadhoop.com/v1/searches',
-            # submit_url='http://astoria-api.leadhoop.com/v1/lead_requests',
+            submit_url='http://astoria-api.leadhoop.com/v1/lead_requests',
             api_partner_code='Kvq1piITHvLRokf7VaJbYw',
             api_username='Ninteractive',
             api_password='E6B139dfyXye')
+        self.astoria_delivery = IntegrationDelivery.objects.create(
+            type=HttpPostDelivery, integration_contract=self.integration_contract_astoria,
+            response_parser=LeadHoopResponseParser)
 
     def create_leads(self):
         first_names = ['Alexa', 'Kayden', 'Janiyah', 'Alden', 'Amara', 'Julianna', 'Teresa', 'Mark', 'Cason', 'Phoenix', 'August', 'Jocelynn',]

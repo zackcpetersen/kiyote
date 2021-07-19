@@ -208,6 +208,7 @@ class PartnerContractPingBackMixin(models.Model):
         ping_back_data = {
             'LEAD_ID': lead.pk,
             'CAMPAIGN': lead.campaign.code,
+            # TODO `lead has no attribute status`
             'STATUS': lead.status,
             'PAYOUT': lead.payout,
             'SUB_CAMPAIGN': lead.data.get('sub_campaign'),

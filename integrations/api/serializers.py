@@ -39,13 +39,17 @@ class ApiIntegrationContractSerializer(serializers.ModelSerializer):
     caps = CapsSerializer(read_only=True)
     client_data = serializers.SerializerMethodField()
     apiintegration = IntegrationRelatedSerializer(read_only=True)
+    geo = serializers.SerializerMethodField()
 
     class Meta:
         model = integration_models.ApiIntegrationContract
-        exclude = ['toggle_geo_inheritance', 'geo', 'parent']
+        exclude = ['toggle_geo_inheritance', 'parent']
 
     def get_client_data(self, integration_contract):
         return IntegrationIdNameSlugSerializer(integration_contract.client).data
+
+    def get_geo(self, contract):
+        return contract.geo.pk
 
 
 class IntegrationSearchSerializer(serializers.ModelSerializer):

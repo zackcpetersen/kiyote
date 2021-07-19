@@ -385,6 +385,6 @@ class LeadTests(TenantTestCase):
     def get_rev_stage(self):
         revenue = lead_constants.TRANSACTION_REVENUE
 
-        for stage_name, stage_description, stage_class_name in lead_constants.INTERNAL_SCRUB_ORDER:
+        for stage_name, stage_description, stage_class_name in lead_constants.INTERNAL_STAGED_ORDER:
             if stage_name == revenue:
                 return eval(stage_class_name)(self.lead.pk, str(uuid.uuid4()))

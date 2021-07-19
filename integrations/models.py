@@ -16,6 +16,8 @@ class ApiIntegrationContract(integration_mixins.ApiIntegrationContractCapsMixin,
                              ContractDeliveriesMixin, ContractFormMixin,
                              ContractSuppressionMixin, ContractGeosMixin, Contract):
     order = models.PositiveIntegerField()
+    revenue_method = models.ForeignKey('deliveries.IntegrationDelivery', null=True,
+                                       blank=True, on_delete=models.SET_NULL)
 
     def __str__(self):
         return 'API Contract - {}'.format(self.name)
@@ -46,10 +48,10 @@ class ApiIntegration(TimestampMixin, models.Model):
         default=10,
         help_text='The longest you are willing to wait for an API to respond')
     search_url = models.URLField()
-    # submit_url = models.URLField()
+    submit_url = models.URLField()
 
     def save(self, *args, **kwargs):
-        if not self.controller or not self.form or not self.save_model:
+        if not hasattr(self, 'controller') or not hasattr(self, 'form') or not hasattr(self, 'save_model'):
             raise NotImplementedError('All subclasses must define a controller, form, and '
                                       'save_model - see LeadHoopApiIntegration for details')
         super(ApiIntegration, self).save(*args, **kwargs)

@@ -3,6 +3,7 @@ import datetime
 from rest_framework import serializers
 
 from buyers.models import BuyerContract, OfferContract
+from integrations.models import ApiIntegrationContract
 from forms import models as form_models
 
 
@@ -88,10 +89,11 @@ class FormSerializer(serializers.ModelSerializer):
     additional_form_content = serializers.SerializerMethodField()
     buyer_contract = serializers.ReadOnlyField()
     offer_contract = serializers.ReadOnlyField()
+    apiintegration_contract = serializers.ReadOnlyField()
 
     class Meta:
         model = form_models.Form
-        fields = ['id', 'buyer_contract', 'offer_contract', 'fields',
+        fields = ['id', 'buyer_contract', 'offer_contract', 'apiintegration_contract', 'fields',
                   'injected_fields', 'additional_form_content']
 
     def get_inherited_fields(self, form):
@@ -239,6 +241,7 @@ class ContractParentIdNameSerializer(serializers.Serializer):
 class UsedBaseFieldSerializer(serializers.Serializer):
     buyer_contract = serializers.SerializerMethodField()
     offer_contract = serializers.SerializerMethodField()
+    apiintegration_contract = serializers.SerializerMethodField()
     used_fields = serializers.ListField(read_only=True)
 
     def get_buyer_contract(self, data):
@@ -247,4 +250,8 @@ class UsedBaseFieldSerializer(serializers.Serializer):
 
     def get_offer_contract(self, data):
         if isinstance(data.get('contract'), OfferContract):
+            return ContractParentIdNameSerializer(data['contract']).data
+
+    def get_apiintegration_contract(self, data):
+        if isinstance(data.get('contract'), ApiIntegrationContract):
             return ContractParentIdNameSerializer(data['contract']).data
