@@ -18,7 +18,7 @@ from deliveries import constants as delivery_constants
 from deliveries.models import BuyerDelivery
 from leads import constants as lead_constants
 from leads.models import DeliveryTransaction, Lead, Reason, RegexPiece, ReasonMapping
-from leads.stages import RevenueStage, TestEmailStage
+from leads.stages import *
 from partners.models import Campaign, PartnerContract, PricingTier, PricingTierGroup
 from products.models.core_models import Brand, Product, ProductGroup
 
