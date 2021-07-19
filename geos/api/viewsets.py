@@ -25,6 +25,8 @@ class GeoView(views.APIView):
             geo_contract = geo.buyercontract
         elif hasattr(geo, 'offercontract'):
             geo_contract = geo.offercontract
+        elif hasattr(geo, 'apiintegrationcontract'):
+            geo_contract = geo.apiintegrationcontract
         else:
             raise GeoContractNotFoundException(geo)
 

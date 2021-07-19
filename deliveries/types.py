@@ -4,14 +4,15 @@ from deliveries import constants
 
 # BELOW IMPORTS MUST STAY
 from buyers.response_parsers import MockResponseParser, Proton
+from integrations.response_parsers import LeadHoopResponseParser
 
 
 class BaseDelivery:
-    def __init__(self, lead_data, buyer_delivery, timeout=5, testing=False):
+    def __init__(self, lead_data, delivery, timeout=5, testing=False):
         self.lead_data = lead_data
-        self.target = buyer_delivery.target
-        self.response_parser = buyer_delivery.response_parser
-        self.delivery = buyer_delivery
+        self.target = delivery.target
+        self.response_parser = delivery.response_parser
+        self.delivery = delivery
         self.response = None
         self.request = None
         self.timeout = timeout
@@ -19,8 +20,8 @@ class BaseDelivery:
         self.exception = None
         self.success = False
 
-        if testing and buyer_delivery.test_target:
-            self.target = buyer_delivery.test_target
+        if testing and delivery.test_target:
+            self.target = delivery.test_target
 
     def deliver(self):
         raise NotImplementedError('The subclass must override this method.')

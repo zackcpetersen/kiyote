@@ -4,4 +4,5 @@ from deliveries.api import viewsets as deliveries_views
 
 router = routers.DefaultRouter()
 
-router.register(r'deliveries', deliveries_views.DeliveriesViewSet)
+router.register(r'buyer-deliveries', deliveries_views.BuyerDeliveriesViewSet)
+router.register(r'integration-deliveries', deliveries_views.IntegrationDeliveriesViewSet)

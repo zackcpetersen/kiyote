@@ -9,26 +9,50 @@ from contracts import constants as contract_constants
 
 
 class BaseIntegrationController:
-    def __init__(self, search_fields, contract):
+    def __init__(self, fields, contract=None, integration=None, search=True):
+        """
+        Pass `fields` and `contract` for search
+        - or -
+        `fields`, `integration`, and `search=False` for submit
+        """
         self.errors = []
-        self.contract = contract
-        self.api_integration = self.contract.apiintegration.api_name
-        self.fields = self.map_search_fields(search_fields)
-        self.is_testing()
-        self.static_params()
         self.parsed_request_body = None
         self.response = None
         self.parsed_response = None
-        self.has_results = False
         self.successful = False
 
-        self.search()
-        self.parse_request_body()
-        self.parse_search_results()
-        self.is_successful()
+        if search:
+            # Search
+            if not fields or not contract:
+                raise ValueError('Search requires `search_fields` and `contract`')
+            self.contract = contract
+            self.api_integration = self.contract.apiintegration.api_name
+            self.fields = self.map_search_fields(fields)
+            self.is_testing()
+            self.static_params()
+            self.search()
+            self.parse_request_body()
+            self.has_results = False
+            self.parse_response()
+            self.is_successful()
+        else:
+            # Submit
+            if not integration or not fields:
+                raise ValueError('Submit requires `search_fields` and `integration`')
+            self.api_integration = integration
+            self.fields = fields
+            self.response = None
+            self.parsed_response = None
+            self.submit()
+            self.parse_response()
+            self.parse_request_body()
+            self.is_successful()
 
     # Below methods must be implemented in each controller
     def search(self):
+        raise NotImplementedError()
+
+    def submit(self):
         raise NotImplementedError()
 
     def get_field_mappings(self):
@@ -37,16 +61,9 @@ class BaseIntegrationController:
     def static_params(self):
         raise NotImplementedError()
 
-    def parse_search_results(self):
+    def parse_response(self):
         # Can override for custom functionality
-        try:
-            self.parsed_response = self.results_to_json(self.response)
-        except (ValueError, AttributeError) as e:
-            self.errors.append({
-                'parse_search_results': {
-                    'exception': str(e), 'raw_response': self.response
-                }
-            })
+        self.parsed_response = self.results_to_json(self.response)
 
     def map_search_fields(self, search_fields):
         mappings = self.get_field_mappings()
@@ -70,15 +87,16 @@ class BaseIntegrationController:
         except Exception as e:
             self.errors.append({'post_request': str(e)})
 
-    def base64_encode(self, raw_str):
+    @staticmethod
+    def base64_encode(raw_str):
         byte_str = raw_str.encode('ascii')
         return base64.b64encode(byte_str)
 
     @staticmethod
     def results_to_json(search_results):
-        if isinstance(search_results, requests.models.Response):
+        try:
             return search_results.json()
-        else:
+        except json.JSONDecodeError:
             return json.loads(search_results)
 
     def parse_request_body(self):

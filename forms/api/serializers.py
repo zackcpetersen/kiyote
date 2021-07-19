@@ -3,24 +3,11 @@ import datetime
 from rest_framework import serializers
 
 from buyers.models import BuyerContract, OfferContract
+from integrations.models import ApiIntegrationContract
 from forms import models as form_models
 
 
-class TextFieldSerializer(serializers.ModelSerializer):
-    contract = serializers.ReadOnlyField()
-    type = serializers.ReadOnlyField()
-
-    class Meta:
-        model = form_models.TextField
-        fields = '__all__'
-
-    def create(self, validated_data):
-        return form_models.TextField.clone_base_field(validated_data.get('form'),
-                                          validated_data.get('order'),
-                                          validated_data.get('base_field'))
-
-
-class FieldRelatedField(serializers.RelatedField):
+class FieldRelatedField(serializers.Serializer):
     def to_representation(self, field):
         if isinstance(field.get_type_field, form_models.TextField):
             serializer = TextFieldSerializer(field.get_type_field)
@@ -44,7 +31,14 @@ class InjectedFieldRelatedSerializer(serializers.ModelSerializer):
         return serializer.data
 
 
-class CreatedAtInjectedFieldSerializer(serializers.ModelSerializer):
+class InjectedFieldBaseSerializer(serializers.ModelSerializer):
+    type = serializers.SerializerMethodField()
+
+    def get_type(self, injected_field):
+        return injected_field.__class__.__name__
+
+
+class CreatedAtInjectedFieldSerializer(InjectedFieldBaseSerializer):
     class Meta:
         model = form_models.CreatedAtInjectedField
         fields = '__all__'
@@ -64,27 +58,71 @@ class CreatedAtInjectedFieldSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(e)
 
 
-class AdditionalFormContentTcpaSerializer(serializers.ModelSerializer):
+class AdditionalFormContentRelatedSerializer(serializers.Serializer):
+    def to_representation(self, instance):
+        representation = []
+        if hasattr(instance, 'additional_form_content'):
+            representation.extend(AdditionalFormContentSerializer(instance.additional_form_content, many=True).data)
+        for field in instance.inherited_fields.all():
+            if isinstance(field.get_type_field, form_models.BooleanField):
+                if field.booleanfield.additional_form_content.exists():
+                    representation.extend(AdditionalFormContentDoubleOptInSerializer(
+                        field.booleanfield.additional_form_content, many=True).data)
+        return representation
+
+
+class AdditionalFormContentSerializer(serializers.ModelSerializer):
     class Meta:
-        model = form_models.AdditionalFormContentTcpa
+        model = form_models.AdditionalFormContent
+        fields = '__all__'
+
+
+class AdditionalFormContentDoubleOptInSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = form_models.AdditionalFormContentDoubleOptIn
         fields = '__all__'
 
 
 class FormSerializer(serializers.ModelSerializer):
-    fields = FieldRelatedField(many=True, read_only=True)
+    fields = serializers.SerializerMethodField('get_inherited_fields')
     injected_fields = InjectedFieldRelatedSerializer(many=True, read_only=True)
-    additional_form_content_tcpa = AdditionalFormContentTcpaSerializer(
-        many=True, read_only=True)
+    additional_form_content = serializers.SerializerMethodField()
     buyer_contract = serializers.ReadOnlyField()
     offer_contract = serializers.ReadOnlyField()
+    apiintegration_contract = serializers.ReadOnlyField()
 
     class Meta:
         model = form_models.Form
-        fields = ['id', 'buyer_contract', 'offer_contract', 'fields',
-                  'injected_fields', 'additional_form_content_tcpa']
+        fields = ['id', 'buyer_contract', 'offer_contract', 'apiintegration_contract', 'fields',
+                  'injected_fields', 'additional_form_content']
+
+    def get_inherited_fields(self, form):
+        return FieldRelatedField(form.get_fields().all(), many=True).data
+
+    # TODO need to write tests
+    def get_additional_form_content(self, form):
+        """
+        This is in an effort to group all additional form content in one place for the api response
+        Otherwise boolean field additional form content would be grouped separately
+        """
+        representation = []
+        if hasattr(form, 'additional_form_content'):
+            representation.extend(AdditionalFormContentSerializer(form.additional_form_content, many=True).data)
+        for field in form.get_fields().all():
+            if isinstance(field.get_type_field, form_models.BooleanField):
+                if field.booleanfield.additional_form_content.exists():
+                    representation.extend(AdditionalFormContentDoubleOptInSerializer(
+                        field.booleanfield.additional_form_content, many=True).data)
+        return representation
 
 
 # Base Field Serializers
+class BaseHiddenFieldSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = form_models.BaseHiddenField
+        fields = '__all__'
+
+
 class BaseOptionSerializer(serializers.ModelSerializer):
     class Meta:
         model = form_models.BaseOption
@@ -111,6 +149,21 @@ class BaseBooleanFieldSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
+class TextFieldSerializer(serializers.ModelSerializer):
+    contract = serializers.ReadOnlyField()
+    type = serializers.ReadOnlyField()
+    mapping = serializers.CharField(required=False)
+
+    class Meta:
+        model = form_models.TextField
+        fields = '__all__'
+
+    def create(self, validated_data):
+        return form_models.TextField.clone_base_field(validated_data.get('form'),
+                                                      validated_data.get('order'),
+                                                      validated_data.get('base_field'))
+
+
 class OptionGetSerializer(serializers.ModelSerializer):
     base_option = BaseOptionSerializer(read_only=True)
 
@@ -134,6 +187,7 @@ class OptionFieldSerializer(serializers.ModelSerializer):
     options = OptionGetSerializer(many=True, read_only=True)
     inactive_options = serializers.ReadOnlyField()
     contract = serializers.ReadOnlyField()
+    mapping = serializers.CharField(required=False)
 
     class Meta:
         model = form_models.OptionField
@@ -147,6 +201,7 @@ class OptionFieldSerializer(serializers.ModelSerializer):
 
 class BooleanFieldSerializer(serializers.ModelSerializer):
     contract = serializers.ReadOnlyField()
+    mapping = serializers.CharField(required=False)
 
     class Meta:
         model = form_models.BooleanField
@@ -154,13 +209,14 @@ class BooleanFieldSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         return form_models.BooleanField.clone_base_field(validated_data.get('form'),
-                                             validated_data.get('order'),
-                                             validated_data.get('base_field'))
+                                                         validated_data.get('order'),
+                                                         validated_data.get('base_field'))
 
 
 class HiddenFieldSerializer(serializers.ModelSerializer):
     contract = serializers.ReadOnlyField()
     type = serializers.ReadOnlyField()
+    mapping = serializers.CharField(required=False)
 
     class Meta:
         model = form_models.HiddenField
@@ -185,6 +241,7 @@ class ContractParentIdNameSerializer(serializers.Serializer):
 class UsedBaseFieldSerializer(serializers.Serializer):
     buyer_contract = serializers.SerializerMethodField()
     offer_contract = serializers.SerializerMethodField()
+    apiintegration_contract = serializers.SerializerMethodField()
     used_fields = serializers.ListField(read_only=True)
 
     def get_buyer_contract(self, data):
@@ -193,4 +250,8 @@ class UsedBaseFieldSerializer(serializers.Serializer):
 
     def get_offer_contract(self, data):
         if isinstance(data.get('contract'), OfferContract):
+            return ContractParentIdNameSerializer(data['contract']).data
+
+    def get_apiintegration_contract(self, data):
+        if isinstance(data.get('contract'), ApiIntegrationContract):
             return ContractParentIdNameSerializer(data['contract']).data

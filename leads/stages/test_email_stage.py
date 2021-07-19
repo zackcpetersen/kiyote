@@ -16,7 +16,6 @@ class TestEmailStage(StageInterface):
         transaction = TestEmailTransaction(
             lead=lead, status=TRANSACTION_STATUS_INITIALIZED,
             group_uuid=transaction_group_uuid)
-        email = lead.data.get('email')
         is_test, exceptions = lead.check_test_email()
 
         if is_test:
@@ -26,6 +25,7 @@ class TestEmailStage(StageInterface):
             transaction.save()
             return False, transaction
 
+        email = lead.data.get('email')
         transaction.response = "Lead with email: {} is not test".format(email)
         transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
         transaction.status = TRANSACTION_STATUS_SUCCESS

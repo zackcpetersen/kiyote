@@ -10,7 +10,6 @@ from caps.mixins import ContractCapsMixin
 from caps.models import Caps
 from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
-from contracts.mixins import ContractFormMixin
 from deliveries.types import HttpPostDelivery, MockHttpPostDelivery
 from forms.models import BooleanField, Form, OptionField, TextField
 from geos import constants as geos_constants
@@ -193,18 +192,6 @@ class BuyerContractFormMixin(models.Model):
                     self, form.errors)]
         else:
             return True, []
-
-    def generate_delivery_form(self, data):
-        mappings = {}
-        ansc_forms = [ancestor.form.generate_delivery_data(data) for ancestor in
-                      self.get_ancestors(ascending=True, include_self=True)]
-
-        for form in ansc_forms:
-            if form:
-                mappings.update({field_name: field.initial for (
-                    field_name, field) in form.fields.items()})
-
-        return mappings
 
 
 class ContractSuppressionMixin:
@@ -557,18 +544,6 @@ class ContractGeosMixin(models.Model):
             q=['hash_id:{}'.format(contract.locations_hash_id)])
         loc_list = [doc['_source']['code'] for doc in res['hits']['hits']]
         return loc_list
-
-
-class BuyerContractDeliveriesMixin:
-    def attempt_delivery(self, lead_data):
-        deliveries = []
-        for ancestor in self.get_ancestors(ascending=True, include_self=True):
-            if ancestor.deliveries.exists():
-                for delivery in ancestor.deliveries.all():
-                    testing = True if ancestor.status == contract_constants.STATUS_TESTING else False
-                    delivery_type = eval(delivery.type)(lead_data, delivery, testing=testing)
-                    deliveries.append(delivery_type.deliver())
-        return deliveries
 
 
 class BuyerContractChannelMixin(models.Model):

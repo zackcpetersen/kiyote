@@ -244,7 +244,7 @@ class FpiDownloadView(views.APIView):
 
             fields_and_locations = {
                 'buyer_contract_fields': self.format_fields(
-                    contract.fields,
+                    contract.inherited_fields,
                     offers=active_offer_contracts),
                 'buyer_contract_locations': list(contract.inherited_locations.values_list('code', flat=True)),
                 'offer_contract_fields': self.format_fields(self.offer_contract_fields(contract)),
@@ -284,8 +284,7 @@ class FpiDownloadView(views.APIView):
         for offer_contract in contract.offer_contracts.all().prefetch_related('form__fields'):
             if offer_contract.active:
                 if offer_contract.form:
-                    offer_contract_fields = offer_contract_fields.union(
-                        offer_contract.form.fields.all())
+                    offer_contract_fields |= offer_contract.form.fields.all()
         return offer_contract_fields
 
     def format_fields(self, fields, offers=None):

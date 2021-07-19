@@ -11,14 +11,16 @@ from buyers.models import BuyerContract, OfferContract
 from clients.models import Client
 from contracts import constants as contract_constants
 from contracts.models import Vertical
+from deliveries.models import IntegrationDelivery
+from deliveries.types import HttpPostDelivery
 from integrations.controllers.leadhoop import constants as leadhoop_constants
 from integrations import models as integration_models
+from integrations.response_parsers.leadhoop_response_parser import LeadHoopResponseParser
 from leads.models import Lead
-from locations import constants as location_constants
-from locations.models import Location
 from partners.models import Campaign, Channel, PartnerContract
-from products.models.core_models import Brand, Product
-from products.models.education_models import Campus
+from products.models.core_models import Brand
+from products.models.education_models import Campus, EducationProduct
+from search import constants as search_constants
 
 
 class Command(BaseCommand):
@@ -50,10 +52,11 @@ class Command(BaseCommand):
         self.partner_client = Client.objects.create(name='Education Dynamics',
                                                     slug='education_dynamics')
         self.api_channel = Channel.objects.create(name='API Contracts')
+        self.main_channel = Channel.objects.create(name='Best Buyers')
         self.partner_contract = PartnerContract.objects.create(
             client=self.partner_client,
             name='Education Dynamics',
-            status=contract_constants.STATUS_ACTIVE, channel=self.api_channel)
+            status=contract_constants.STATUS_ACTIVE, channel=self.main_channel)
         self.partner_contract_child1 = PartnerContract.objects.create(
             client=self.partner_client,
             name='Education Dynamics Web',
@@ -79,6 +82,23 @@ class Command(BaseCommand):
             name='Education Dynamics Web Capped Nested',
             status=contract_constants.STATUS_ACTIVE,
             parent=self.partner_contract_descendant1)
+        self.partner_contract_2 = PartnerContract.objects.create(
+            client=self.partner_client,
+            name='Api Contract',
+            status=contract_constants.STATUS_ACTIVE,
+            channel=self.api_channel)
+        self.partner_contract_organic = PartnerContract.objects.create(
+            client=self.partner_client,
+            name='Organic Partner Contract',
+            status=contract_constants.STATUS_ACTIVE)
+        self.organic_campaign = Campaign.objects.create(
+            contract=self.partner_contract_organic, name='organic'
+        )
+        # Override organic campaign code from default to 'organic'
+        self.organic_campaign.code = 'organic'
+        self.organic_campaign.save()
+        self.api_campaign = Campaign.objects.create(
+            contract=self.partner_contract_2, name='api campaign')
         self.campaign_contract = Campaign.objects.create(
             contract=self.partner_contract,
             name='Web - Primary')
@@ -110,6 +130,7 @@ class Command(BaseCommand):
             rpl=10,
             status=contract_constants.STATUS_ACTIVE,
             vertical=self.education_vertical)
+        self.buyer_contract.channels.add(self.main_channel)
         self.buyer_contract_child1 = BuyerContract.objects.create(
             client=self.buyer_client,
             name='Capped',
@@ -154,10 +175,14 @@ class Command(BaseCommand):
         self.campus_secondary = Campus.objects.create(
             name='Boynton Beach', phone_number='4804206969',
             brand=self.brand_secondary)
-        self.product_main = Product.objects.create(
-            name='Medical Assistant', product_group=self.campus_main)
-        self.product_secondary = Product.objects.create(
-            name='Automotive Technician', product_group=self.campus_main)
+        self.product_main = EducationProduct.objects.create(
+            name='Medical Assistant', product_group=self.campus_main,
+            area_of_interest=search_constants.AREAS_OF_INTEREST[8][0],
+            degree_level=search_constants.DEGREE_LEVEL[1][0])
+        self.product_secondary = EducationProduct.objects.create(
+            name='Automotive Technician', product_group=self.campus_main,
+            area_of_interest=search_constants.AREAS_OF_INTEREST[12][0],
+            degree_level=search_constants.DEGREE_LEVEL[0][0])
         self.offer_contract_main = OfferContract.objects.create(
             client=self.buyer_client, name='Medical Assistant',
             status=contract_constants.STATUS_ACTIVE, offer_data={'product_id': self.product_main.pk},
@@ -191,52 +216,57 @@ class Command(BaseCommand):
 
     def create_api_integrations(self):
         self.api_client = Client.objects.create(name='LeadHoop', slug='leadhoop-api')
-        self.api_contract_provide = integration_models.ApiIntegrationContract.objects.create(
+        self.integration_contract_provide = integration_models.ApiIntegrationContract.objects.create(
             status=contract_constants.STATUS_ACTIVE,
             client=self.api_client,
             name='Provide Media',
-            order=1,
-            vertical=self.education_vertical)
-        self.api_contract_provide.channels.add(self.api_channel)
-        self.api_contract_daypacer = integration_models.ApiIntegrationContract.objects.create(
-            status=contract_constants.STATUS_ACTIVE,
-            client=self.api_client,
-            name='DayPacer',
             order=2,
             vertical=self.education_vertical)
-        self.api_contract_daypacer.channels.add(self.api_channel)
+        self.integration_contract_provide.channels.add(self.api_channel)
+        self.integration_contract_astoria = integration_models.ApiIntegrationContract.objects.create(
+            status=contract_constants.STATUS_ACTIVE,
+            client=self.api_client,
+            name='AstoriaWeb',
+            order=1,
+            vertical=self.education_vertical)
+        self.integration_contract_astoria.channels.add(self.api_channel)
         self.api_integration_provide = integration_models.LeadHoopApiIntegration.objects.create(
             name='ProvideMediaWeb',
-            contract=self.api_contract_provide,
+            contract=self.integration_contract_provide,
             search_url='http://providemedia-api.leadhoop.com/v1/searches',
             submit_url='http://providemedia-api.leadhoop.com/v1/lead_requests',
             api_partner_code='s0O5wBs6hmiRyf7cqp1Eqw',
             api_username='RyanK1',
             api_password='WebNeu#@!',
             version=leadhoop_constants.LEADHOOP_API_V1)
-        self.api_integration_daypacer = integration_models.LeadHoopApiIntegration.objects.create(
-            name='DayPacerWeb',
-            contract=self.api_contract_daypacer,
-            search_url='http://daypacer-api.leadhoop.com/v1/searches',
-            submit_url='http://daypacer-api.leadhoop.com/v1/lead_requests',
-            api_partner_code='EWDT1xk_6yMu3g2AexlDew',
-            api_username='neutronweb1',
-            api_password='neutronweb1')
+        self.provide_delivery = IntegrationDelivery.objects.create(
+            type=HttpPostDelivery, integration_contract=self.integration_contract_provide,
+            response_parser=LeadHoopResponseParser)
+        self.api_integration_astoria = integration_models.LeadHoopApiIntegration.objects.create(
+            name='AstoriaWeb',
+            contract=self.integration_contract_astoria,
+            search_url='http://astoria-api.leadhoop.com/v1/searches',
+            submit_url='http://astoria-api.leadhoop.com/v1/lead_requests',
+            api_partner_code='Kvq1piITHvLRokf7VaJbYw',
+            api_username='Ninteractive',
+            api_password='E6B139dfyXye')
+        self.astoria_delivery = IntegrationDelivery.objects.create(
+            type=HttpPostDelivery, integration_contract=self.integration_contract_astoria,
+            response_parser=LeadHoopResponseParser)
 
     def create_leads(self):
-        first_names = [ 'Alexa', 'Kayden', 'Janiyah', 'Alden', 'Amara', 'Julianna', 'Teresa', 'Mark', 'Cason', 'Phoenix', 'August', 'Jocelynn', ]
-        last_names = [ 'Conway', 'Brock', 'Olson', 'Esparza', 'Carson', 'Choi', 'Baird', 'Mason', 'Morris', 'Benitez', 'Cantu', 'Gonzales', ]
-        states = [ 'AL', 'AK', 'AS', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FM', 'FL', 'GA', 'GU', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MH', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'MP', 'OH', 'OK', 'OR', 'PW', 'PA', 'PR', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VI', 'VA', 'WA', 'WV', 'WI', 'WY', ]
-        street_names = [ 'Cypress Court', '6th Avenue', 'Fawn Court', '5th Avenue', 'Fairview Road', 'Williams Street', 'Briarwood Court', 'Main Street West', 'Summit Avenue', 'Jackson Street', 'Fieldstone Drive', 'Morris Street', ]
-        cities = [ 'Ely', 'Altus', 'Seward', 'Pocatello', 'Muskogee', 'El Centro', 'Dothan', 'College Park', 'Saugus', 'Charles Town', ]
+        first_names = ['Alexa', 'Kayden', 'Janiyah', 'Alden', 'Amara', 'Julianna', 'Teresa', 'Mark', 'Cason', 'Phoenix', 'August', 'Jocelynn',]
+        last_names = ['Conway', 'Brock', 'Olson', 'Esparza', 'Carson', 'Choi', 'Baird', 'Mason', 'Morris', 'Benitez', 'Cantu', 'Gonzales',]
+        states = ['AL', 'AK', 'AS', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FM', 'FL', 'GA', 'GU', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MH', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'MP', 'OH', 'OK', 'OR', 'PW', 'PA', 'PR', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VI', 'VA', 'WA', 'WV', 'WI', 'WY',]
+        street_names = ['Cypress Court', '6th Avenue', 'Fawn Court', '5th Avenue', 'Fairview Road', 'Williams Street', 'Briarwood Court', 'Main Street West', 'Summit Avenue', 'Jackson Street', 'Fieldstone Drive', 'Morris Street',]
+        cities = ['Ely', 'Altus', 'Seward', 'Pocatello', 'Muskogee', 'El Centro', 'Dothan', 'College Park', 'Saugus', 'Charles Town',]
         for campaign in [self.campaign_contract,
                          self.campaign_child1,
                          self.campaign_child2,
                          self.campaign_descendant1,
                          self.campaign_descendant2,
                          self.campaign_deep_descendant1,
-                         self.campaign_deep_descendant1b
-                         ]:
+                         self.campaign_deep_descendant1b]:
             for offer_contract in [self.offer_contract_main,
                                    self.offer_contract_child1a,
                                    self.offer_contract_child1b,

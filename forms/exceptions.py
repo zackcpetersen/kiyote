@@ -13,3 +13,10 @@ class InvalidInjectedFieldTypeException(APIException):
 
     def __init__(self, type):
         self.detail = '{} is not an Injected Field Type'.format(type)
+
+
+class AdditionalContentFieldRequiredException(APIException):
+    status_code = 409
+
+    def __init__(self):
+        self.detail = 'You must select a hidden field to embed!'

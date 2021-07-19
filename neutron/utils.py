@@ -15,3 +15,13 @@ def generate_random_value(length):
     for index in range(length):
         char_string += random.choice(char_set)
     return char_string
+
+
+def hash_obj(obj):
+    """
+    When hashing for internal and api responses, pass '{}{}'.format(product.id, offer.id) as obj
+    """
+    hashed = hash(obj)
+    if isinstance(hashed, int):
+        hashed = abs(hashed)
+    return str(hashed)

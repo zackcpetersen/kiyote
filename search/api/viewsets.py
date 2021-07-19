@@ -1,3 +1,5 @@
+import copy
+
 from rest_framework.authentication import SessionAuthentication, \
     BasicAuthentication
 from rest_framework.permissions import IsAuthenticated
@@ -7,16 +9,16 @@ from rest_framework.response import Response
 from buyers.models import BuyerContract, Offer, OfferContract
 from contracts import constants as contract_constants
 from integrations.controllers.search_aggregator import SearchAggregator
+from integrations import constants as integration_constants
 from integrations.models import ApiIntegrationContract, IntegrationSearch
-from partners.models import Campaign
-from products.models.core_models import Brand
 from search.api import serializers as search_serializers
-from search.forms import SearchForm, SearchEducationForm, \
-    CompleteOfferContentForm
-from search.models import ParentSearch
+from search.forms import SearchForm, CompleteOfferContentForm
+from search.models import InternalSearch, ParentSearch
 
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
 from integrations.controllers.leadhoop.controller import LeadHoopController
+from integrations.models import LeadHoopIntegrationSearch
+from search.forms import SearchEducationForm
 
 
 class SearchView(views.APIView):
@@ -26,18 +28,21 @@ class SearchView(views.APIView):
     def get(self, request):
         form = SearchForm(data=request.GET)
         if form.is_valid():
-            brands_dict = {}
             vertical_form = self.get_vertical_search_form(form)
             if vertical_form.is_valid():
-                save_data = vertical_form.custom_clean()
-                parent_search = self.create_parent_search(save_data, vertical_form.cleaned_data)
-                internal_offers = self.find_internal_offers(form.cleaned_data, vertical_form.cleaned_data)
-                external_results = self.find_api_offers(vertical_form, parent_search)
-
-                brands_dict.update(
-                    **internal_offers,
-                    **external_results)
-                return Response(brands_dict)
+                parent_search = self.create_parent_search(vertical_form)
+                internal_offers = self.find_internal_offers(vertical_form)
+                api_offers = self.find_api_offers(vertical_form, parent_search)
+                results = copy.deepcopy(integration_constants.API_STANDARDIZED_RESPONSE_TEMPLATE)
+                results['id'] = parent_search.pk
+                results['offers'].extend(internal_offers)
+                results['offers'].extend(api_offers)
+                serializer = search_serializers.SearchAPISerializer(results)
+                response_data = serializer.data
+                if internal_offers:
+                    self.save_internal_results(
+                        parent_search, serializer)
+                return Response(status=200, data=response_data)
             return Response(status=400, data=vertical_form.errors)
         return Response(status=400, data=form.errors)
 
@@ -48,47 +53,60 @@ class SearchView(views.APIView):
         return vertical_form
 
     @staticmethod
-    def create_parent_search(save_data, vertical_params):
+    def create_parent_search(vertical_form):
+        vertical_params = vertical_form.cleaned_data
+        save_data = vertical_form.custom_clean()
         return ParentSearch.objects.create(
-            vertical=vertical_params['vertical'],
-            search_params=save_data,
-            campaign=vertical_params['campaign'])
+                    vertical=vertical_params['vertical'],
+                    search_params=save_data,
+                    campaign=vertical_params['campaign'])
 
-    def find_internal_offers(self, form_data, vertical_form_data):
+    @staticmethod
+    def save_internal_results(parent_search, serializer):
+        InternalSearch.objects.create(parent=parent_search,
+                                      response=serializer.internal_offers,
+                                      offer_hashes=serializer.offer_hashes)
+
+    def find_internal_offers(self, vertical_form):
+        vertical_form_data = vertical_form.cleaned_data
         vendable_buyer_contracts = self.find_buyer_contracts(
-            form_data=form_data)
+            form_data=vertical_form_data)
 
         vendable_offer_contracts = self.find_offer_contracts(
-            form_data=form_data,
             vertical_form_data=vertical_form_data,
             buyer_contracts=vendable_buyer_contracts)
 
         vendable_offers = self.find_offers(
-            form_data=form_data,
             vertical_form_data=vertical_form_data,
             offer_contracts=vendable_offer_contracts)
-
-        return self.create_results(vendable_offers,
-                                   vendable_buyer_contracts,
-                                   vendable_offer_contracts)
+        return vendable_offers
 
     def find_api_offers(self, vertical_form, parent_search):
-        active_api_contracts = ApiIntegrationContract.objects.filter(status=contract_constants.STATUS_ACTIVE)
-        vendable_api_contracts = ApiIntegrationContract.objects.none()
-        for api_contract in active_api_contracts:
-            is_vendable, exceptions = api_contract.is_vendable(
+        active_integration_contracts = ApiIntegrationContract.objects.filter(status=contract_constants.STATUS_ACTIVE)
+        vendable_integration_contracts = ApiIntegrationContract.objects.none()
+        for integration_contract in active_integration_contracts:
+            # todo do we need source_url_exists?
+            is_vendable, exceptions = integration_contract.is_vendable(
                 vertical_form.cleaned_data, vertical_form.cleaned_data['campaign'].contract)
             if is_vendable:
-                vendable_api_contracts |= ApiIntegrationContract.objects.filter(pk=api_contract.pk)
+                vendable_integration_contracts |= ApiIntegrationContract.objects.filter(pk=integration_contract.pk)
 
-        aggregator = SearchAggregator(vendable_api_contracts, vertical_form.data.dict())
+        aggregator = SearchAggregator(vendable_integration_contracts, vertical_form.data.dict())
         aggregator.thread_search()
-        self.save_api_results(aggregator, parent_search)
-        return aggregator.external_results
+        results = self.save_api_results(aggregator, parent_search)
+        return results
+
+    @staticmethod
+    def create_response(integration_searches):
+        api_offers = []
+        for search in integration_searches.filter(standardized_response__isnull=False):
+            api_offers.append(search.standardized_response)
+        return api_offers
 
     def save_api_results(self, aggregator, parent_search):
+        integration_searches = IntegrationSearch.objects.none()
         for controller in aggregator.controller_results:
-            IntegrationSearch.objects.create(
+            saved_search = eval(controller.api_integration.save_model).objects.create(
                 integration=controller.api_integration,
                 parent=parent_search,
                 converted_params=controller.fields,
@@ -99,53 +117,9 @@ class SearchView(views.APIView):
                 parsed_response=controller.parsed_response,
                 has_results=controller.has_results,
                 successful=controller.successful)
-
-    @staticmethod
-    def create_results(vendable_offers, vendable_buyer_contracts,
-                       vendable_offer_contracts):
-        # get vendable_brands from vendable_offers
-        vendable_offer_brand_pks = set()
-        for offer in vendable_offers:
-            vendable_offer_brand_pks.add(
-                offer.product.product_group.brand.pk)
-        vendable_brands = Brand.objects.filter(
-            pk__in=vendable_offer_brand_pks)
-
-        num_brands = vendable_brands.count()
-        num_offers = vendable_offers.count()
-
-        brand_serializer = search_serializers.SearchBrandSerializer(vendable_brands, many=True)
-        brands_dict = {
-            "brands": brand_serializer.data,
-            "num_brands": num_brands,
-            "num_offers": num_offers
-        }
-
-        for brand in brands_dict.get('brands'):
-            vendable_brand_buyer_contracts = vendable_buyer_contracts.filter(
-                offer_contracts__offer__product__product_group__brand=brand.get(
-                    'brand_id'))
-            buyer_contract_serializer = search_serializers.SearchBuyerContractSerializer(
-                vendable_brand_buyer_contracts, many=True)
-            brand.update({'buyer_contracts': buyer_contract_serializer.data})
-
-            for buyer_contract in brand.get('buyer_contracts'):
-                vendable_buyer_offer_contracts = vendable_offer_contracts.filter(
-                    parent=buyer_contract.get('contract_id'))
-                offer_contract_serializer = search_serializers.SearchOfferContractSerializer(
-                    vendable_buyer_offer_contracts, many=True)
-                buyer_contract.update({
-                    'offer_contracts': offer_contract_serializer.data})
-
-                for offer_contract in buyer_contract.get(
-                        'offer_contracts'):
-                    vendable_contract_offers = vendable_offers.filter(
-                        contract=offer_contract.get('contract_id'))
-                    offer_serializer = search_serializers.SearchOfferSerializer(
-                        vendable_contract_offers, many=True)
-                    offer_contract.update(
-                        {"offers": offer_serializer.data})
-        return brands_dict
+            saved_search.standardize_response()
+            integration_searches |= IntegrationSearch.objects.filter(pk=saved_search.pk)
+        return self.create_response(integration_searches)
 
     def find_buyer_contracts(self, form_data):
         vendable_buyer_contracts = BuyerContract.objects.none()
@@ -176,22 +150,23 @@ class SearchView(views.APIView):
         return vendable_buyer_contracts
 
     @staticmethod
-    def find_offer_contracts(form_data, vertical_form_data, buyer_contracts):
+    def find_offer_contracts(vertical_form_data, buyer_contracts):
         vendable_offer_contracts = OfferContract.objects.none()
         for buyer_contract in buyer_contracts:
             for offer_contract in buyer_contract.offer_contracts.all():
                 is_vendable, exceptions = offer_contract.is_vendable(
-                    vertical_form_data, form_data['postal_code'], form_data['campaign'].contract)
+                    vertical_form_data, vertical_form_data['postal_code'],
+                    vertical_form_data['campaign'].contract)
                 if is_vendable:
                     if offer_contract.offer:
                         vendable_offer_contracts |= OfferContract.objects.filter(pk=offer_contract.pk)
         return vendable_offer_contracts
 
     @staticmethod
-    def find_offers(form_data, vertical_form_data, offer_contracts):
+    def find_offers(vertical_form_data, offer_contracts):
         vendable_offers = Offer.objects.none()
         relevant_offers = Offer.objects.filter(contract__pk__in=offer_contracts.values_list('pk'),
-                                               contract__parent__vertical=form_data['vertical'])
+                                               contract__parent__vertical=vertical_form_data['vertical'])
         for offer in relevant_offers:
             is_vendable, exceptions = offer.product.is_vendable(vertical_form_data)
             if is_vendable:
@@ -221,3 +196,11 @@ class ParentSearchViewSet(viewsets.ReadOnlyModelViewSet):
 
     queryset = ParentSearch.objects.all()
     serializer_class = search_serializers.ParentSearchSerializer
+
+
+class InternalSearchViewSet(viewsets.ReadOnlyModelViewSet):
+    authentication_classes = [SessionAuthentication, BasicAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    queryset = InternalSearch.objects.all()
+    serializer_class = search_serializers.InternalSearchSerializer

@@ -24,6 +24,7 @@ from partners.models import Campaign, Channel, PartnerContract, \
     PricingTierGroup, PricingTier
 from products.models.core_models import Brand
 from products.models.education_models import Campus, EducationProduct
+from search.api.serializers import SearchAPISerializer
 from search import constants as search_constants
 
 
@@ -190,16 +191,8 @@ class GeoVendabilityTests(TenantTestCase):
         failed_geo_vendability_response = self.c.get(
             '/api/search/', data=self.search_data)
 
-        self.assertEqual(
-            failed_geo_vendability_response.json(),
-            {
-                'brands': [],
-                'num_brands': 0,
-                'num_offers': 0,
-                'errors': [],
-                'external_results': []
-            }
-        )
+        self.assertFalse(
+            failed_geo_vendability_response.json()['offers'])
 
     def test_base_geo_vendability(self):
         salt_lake_zip = Location.objects.create(
@@ -245,60 +238,12 @@ class GeoVendabilityTests(TenantTestCase):
         base_geo_vendability_response = self.c.get(
             '/api/search/', data=data)
 
+        offers = {'id': base_geo_vendability_response.json().get('id'),
+                   'offers': [offer]}
+
+        expected = SearchAPISerializer(offers).data
         self.assertEqual(
-            base_geo_vendability_response.json(),
-            {'brands': [{
-                'brand_id': brand.pk,
-                'brand_name': brand.name,
-                'buyer_contracts': [{
-                    'contract_id': bc1.pk,
-                    'contract_name': bc1.name,
-                    'client': bc1.client.pk,
-                    'parent': bc1.parent,
-                    'buyer_group': bc1.buyer_group,
-                    'revenue_method': bc1.revenue_method,
-                    'fields': [],
-                    'is_capped': [False, []],
-                    'offer_contracts': [{
-                        'contract_id': offer_contract.pk,
-                        'contract_name': offer_contract.name,
-                        'parent': offer_contract.parent.pk,
-                        'offers': [{
-                            'offer_id': offer.pk,
-                            'offer_name': offer.name,
-                            'product_group': {
-                                'id': offer.product.product_group.pk,
-                                'name': offer.product.product_group.name,
-                                'short_description': offer.product.product_group.short_description,
-                                'is_online': offer.product.product_group.campus.is_online,
-                                'address1': offer.product.product_group.campus.address1,
-                                'address2': offer.product.product_group.campus.address2,
-                                'city': offer.product.product_group.campus.city,
-                                'state': offer.product.product_group.campus.state,
-                                'postal_code': offer.product.product_group.campus.postal_code,
-                                'phone_type': offer.product.product_group.campus.phone_type,
-                                'phone_number': offer.product.product_group.campus.phone_number,
-                                'phone_extension': offer.product.product_group.campus.phone_extension,
-                                'description': offer.product.product_group.campus.description,
-                                'brand': offer.product.product_group.brand.pk
-                            },
-                            'product': {
-                                'id': offer.product.pk,
-                                'name': offer.product.name,
-                                'short_description': offer.product.short_description,
-                                'description': offer.product.product_group.campus.description,
-                                'product_group': offer.product.product_group.pk,
-                                'area_of_interest': offer.product.educationproduct.area_of_interest,
-                                'degree_level': offer.product.educationproduct.degree_level
-                            }
-                        }]
-                    }]
-                }]
-            }], 'num_brands': 1,
-                'num_offers': 1,
-                'errors': [],
-                'external_results': []
-            })
+            base_geo_vendability_response.json(), expected)
 
     def test_nested_contract_geo_vendability(self):
         location3 = Location.objects.create(
@@ -343,60 +288,12 @@ class GeoVendabilityTests(TenantTestCase):
         nested_contract_geo_vendability_response = self.c.get(
             '/api/search/', data=data)
 
+        offers = {'id': nested_contract_geo_vendability_response.json().get('id'),
+                  'offers': [offer]}
+
+        expected = SearchAPISerializer(offers).data
         self.assertEqual(
-            nested_contract_geo_vendability_response.json(),
-            {'brands': [{
-                'brand_id': brand.pk,
-                'brand_name': brand.name,
-                'buyer_contracts': [{
-                    'contract_id': bc3.pk,
-                    'contract_name': bc3.name,
-                    'client': bc3.client.pk,
-                    'parent': bc3.parent.pk,
-                    'buyer_group': bc3.buyer_group,
-                    'revenue_method': bc3.revenue_method,
-                    'fields': [],
-                    'is_capped': [False, []],
-                    'offer_contracts': [{
-                        'contract_id': offer_contract.pk,
-                        'contract_name': offer_contract.name,
-                        'parent': offer_contract.parent.pk,
-                        'offers': [{
-                            'offer_id': offer.pk,
-                            'offer_name': offer.name,
-                            'product_group': {
-                                'id': offer.product.product_group.pk,
-                                'name': offer.product.product_group.name,
-                                'short_description': offer.product.product_group.short_description,
-                                'is_online': offer.product.product_group.campus.is_online,
-                                'address1': offer.product.product_group.campus.address1,
-                                'address2': offer.product.product_group.campus.address2,
-                                'city': offer.product.product_group.campus.city,
-                                'state': offer.product.product_group.campus.state,
-                                'postal_code': offer.product.product_group.campus.postal_code,
-                                'phone_type': offer.product.product_group.campus.phone_type,
-                                'phone_number': offer.product.product_group.campus.phone_number,
-                                'phone_extension': offer.product.product_group.campus.phone_extension,
-                                'description': offer.product.product_group.campus.description,
-                                'brand': offer.product.product_group.brand.pk
-                            },
-                            'product': {
-                                'id': offer.product.pk,
-                                'name': offer.product.name,
-                                'short_description': offer.product.short_description,
-                                'description': offer.product.product_group.campus.description,
-                                'product_group': offer.product.product_group.pk,
-                                'area_of_interest': offer.product.educationproduct.area_of_interest,
-                                'degree_level': offer.product.educationproduct.degree_level
-                            }
-                        }]
-                    }]
-                }]
-            }], 'num_brands': 1,
-                'num_offers': 1,
-                'errors': [],
-                'external_results': []
-            })
+            nested_contract_geo_vendability_response.json(), expected)
 
 
 class GeoApiTest(TenantTestCase):

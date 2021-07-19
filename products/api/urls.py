@@ -11,13 +11,12 @@ router.register(r'brand-banners', product_views.BrandBannerViewSet)
 router.register(r'product-groups', product_views.ProductGroupViewSet)
 router.register(r'products', product_views.ProductViewSet)
 router.register(r'campuses', product_views.CampusViewSet)
-router.register(r'campus-logos', product_views.CampusLogoViewSet)
-router.register(r'campus-banners', product_views.CampusBannerViewSet)
+router.register(r'product-group-logos', product_views.ProductGroupLogoViewSet)
+router.register(r'product-group-banners', product_views.ProductGroupBannerViewSet)
 router.register(r'education-products', product_views.EducationProductViewSet)
 
+
 urlpatterns = [
-    path('brand-logos/brand/<pk>/', product_views.BrandLogos.as_view()),
-    path('brand-banners/brand/<pk>/', product_views.BrandBanners.as_view()),
-    path('campus-logos/campus/<pk>/', product_views.CampusLogos.as_view()),
-    path('campus-banners/campus/<pk>/', product_views.CampusBanners.as_view()),
-]
+    path('degree-levels/', product_views.DegreeLevelView.as_view()),
+    path('areas-of-interest/', product_views.AreaOfInterestView.as_view()),
+    ]

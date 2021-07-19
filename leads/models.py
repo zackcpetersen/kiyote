@@ -16,7 +16,7 @@ class Lead(models.Model):
     payout = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
     revenue = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
 
-    data = models.JSONField(null=True)
+    data = models.JSONField(default=dict)
 
     campaign = models.ForeignKey(
         'partners.Campaign', default=None, blank=True, null=True,
@@ -25,15 +25,32 @@ class Lead(models.Model):
     offer = models.ForeignKey(
         'buyers.Offer', null=True, blank=True, on_delete=models.PROTECT)
 
+    api_contract = models.ForeignKey(
+        'integrations.ApiIntegrationContract',
+        blank=True, null=True, on_delete=models.PROTECT)
+
     reason = models.ForeignKey(
         'leads.Reason', blank=True, null=True, on_delete=models.PROTECT)
 
     def __str__(self):
         return "Lead {} {}".format(
-            self.pk, self.data.get('email',
-                                   '{} {}'.format(self.data.get('first_name'),
-                                                  self.data.get('last_name')
-                                                  )))
+            self.pk, self.data.get(
+                'email', '{} {}'.format(
+                    self.data.get('first_name'),
+                    self.data.get('last_name'))))
+
+    def get_revenue_method_contract(self):
+        if self.offer and self.api_contract:
+            raise AttributeError('Lead cannot have both ApiIntegrationContract and Offer')
+        if self.offer:
+            return self.offer.contract.parent
+        return self.api_contract
+
+    def get_deliveries(self, contract):
+        lead_data = contract.form.generate_delivery_data(
+            self.data['submit_data']
+        ) if self.offer else self.data['submit_data']
+        return contract.attempt_delivery(lead_data)
 
     # With larger querysets, select_related is very helpful for these properties
     @property
@@ -250,3 +267,12 @@ class RegexPiece(models.Model):
 
     def __str__(self):
         return '{} - {}'.format(self.regex_type, self.regex_pattern)
+
+
+class LeadRequest(models.Model):
+    lead = models.OneToOneField(Lead, on_delete=models.CASCADE,
+                                related_name='request')
+    data = models.JSONField(default=dict)
+    headers = models.JSONField(default=dict)
+    # TODO some middleware is preventing me from saving request.body.decode() - could remove this altogether
+    raw = models.CharField(max_length=10000, blank=True, null=True)
