@@ -14,6 +14,7 @@ TRANSACTION_STATUS_CHOICES = (
     (TRANSACTION_STATUS_PROCESSING, 'Processing'),
 )
 
+TRANSACTION_TEST_EMAIL = 'test_email'
 TRANSACTION_CHANNELS = 'channels'
 TRANSACTION_DUPES = 'dupes'
 TRANSACTION_BUYER_GROUP = 'buyer_groups'
@@ -45,6 +46,7 @@ INTEGRATION_STAGE_ORDER = (
 )
 
 INTERNAL_STAGED_ORDER = (
+    (TRANSACTION_TEST_EMAIL, 'Test Email Check', 'TestEmailStage'),
     # (TRANSACTION_CHANNELS, 'Channels Check', 'ChannelStage'),
     (TRANSACTION_DUPES, 'Duplicates Check', 'DuplicateStage'),
     (TRANSACTION_BUYER_GROUP, 'Buyer Group Duplicate Check', 'BuyerGroupStage'),
@@ -73,3 +75,8 @@ REGEX_GENERATOR_VALUES = (
     (REGEX_VALUE_NUMBER_FIXED, REGEX_TYPE_NUMBER_FIXED),
     (REGEX_VALUE_VARIABLE, REGEX_TYPE_VARIABLE)
 )
+
+TEST_EMAIL_STRINGS = [
+    'test@',
+    '@test'
+]
