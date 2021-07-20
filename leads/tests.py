@@ -159,9 +159,8 @@ class LeadTests(TenantTestCase):
         self.assertEqual(self.lead.margin, Decimal(100.0))
 
     def test_internal_scrub_test_email_stage(self):
-        test_email_stage = TestEmailStage(self.lead.pk)
-        success, transaction = test_email_stage.process(self.lead.pk,
-                                                        str(uuid.uuid4()))
+        stage = TestEmailStage()
+        success, transaction = stage.process(self.lead.pk, str(uuid.uuid4()))
         self.lead = transaction.lead
         self.assertEqual(transaction.status,
                          lead_constants.TRANSACTION_STATUS_FAILED)
@@ -184,8 +183,8 @@ class LeadTests(TenantTestCase):
         self.lead.sold_at = datetime.now(tz=pytz.UTC)
         self.lead.save()
 
-        rev_stage = self.get_stage()
-        success, transaction = rev_stage.process()
+        rev_stage = RevenueStage()
+        success, transaction = rev_stage.process(self.lead.pk, str(uuid.uuid4()))
         self.lead = transaction.lead  # need to manually set the lead here or the metrics don't populate
 
         self.assertEqual(self.lead.revenue, Decimal(20.0))
@@ -203,7 +202,7 @@ class LeadTests(TenantTestCase):
         self.assertEqual(patch_response.json()['pricing_tier_group'],
                          self.custom_tier_group.pk)
 
-        success, transaction = rev_stage.process()
+        success, transaction = rev_stage.process(self.lead.pk, str(uuid.uuid4()))
         self.lead = transaction.lead
 
         self.assertEqual(self.lead.revenue, Decimal(20.0))
@@ -389,11 +388,3 @@ class LeadTests(TenantTestCase):
 
         self.assertTrue(Lead.objects.get(pk=successful_delivery.lead.pk).reason)
         self.assertTrue(Lead.objects.get(pk=failed_delivery.lead.pk).reason)
-
-    def get_stage(self):
-        test_email = lead_constants.TRANSACTION_TEST_EMAIL
-        revenue = lead_constants.TRANSACTION_REVENUE
-
-        for stage_name, stage_description, stage_class_name in lead_constants.INTERNAL_STAGED_ORDER:
-            if stage_name == test_email or stage_name == revenue:
-                return eval(stage_class_name)(self.lead.pk, str(uuid.uuid4()))
