@@ -8,3 +8,4 @@ from leads.stages.group_stage import BuyerGroupStage
 from leads.stages.pingback_stage import PingBackStage
 from leads.stages.revenue_stage import RevenueStage
 from leads.stages.supression_stage import SuppressionStage
+from leads.stages.test_email_stage import TestEmailStage
