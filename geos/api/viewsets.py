@@ -61,7 +61,7 @@ class GeoAddLocationView(GeoView):
                             geo_contract, valid_locations,
                             filtered_locations_to_add,
                             found_inherited_locations)
-                else:
+                elif valid_locations:
                     filtered_locations_to_add = valid_locations
 
                 # if state locations uploaded to add, grab descendant postals
