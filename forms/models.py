@@ -191,7 +191,7 @@ class Form(models.Model):
 
         offer_injected_fields = {}
         if hasattr(lead, 'offer'):
-            offer_injected_fields = lead.offer.form.generate_injected_fields(lead)
+            offer_injected_fields = lead.offer.contract.form.generate_injected_fields(lead)
 
         return {**contract_injected_fields, **offer_injected_fields}
 

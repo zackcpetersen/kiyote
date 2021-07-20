@@ -48,7 +48,9 @@ class Lead(models.Model):
 
     def deliver_leads(self, contract):
         if self.offer:
-            base_data = contract.form.generate_delivery_data(self.data['submit_data'])
+            offer_form = contract.form.generate_delivery_data(self.data['submit_data'])
+            # TODO this may need cleaned_data
+            base_data = offer_form.data
         else:
             base_data = self.data['submit_data']
         injected_fields = contract.form.get_injected_fields(self)
