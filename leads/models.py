@@ -39,14 +39,14 @@ class Lead(models.Model):
                     self.data.get('first_name'),
                     self.data.get('last_name'))))
 
-    def get_revenue_method_contract(self):
+    def revenue_method_contract(self):
         if self.offer and self.api_contract:
             raise AttributeError('Lead cannot have both ApiIntegrationContract and Offer')
         if self.offer:
             return self.offer.contract.parent
         return self.api_contract
 
-    def get_deliveries(self, contract):
+    def deliver_leads(self, contract):
         # TODO need to add ancestors?
         lead_data = contract.form.generate_delivery_data(
             self.data['submit_data']

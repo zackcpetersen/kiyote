@@ -14,8 +14,8 @@ class DeliveryStage(StageInterface):
     @app.task(name="DeliveryStage")
     def process(lead_pk, transaction_group_uuid):
         lead = Lead.objects.get(pk=lead_pk)
-        contract = lead.get_revenue_method_contract()
-        deliveries = lead.get_deliveries(contract)
+        contract = lead.revenue_method_contract()
+        deliveries = lead.deliver_leads(contract)
         processed = []
         revenue_transaction = None
         for delivery in deliveries:
