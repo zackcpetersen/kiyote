@@ -15,7 +15,11 @@ class ContractRelationSerializer(serializers.ModelSerializer):
             UniqueTogetherValidator(
                 queryset=ContractRelation.objects.all(),
                 fields=['buyer_contract', 'partner_contract']
-            )
+            ),
+            UniqueTogetherValidator(
+                queryset=ContractRelation.objects.all(),
+                fields=['integration_contract', 'partner_contract']
+            ),
         ]
 
 
