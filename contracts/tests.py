@@ -425,7 +425,8 @@ class ContractTests(TenantTestCase):
                 "id": created_relation.pk,
                 "suppressed": new_cr.suppressed,
                 "buyer_contract": self.buyer_contract_secondary.pk,
-                "partner_contract": self.partner_contract.pk
+                "partner_contract": self.partner_contract.pk,
+                "integration_contract": None
             }],
             'existing_relations': []
         }
@@ -449,7 +450,8 @@ class ContractTests(TenantTestCase):
                 "id": ContractRelation.objects.last().pk,
                 "suppressed": new_cr.suppressed,
                 "buyer_contract": new_cr.buyer_contract.pk,
-                "partner_contract": self.partner_contract_secondary.pk
+                "partner_contract": self.partner_contract_secondary.pk,
+                "integration_contract": None
             }],
             'existing_relations': []
         }
