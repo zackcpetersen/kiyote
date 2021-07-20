@@ -47,10 +47,12 @@ class Lead(models.Model):
         return self.api_contract
 
     def deliver_leads(self, contract):
-        # TODO need to add ancestors?
-        lead_data = contract.form.generate_delivery_data(
-            self.data['submit_data']
-        ) if self.offer else self.data['submit_data']
+        if self.offer:
+            base_data = contract.form.generate_delivery_data(self.data['submit_data'])
+        else:
+            base_data = self.data['submit_data']
+        injected_fields = contract.form.get_injected_fields(self)
+        lead_data = {**base_data, **injected_fields}
         return contract.attempt_delivery(lead_data)
 
     # With larger querysets, select_related is very helpful for these properties
