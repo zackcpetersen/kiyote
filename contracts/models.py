@@ -109,8 +109,10 @@ class ContractRelation(ContractRelationCapsMixin):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=['buyer_contract', 'partner_contract', 'integration_contract'],
-                                    name='unique_contract_relation')
+            models.UniqueConstraint(fields=['buyer_contract', 'partner_contract'],
+                                    name='unique_buyer_contract_relation'),
+            models.UniqueConstraint(fields=['integration_contract', 'partner_contract'],
+                                    name='unique_integration_contract_relation')
         ]
 
     def __str__(self):
