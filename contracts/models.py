@@ -116,6 +116,5 @@ class ContractRelation(ContractRelationCapsMixin):
         ]
 
     def __str__(self):
-        # Should be updated to account for api contracts
-        return 'Contract Relation: {} and {}'.format(self.buyer_contract,
-                                                     self.partner_contract)
+        return 'Contract Relation: Buyer: {}\nPartner: {}\nIntegration: {}'.format(
+            self.buyer_contract, self.partner_contract, self.integration_contract)
