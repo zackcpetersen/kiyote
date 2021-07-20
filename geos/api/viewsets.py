@@ -38,10 +38,9 @@ class GeoAddLocationView(GeoView):
         form = GeoAddLocationForm(request.data)
         if form.is_valid():
             geos = form.cleaned_data.get('geos')
-            valid_locations_to_add, \
-                invalid_locations_to_add = form.cleaned_data.get(
-                    'locations') if form.cleaned_data.get(
-                        'locations') else form.cleaned_data.get('csv_file')
+            valid_locations = form.cleaned_data.get('locations') if form.cleaned_data.get(
+                'locations') else form.cleaned_data.get('csv_file')
+            invalid_locations = form.cleaned_data.get('invalid_locations')
             filtered_locations_to_add = Location.objects.none()
             found_inherited_locations = Location.objects.none()
 
@@ -59,11 +58,11 @@ class GeoAddLocationView(GeoView):
                     geo_contract.save()
                     inherited_locations, found_inherited_locations,\
                         filtered_locations_to_add = self.find_inherited_locations(
-                            geo_contract, valid_locations_to_add,
+                            geo_contract, valid_locations,
                             filtered_locations_to_add,
                             found_inherited_locations)
                 else:
-                    filtered_locations_to_add = valid_locations_to_add
+                    filtered_locations_to_add = valid_locations
 
                 # if state locations uploaded to add, grab descendant postals
                 state_descendant_locations = self.get_state_descendant_locations(
@@ -75,7 +74,7 @@ class GeoAddLocationView(GeoView):
 
             serializer = ValidInvalidInheritedLocationsSerializer({
                 'valid_locations': filtered_locations_to_add,
-                'invalid_locations': invalid_locations_to_add,
+                'invalid_locations': invalid_locations,
                 'inherited_locations': found_inherited_locations})
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
@@ -136,24 +135,23 @@ class GeoRemoveLocationView(GeoView):
         form = GeoRemoveLocationForm(request.data)
         if form.is_valid():
             geos = form.cleaned_data.get('geos')
-            valid_locations_to_remove, \
-                invalid_locations_to_remove = form.cleaned_data.get(
-                    'locations')
+            valid_locations = form.cleaned_data.get('locations')
+            invalid_locations = form.cleaned_data.get('invalid_locations')
             filtered_locations_to_remove = Location.objects.none()
             wrong_contract_locations = Location.objects.none()
 
             for geo in geos:
                 geo_contract = self.get_geo_contract(geo)
 
-                # filter locations_to_remove to make sure they belong to
-                # current contract geo
+                # filter locations_to_remove to make sure they belong to current contract geo
                 filtered_locations_to_remove, \
                     wrong_contract_locations = self.filter_removal_locations(
-                        geo_contract, valid_locations_to_remove,
-                        filtered_locations_to_remove, wrong_contract_locations)
+                        geo_contract,
+                        valid_locations,
+                        filtered_locations_to_remove,
+                        wrong_contract_locations)
 
-                # if state locations uploaded to remove, grab
-                # descendant postals
+                # if state locations uploaded to remove, grab descendant postal codes
                 descendant_locations_to_remove = self.get_state_descendant_locations(
                     geo_contract, filtered_locations_to_remove)
 
@@ -165,7 +163,7 @@ class GeoRemoveLocationView(GeoView):
 
             serializer = ValidInvalidWrongContractLocationsSerializer({
                 'valid_locations': filtered_locations_to_remove,
-                'invalid_locations': invalid_locations_to_remove,
+                'invalid_locations': invalid_locations,
                 'wrong_contract_locations': wrong_contract_locations})
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)

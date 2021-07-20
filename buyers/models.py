@@ -150,9 +150,6 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
         except models.ObjectDoesNotExist:
             return False, []
 
-    def save(self, *args, **kwargs):
-        super(BuyerContract, self).save(*args, **kwargs)
-
     def check_leads_in_buyer_group(self, email):
         #  returns queryset of leads matching a given email in the last x days
         #  in the BuyerGroup that BuyerContract belongs to
