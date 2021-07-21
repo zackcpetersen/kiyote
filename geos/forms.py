@@ -62,8 +62,6 @@ class GeoAddLocationForm(GeoForm):
             self.add_error('csv_file', msg)
         elif not locations and not csv_file and not self.data.get('locations') and not self.data.get('csv_file'):
             if self.cleaned_data.get('toggle_geo_inheritance'):
-                self.cleaned_data['locations'] = []
-                self.cleaned_data['csv_file'] = []
                 return self.cleaned_data
             else:
                 msg = forms.ValidationError(

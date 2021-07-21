@@ -86,14 +86,14 @@ class GeoAddLocationView(GeoView):
         inherited_locations = geo_contract.inherited_locations
         if hasattr(geo_contract, 'offer'):
             inherited_locations |= geo_contract.parent.inherited_locations
-
-        for location in locations_to_add:
-            if location in inherited_locations:
-                found_inherited_locations |= inherited_locations.filter(
-                    pk=location.pk)
-            else:
-                filtered_locations_to_add |= locations_to_add.filter(
-                    pk=location.pk)
+        if locations_to_add:
+            for location in locations_to_add:
+                if location in inherited_locations:
+                    found_inherited_locations |= inherited_locations.filter(
+                        pk=location.pk)
+                else:
+                    filtered_locations_to_add |= locations_to_add.filter(
+                        pk=location.pk)
         # remove duplicate inherited locations from current contract geo if
         # current contract geo location also exists as inherited location
         inherited_locations, found_inherited_locations = self.remove_duplicate_inherited_locations(
@@ -234,26 +234,26 @@ class GeoSearchLocationsView(GeoView):
         form = GeoSearchLocationsForm(request.GET)
         if form.is_valid():
             geo_contract = self.get_geo_contract(form.cleaned_data.get('geo'))
-            valid_search_locations, \
-                invalid_search_locations = form.cleaned_data.get('locations')
+            valid_locations = form.cleaned_data.get('locations')
+            invalid_locations = form.cleaned_data.get('invalid_locations')
             found_search_locations = Location.objects.none()
             not_found_search_locations = Location.objects.none()
 
             # find locations used to search in geos
-            found_search_locations, \
-                not_found_search_locations = self.find_search_locations(
-                    geo_contract, valid_search_locations,
-                    found_search_locations, not_found_search_locations)
+            found_search_locations, not_found_search_locations = self.find_search_locations(
+                geo_contract, valid_locations,
+                found_search_locations,
+                not_found_search_locations)
 
             serializer = FoundNotFoundInvalidLocationsSerializer({
                 'found_locations': found_search_locations,
                 'not_found_locations': not_found_search_locations,
-                'invalid_locations': invalid_search_locations})
+                'invalid_locations': invalid_locations})
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 
     @staticmethod
-    def find_search_locations(geo_contract, valid_search_locations,
+    def find_search_locations(geo_contract, valid_locations,
                               found_search_locations,
                               not_found_search_locations):
         if geo_contract.toggle_geo_inheritance:
@@ -263,13 +263,11 @@ class GeoSearchLocationsView(GeoView):
         else:
             search_locations = geo_contract.geo.locations
 
-        for location in valid_search_locations:
+        for location in valid_locations:
             if location in search_locations:
-                found_search_locations |= search_locations.filter(
-                    pk=location.pk)
+                found_search_locations |= search_locations.filter(pk=location.pk)
             else:
-                not_found_search_locations |= valid_search_locations.filter(
-                    pk=location.pk)
+                not_found_search_locations |= valid_locations.filter(pk=location.pk)
 
         return found_search_locations, not_found_search_locations
 
