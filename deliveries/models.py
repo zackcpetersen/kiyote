@@ -5,7 +5,7 @@ from django.dispatch import receiver
 from buyers.response_parsers import BUYER_RESPONSE_PARSERS
 from deliveries import DELIVERY_METHODS
 from integrations.response_parsers import INTEGRATION_RESPONSE_PARSERS
-from neutron.mixins import TimestampMixin
+from neutron.mixins import DeletionProtectionMixin, TimestampMixin
 
 
 @receiver(pre_save, sender='deliveries.IntegrationDelivery')
@@ -38,7 +38,7 @@ post_save.connect(auto_add_buyer_delivery_contract_revenue_method,
                   sender='deliveries.BuyerDelivery')
 
 
-class Deliveries(TimestampMixin, models.Model):
+class Deliveries(TimestampMixin, DeletionProtectionMixin, models.Model):
     target = models.CharField(max_length=255)
     test_target = models.CharField(max_length=255, blank=True, null=True)
     headers = models.JSONField(default=dict)

@@ -6,8 +6,10 @@ from django.db import models
 from leads import constants as leads_constants
 from leads import exceptions as leads_exceptions
 
+from neutron.mixins import DeletionProtectionMixin
 
-class Lead(models.Model):
+
+class Lead(DeletionProtectionMixin, models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     sold_at = models.DateTimeField(null=True)
@@ -206,7 +208,7 @@ class RevenueTransaction(Transaction):
     response = models.JSONField(null=True, blank=True)
 
 
-class ReasonMapping(models.Model):
+class ReasonMapping(DeletionProtectionMixin, models.Model):
     reason = models.ForeignKey('leads.Reason', on_delete=models.PROTECT)
     delivery = models.ForeignKey('deliveries.BuyerDelivery',
                                  on_delete=models.PROTECT,
@@ -242,7 +244,7 @@ class ReasonMapping(models.Model):
                 delivery.lead.save()
 
 
-class Reason(models.Model):
+class Reason(DeletionProtectionMixin, models.Model):
     name = models.CharField(max_length=255)
     description = models.TextField()
 

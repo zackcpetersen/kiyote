@@ -4,11 +4,11 @@ from django.db import models
 
 from forms import constants
 from forms import exceptions as form_exceptions
-from neutron.mixins import TimestampMixin
+from neutron.mixins import DeletionProtectionMixin, TimestampMixin
 
 
 # Base Fields
-class BaseField(TimestampMixin, models.Model):
+class BaseField(TimestampMixin, DeletionProtectionMixin, models.Model):
     name = models.CharField(
         verbose_name='Form Field Name',
         max_length=255, unique=True,
@@ -72,7 +72,7 @@ class BaseOptionField(BaseField):
         return 'BaseOptionField: {}'.format(self.name)
 
 
-class BaseOption(models.Model):
+class BaseOption(DeletionProtectionMixin, models.Model):
     field = models.ForeignKey(BaseOptionField, on_delete=models.CASCADE,
                               related_name='base_options')
     label = models.CharField(max_length=255, default='')
@@ -187,7 +187,7 @@ class Form(models.Model):
         return django_form
 
 
-class Field(models.Model):
+class Field(DeletionProtectionMixin, models.Model):
 
     form = models.ForeignKey(Form, on_delete=models.CASCADE,
                              related_name='fields')

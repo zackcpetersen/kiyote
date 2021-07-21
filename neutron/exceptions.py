@@ -6,12 +6,10 @@ class ProtectedObjectDeleteException(APIException):
 
     def __init__(self, deletion_object, error_message):
         blocking_objects_class_names = set()
-        for blocking_object in error_message.args[1]:
+        for blocking_object in error_message.protected_objects:
             blocking_objects_class_names.add(
                 blocking_object.__class__.__name__)
 
-        self.detail = 'Cannot Delete {}: {}, {} objects are protected and ' \
-                      'need to be deleted first.'.format(
-                          deletion_object.__class__.__name__,
-                          deletion_object.name,
-                          blocking_objects_class_names)
+        self.detail = 'Cannot Delete {}, {} objects are protected and need to be deleted first.'.format(
+            deletion_object.__class__.__name__,
+            list(blocking_objects_class_names))

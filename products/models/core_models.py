@@ -4,8 +4,7 @@ from django.db import models
 from PIL import Image as PILImage
 from tempfile import NamedTemporaryFile
 
-from neutron import constants as neutron_constants
-from neutron.mixins import TimestampMixin
+from neutron.mixins import DeletionProtectionMixin, TimestampMixin
 from products import constants as product_constants
 
 
@@ -15,7 +14,7 @@ def _get_file_path(self, filename):
         self._meta.db_table, os.path.basename(filename)))
 
 
-class BaseProduct(TimestampMixin, models.Model):
+class BaseProduct(TimestampMixin, DeletionProtectionMixin, models.Model):
     name = models.CharField(max_length=255)
     short_description = models.CharField(
         'Short Description', max_length=140, blank=True, null=True)
