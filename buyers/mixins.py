@@ -433,9 +433,8 @@ class ContractGeosMixin(models.Model):
             geo__locations__isnull=False).distinct()
         inherited_locations = Location.objects.none()
         for contract in contracts:
-            # since buyercontract and offercontract are two separate models
-            # which inherit base contract, need to annotate using specific
-            # model names
+            # since buyercontract and offercontract are two separate models which
+            # inherit base contract, need to annotate using specific model names
             if hasattr(contract, 'buyercontract'):
                 contract_id_reference = 'geo__buyercontract__id'
                 contract_name_reference = 'geo__buyercontract__name'
