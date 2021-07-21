@@ -17,10 +17,7 @@ class TimestampMixin(models.Model):
         abstract = True
 
 
-class DeletionProtectionMixin(models.Model):
-    class Meta:
-        abstract = True
-
+class DeletionProtectionMixin:
     def delete(self, *args, **kwargs):
         try:
             super(DeletionProtectionMixin, self).delete(*args, **kwargs)

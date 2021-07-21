@@ -10,6 +10,6 @@ class ProtectedObjectDeleteException(APIException):
             blocking_objects_class_names.add(
                 blocking_object.__class__.__name__)
 
-        self.detail = 'Cannot Delete {}, {} objects are protected and need to be deleted first.'.format(
+        self.detail = 'Cannot Delete {}, associated {} objects are protected and need to be deleted first.'.format(
             deletion_object.__class__.__name__,
             list(blocking_objects_class_names))
