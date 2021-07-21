@@ -1,6 +1,6 @@
 from django.db import models
 
-from neutron.mixins import TimestampMixin
+from neutron.mixins import TimestampMixin, ProtectedObjectDeleteException
 
 
 class Client(TimestampMixin, models.Model):

@@ -5,7 +5,7 @@ from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
 from contracts.mixins import ContractRelationCapsMixin, ScheduledStartMixin, StatusMixin
 from forms.models import Field, Form
-from neutron.mixins import TimestampMixin
+from neutron.mixins import TimestampMixin, ProtectedObjectDeleteException
 
 
 class Vertical(models.Model):
