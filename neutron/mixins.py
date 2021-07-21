@@ -18,8 +18,6 @@ class TimestampMixin(models.Model):
 
 
 class DeletionProtectionMixin(models.Model):
-    # TODO test MPTT models too
-
     class Meta:
         abstract = True
 
