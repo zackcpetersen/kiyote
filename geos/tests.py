@@ -733,17 +733,15 @@ class GeoApiTest(TenantTestCase):
                                            client=self.client1,
                                            parent=None, vertical=self.vertical)
         bc1.geo.locations.add(location3)
-        bc1.save()
         bc2 = BuyerContract.objects.create(name='BuyerContract2',
                                            client=self.client1,
                                            parent=bc1, vertical=self.vertical)
         bc2.geo.locations.add(self.location2)
-        bc2.save()
 
         geo_search_locations_response = self.c.get(
-            '{}?geo={}&locations={},{},{}'.format(
-                self.search_locations_api, bc2.geo.pk, self.location2.code,
-                location1.code, location3.code))
+            '{}?geo={}&locations={},{},{}'.format(self.search_locations_api,
+                                                  bc2.geo.pk, self.location2.code,
+                                                  location1.code, location3.code))
 
         inherited_location_utah = bc2.inherited_locations.get(
             code=self.location2.code)
