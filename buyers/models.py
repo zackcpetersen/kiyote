@@ -73,7 +73,7 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
         choices=buyer_constants.CONTRACT_PRIORITY_CHOICES)
     locations_hash = models.ForeignKey('locations.LocationSetHash',
                                        null=True, blank=True,
-                                       on_delete=models.PROTECT)
+                                       on_delete=models.SET_NULL)
 
     def __str__(self):
         return '{} ({})'.format(self.name, self.pk)
@@ -218,7 +218,7 @@ class Offer(TimestampMixin, models.Model):
 
 class OfferUrl(models.Model):
     buyer_contract = models.OneToOneField('buyers.BuyerContract',
-                                          on_delete=models.PROTECT)
+                                          on_delete=models.CASCADE)
     website_url = models.CharField(help_text='Website for offer pages',
                                    max_length=255)
     offer_uri = models.CharField(

@@ -27,7 +27,7 @@ class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
 
     parent = TreeForeignKey('self', on_delete=models.CASCADE, null=True,
                             blank=True, related_name='children')
-    vertical = models.ForeignKey(Vertical, on_delete=models.PROTECT,
+    vertical = models.ForeignKey(Vertical, on_delete=models.SET_NULL,
                                  blank=True, null=True)
 
     class Meta:
