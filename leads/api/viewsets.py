@@ -1,20 +1,22 @@
-from rest_framework.authentication import SessionAuthentication, BasicAuthentication, TokenAuthentication
+from rest_framework.authentication import SessionAuthentication, TokenAuthentication
 from rest_framework import mixins
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import views, viewsets
 from rest_framework.response import Response
 
-from leads.constants import INTERNAL_SCRUB_ORDER
-from leads.controllers import LeadStageController
+from leads.api.serializers import LeadPageSerializer, ReasonSerializer, RegexPieceSerializer, ReasonMappingSerializer, \
+    TransactionSerializer, LeadSerializer, ChannelTransactionSerializer, DuplicateTransactionSerializer, \
+    GeoTransactionSerializer, FormTransactionSerializer, CapTransactionSerializer, SuppressionTransactionSerializer, \
+    BuyerGroupTransactionSerializer, PingBackTransactionSerializer, DeliveryTransactionSerializer, \
+    RevenueTransactionSerializer
+from leads.controllers import LeadCreationController, LeadStageController
 from leads.forms import LeadSubmitForm
 from leads.models import Lead, Reason, RegexPiece, ReasonMapping, Transaction, ChannelTransaction,\
     DuplicateTransaction, GeoTransaction, FormTransaction, CapTransaction, SuppressionTransaction,\
     BuyerGroupTransaction, PingBackTransaction, DeliveryTransaction, RevenueTransaction
-from leads.api.serializers import LeadPageSerializer, ReasonSerializer, RegexPieceSerializer, ReasonMappingSerializer, \
-    TransactionSerializer, LeadSerializer, ChannelTransactionSerializer, DuplicateTransactionSerializer, \
-    GeoTransactionSerializer, FormTransactionSerializer, CapTransactionSerializer, SuppressTransactionSerializer, \
-    BuyerGroupTransactionSerializer, PingBackTransactionSerializer, DeliveryTransactionSerializer, \
-    RevenueTransactionSerializer
+
+# LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
+from integrations.controllers.leadhoop.controller import LeadHoopController
 
 
 class LeadRetrieveUpdateViewSet(viewsets.GenericViewSet,
@@ -34,30 +36,19 @@ class LeadRetrieveUpdateViewSet(viewsets.GenericViewSet,
 
 
 class SubmissionView(views.APIView):
-    authentication_classes = [SessionAuthentication, BasicAuthentication]
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
 
     def post(self, request):
         form = LeadSubmitForm(request.data)
         if form.is_valid():
-            # CREATE LEAD
-            lead = Lead.objects.create(
-                offer=form.cleaned_data.get('offer'),
-                campaign=form.cleaned_data.get('campaign'),
-                data=request.data)
-
-            #change to syncrenous stages only
-            stages = INTERNAL_SCRUB_ORDER
-            controller = LeadStageController(lead=lead, stages=stages)
-            successful = controller.execute_stages(False)
-            if successful:
-                return Response(status=200)
-            else:
-                return Response(status=400)
-
-        else:
-            print("INVALID")
-
-            return Response(status=400, data=form.errors)
+            parent_search = form.cleaned_data['search_id']
+            lead_controller = LeadCreationController(parent_search, form, request)
+            stages_controller = LeadStageController(lead=lead_controller.lead, stages=lead_controller.stage_order)
+            successful = stages_controller.execute_stages(False)
+            lead_controller.stage_status['successful'] = successful
+            return Response(status=200, data=lead_controller.stage_status)
+        return Response(status=400, data=form.errors)
 
 
 class ReasonViewSet(viewsets.ModelViewSet):
@@ -142,7 +133,7 @@ class SuppressionTransactionViewset(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
 
     queryset = SuppressionTransaction.objects.all()
-    serializer_class = SuppressTransactionSerializer
+    serializer_class = SuppressionTransactionSerializer
 
 
 class BuyerGroupTransactionViewset(viewsets.ModelViewSet):

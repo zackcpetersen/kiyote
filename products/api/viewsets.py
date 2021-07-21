@@ -1,13 +1,12 @@
-import copy
-
 from rest_framework import viewsets, views
+from rest_framework.authentication import SessionAuthentication, TokenAuthentication
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from products.api.serializers import *
-from products.exceptions import BrandNotFoundException, CampusNotFoundException
-from products.forms import BrandImageForm, CampusImageForm
 from products.models.core_models import *
 from products.models.education_models import *
+from search import constants as search_constants
 
 
 class BrandViewSet(viewsets.ModelViewSet):
@@ -34,34 +33,6 @@ class BrandBannerViewSet(viewsets.ModelViewSet):
     serializer_class = BrandBannerSerializer
 
 
-class BrandLogos(views.APIView):
-    @staticmethod
-    def get(request, pk):
-        data = copy.deepcopy(request.GET)
-        data.update({'brand': pk})
-        form = BrandImageForm(data=data)
-        if form.is_valid():
-            brand = form.cleaned_data.get('brand')
-            brand_logos = BrandLogo.objects.filter(brand=brand)
-            serializer = BrandLogoSerializer(brand_logos, many=True)
-            return Response(serializer.data)
-        raise BrandNotFoundException(pk)
-
-
-class BrandBanners(views.APIView):
-    @staticmethod
-    def get(request, pk):
-        data = copy.deepcopy(request.GET)
-        data.update({'brand': pk})
-        form = BrandImageForm(data=data)
-        if form.is_valid():
-            brand = form.cleaned_data.get('brand')
-            brand_banners = BrandBanner.objects.filter(brand=brand)
-            serializer = BrandBannerSerializer(brand_banners, many=True)
-            return Response(serializer.data)
-        raise BrandNotFoundException(pk)
-
-
 class ProductGroupViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows Products to be viewed or edited.
@@ -86,50 +57,40 @@ class CampusViewSet(viewsets.ModelViewSet):
     serializer_class = CampusSerializer
 
 
-class CampusLogoViewSet(viewsets.ModelViewSet):
+class ProductGroupLogoViewSet(viewsets.ModelViewSet):
     """
-    API endpoint that allows CampusLogos to be viewed or edited.
+    API endpoint that allows ProductGroupLogos to be viewed or edited.
     """
-    queryset = CampusLogo.objects.all().order_by('-created_at')
-    serializer_class = CampusLogoSerializer
+    queryset = ProductGroupLogo.objects.all().order_by('-created_at')
+    serializer_class = ProductGroupLogoSerializer
 
 
-class CampusBannerViewSet(viewsets.ModelViewSet):
+class ProductGroupBannerViewSet(viewsets.ModelViewSet):
     """
-    API endpoint that allows CampusBanners to be viewed or edited.
+    API endpoint that allows ProductGroupBanners to be viewed or edited.
     """
-    queryset = CampusBanner.objects.all().order_by('-created_at')
-    serializer_class = CampusBannerSerializer
-
-
-class CampusLogos(views.APIView):
-    @staticmethod
-    def get(request, pk):
-        data = copy.deepcopy(request.GET)
-        data.update({'campus': pk})
-        form = CampusImageForm(data=data)
-        if form.is_valid():
-            campus = form.cleaned_data.get('campus')
-            campus_logos = CampusLogo.objects.filter(campus=campus)
-            serializer = CampusLogoSerializer(campus_logos, many=True)
-            return Response(serializer.data)
-        raise CampusNotFoundException(pk)
-
-
-class CampusBanners(views.APIView):
-    @staticmethod
-    def get(request, pk):
-        data = copy.deepcopy(request.GET)
-        data.update({'campus': pk})
-        form = CampusImageForm(data=data)
-        if form.is_valid():
-            campus = form.cleaned_data.get('campus')
-            campus_banners = CampusBanner.objects.filter(campus=campus)
-            serializer = CampusBannerSerializer(campus_banners, many=True)
-            return Response(serializer.data)
-        raise CampusNotFoundException(pk)
+    queryset = ProductGroupBanner.objects.all().order_by('-created_at')
+    serializer_class = ProductGroupBannerSerializer
 
 
 class EducationProductViewSet(viewsets.ModelViewSet):
     queryset = EducationProduct.objects.all().order_by('-created_at')
     serializer_class = EducationProductSerializer
+
+
+class AreaOfInterestView(views.APIView):
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        data = {val: key for key, val in search_constants.AREAS_OF_INTEREST}
+        return Response(status=200, data=data)
+
+
+class DegreeLevelView(views.APIView):
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        data = {val: key for key, val in search_constants.DEGREE_LEVEL}
+        return Response(status=200, data=data)

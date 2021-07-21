@@ -11,8 +11,13 @@ class FormViewSet(viewsets.ModelViewSet):
     API endpoint that allows Forms to be viewed.
     """
     queryset = form_models.Form.objects.all().select_related('buyercontract', 'offercontract').prefetch_related(
-        'fields', 'injected_fields', 'additional_form_content_tcpa')
+        'fields', 'injected_fields', 'additional_form_content')
     serializer_class = form_serializers.FormSerializer
+
+
+class BaseHiddenFieldViewSet(viewsets.ModelViewSet):
+    queryset = form_models.BaseHiddenField.objects.all()
+    serializer_class = form_serializers.BaseHiddenFieldSerializer
 
 
 class BaseTextFieldViewSet(viewsets.ModelViewSet):
@@ -100,16 +105,13 @@ class AdditionalFormContentViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows AdditionalFormContent to be viewed.
     """
-    queryset = form_models.AdditionalFormContentTcpa.objects.all()
-    serializer_class = form_serializers.AdditionalFormContentTcpaSerializer
+    queryset = form_models.AdditionalFormContent.objects.all()
+    serializer_class = form_serializers.AdditionalFormContentSerializer
 
 
-class AdditionalFormContentViewSet(viewsets.ModelViewSet):
-    """
-    API endpoint that allows AdditionalFormContentTcpa to be viewed.
-    """
-    queryset = form_models.AdditionalFormContentTcpa.objects.all()
-    serializer_class = form_serializers.AdditionalFormContentTcpaSerializer
+class AdditionalFormContentDoubleOptInViewSet(viewsets.ModelViewSet):
+    queryset = form_models.AdditionalFormContentDoubleOptIn.objects.all()
+    serializer_class = form_serializers.AdditionalFormContentDoubleOptInSerializer
 
 
 class CreateFormFields(views.APIView):

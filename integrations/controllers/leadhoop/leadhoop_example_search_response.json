@@ -1,0 +1,263 @@
+{
+   "search":{
+      "id":6985718,
+      "offers":[
+         {
+            "id":121,
+            "name":"Berkeley College",
+            "short_description":null,
+            "description":null,
+            "logo_url":"https://images.matchmaximizer.com/logos/berkeley-logo.png",
+            "offer_type":"external-shared",
+            "payout":"12.0",
+            "is_warm_transfer":false,
+            "campuses":[
+               {
+                  "id":3123,
+                  "name":"Berkeley College Online",
+                  "school_type":"Online",
+                  "programs":[
+                     {
+                        "id":206944,
+                        "name":"AAS, Bus Admin-Accounting",
+                        "degree_name":"Associate of Applied Science"
+                     },
+                     {
+                        "id":206945,
+                        "name":"AAS, Bus Admin-Management",
+                        "degree_name":"Associate of Applied Science"
+                     },
+                     {
+                        "id":206946,
+                        "name":"AAS, Fashion Merchandising & Management",
+                        "degree_name":"Associate of Applied Science"
+                     },
+                     {
+                        "id":206947,
+                        "name":"AAS, Financial Services",
+                        "degree_name":"Associate of Applied Science"
+                     },
+                     {
+                        "id":206948,
+                        "name":"AAS, Interior Design",
+                        "degree_name":"Associate of Applied Science"
+                     },
+                     {
+                        "id":206949,
+                        "name":"AAS, International Business",
+                        "degree_name":"Associate of Applied Science"
+                     },
+                     {
+                        "id":206950,
+                        "name":"AAS, Justice Studies - Criminal Justice",
+                        "degree_name":"Associate of Applied Science"
+                     },
+                     {
+                        "id":206951,
+                        "name":"AAS, Legal Studies",
+                        "degree_name":"Associate of Applied Science"
+                     },
+                     {
+                        "id":206952,
+                        "name":"AAS, Marketing Communications",
+                        "degree_name":"Associate of Applied Science"
+                     },
+                     {
+                        "id":206953,
+                        "name":"AS, International Business",
+                        "degree_name":"Associate of Applied Science"
+                     },
+                     {
+                        "id":206954,
+                        "name":"BBA, Accounting",
+                        "degree_name":"Associate of Applied Science"
+                     },
+                     {
+                        "id":206955,
+                        "name":"BBA, Bus Admin-Management",
+                        "degree_name":"Associate of Applied Science"
+                     },
+                     {
+                        "id":206956,
+                        "name":"BBA, Fashion Merchandising & Management",
+                        "degree_name":"Associate of Applied Science"
+                     },
+                     {
+                        "id":206957,
+                        "name":"BBA, Financial Services",
+                        "degree_name":"Associate of Applied Science"
+                     },
+                     {
+                        "id":206958,
+                        "name":"BBA, General Business",
+                        "degree_name":"Associate of Applied Science"
+                     },
+                     {
+                        "id":206959,
+                        "name":"BBA, Health Services Management",
+                        "degree_name":"Associate of Applied Science"
+                     },
+                     {
+                        "id":206960,
+                        "name":"BBA, International Business",
+                        "degree_name":"Associate of Applied Science"
+                     },
+                     {
+                        "id":206961,
+                        "name":"BBA, Marketing Communications",
+                        "degree_name":"Associate of Applied Science"
+                     },
+                     {
+                        "id":206962,
+                        "name":"BFA, Interior Design",
+                        "degree_name":"Associate of Applied Science"
+                     },
+                     {
+                        "id":206963,
+                        "name":"BS, Business Data Science",
+                        "degree_name":"Associate of Applied Science"
+                     },
+                     {
+                        "id":206964,
+                        "name":"BS, Justice Studies - Criminal Justice",
+                        "degree_name":"Associate of Applied Science"
+                     },
+                     {
+                        "id":206965,
+                        "name":"BS, Legal Studies",
+                        "degree_name":"Associate of Applied Science"
+                     },
+                     {
+                        "id":206966,
+                        "name":"Certificate in Interior Design",
+                        "degree_name":"Associate of Applied Science"
+                     },
+                     {
+                        "id":206967,
+                        "name":"Online Paralegal Certificate",
+                        "degree_name":"Associate of Applied Science"
+                     }
+                  ]
+               }
+            ],
+            "form_fields":[
+               {
+                  "id":111971660,
+                  "label_text":"Program of Interest",
+                  "name":"program_id",
+                  "form_field_type_name":"program-dropdown",
+                  "post_key":"lead_education[program_id]",
+                  "element_id":null,
+                  "sequence":1,
+                  "prefilled_value":null,
+                  "required":true,
+                  "form_list_items":[
+
+                  ]
+               },
+               {
+                  "id":111908360,
+                  "label_text":"Campus",
+                  "name":"campus_id",
+                  "form_field_type_name":"campus-dropdown",
+                  "post_key":"lead_education[campus_id]",
+                  "element_id":null,
+                  "sequence":2,
+                  "prefilled_value":null,
+                  "required":true,
+                  "form_list_items":[
+
+                  ]
+               },
+               {
+                  "id":111870160,
+                  "label_text":"Request Log ID",
+                  "name":"request_log_id",
+                  "form_field_type_name":"hidden-field",
+                  "post_key":"lead_custom_value[request_log_id]",
+                  "element_id":null,
+                  "sequence":200,
+                  "prefilled_value":"34358533",
+                  "required":true,
+                  "form_list_items":[
+
+                  ]
+               },
+               {
+                  "id":111814220,
+                  "label_text":"school_id",
+                  "name":"school_id",
+                  "form_field_type_name":"hidden-field",
+                  "post_key":"lead_custom_value[school_id]",
+                  "element_id":null,
+                  "sequence":200,
+                  "prefilled_value":"BRKYQSHEG",
+                  "required":true,
+                  "form_list_items":[
+
+                  ]
+               },
+               {
+                  "id":111750740,
+                  "label_text":"lead_tcpa_info_id",
+                  "name":"lead_tcpa_info_id",
+                  "form_field_type_name":"hidden-field",
+                  "post_key":"lead_consent[lead_tcpa_info_id]",
+                  "element_id":null,
+                  "sequence":107,
+                  "prefilled_value":"51",
+                  "required":true,
+                  "form_list_items":[
+
+                  ]
+               },
+               {
+                  "id":111681100,
+                  "label_text":"search_profile_id",
+                  "name":"search_profile_id",
+                  "form_field_type_name":"hidden-field",
+                  "post_key":"lead_custom_value[search_profile_id]",
+                  "element_id":null,
+                  "sequence":200,
+                  "prefilled_value":"57781271",
+                  "required":true,
+                  "form_list_items":[
+
+                  ]
+               },
+               {
+                  "id":111631840,
+                  "label_text":"Find out how Berkeley College can help you get started on your new career. By submitting this form, you give Berkeley College express written consent to call, text, and/or e-mail you about its programs or services at the phone number and e-mail address provided, including a wireless number, using direct-dialed, autodialed, and/or pre-recorded telemarketing means. You will receive recurring text messages. Message and data rates may apply. Consent is not required to purchase goods or services. For more information about Berkeley College\u2019s Privacy Policy and SMS Terms and Conditions, please visit berkeleycollege.edu/privacy. You may call Berkeley College directly at 800-446-5400.",
+                  "name":"tcpa_consent",
+                  "form_field_type_name":"checkbox",
+                  "post_key":"lead_consent[tcpa_consent]",
+                  "element_id":null,
+                  "sequence":500,
+                  "prefilled_value":null,
+                  "required":true,
+                  "form_list_items":[
+                     {
+                        "display":"Find out how Berkeley College can help you get started on your new career. By submitting this form, you give Berkeley College express written consent to call, text, and/or e-mail you about its programs or services at the phone number and e-mail address provided, including a wireless number, using direct-dialed, autodialed, and/or pre-recorded telemarketing means. You will receive recurring text messages. Message and data rates may apply. Consent is not required to purchase goods or services. For more information about Berkeley College\u2019s Privacy Policy and SMS Terms and Conditions, please visit berkeleycollege.edu/privacy. You may call Berkeley College directly at 800-446-5400.",
+                        "value":"true"
+                     }
+                  ]
+               },
+               {
+                  "id":114341020,
+                  "label_text":"Displayed Offer Id",
+                  "name":"displayed_offer_id",
+                  "form_field_type_name":"hidden-field",
+                  "post_key":"lead_custom_value[displayed_offer_id]",
+                  "element_id":null,
+                  "sequence":100,
+                  "prefilled_value":"1168255",
+                  "required":true,
+                  "form_list_items":[
+
+                  ]
+               }
+            ]
+         }
+      ]
+   }
+}

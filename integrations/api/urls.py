@@ -5,6 +5,15 @@ from integrations.api import viewsets as integration_views
 
 router = routers.DefaultRouter()
 
-router.register(r'api-integrations', integration_views.ApiIntegrationViewSet)
+router.register(r'leadhoop-integrations', integration_views.LeadHoopIntegrationViewSet)
 router.register(r'api-integration-contracts', integration_views.ApiIntegrationContractViewSet)
 router.register(r'api-integration-searches', integration_views.ApiIntegrationSearchViewSet)
+
+url_patterns = [
+    path('update-status/api-integration-contracts/',
+         integration_views.BulkUpdateApiIntegrationContractStatus.as_view()),
+    path('update-order/api-integration-contracts/',
+         integration_views.BulkUpdateApiIntegrationContractOrder.as_view()),
+    path('caps-calendar/integrations/<pk>/',
+         integration_views.IntegrationContractCalendar.as_view())
+]

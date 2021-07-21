@@ -545,13 +545,6 @@ class BuyerContractTests(TenantTestCase):
         valid, exceptions = self.offer_contract.scrub_form_is_valid(lead.data)
         self.assertTrue(valid)
 
-        # raise Buyer Contract form exception
-        base_field.name = 'yo_mamma'
-        base_field.save()
-
-        valid, exceptions = self.offer_contract.scrub_form_is_valid(lead.data)
-        self.assertFalse(valid)
-
     def test_update_buyer_contract_status(self):
         # Assert that there are no archived contracts currently
         archived_response = self.c.get(self.archived_contracts_url)
@@ -693,11 +686,11 @@ class BuyerContractTests(TenantTestCase):
         TextField.clone_base_field(
             form=buyer_contract_form, order=1, base_field=base_text_first_name)
         base_text_last_name = BaseTextField.objects.create(
-            name='first', label='first', type=form_constants.FIELD_TYPE_TEXT)
+            name='last', label='last', type=form_constants.FIELD_TYPE_TEXT)
         TextField.clone_base_field(
             form=buyer_contract_form, order=2, base_field=base_text_last_name)
         base_text_bio = BaseTextField.objects.create(
-            name='first', label='first', type=form_constants.FIELD_TYPE_TEXT)
+            name='bio', label='bio', type=form_constants.FIELD_TYPE_TEXT)
         TextField.clone_base_field(
             form=offer_contract_form, order=3, base_field=base_text_bio)
         base_option_hs_grad_year = BaseOptionField.objects.create(

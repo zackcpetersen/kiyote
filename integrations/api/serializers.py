@@ -1,18 +1,55 @@
 from rest_framework import serializers
 
+from caps.api.serializers import CapsSerializer
+from forms.api.serializers import FormSerializer
 from integrations import models as integration_models
 
 
+class IntegrationIdNameSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField(max_length=255)
+
+
+class IntegrationIdNameSlugSerializer(IntegrationIdNameSerializer):
+    slug = serializers.CharField(max_length=255)
+
+
+class IntegrationBaseSerializer(serializers.ModelSerializer):
+    type = serializers.SerializerMethodField()
+
+    def get_type(self, integration):
+        return integration.api_name.__class__.__name__
+
+
+class LeadHoopIntegrationSerializer(IntegrationBaseSerializer):
+    class Meta:
+        model = integration_models.LeadHoopApiIntegration
+        exclude = ['created_at', 'updated_at', 'controller', 'form', 'save_model']
+
+
+class IntegrationRelatedSerializer(serializers.Serializer):
+    def to_representation(self, integration):
+        if hasattr(integration, 'leadhoopapiintegration'):
+            return LeadHoopIntegrationSerializer(integration.api_name).data
+        raise NotImplementedError('Unexpected subclass for integration')
+
+
 class ApiIntegrationContractSerializer(serializers.ModelSerializer):
+    form = FormSerializer(read_only=True)
+    caps = CapsSerializer(read_only=True)
+    client_data = serializers.SerializerMethodField()
+    apiintegration = IntegrationRelatedSerializer(read_only=True)
+    geo = serializers.SerializerMethodField()
+
     class Meta:
         model = integration_models.ApiIntegrationContract
-        fields = '__all__'
+        exclude = ['toggle_geo_inheritance', 'parent']
 
+    def get_client_data(self, integration_contract):
+        return IntegrationIdNameSlugSerializer(integration_contract.client).data
 
-class ApiIntegrationSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = integration_models.ApiIntegration
-        fields = '__all__'
+    def get_geo(self, contract):
+        return contract.geo.pk
 
 
 class IntegrationSearchSerializer(serializers.ModelSerializer):

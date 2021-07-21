@@ -36,6 +36,7 @@ from forms.api.urls import router as forms_router
 from forms.api.urls import urlpatterns as forms_url_patterns
 from geos.api.urls import urlpatterns as geos_url_patterns
 from integrations.api.urls import router as integrations_router
+from integrations.api.urls import url_patterns as integrations_url_patterns
 from leads.api.urls import router as leads_router
 from leads.api.urls import urlpatterns as leads_url_patterns
 from neutron.views import HealthCheckView
@@ -43,7 +44,7 @@ from organizations.api.urls import router as organizations_router
 from partners.api.urls import router as partners_router
 from partners.api.urls import urlpatterns as partner_url_patterns
 from products.api.urls import router as products_router
-from products.api.urls import urlpatterns as product_url_patterns
+from products.api.urls import urlpatterns as products_url_patterns
 from search.api.urls import router as search_router
 from search.api.urls import urlpatterns as search_url_patterns
 
@@ -69,9 +70,10 @@ api_url_patterns = accounts_url_patterns + \
                    contract_relation_url_patterns + \
                    forms_url_patterns + \
                    geos_url_patterns + \
+                   integrations_url_patterns + \
                    leads_url_patterns + \
                    partner_url_patterns + \
-                   product_url_patterns + \
+                   products_url_patterns + \
                    router.urls + \
                    search_url_patterns
 
@@ -91,6 +93,5 @@ urlpatterns = [
 
 if settings.DEBUG:
     import debug_toolbar
-    urlpatterns = [
-        path('__debug__/', include(debug_toolbar.urls)),
-    ] + urlpatterns
+    urlpatterns += [path('__debug__/', include(debug_toolbar.urls))]
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

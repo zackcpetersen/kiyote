@@ -26,9 +26,9 @@ class PartnerExceptionPingBackNotFound(APIException):
 class PartnerChannelNotAllowedException(APIException):
     status_code = 409
 
-    def __init__(self, pc, contract_with_channels, channel):
-        self.detail = '{} not allowed for {}. {} already has {}'.format(
-            channel, pc, contract_with_channels, channel
+    def __init__(self, partner_contract, contract_with_channels, channel):
+        self.detail = '{} not allowed for {}. Another contract in the family: {} already has {}'.format(
+            channel, partner_contract, contract_with_channels, contract_with_channels.channel
         )
 
 

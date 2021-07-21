@@ -4,6 +4,7 @@ import re
 from django.db import models
 
 from leads import constants as leads_constants
+from leads import exceptions as leads_exceptions
 
 
 class Lead(models.Model):
@@ -15,7 +16,7 @@ class Lead(models.Model):
     payout = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
     revenue = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
 
-    data = models.JSONField(null=True)
+    data = models.JSONField(default=dict)
 
     campaign = models.ForeignKey(
         'partners.Campaign', default=None, blank=True, null=True,
@@ -24,15 +25,32 @@ class Lead(models.Model):
     offer = models.ForeignKey(
         'buyers.Offer', null=True, blank=True, on_delete=models.PROTECT)
 
+    api_contract = models.ForeignKey(
+        'integrations.ApiIntegrationContract',
+        blank=True, null=True, on_delete=models.PROTECT)
+
     reason = models.ForeignKey(
         'leads.Reason', blank=True, null=True, on_delete=models.PROTECT)
 
     def __str__(self):
         return "Lead {} {}".format(
-            self.pk, self.data.get('email',
-                                   '{} {}'.format(self.data.get('first_name'),
-                                                  self.data.get('last_name')
-                                                  )))
+            self.pk, self.data.get(
+                'email', '{} {}'.format(
+                    self.data.get('first_name'),
+                    self.data.get('last_name'))))
+
+    def get_revenue_method_contract(self):
+        if self.offer and self.api_contract:
+            raise AttributeError('Lead cannot have both ApiIntegrationContract and Offer')
+        if self.offer:
+            return self.offer.contract.parent
+        return self.api_contract
+
+    def get_deliveries(self, contract):
+        lead_data = contract.form.generate_delivery_data(
+            self.data['submit_data']
+        ) if self.offer else self.data['submit_data']
+        return contract.attempt_delivery(lead_data)
 
     # With larger querysets, select_related is very helpful for these properties
     @property
@@ -96,6 +114,11 @@ class Lead(models.Model):
         self.margin = self.calculate_margin()
         self.save()
 
+    def check_test_email(self):
+        if any(test_email in self.data.get('email') for test_email in leads_constants.TEST_EMAIL_STRINGS):
+            return True, leads_exceptions.LeadEmailIsTestException(self.data.get('email'))
+        return False, []
+
 
 class Transaction(models.Model):
     type = models.CharField(max_length=1020, choices=leads_constants.TRANSACTION_TYPE_CHOICES)
@@ -134,6 +157,10 @@ class Transaction(models.Model):
             return self.revenuetransaction
         else:
             return None
+
+
+class TestEmailTransaction(Transaction):
+    response = models.TextField(null=True, blank=True)
 
 
 class ChannelTransaction(Transaction):
@@ -240,3 +267,12 @@ class RegexPiece(models.Model):
 
     def __str__(self):
         return '{} - {}'.format(self.regex_type, self.regex_pattern)
+
+
+class LeadRequest(models.Model):
+    lead = models.OneToOneField(Lead, on_delete=models.CASCADE,
+                                related_name='request')
+    data = models.JSONField(default=dict)
+    headers = models.JSONField(default=dict)
+    # TODO some middleware is preventing me from saving request.body.decode() - could remove this altogether
+    raw = models.CharField(max_length=10000, blank=True, null=True)

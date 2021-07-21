@@ -70,6 +70,10 @@ class UsedBaseFieldForm(forms.Form):
             contracts = form.offercontract.parent.get_ancestors(include_self=True)
             fields = [field.get_type_field.base_field.pk for field in form.fields.all()]
             self.append_fields(form.offercontract, fields)
+        elif hasattr(form, 'apiintegrationcontract'):
+            contracts = []
+            fields = [field.get_type_field.base_field.pk for field in form.fields.all()]
+            self.append_fields(form.apiintegrationcontract, fields)
         else:
             raise form_exceptions.BuyerOrOfferContractRequiredException(form)
 

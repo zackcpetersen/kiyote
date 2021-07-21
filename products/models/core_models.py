@@ -138,12 +138,49 @@ class ProductGroup(BaseProduct):
     def __str__(self):
         return 'Product Group: {}'.format(self.name)
 
+    @property
+    def get_product_group_type(self):
+        if hasattr(self, 'campus'):
+            return self.campus
+        else:
+            return self
+
+
+class ProductGroupLogo(BaseScalingImage):
+    product_group = models.ForeignKey(ProductGroup, related_name='logos',
+                                      on_delete=models.PROTECT)
+    scales = product_constants.PRODUCT_GROUP_LOGO_SCALES
+
+    def create_scaled_image(self, scale_name, new_image_file):
+        # override of BaseScalingImage create_scaled_image to include campus
+        return self.__class__.objects.create(
+            image=new_image_file, alt=self.alt, scale_name=scale_name,
+            product_group=self.product_group)
+
+
+class ProductGroupBanner(BaseScalingImage):
+    product_group = models.ForeignKey(ProductGroup, related_name='banners',
+                                      on_delete=models.PROTECT)
+    scales = product_constants.PRODUCT_GROUP_BANNER_SCALES
+
+    def create_scaled_image(self, scale_name, new_image_file):
+        # override of BaseScalingImage create_scaled_image to include campus
+        return self.__class__.objects.create(
+            image=new_image_file, alt=self.alt, scale_name=scale_name,
+            product_group=self.product_group)
+
 
 class Product(BaseProduct):
     product_group = models.ForeignKey(ProductGroup, on_delete=models.PROTECT)
 
     def __str__(self):
-        return 'Product: {}-{}'.format(self.name, self.product_group.name)
+        return 'Product {}: {}-{}'.format(self.pk, self.name, self.product_group.name)
+
+    @property
+    def get_product_type(self):
+        if hasattr(self, 'educationproduct'):
+            return self.educationproduct
+        return self
 
     def is_vendable(self, data):
         if hasattr(self, 'educationproduct'):

@@ -21,7 +21,8 @@ class Vertical(models.Model):
 
 
 class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
-    client = models.ForeignKey('clients.Client', on_delete=models.PROTECT)
+    client = models.ForeignKey('clients.Client', on_delete=models.PROTECT,
+                               related_name='%(class)ss')
     name = models.CharField(max_length=100, db_index=True)
 
     parent = TreeForeignKey('self', on_delete=models.CASCADE, null=True,
@@ -64,35 +65,42 @@ class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
         return self.inherited_status == contract_constants.STATUS_PAUSED
 
     @property
-    def inherited_form(self):
+    def inherited_fields(self):
+        """
+        Returns all inherited fields (including fields on self.form) - if contract is an OfferContract,
+        this automatically grabs it's parent and ancestor fields
+        """
         contract, class_name = self.get_contract_type()
         ancestors = contract.get_ancestors(include_self=True).prefetch_related('form__fields')
         form_fields = Field.objects.none()
         for ancestor in ancestors:
             if ancestor.form:
-                form_fields = form_fields.union(ancestor.form.fields.all().select_related(
-                    'form__offercontract', 'form__buyercontract'))
+                form_fields |= ancestor.form.fields.all().select_related(
+                    'form__offercontract', 'form__buyercontract')
         if 'Buyer' in class_name:
             form_fields = form_fields.order_by('form__buyercontract__level', 'order')
         elif 'Partner' in class_name:
             form_fields = form_fields.order_by('form__partnercontract__level', 'order')
         elif 'Offer' in class_name and self.form:
-            form_fields = form_fields.union(self.form.fields.all().order_by(
-                'order').select_related('form__offercontract', 'form__buyercontract'))
+            form_fields |= self.form.fields.all().order_by(
+                'order').select_related('form__offercontract', 'form__buyercontract')
         return form_fields
-
-    @property
-    def fields(self):
-        return self.inherited_form
 
 
 class ContractRelation(ContractRelationCapsMixin):
     buyer_contract = models.ForeignKey('buyers.BuyerContract',
+                                       null=True,
+                                       blank=True,
                                        related_name='contract_relations',
                                        on_delete=models.PROTECT)
     partner_contract = models.ForeignKey('partners.PartnerContract',
                                          related_name='contract_relations',
                                          on_delete=models.PROTECT)
+    integration_contract = models.ForeignKey('integrations.ApiIntegrationContract',
+                                             null=True,
+                                             blank=True,
+                                             related_name='contract_relations',
+                                             on_delete=models.PROTECT)
     suppressed = models.BooleanField(default=False)
     pricing_tier_group = models.ForeignKey('partners.PricingTierGroup',
                                            null=True,
@@ -102,9 +110,11 @@ class ContractRelation(ContractRelationCapsMixin):
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=['buyer_contract', 'partner_contract'],
-                                    name='unique_contract_relation')
+                                    name='unique_buyer_contract_relation'),
+            models.UniqueConstraint(fields=['integration_contract', 'partner_contract'],
+                                    name='unique_integration_contract_relation')
         ]
 
     def __str__(self):
-        return 'Contract Relation: {} and {}'.format(self.buyer_contract,
-                                                     self.partner_contract)
+        return 'Contract Relation: Buyer: {}\nPartner: {}\nIntegration: {}'.format(
+            self.buyer_contract, self.partner_contract, self.integration_contract)
