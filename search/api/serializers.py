@@ -223,10 +223,8 @@ class SearchProductRelatedSerializer(serializers.Serializer):
             serializer = SearchProductSerializer(product)
 
         offer = self.match_offer_product(product)
-        offer_pre_hash = '{}{}'.format(product.id, offer.id)
         data = dict(serializer.data)
-        data.update({'offer_id': offer.pk,
-                     'offer_hash': hash_obj(offer_pre_hash)})
+        data.update(self.hash_offer(offer))
         return data
 
     def match_offer_product(self, product):
@@ -241,6 +239,13 @@ class SearchProductRelatedSerializer(serializers.Serializer):
                 'No offers matched product id: {} - offer id list: {}'.format(
                     product.pk, [offer.pk for offer in self.vendable_offers]))
         return offer
+
+    @staticmethod
+    def hash_offer(offer):
+        offer_pre_hash = '{}{}'.format(offer.product.pk, offer.pk)
+        offer_hash = hash_obj(offer_pre_hash)
+        return {'offer_id': offer.pk,
+                'offer_hash': offer_hash}
 
 
 class SearchOfferSerializer(serializers.Serializer):
@@ -312,12 +317,25 @@ class SearchAPISerializer(serializers.Serializer):
     id = serializers.IntegerField()
     offers = serializers.SerializerMethodField()
 
+    def __init__(self, *args, **kwargs):
+        super(SearchAPISerializer, self).__init__(*args, **kwargs)
+        # Including this for `save_internal_results()` in search view
+        self.internal_offers = []
+        self.offer_hashes = {}
+
+    def format_offers(self, products, vendable_offers):
+        serializer = SearchProductRelatedSerializer(products, many=True, vendable_offers=vendable_offers)
+        data = serializer.data
+        for product_data in data:
+            self.offer_hashes.update({
+                product_data.get('offer_hash'): product_data.get('offer_id')
+            })
+        return data
+
     def get_offers(self, results):
         vendable_offer_list = results.get('offers')
         external_offers = []
         brand_list = []
-        # Including this for `save_internal_results()` in search view
-        self.internal_offers = []
         for offer in vendable_offer_list:
             # Internal offers need formatted
             if isinstance(offer, Offer):
@@ -333,9 +351,8 @@ class SearchAPISerializer(serializers.Serializer):
                         'product_groups': [{
                             **dict(SearchProductGroupRelatedSerializer(product_group).data),
                             # product data - unique based on product_group and vendable_offer_list
-                            'products': SearchProductRelatedSerializer(product_group.product_set.filter(
-                                offer__in=vendable_offer_list
-                            ).distinct(), many=True, vendable_offers=vendable_offer_list).data
+                            'products': self.format_offers(product_group.product_set.filter(
+                                offer__in=vendable_offer_list).distinct(), vendable_offers=vendable_offer_list)
                         } for product_group in brand.productgroup_set.filter(
                             product__offer__in=vendable_offer_list, brand=brand).distinct()
                         ],

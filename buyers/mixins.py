@@ -10,7 +10,6 @@ from caps.mixins import ContractCapsMixin
 from caps.models import Caps
 from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
-from contracts.mixins import ContractFormMixin
 from deliveries.types import HttpPostDelivery, MockHttpPostDelivery
 from forms.models import BooleanField, Form, OptionField, TextField
 from geos import constants as geos_constants
@@ -118,12 +117,8 @@ post_save.connect(remove_descendant_buyer_groups, sender='buyers.BuyerContract')
 
 
 class BuyerContractFormMixin(models.Model):
-    form = models.OneToOneField(Form,
-                                on_delete=models.SET_NULL,
-                                null=True,
-                                default=None,
-                                blank=True,
-                                related_name='%(class)s')
+    form = models.OneToOneField(Form, null=True, blank=True,
+                                on_delete=models.SET_NULL)
 
     class Meta:
         abstract = True
@@ -198,18 +193,6 @@ class BuyerContractFormMixin(models.Model):
         else:
             return True, []
 
-    def generate_delivery_form(self, data):
-        mappings = {}
-        ansc_forms = [ancestor.form.generate_delivery_data(data) for ancestor in
-                      self.get_ancestors(ascending=True, include_self=True)]
-
-        for form in ansc_forms:
-            if form:
-                mappings.update({field_name: field.initial for (
-                    field_name, field) in form.fields.items()})
-
-        return mappings
-
 
 class ContractSuppressionMixin:
     def is_suppressed(self, partner_contract, check_ancestors=True,
@@ -251,12 +234,8 @@ class ContractSuppressionMixin:
 
 
 class OfferContractCapsMixin(models.Model, ContractCapsMixin):
-    caps = models.OneToOneField(Caps,
-                                on_delete=models.SET_NULL,
-                                null=True,
-                                blank=True,
-                                default=None,
-                                related_name='%(class)s')
+    caps = models.OneToOneField(Caps, null=True, blank=True,
+                                on_delete=models.SET_NULL)
 
     class Meta:
         abstract = True
@@ -342,12 +321,8 @@ class OfferContractCapsMixin(models.Model, ContractCapsMixin):
 
 
 class BuyerContractCapsMixin(models.Model, ContractCapsMixin):
-    caps = models.OneToOneField(Caps,
-                                on_delete=models.SET_NULL,
-                                null=True,
-                                blank=True,
-                                default=None,
-                                related_name='%(class)s')
+    caps = models.OneToOneField(Caps, null=True, blank=True,
+                                on_delete=models.SET_NULL)
 
     class Meta:
         abstract = True
@@ -433,9 +408,8 @@ class BuyerContractCapsMixin(models.Model, ContractCapsMixin):
 
 
 class ContractGeosMixin(models.Model):
-    geo = models.OneToOneField(Geo, on_delete=models.SET_NULL, null=True,
-                               default=None, blank=True,
-                               related_name='%(class)s')
+    geo = models.OneToOneField(Geo, null=True, blank=True,
+                               on_delete=models.SET_NULL)
     toggle_geo_inheritance = models.BooleanField(default=True)
 
     class Meta:
@@ -459,10 +433,17 @@ class ContractGeosMixin(models.Model):
             geo__locations__isnull=False).distinct()
         inherited_locations = Location.objects.none()
         for contract in contracts:
+            # since buyercontract and offercontract are two separate models which
+            # inherit base contract, need to annotate using specific model names
             if hasattr(contract, 'buyercontract'):
-                inherited_locations |= contract.geo.locations.annotate(
-                    contract_id=models.F('geo__buyercontract__id'),
-                    contract_name=models.F('geo__buyercontract__name'))
+                contract_id_reference = 'geo__buyercontract__id'
+                contract_name_reference = 'geo__buyercontract__name'
+            else:
+                contract_id_reference = 'geo__offercontract__id'
+                contract_name_reference = 'geo__offercontract__name'
+            inherited_locations |= contract.geo.locations.annotate(
+                contract_id=models.F(contract_id_reference),
+                contract_name=models.F(contract_name_reference))
         return inherited_locations
 
     @property
@@ -570,18 +551,6 @@ class ContractGeosMixin(models.Model):
             q=['hash_id:{}'.format(contract.locations_hash_id)])
         loc_list = [doc['_source']['code'] for doc in res['hits']['hits']]
         return loc_list
-
-
-class BuyerContractDeliveriesMixin:
-    def attempt_delivery(self, lead_data):
-        deliveries = []
-        for ancestor in self.get_ancestors(ascending=True, include_self=True):
-            if ancestor.deliveries.exists():
-                for delivery in ancestor.deliveries.all():
-                    testing = True if ancestor.status == contract_constants.STATUS_TESTING else False
-                    delivery_type = eval(delivery.type)(lead_data, delivery, testing=testing)
-                    deliveries.append(delivery_type.deliver())
-        return deliveries
 
 
 class BuyerContractChannelMixin(models.Model):

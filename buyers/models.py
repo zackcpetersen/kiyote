@@ -10,10 +10,10 @@ from buyers.exceptions import BuyerGroupDuplicateLeadException, OfferDataRequire
     ValidProductRequiredException
 from buyers.mixins import BuyerContractChannelMixin, BuyerContractFormMixin, \
     BuyerContractCapsMixin, ContractSuppressionMixin, ContractGeosMixin, \
-    BuyerContractDeliveriesMixin, OfferContractCapsMixin, SisterBrandMixin, \
+    OfferContractCapsMixin, SisterBrandMixin, \
     MinimumRplMixin
+from contracts.mixins import ContractDeliveriesMixin
 from contracts.models import Contract
-from forms.models import Field
 from leads.models import Lead
 from neutron.mixins import TimestampMixin
 from products.models.core_models import Product
@@ -41,7 +41,10 @@ def sync_offer_offercontract(sender, instance, **kwargs):
 @receiver(post_save, sender='buyers.OfferContract')
 def create_offer(sender, instance, **kwargs):
     if not hasattr(instance, 'offer'):
-        product = Product.objects.get(pk=instance.offer_data.get('product_id'))
+        product_id = instance.offer_data.get('product_id')
+        if not product_id or not isinstance(product_id, int):
+            raise OfferDataRequiredException(instance)
+        product = Product.objects.get(pk=product_id)
         Offer.objects.create(name=instance.name, product=product, contract=instance)
 
 
@@ -56,7 +59,7 @@ class BuyerGroup(TimestampMixin, models.Model):
         return 'BuyerGroup: {}'.format(self.name)
 
 
-class BuyerContract(BuyerContractChannelMixin, BuyerContractDeliveriesMixin,
+class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
                     BuyerContractFormMixin, BuyerContractCapsMixin,
                     ContractSuppressionMixin, ContractGeosMixin,
                     SisterBrandMixin, MinimumRplMixin, Contract):
@@ -175,7 +178,7 @@ class OfferContract(BuyerContractFormMixin, OfferContractCapsMixin,
                             on_delete=models.CASCADE,
                             related_name='offer_contracts')
     # product_id is currently REQUIRED in the offer_data - see OfferContract Signal above
-    offer_data = models.JSONField(blank=True, null=True)
+    offer_data = models.JSONField(default=dict)
     priority = models.IntegerField(
         default=buyer_constants.CONTRACT_PRIORITY_DEFAULT,
         choices=buyer_constants.CONTRACT_PRIORITY_CHOICES)

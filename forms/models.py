@@ -77,7 +77,6 @@ class BaseOption(models.Model):
                               related_name='base_options')
     label = models.CharField(max_length=255, default='')
     value = models.CharField(max_length=255, default='')
-    # TODO do we need a unique constraint here?
     order = models.PositiveIntegerField(default=999)
 
     def __str__(self):
@@ -98,6 +97,9 @@ class BaseBooleanField(BaseField):
 
 
 class BaseHiddenField(BaseField):
+    type = models.CharField(
+        max_length=255, choices=constants.HIDDEN_FIELD_TYPE_CHOICES)
+
     def generate(self):
         return django_forms.CharField(max_length=1020, required=self.required)
 
@@ -121,6 +123,8 @@ class Form(models.Model):
             return self.partnercontract
         elif hasattr(self, 'offercontract'):
             return self.offercontract
+        elif hasattr(self, 'apiintegrationcontract'):
+            return self.apiintegrationcontract
         else:
             return None
 
@@ -134,6 +138,11 @@ class Form(models.Model):
         if hasattr(self, 'offercontract'):
             return self.offercontract.pk
 
+    @property
+    def apiintegration_contract(self):
+        if hasattr(self, 'apiintegrationcontract'):
+            return self.apiintegrationcontract.pk
+
     def get_fields(self):
         if self.get_contract_type:
             return self.get_contract_type.inherited_fields
@@ -143,9 +152,8 @@ class Form(models.Model):
         mapped_data = {}
         for field in self.injected_fields.all():
             processed_value = field.get_injected_field_type.process(lead)
-            key = field.mapping if field.mapping else field.key
             if processed_value is not None and processed_value != '':
-                mapped_data.update({key: processed_value})
+                mapped_data.update({field.key: processed_value})
         return mapped_data
 
     def generate(self, data=None):
@@ -218,7 +226,13 @@ class Field(models.Model):
 
     @property
     def contract(self):
-        return self.form.buyercontract.pk if self.form.buyercontract else self.form.offercontract.pk
+        if hasattr(self.form, 'buyercontract'):
+            return self.form.buyercontract.pk
+        elif hasattr(self.form, 'offercontract'):
+            return self.form.offercontract.pk
+        elif hasattr(self.form, 'apiintegrationcontract'):
+            return self.form.apiintegrationcontract.pk
+        return None
 
     def generate(self):
         return self.get_type_field.generate()
@@ -409,7 +423,7 @@ class HiddenField(Field):
     def clone_base_field(cls, form, order, base_field):
         return cls.objects.create(base_field=base_field, form=form,
                                   label=base_field.label, mapping=base_field.name,
-                                  order=order)
+                                  order=order, type=base_field.type)
 
     def generate(self, initial=None, required=True):
         return django_forms.CharField(
@@ -435,7 +449,6 @@ class InjectedField(models.Model):
     form = models.ForeignKey(Form, related_name='injected_fields',
                              on_delete=models.CASCADE)
     key = models.CharField(max_length=255)
-    mapping = models.CharField(max_length=1020, null=True, blank=True)
 
     def __str__(self):
         return '{} - {}'.format(self.__class__.__name__, self.key)

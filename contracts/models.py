@@ -21,7 +21,8 @@ class Vertical(models.Model):
 
 
 class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
-    client = models.ForeignKey('clients.Client', on_delete=models.PROTECT)
+    client = models.ForeignKey('clients.Client', on_delete=models.PROTECT,
+                               related_name='%(class)ss')
     name = models.CharField(max_length=100, db_index=True)
 
     parent = TreeForeignKey('self', on_delete=models.CASCADE, null=True,
@@ -37,9 +38,7 @@ class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
         if class_name == 'OfferContract':
             # isinstance(self, OfferContract) would require circular import
             contract = self.parent
-        elif class_name == 'BuyerContract' or \
-                class_name == 'PartnerContract' or \
-                class_name == 'ApiIntegrationContract':
+        elif class_name in ['BuyerContract', 'PartnerContract', 'ApiIntegrationContract']:
             contract = self
         else:
             raise contract_exceptions.OfferBuyerPartnerContractRequiredException(self)
@@ -90,11 +89,18 @@ class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
 
 class ContractRelation(ContractRelationCapsMixin):
     buyer_contract = models.ForeignKey('buyers.BuyerContract',
+                                       null=True,
+                                       blank=True,
                                        related_name='contract_relations',
                                        on_delete=models.PROTECT)
     partner_contract = models.ForeignKey('partners.PartnerContract',
                                          related_name='contract_relations',
                                          on_delete=models.PROTECT)
+    integration_contract = models.ForeignKey('integrations.ApiIntegrationContract',
+                                             null=True,
+                                             blank=True,
+                                             related_name='contract_relations',
+                                             on_delete=models.PROTECT)
     suppressed = models.BooleanField(default=False)
     pricing_tier_group = models.ForeignKey('partners.PricingTierGroup',
                                            null=True,
@@ -104,9 +110,11 @@ class ContractRelation(ContractRelationCapsMixin):
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=['buyer_contract', 'partner_contract'],
-                                    name='unique_contract_relation')
+                                    name='unique_buyer_contract_relation'),
+            models.UniqueConstraint(fields=['integration_contract', 'partner_contract'],
+                                    name='unique_integration_contract_relation')
         ]
 
     def __str__(self):
-        return 'Contract Relation: {} and {}'.format(self.buyer_contract,
-                                                     self.partner_contract)
+        return 'Contract Relation: Buyer: {}\nPartner: {}\nIntegration: {}'.format(
+            self.buyer_contract, self.partner_contract, self.integration_contract)

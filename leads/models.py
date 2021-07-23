@@ -4,6 +4,7 @@ import re
 from django.db import models
 
 from leads import constants as leads_constants
+from leads import exceptions as leads_exceptions
 
 
 class Lead(models.Model):
@@ -15,7 +16,7 @@ class Lead(models.Model):
     payout = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
     revenue = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
 
-    data = models.JSONField(null=True)
+    data = models.JSONField(default=dict)
 
     campaign = models.ForeignKey(
         'partners.Campaign', default=None, blank=True, null=True,
@@ -24,15 +25,32 @@ class Lead(models.Model):
     offer = models.ForeignKey(
         'buyers.Offer', null=True, blank=True, on_delete=models.PROTECT)
 
+    api_contract = models.ForeignKey(
+        'integrations.ApiIntegrationContract',
+        blank=True, null=True, on_delete=models.PROTECT)
+
     reason = models.ForeignKey(
         'leads.Reason', blank=True, null=True, on_delete=models.PROTECT)
 
     def __str__(self):
         return "Lead {} {}".format(
-            self.pk, self.data.get('email',
-                                   '{} {}'.format(self.data.get('first_name'),
-                                                  self.data.get('last_name')
-                                                  )))
+            self.pk, self.data.get(
+                'email', '{} {}'.format(
+                    self.data.get('first_name'),
+                    self.data.get('last_name'))))
+
+    def get_revenue_method_contract(self):
+        if self.offer and self.api_contract:
+            raise AttributeError('Lead cannot have both ApiIntegrationContract and Offer')
+        if self.offer:
+            return self.offer.contract.parent
+        return self.api_contract
+
+    def get_deliveries(self, contract):
+        lead_data = contract.form.generate_delivery_data(
+            self.data['submit_data']
+        ) if self.offer else self.data['submit_data']
+        return contract.attempt_delivery(lead_data)
 
     # With larger querysets, select_related is very helpful for these properties
     @property
@@ -96,8 +114,14 @@ class Lead(models.Model):
         self.margin = self.calculate_margin()
         self.save()
 
+    def check_test_email(self):
+        if any(test_email in self.data.get('email') for test_email in leads_constants.TEST_EMAIL_STRINGS):
+            return True, leads_exceptions.LeadEmailIsTestException(self.data.get('email'))
+        return False, []
+
 
 class Transaction(models.Model):
+    type = models.CharField(max_length=1020, choices=leads_constants.TRANSACTION_TYPE_CHOICES)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     completed_at = models.DateTimeField(null=True, blank=True)
@@ -109,48 +133,77 @@ class Transaction(models.Model):
     lead = models.ForeignKey(Lead, null=True, blank=True,
                              on_delete=models.PROTECT)
 
+    @property
+    def get_type_transaction(self):
+        if hasattr(self, 'channeltransaction'):
+            return self.channeltransaction
+        elif hasattr(self, 'duplicatetransaction'):
+            return self.duplicatetransaction
+        elif hasattr(self, 'geotransaction'):
+            return self.geotransaction
+        elif hasattr(self, 'formtransaction'):
+            return self.formtransaction
+        elif hasattr(self, 'captransaction'):
+            return self.captransaction
+        elif hasattr(self, 'suppressiontransaction'):
+            return self.suppressiontransaction
+        elif hasattr(self, 'buyergrouptransaction'):
+            return self.buyergrouptransaction
+        elif hasattr(self, 'pingbacktransaction'):
+            return self.pingbacktransaction
+        elif hasattr(self, 'deliverytransaction'):
+            return self.deliverytransaction
+        elif hasattr(self, 'revenuetransaction'):
+            return self.revenuetransaction
+        else:
+            return None
+
+
+class TestEmailTransaction(Transaction):
+    response = models.TextField(null=True, blank=True)
+
 
 class ChannelTransaction(Transaction):
-    response = models.TextField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
 
 
 class DuplicateTransaction(Transaction):
-    response = models.TextField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
 
 
 class GeoTransaction(Transaction):
-    response = models.TextField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
 
 
 class FormTransaction(Transaction):
-    response = models.TextField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
 
 
 class CapTransaction(Transaction):
-    response = models.TextField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
 
 
 class SuppressionTransaction(Transaction):
-    response = models.TextField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
 
 
 class BuyerGroupTransaction(Transaction):
-    response = models.TextField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
 
 
 class PingBackTransaction(Transaction):
-    request = models.TextField(null=True, blank=True)
-    response = models.TextField(null=True, blank=True)
+    request = models.JSONField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
     ping_back_url = models.URLField(null=True, blank=True)
 
 
 class DeliveryTransaction(Transaction):
-    request = models.TextField(null=True, blank=True)
-    response = models.TextField(null=True, blank=True)
+    request = models.JSONField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
 
 
 class RevenueTransaction(Transaction):
-    response = models.TextField(null=True, blank=True)
+    response = models.JSONField(null=True, blank=True)
 
 
 class ReasonMapping(models.Model):
@@ -214,3 +267,12 @@ class RegexPiece(models.Model):
 
     def __str__(self):
         return '{} - {}'.format(self.regex_type, self.regex_pattern)
+
+
+class LeadRequest(models.Model):
+    lead = models.OneToOneField(Lead, on_delete=models.CASCADE,
+                                related_name='request')
+    data = models.JSONField(default=dict)
+    headers = models.JSONField(default=dict)
+    # TODO some middleware is preventing me from saving request.body.decode() - could remove this altogether
+    raw = models.CharField(max_length=10000, blank=True, null=True)
