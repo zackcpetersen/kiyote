@@ -15,11 +15,9 @@ class EmailController:
 
     @staticmethod
     def create_rand_pass_content(user, password):
-        domain = Domain.objects.filter(is_primary=True).first()
-        if not domain:
-            domain = Domain.objects.first()
+        # TODO update neutron.neutroninteractive.com to dynamic tenant url
         return 'Temporary password created for {} {}\n\nEmail: {}\n\nPassword: {}\n\nSign in at {}'.format(
-            user.first_name, user.last_name, user.email, password, domain.domain)
+            user.first_name, user.last_name, user.email, password, 'neutron.neutroninteractive.com')
 
     @staticmethod
     def create_account_creation_subject(email):
