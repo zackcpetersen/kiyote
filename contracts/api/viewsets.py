@@ -2,10 +2,9 @@ import copy
 import datetime
 
 from rest_framework import views, viewsets
-from rest_framework.authentication import SessionAuthentication, TokenAuthentication
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from accounts.permissions import IsAdmin
 from buyers.models import BuyerContract
 from caps.controllers import ContractCapsCalendarController
 from caps.models import Caps
@@ -20,8 +19,7 @@ class ContractRelationViewSet(viewsets.ModelViewSet):
     """
     API Endpoint to create, view, and edit Contract Relations
     """
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = ContractRelation.objects.all()
     serializer_class = ContractRelationSerializer
@@ -128,8 +126,7 @@ class CopyPartnerContractSuppressions(CopyContractRelations):
 
 
 class VerticalViewSet(viewsets.ReadOnlyModelViewSet):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = Vertical.objects.all()
     serializer_class = VerticalSerializer

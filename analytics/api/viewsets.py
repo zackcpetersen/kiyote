@@ -3,15 +3,13 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework import views
 from rest_framework.response import Response
 
+from accounts.permissions import IsAdmin
 from analytics.api import serializers
 from analytics import controllers
 from analytics import forms as analytics_forms
 
 
-class AuthenticatedAPIView(views.APIView):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
-
+class AnalyticsBaseAPIView(views.APIView):
     def run_analytics(self, form_data, controller, serializer):
         analytics_data = controller(**form_data)
         analytics_data.generate_queryset()
@@ -23,7 +21,7 @@ class AuthenticatedAPIView(views.APIView):
         return Response(status=200, data=serializer.data)
 
 
-class PartnerClientAnalyticsView(AuthenticatedAPIView):
+class PartnerClientAnalyticsView(AnalyticsBaseAPIView):
     def get(self, request):
         form = analytics_forms.AnalyticsDateForm(request.GET)
         if form.is_valid():
@@ -33,7 +31,7 @@ class PartnerClientAnalyticsView(AuthenticatedAPIView):
         return Response(status=400, data=form.errors)
 
 
-class BuyerClientAnalyticsView(AuthenticatedAPIView):
+class BuyerClientAnalyticsView(AnalyticsBaseAPIView):
     def get(self, request):
         form = analytics_forms.AnalyticsDateForm(request.GET)
         if form.is_valid():
@@ -43,7 +41,7 @@ class BuyerClientAnalyticsView(AuthenticatedAPIView):
         return Response(status=400, data=form.errors)
 
 
-class PartnerContractAnalyticsView(AuthenticatedAPIView):
+class PartnerContractAnalyticsView(AnalyticsBaseAPIView):
     def get(self, request):
         form = analytics_forms.ClientAnalyticsForm(request.GET)
         if form.is_valid():
@@ -53,7 +51,7 @@ class PartnerContractAnalyticsView(AuthenticatedAPIView):
         return Response(status=400, data=form.errors)
 
 
-class BuyerContractAnalyticsView(AuthenticatedAPIView):
+class BuyerContractAnalyticsView(AnalyticsBaseAPIView):
     def get(self, request):
         form = analytics_forms.ClientAnalyticsForm(request.GET)
         if form.is_valid():
@@ -63,7 +61,7 @@ class BuyerContractAnalyticsView(AuthenticatedAPIView):
         return Response(status=400, data=form.errors)
 
 
-class CampaignAnalyticsView(AuthenticatedAPIView):
+class CampaignAnalyticsView(AnalyticsBaseAPIView):
     def get(self, request):
         form = analytics_forms.PartnerContractAnalyticsForm(request.GET)
         if form.is_valid():
@@ -73,7 +71,7 @@ class CampaignAnalyticsView(AuthenticatedAPIView):
         return Response(status=400, data=form.errors)
 
 
-class OfferContractAnalyticsView(AuthenticatedAPIView):
+class OfferContractAnalyticsView(AnalyticsBaseAPIView):
     def get(self, request):
         form = analytics_forms.BuyerContractAnalyticsForm(request.GET)
         if form.is_valid():
@@ -83,7 +81,7 @@ class OfferContractAnalyticsView(AuthenticatedAPIView):
         return Response(status=400, data=form.errors)
 
 
-class LeadAnalyticsView(AuthenticatedAPIView):
+class LeadAnalyticsView(AnalyticsBaseAPIView):
     def get(self, request):
         form = analytics_forms.LeadAnalyticsForm(request.GET)
         if form.is_valid():
@@ -96,7 +94,7 @@ class LeadAnalyticsView(AuthenticatedAPIView):
         return Response(status=400, data=form.errors)
 
 
-class LeadSearchView(AuthenticatedAPIView):
+class LeadSearchView(AnalyticsBaseAPIView):
     def get(self, request):
         # Pass emails and ids as a comma-separated list in a string
         # "1, 2, 3" -- and/or -- "test@gmail.com, fake_email@yahoo.com"

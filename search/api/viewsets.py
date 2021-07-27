@@ -2,10 +2,10 @@ import copy
 
 from rest_framework.authentication import SessionAuthentication, \
     BasicAuthentication
-from rest_framework.permissions import IsAuthenticated
 from rest_framework import views, viewsets
 from rest_framework.response import Response
 
+from accounts.permissions import IsAdmin
 from buyers.models import BuyerContract, Offer, OfferContract
 from contracts import constants as contract_constants
 from integrations.controllers.search_aggregator import SearchAggregator
@@ -22,9 +22,6 @@ from search.forms import SearchEducationForm
 
 
 class SearchView(views.APIView):
-    authentication_classes = [SessionAuthentication, BasicAuthentication]
-    permission_classes = [IsAuthenticated]
-
     def get(self, request):
         form = SearchForm(data=request.GET)
         if form.is_valid():
@@ -204,16 +201,14 @@ class CompleteOfferContent(views.APIView):
 
 
 class ParentSearchViewSet(viewsets.ReadOnlyModelViewSet):
-    authentication_classes = [SessionAuthentication, BasicAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = ParentSearch.objects.all()
     serializer_class = search_serializers.ParentSearchSerializer
 
 
 class InternalSearchViewSet(viewsets.ReadOnlyModelViewSet):
-    authentication_classes = [SessionAuthentication, BasicAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = InternalSearch.objects.all()
     serializer_class = search_serializers.InternalSearchSerializer
