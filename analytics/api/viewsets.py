@@ -1,9 +1,6 @@
-from rest_framework.authentication import SessionAuthentication, TokenAuthentication
-from rest_framework.permissions import IsAuthenticated
 from rest_framework import views
 from rest_framework.response import Response
 
-from accounts.permissions import IsAdmin
 from analytics.api import serializers
 from analytics import controllers
 from analytics import forms as analytics_forms
