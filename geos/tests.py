@@ -105,7 +105,7 @@ class GeoVendabilityTests(TenantTestCase):
         self.maxDiff = None
         user = User.objects.create_user(email='test@gmail.com',
                                         first_name='test', last_name='test',
-                                        password='test')
+                                        password='test', is_admin=True)
         self.c = TenantClient(self.tenant)
         self.c.force_login(user)
 
@@ -301,7 +301,7 @@ class GeoApiTest(TenantTestCase):
         self.maxDiff = None
         user = User.objects.create_user(email='test@gmail.com',
                                         first_name='test', last_name='test',
-                                        password='test')
+                                        password='test', is_admin=True)
         self.c = TenantClient(self.tenant)
         self.c.force_login(user)
 

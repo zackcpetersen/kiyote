@@ -116,7 +116,8 @@ class LeadTests(TenantTestCase):
         self.user = User.objects.create_user(email='caps-test@gmail.com',
                                              first_name='zack',
                                              last_name='test',
-                                             password='test')
+                                             password='test',
+                                             is_admin=True)
 
         # Login
         self.c = TenantClient(self.tenant)

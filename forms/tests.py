@@ -25,7 +25,7 @@ class CreateFieldsApiTest(TenantTestCase):
         self.maxDiff = None
 
         User.objects.create_user(email='test@gmail.com', first_name='test',
-                                 last_name='test', password='test')
+                                 last_name='test', password='test', is_admin=True)
         self.c = TenantClient(self.tenant)
         self.c.login(username='test@gmail.com', password='test')
         self.client = Client.objects.create(name='test_client')
@@ -261,7 +261,7 @@ class CreateFieldsApiTest(TenantTestCase):
 class CreateInjectedFieldApiTest(TenantTestCase):
     def setUp(self):
         User.objects.create_user(email='test@gmail.com', first_name='test',
-                                 last_name='test', password='test')
+                                 last_name='test', password='test', is_admin=True)
         self.c = TenantClient(self.tenant)
         self.c.login(username='test@gmail.com', password='test')
         self.client = Client.objects.create(name='test_client')
@@ -297,7 +297,7 @@ class CreateInjectedFieldApiTest(TenantTestCase):
 class DuplicateFieldExceptionTest(TenantTestCase):
     def setUp(self):
         User.objects.create_user(email='test@gmail.com', first_name='test',
-                                 last_name='test', password='test')
+                                 last_name='test', password='test', is_admin=True)
         self.c = TenantClient(self.tenant)
         self.c.login(username='test@gmail.com', password='test')
         self.client = Client.objects.create(name='test_client')
@@ -378,7 +378,8 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
         self.user = User.objects.create_user(email='test_admin@gmail.com',
                                              first_name='admin',
                                              last_name='test',
-                                             password='test')
+                                             password='test',
+                                             is_admin=True)
 
         # Login
         self.c = TenantClient(self.tenant)

@@ -13,7 +13,8 @@ class AccountsTests(TenantTestCase):
         self.org_user = User.objects.create_user(email='org-email@gmail.com',
                                                  first_name='test',
                                                  last_name='test',
-                                                 password='test')
+                                                 password='test',
+                                                 is_admin=True)
         self.c = TenantClient(self.tenant)
         self.c.force_login(self.org_user)
 
@@ -28,7 +29,11 @@ class AccountsTests(TenantTestCase):
         self.assertEqual(get_resp.json(), serializer.data)
 
     def test_user_creation_endpoint(self):
-        data = {'email': 'testing@gmail.com', 'first_name': 'Testing', 'last_name': 'testerson', 'password': 'admin'}
+        data = {'email': 'testing@gmail.com',
+                'first_name': 'Testing',
+                'last_name': 'testerson',
+                'password': 'admin',
+                'is_admin': True}
         creation_resp = self.c.post(self.user_create_update_url, data)
         user = User.objects.get(email=data['email'])
         self.assertEqual(creation_resp.json()['email'], user.email)
@@ -36,9 +41,16 @@ class AccountsTests(TenantTestCase):
         self.assertTrue(self.c.login(**creds))
     
     def test_user_update_endpoint(self):
-        data = {'email': 'testing@gmail.com', 'first_name': 'Testing', 'last_name': 'testerson', 'password': 'admin'}
+        data = {'email': 'testing@gmail.com',
+                'first_name': 'Testing',
+                'last_name': 'testerson',
+                'password': 'admin',
+                'is_admin': True}
         user = User.objects.create_user(**data)
-        updated = {'email': 'testing@gmail.com', 'first_name': 'mickleback', 'last_name': 'testerson'}
+        updated = {'email': 'testing@gmail.com',
+                   'first_name': 'mickleback',
+                   'last_name': 'testerson',
+                   'is_admin': True}
         update_url = '{}{}/'.format(self.user_create_update_url, user.pk)
         upd_resp = self.c.put(update_url, updated, content_type='application/json')
         user = User.objects.get(pk=upd_resp.json()['id'])
