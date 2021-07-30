@@ -1,4 +1,5 @@
 from rest_framework import viewsets, views
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from accounts.api.serializers import UserSerializer
@@ -37,6 +38,8 @@ class UserResetPasswordView(views.APIView):
 
 
 class UserForgotPasswordView(views.APIView):
+    permission_classes = [AllowAny]
+
     def post(self, request):
         form = account_forms.ForgotPasswordForm(request.data)
         if form.is_valid():
