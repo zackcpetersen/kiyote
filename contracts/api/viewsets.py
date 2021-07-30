@@ -26,6 +26,8 @@ class ContractRelationViewSet(viewsets.ModelViewSet):
 
 
 class ContractRelationCalendar(ContractCapsCalendarController, views.APIView):
+    permission_classes = [IsAdmin]
+
     def get(self, request, pk):
         data = copy.deepcopy(request.GET)
         data.update({'contract_relation': pk})
@@ -52,6 +54,8 @@ class ContractRelationCalendar(ContractCapsCalendarController, views.APIView):
 
 
 class BulkUpdateSuppressions(views.APIView):
+    permission_classes = [IsAdmin]
+
     def post(self, request):
         form = BulkUpdateSuppressionsForm(request.data)
         if form.is_valid():
@@ -71,6 +75,8 @@ class BulkUpdateSuppressions(views.APIView):
 
 
 class CopyContractRelations(views.APIView):
+    permission_classes = [IsAdmin]
+
     def copy_relations(self, source, destinations):
         copy_relations = self.NewVsExistingContractRelations()
         for contract in destinations:
@@ -100,6 +106,8 @@ class CopyContractRelations(views.APIView):
 
 
 class CopyBuyerContractSuppressions(CopyContractRelations):
+    permission_classes = [IsAdmin]
+
     def post(self, request):
         form = CopyBuyerContractSuppressionForm(request.data)
         if form.is_valid():
@@ -113,6 +121,8 @@ class CopyBuyerContractSuppressions(CopyContractRelations):
 
 
 class CopyPartnerContractSuppressions(CopyContractRelations):
+    permission_classes = [IsAdmin]
+
     def post(self, request):
         form = CopyPartnerContractSuppressionForm(request.data)
         if form.is_valid():

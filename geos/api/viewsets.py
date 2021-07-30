@@ -1,8 +1,7 @@
 from rest_framework import views
-from rest_framework.authentication import BasicAuthentication, \
-    SessionAuthentication
 from rest_framework.response import Response
 
+from accounts.permissions import IsAdmin
 from buyers.models import BuyerContract
 from geos.exceptions import GeoContractNotFoundException
 from geos.forms import GeoAddLocationForm, GeoRemoveLocationForm, \
@@ -18,7 +17,7 @@ from neutron.csv_controller import GenerateCSVController
 
 
 class GeoView(views.APIView):
-    authentication_classes = [BasicAuthentication, SessionAuthentication]
+    permission_classes = [IsAdmin]
 
     @staticmethod
     def get_geo_contract(geo):

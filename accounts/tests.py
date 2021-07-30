@@ -3,12 +3,12 @@ from django_tenants.test.client import TenantClient
 
 from accounts.api.serializers import UserSerializer
 from accounts.models import User
-from clients.models import Client as ClientModel
+from clients.models import Client
 
 
 class AccountsTests(TenantTestCase):
     def setUp(self):
-        self.client = ClientModel.objects.create(name='Powerlifting Gyms',
+        self.client = Client.objects.create(name='Powerlifting Gyms',
                                                  slug='powerlifting-gym')
         self.org_user = User.objects.create_user(email='org-email@gmail.com',
                                                  first_name='test',
