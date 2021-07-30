@@ -172,6 +172,7 @@ class LeadPageSerializer(LeadSerializer):
     pricing_tier_group_data = serializers.SerializerMethodField()
     channel_data = serializers.SerializerMethodField()
     product_data = serializers.SerializerMethodField()
+    vertical_data = serializers.SerializerMethodField()
 
     def get_pricing_tier_group_data(self, lead):
         if hasattr(lead.campaign.contract.pricing_tier_group, 'id'):
@@ -184,6 +185,13 @@ class LeadPageSerializer(LeadSerializer):
     def get_product_data(self, lead):
         if hasattr(lead, 'offer'):
             return LeadIdNameSerializer(lead.offer.product).data
+
+    def get_vertical_data(self, lead):
+        if hasattr(lead, 'offer') and hasattr(lead.offer.contract.parent, 'vertical'):
+            return lead.offer.contract.parent.vertical.name
+        if hasattr(lead, 'campaign') and hasattr(lead.campaign.contract, 'vertical'):
+            return lead.campaign.contract.vertical.name
+        return None
 
 
 class ReasonSerializer(serializers.ModelSerializer):
