@@ -187,11 +187,10 @@ class LeadPageSerializer(LeadSerializer):
             return LeadIdNameSerializer(lead.offer.product).data
 
     def get_vertical_data(self, lead):
-        if hasattr(lead, 'offer') and hasattr(lead.offer.contract.parent, 'vertical'):
+        if hasattr(lead, 'offer'):
             return lead.offer.contract.parent.vertical.name
-        if hasattr(lead, 'campaign') and hasattr(lead.campaign.contract, 'vertical'):
-            return lead.campaign.contract.vertical.name
-        return None
+        if hasattr(lead, 'api_contract'):
+            return lead.api_contract.vertical.name
 
 
 class ReasonSerializer(serializers.ModelSerializer):
