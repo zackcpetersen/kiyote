@@ -69,3 +69,24 @@ class AccountsTests(TenantTestCase):
         resp = self.c.post(self.reset_pass_url, data)
         exp_resp = {'password': 'Password Successfully Changed'}
         self.assertEqual(resp.json(), exp_resp)
+
+    def test_non_admin_user_access(self):
+        data = {'email': 'testing@gmail.com',
+                'first_name': 'Testing',
+                'last_name': 'testerson',
+                'password': 'admin',
+                'client': self.client}
+        user = User.objects.create_user(**data)
+        self.c.force_login(user)
+        non_permitted_urls = [
+            '/api/users/',
+            '/api/buyers/',
+            '/api/clients/',
+            '/api/lead/',
+            '/api/partners/',
+            '/api/forms/'
+        ]
+        for url in non_permitted_urls:
+            data = {}
+            request = self.c.post(url, data)
+            self.assertEqual(request.status_code, 403)
