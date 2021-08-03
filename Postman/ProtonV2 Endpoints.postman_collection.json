@@ -1,0 +1,204 @@
+{
+	"info": {
+		"_postman_id": "3ef70fee-c96f-4983-bcb6-d653c6e33e84",
+		"name": "ProtonV2 Endpoints",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Accounts",
+			"item": []
+		},
+		{
+			"name": "Buyer",
+			"item": [
+				{
+					"name": "Buyer Caps-Calendar GET",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{url}}caps-calendar/buyers/1/",
+							"host": [
+								"{{url}}caps-calendar"
+							],
+							"path": [
+								"buyers",
+								"1",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Offer Contracts Caps-Calendar GET",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{url}}caps-calendar/offer-contracts/1/",
+							"host": [
+								"{{url}}caps-calendar"
+							],
+							"path": [
+								"offer-contracts",
+								"1",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Buyer BulkUpdate Status POST",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"status\": \"paused\",\r\n    \"contracts\": [1, 2, 3]\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{url}}update-status/buyers/",
+							"host": [
+								"{{url}}update-status"
+							],
+							"path": [
+								"buyers",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Archived Buyer Contracts GET",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{url}}archived-contracts/buyers/",
+							"host": [
+								"{{url}}archived-contracts"
+							],
+							"path": [
+								"buyers",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Buyer Schedule Start POST",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"start\": \"2021-08-10\",\r\n    \"contracts\": [4, 5, 6]\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{url}}schedule-start/buyers/",
+							"host": [
+								"{{url}}schedule-start"
+							],
+							"path": [
+								"buyers",
+								""
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"auth": {
+		"type": "oauth2",
+		"oauth2": [
+			{
+				"key": "headerPrefix",
+				"value": "Token",
+				"type": "string"
+			},
+			{
+				"key": "addTokenTo",
+				"value": "header",
+				"type": "string"
+			}
+		]
+	},
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"let token = pm.collectionVariables.get(\"token\");",
+					"let email = pm.environment.get(\"email\");",
+					"let password = pm.environment.get(\"password\");",
+					"",
+					"authenticateUser();",
+					"",
+					"function authenticateUser(){",
+					"    if(token === \"\"){",
+					"        console.log('No token found Authenticating');",
+					"        const authRequest = {",
+					"            url: 'http://127.0.0.1:8000/api/accounts/login/',",
+					"            method: 'POST',",
+					"            header: {",
+					"                \"content-type\": \"application/json\",",
+					"                \"accept\": \"application/json\"",
+					"            },",
+					"            body: {",
+					"                mode: 'raw',",
+					"                raw: JSON.stringify({                ",
+					"                    \"email\": email,",
+					"                    \"password\": password",
+					"                })",
+					"            }",
+					"        }",
+					"        ",
+					"        pm.sendRequest(authRequest, function(err, res) {",
+					"            if(err){",
+					"                throw new Error(\"Failed while authenticating\")",
+					"            }else {",
+					"                pm.collectionVariables.set(\"token\", res.json().key);",
+					"            }",
+					"        });",
+					"    }",
+					"}",
+					"",
+					"        "
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "token",
+			"value": ""
+		}
+	]
+}
