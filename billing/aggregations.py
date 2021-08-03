@@ -1,4 +1,4 @@
-from analytics.aggregations import BaseAggregationController
+from neutron.controllers.aggregation_controller import BaseAggregationController
 
 
 class BillingAggregationController(BaseAggregationController):

@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from analytics.aggregations import AggregationController
+from analytics.aggregations import AnalyticsAggregationController
 from buyers.models import BuyerContract, OfferContract
 from contracts.models import Contract
 from leads.api.serializers import LeadSerializer
@@ -40,10 +40,10 @@ class BaseTotalsSerializer(DateInitSerializer):
     lead_count = serializers.IntegerField()
     sold_count = serializers.IntegerField()
     revenue = serializers.IntegerField()
-    margin = serializers.IntegerField()
-    payout = serializers.IntegerField()
-    scrub_rate = serializers.DecimalField(max_digits=3, decimal_places=2)
-    margin_percent = serializers.DecimalField(max_digits=3, decimal_places=2)
+    margin = serializers.IntegerField(required=False)
+    payout = serializers.IntegerField(required=False)
+    scrub_rate = serializers.DecimalField(max_digits=3, decimal_places=2, required=False)
+    margin_percent = serializers.DecimalField(max_digits=3, decimal_places=2, required=False)
 
 
 class IdNameSlugTotalsSerializer(BaseTotalsSerializer):
@@ -65,9 +65,10 @@ class ContractParentTotalsSerializer(IdNameSlugTotalsSerializer):
             elif isinstance(contract, PartnerContract):
                 traversal = 'campaign__lead'
             if contract.get_descendants():
-                controller = AggregationController(traversal, self.start_date, self.end_date)
+                controller = AnalyticsAggregationController(
+                    traversal=traversal, start_date=self.start_date, end_date=self.end_date)
                 queryset = contract.get_descendants(include_self=True)
-                return BaseTotalsSerializer(controller.aggregate(queryset)).data
+                return BaseTotalsSerializer(controller.aggregate_queryset(queryset)).data
 
 
 class ContractTotalsSerializer(IdNameSlugTotalsSerializer):

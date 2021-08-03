@@ -4,20 +4,20 @@ from django.db.models import Count, ExpressionWrapper, FloatField, IntegerField,
 from django.db.models.functions.comparison import NullIf
 
 from analytics.api.serializers import LeadExportSerializer
-from analytics.aggregations import AggregationController
+from analytics.aggregations import AnalyticsAggregationController
 from analytics.exceptions import NoLeadsException
 from buyers.models import BuyerContract, OfferContract
 from clients.models import Client
 from leads.models import Lead
-from neutron.csv_controller import GenerateCSVController
+from neutron.controllers.aggregation_controller import BaseLeadFilterController
+from neutron.controllers.csv_controller import GenerateCSVController
 from partners.models import Campaign, PartnerContract
 
 
-class AnalyticsBaseController:
+class AnalyticsBaseController(BaseLeadFilterController):
     def __init__(self, user, start_date=None, end_date=None, csv_download=False):
+        super(AnalyticsBaseController, self).__init__(start_date, end_date)
         self.user = user
-        self.start_date = start_date
-        self.end_date = end_date
         filtered_leads = self.filter_leads_permission()
         self.leads = filtered_leads.filter(created_at__range=(
             self.start_date, self.end_date)
@@ -25,7 +25,6 @@ class AnalyticsBaseController:
                          'offer__product__product_group__brand',
                          'offer__product__product_group__campus',
                          'offer__contract__parent__client')
-        self.totals = {}
         self.csv_download = csv_download
 
     def filter_leads_permission(self):
@@ -40,19 +39,16 @@ class AnalyticsBaseController:
             return Client.objects.all()
         return Client.objects.filter(pk=self.user.client.pk)
 
-    def generate_queryset(self):
-        raise NotImplementedError()
-
     def annotations(self, traversal,
                     queryset, totals=True,
                     campaign_traversal=None,
                     offer_contract_traversal=None):
-        controller = AggregationController(traversal, self.start_date,
-                                           self.end_date, campaign_traversal,
-                                           offer_contract_traversal)
+        controller = AnalyticsAggregationController(traversal=traversal, start_date=self.start_date,
+                                                    end_date=self.end_date, campaign_traversal=campaign_traversal,
+                                                    offer_contract_traversal=offer_contract_traversal)
         if totals:
-            self.totals = controller.aggregate(queryset)
-        return controller.annotate(queryset)
+            self.totals = controller.aggregate_queryset(queryset)
+        return controller.annotate_queryset(queryset)
 
     def generate_csv(self):
         if self.leads:

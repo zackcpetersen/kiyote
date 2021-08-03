@@ -6,12 +6,33 @@ from billing import controllers
 from billing import forms as billing_forms
 
 
-class PartnerClientBillingView(views.APIView):
-    def get(self, request):
-        form = billing_forms.BillingDateForm(request.data)
+class BillingBaseAPIView(views.APIView):
+    def run_billing(self, form_data, controller, serializer):
+        billing_data = controller(**form_data)
+        billing_data.generate_queryset()
+        serializer = serializer(billing_data)
+        if form_data.get('export_invoice'):
+            return billing_data.export_invoice()
+        return Response(status=200, data=serializer.data)
+
+    def get(self, request, form, controller, serializer):
+        form = form(request.GET)
         if form.is_valid():
-            controller = controllers.PartnerClientBillingController(**form.cleaned_data)
-            controller.generate_queryset()
-            # serializer = serializers.BillingClientSerializer(controller)
-            return Response(status=200, data={})
+            return self.run_billing(form.cleaned_data, controller, serializer)
         return Response(status=400, data=form.errors)
+
+
+class PartnerClientBillingView(BillingBaseAPIView):
+    def get(self, request, **kwargs):
+        form = billing_forms.BillingDateForm
+        controller = controllers.PartnerClientBillingController
+        serializer = serializers.ClientSerializer
+        return super(PartnerClientBillingView, self).get(request, form, controller, serializer)
+
+
+class BuyerClientBillingView(BillingBaseAPIView):
+    def get(self, request, **kwargs):
+        form = billing_forms.BillingDateForm
+        controller = controllers.BuyerClientBillingController
+        serializer = serializers.ClientSerializer
+        return super(BuyerClientBillingView, self).get(request, form, controller, serializer)

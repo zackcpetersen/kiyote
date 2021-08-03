@@ -15,7 +15,7 @@ from buyers.models import BuyerContract, BuyerGroup, Offer, OfferUrl, \
 from caps.controllers import ContractCapsCalendarController
 from contracts import constants as contract_constants
 from forms import models as form_models
-from neutron.csv_controller import GenerateCSVController
+from neutron.controllers.csv_controller import GenerateCSVController
 
 
 class OfferViewSet(viewsets.ModelViewSet):

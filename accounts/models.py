@@ -6,7 +6,7 @@ from django.db import models
 from django.dispatch import receiver
 
 from accounts.exceptions import ClientRequiredException
-from neutron.email_controller import EmailController
+from neutron.controllers.email_controller import EmailController
 
 
 @receiver(models.signals.pre_save, sender='accounts.User')
