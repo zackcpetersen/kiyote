@@ -120,7 +120,81 @@
 							]
 						}
 					},
-					"response": []
+					"response": [
+						{
+							"name": "Buyer Schedule Start POST",
+							"originalRequest": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n    \"start\": \"2021-08-10\",\r\n    \"contracts\": [4, 5, 6]\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{url}}schedule-start/buyers/",
+									"host": [
+										"{{url}}schedule-start"
+									],
+									"path": [
+										"buyers",
+										""
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Date",
+									"value": "Tue, 03 Aug 2021 16:38:03 GMT"
+								},
+								{
+									"key": "Server",
+									"value": "WSGIServer/0.2 CPython/3.8.2"
+								},
+								{
+									"key": "Content-Type",
+									"value": "application/json"
+								},
+								{
+									"key": "Vary",
+									"value": "Accept, Origin, Cookie"
+								},
+								{
+									"key": "Allow",
+									"value": "POST, OPTIONS"
+								},
+								{
+									"key": "Server-Timing",
+									"value": "TimerPanel_utime;dur=143.97099999999875;desc=\"User CPU time\", TimerPanel_stime;dur=78.87100000000125;desc=\"System CPU time\", TimerPanel_total;dur=222.84199999999998;desc=\"Total CPU time\", TimerPanel_total_time;dur=225.90017318725586;desc=\"Elapsed time\", SQLPanel_sql_time;dur=46.25225067138672;desc=\"SQL 4 queries\", CachePanel_total_time;dur=0;desc=\"Cache 0 Calls\""
+								},
+								{
+									"key": "X-Frame-Options",
+									"value": "DENY"
+								},
+								{
+									"key": "Content-Length",
+									"value": "264"
+								},
+								{
+									"key": "X-Content-Type-Options",
+									"value": "nosniff"
+								},
+								{
+									"key": "Referrer-Policy",
+									"value": "same-origin"
+								}
+							],
+							"cookie": [],
+							"body": "[\n    {\n        \"id\": 4,\n        \"name\": \"Bakersfield\",\n        \"status\": \"paused\",\n        \"activate_at\": \"2021-08-10T00:00:00Z\"\n    },\n    {\n        \"id\": 5,\n        \"name\": \"Washington\",\n        \"status\": \"paused\",\n        \"activate_at\": \"2021-08-10T00:00:00Z\"\n    },\n    {\n        \"id\": 6,\n        \"name\": \"Bakersfield Military\",\n        \"status\": \"paused\",\n        \"activate_at\": \"2021-08-10T00:00:00Z\"\n    }\n]"
+						}
+					]
 				}
 			]
 		}
@@ -149,14 +223,21 @@
 					"let token = pm.collectionVariables.get(\"token\");",
 					"let email = pm.environment.get(\"email\");",
 					"let password = pm.environment.get(\"password\");",
+					"let serverUrl = pm.environment.get(\"url\");",
+					"",
+					"// const jar = pm.cookies.jar();",
+					"// jar.clear(serverUrl, function (err) {",
+					"//     throw new Error(\"Failed to clear cookies\"), err;",
+					"// })",
 					"",
 					"authenticateUser();",
 					"",
+					"",
 					"function authenticateUser(){",
-					"    if(token === \"\"){",
+					"    if(!token){",
 					"        console.log('No token found Authenticating');",
 					"        const authRequest = {",
-					"            url: 'http://127.0.0.1:8000/api/accounts/login/',",
+					"            url: serverUrl + 'accounts/login/',",
 					"            method: 'POST',",
 					"            header: {",
 					"                \"content-type\": \"application/json\",",
@@ -170,7 +251,7 @@
 					"                })",
 					"            }",
 					"        }",
-					"        ",
+					"",
 					"        pm.sendRequest(authRequest, function(err, res) {",
 					"            if(err){",
 					"                throw new Error(\"Failed while authenticating\")",
