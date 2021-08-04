@@ -3,6 +3,10 @@ import pytz
 
 from django import forms
 
+from buyers.models import BuyerContract
+from clients.models import Client
+from partners.models import PartnerContract
+
 
 class BillingDateForm(forms.Form):
     start_date = forms.DateTimeField(required=False)
@@ -26,3 +30,15 @@ class BillingDateForm(forms.Form):
     @staticmethod
     def start_of_day(date_time):
         return date_time.replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+class ClientBillingForm(BillingDateForm):
+    client = forms.ModelChoiceField(queryset=Client.objects.all())
+
+
+class PartnerContractBillingForm(BillingDateForm):
+    partner_contract = forms.ModelChoiceField(queryset=PartnerContract.objects.all())
+
+
+class BuyerContractBillingForm(BillingDateForm):
+    buyer_contract = forms.ModelChoiceField(queryset=BuyerContract.objects.all())

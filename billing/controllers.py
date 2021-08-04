@@ -1,7 +1,9 @@
 from billing.aggregations import BillingAggregationController
+from buyers.models import BuyerContract
 from clients.models import Client
 from leads.models import Lead
 from neutron.controllers.aggregation_controller import BaseLeadFilterController
+from partners.models import PartnerContract
 
 
 class BillingBaseController(BaseLeadFilterController):
@@ -11,6 +13,7 @@ class BillingBaseController(BaseLeadFilterController):
     def annotations(self, traversal, queryset):
         controller = BillingAggregationController(
             traversal=traversal, start_date=self.start_date, end_date=self.end_date)
+        self.totals = controller.aggregate_queryset(queryset=queryset)
         return controller.annotate_queryset(queryset=queryset)
 
 
@@ -34,3 +37,25 @@ class BuyerClientBillingController(BillingBaseController):
     def generate_queryset(self):
         traversal = 'buyercontracts__offer_contracts__offer__lead'
         self.clients = self.annotations(traversal, self.clients)
+
+
+class PartnerContractBillingController(BillingBaseController):
+    def __init__(self, client, *args, **kwargs):
+        super(PartnerContractBillingController, self).__init__(*args, **kwargs)
+        self.client = client
+        self.contracts = PartnerContract.objects.filter(client=client)
+
+    def generate_queryset(self):
+        traversal = 'campaign__lead'
+        self.contracts = self.annotations(traversal, self.contracts)
+
+
+class BuyerContractBillingController(BillingBaseController):
+    def __init__(self, client, *args, **kwargs):
+        super(BuyerContractBillingController, self).__init__(*args, **kwargs)
+        self.client = client
+        self.contracts = BuyerContract.objects.filter(client=client)
+
+    def generate_queryset(self):
+        traversal = 'offer_contracts__offer__lead'
+        self.contracts = self.annotations(traversal, self.contracts)

@@ -26,7 +26,7 @@ class PartnerClientBillingView(BillingBaseAPIView):
     def get(self, request, **kwargs):
         form = billing_forms.BillingDateForm
         controller = controllers.PartnerClientBillingController
-        serializer = serializers.ClientSerializer
+        serializer = serializers.ClientsBillingSerializer
         return super(PartnerClientBillingView, self).get(request, form, controller, serializer)
 
 
@@ -34,5 +34,21 @@ class BuyerClientBillingView(BillingBaseAPIView):
     def get(self, request, **kwargs):
         form = billing_forms.BillingDateForm
         controller = controllers.BuyerClientBillingController
-        serializer = serializers.ClientSerializer
+        serializer = serializers.ClientsBillingSerializer
         return super(BuyerClientBillingView, self).get(request, form, controller, serializer)
+
+
+class PartnerContractBillingView(BillingBaseAPIView):
+    def get(self, request, **kwargs):
+        form = billing_forms.ClientBillingForm
+        controller = controllers.PartnerContractBillingController
+        serializer = serializers.ContractsBillingSerializer
+        return super(PartnerContractBillingView, self).get(request, form, controller, serializer)
+
+
+class BuyerContractBillingView(BillingBaseAPIView):
+    def get(self, request, **kwargs):
+        form = billing_forms.ClientBillingForm
+        controller = controllers.BuyerContractBillingController
+        serializer = serializers.ContractsBillingSerializer
+        return super(BuyerContractBillingView, self).get(request, form, controller, serializer)

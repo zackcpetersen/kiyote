@@ -105,14 +105,14 @@ class AnalyticsBaseSerializer(DateInitSerializer):
     def get_contracts(self, data):
         if hasattr(data, 'contracts'):
             return ContractParentTotalsSerializer(data.contracts, many=True,
-                                             start_date=self.start_date,
-                                             end_date=self.end_date).data
+                                                  start_date=self.start_date,
+                                                  end_date=self.end_date).data
 
     def get_descendants(self, data):
         if hasattr(data, 'descendants'):
             return ContractParentTotalsSerializer(data.descendants, many=True,
-                                             start_date=self.start_date,
-                                             end_date=self.end_date).data
+                                                  start_date=self.start_date,
+                                                  end_date=self.end_date).data
 
 
 class ClientSerializer(AnalyticsBaseSerializer):
