@@ -26,12 +26,13 @@ class DayCapBulkCreateForm(forms.Form):
             return self.add_error('dates', e)
 
     def clean(self):
-        self.cleaned_data['existing_caps'] = DayCap.objects.filter(
-            parent=self.cleaned_data['parent'],
-            date__in=self.cleaned_data['dates']).distinct()
-        existing_dates = self.cleaned_data['existing_caps'].values_list('date', flat=True)
-        self.cleaned_data['new_dates'] = set(self.cleaned_data['dates']) - set(existing_dates)
-        self.cleaned_data['existing_cap_pks'] = list(self.cleaned_data['existing_caps'].values_list('pk', flat=True))
+        if not self.errors:
+            self.cleaned_data['existing_caps'] = DayCap.objects.filter(
+                parent=self.cleaned_data['parent'],
+                date__in=self.cleaned_data['dates']).distinct()
+            existing_dates = self.cleaned_data['existing_caps'].values_list('date', flat=True)
+            self.cleaned_data['new_dates'] = set(self.cleaned_data['dates']) - set(existing_dates)
+            self.cleaned_data['existing_cap_pks'] = list(self.cleaned_data['existing_caps'].values_list('pk', flat=True))
 
 
 class DayCapBulkDeleteForm(forms.Form):
