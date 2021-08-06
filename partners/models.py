@@ -79,9 +79,6 @@ class PartnerContract(PartnerContractCapsMixin,
     minimum_rpl = models.DecimalField(max_digits=20, decimal_places=2,
                                       blank=True, null=True)
 
-    def __str__(self):
-        return '{} ({})'.format(self.name, self.pk)
-
     def get_alternate_ids(self):
         return self.campaigncodealternateid_set.all()
 

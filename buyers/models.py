@@ -75,9 +75,6 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
                                        null=True, blank=True,
                                        on_delete=models.PROTECT)
 
-    def __str__(self):
-        return '{} ({})'.format(self.name, self.pk)
-
     @property
     def ancestor_buyer_group(self):
         # Returns ancestor CONTRACT that contains a buyer group

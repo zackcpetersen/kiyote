@@ -32,3 +32,10 @@ class VerticalRequiredException(APIException):
 
     def __init__(self, contract):
         self.detail = 'Vertical is required for {}'.format(contract)
+
+
+class MultipleRelationException(APIException):
+    status_code = 409
+
+    def __init__(self):
+        self.detail = 'Must pick buyer OR integration for contract relation'

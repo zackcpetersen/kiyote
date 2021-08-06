@@ -7,6 +7,7 @@ from django_tenants.test.client import TenantClient
 
 from accounts.models import User
 from buyers.models import BuyerContract, BuyerGroup, Offer, OfferContract
+from integrations.models import ApiIntegrationContract
 from caps.models import MonthCap, DayCap, Caps
 from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
@@ -85,12 +86,26 @@ class ContractTests(TenantTestCase):
             name='PC Secondary'
         )
 
+        # Create Integration Contracts
+        # self.integration_contract = ApiIntegrationContract.objects.create(
+        #     client=self.client,
+        #     name='Integration Contract Main'
+        # )
+        # self.integration_contract_secondary = ApiIntegrationContract.objects.create(
+        #     client=self.client,
+        #     name='Integration Contract Secondary'
+        # )
+
         # Create Contract Relations
         self.contract_relation = ContractRelation.objects.create(
             buyer_contract=self.buyer_contract,
             partner_contract=self.partner_contract,
             caps=Caps.objects.create()
         )
+        # self.contract_relation_secondary = ContractRelation.objects.create(
+        #     integration_contract=self.integration_contract,
+        #     partner_contract=self.partner_contract,
+        # )
 
         # Create Buyer Deliveries
         self.delivery_main = BuyerDelivery.objects.create(
@@ -360,36 +375,52 @@ class ContractTests(TenantTestCase):
         suppressed = True
         request_data = {
             'suppressed': suppressed,
-            'buyer_contracts': [self.buyer_contract.pk, self.buyer_contract_secondary.pk],
-            'partner_contracts': [self.partner_contract.pk, self.partner_contract_secondary.pk]
+            'buyer_contracts': [self.buyer_contract.pk],
+            'partner_contracts': [self.partner_contract.pk],
         }
+        # request_data_secondary = {
+        #     'suppressed': suppressed,
+        #     'integration_contracts': [self.integration_contract.pk],
+        #     'partner_contracts': [self.partner_contract.pk],
+        # }
         suppression_response = self.c.post(self.bulk_edit_suppression_api_url, data=request_data)
+        # suppression_response_secondary = self.c.post(self.bulk_edit_suppression_api_url, data=request_data_secondary)
+
         response_data = [
             {
-                'id': 1,
+                'id': self.contract_relation.pk,
                 'suppressed': suppressed,
                 'buyer_contract': self.buyer_contract.pk,
-                'partner_contract': self.partner_contract.pk
+                'partner_contract': self.partner_contract.pk,
+                'integration_contract': None
             },
-            {
-                'id': 2,
-                'suppressed': suppressed,
-                'buyer_contract': self.buyer_contract.pk,
-                'partner_contract': self.partner_contract_secondary.pk
-            },
-            {
-                'id': 3,
-                'suppressed': suppressed,
-                'buyer_contract': self.buyer_contract_secondary.pk,
-                'partner_contract': self.partner_contract.pk
-            },
-            {
-                'id': 4,
-                'suppressed': suppressed,
-                'buyer_contract': self.buyer_contract_secondary.pk,
-                'partner_contract': self.partner_contract_secondary.pk
-            }
         ]
+        # response_data = [
+        #     {
+        #         'id': self.contract_relation.pk,
+        #         'suppressed': suppressed,
+        #         'buyer_contract': self.buyer_contract.pk,
+        #         'partner_contract': self.partner_contract.pk
+        #     },
+        #     {
+        #         'id': 2,
+        #         'suppressed': suppressed,
+        #         'buyer_contract': self.buyer_contract.pk,
+        #         'partner_contract': self.partner_contract_secondary.pk
+        #     },
+        #     {
+        #         'id': 3,
+        #         'suppressed': suppressed,
+        #         'buyer_contract': self.buyer_contract_secondary.pk,
+        #         'partner_contract': self.partner_contract.pk
+        #     },
+        #     {
+        #         'id': 4,
+        #         'suppressed': suppressed,
+        #         'buyer_contract': self.buyer_contract_secondary.pk,
+        #         'partner_contract': self.partner_contract_secondary.pk
+        #     }
+        # ]
 
         # Assert suppressions are correct
         self.assertEqual(suppression_response.json(), response_data)

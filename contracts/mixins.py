@@ -33,9 +33,19 @@ def add_vertical_form(sender, instance, **kwargs):
         instance.form = Form.objects.create()
 
 
+@receiver(pre_save, sender='contracts.ContractRelation')
+def check_multiple_relations(sender, instance, **kwargs):
+    """
+    Check that either buyer_contract or integration_contract exists and NOT both
+    """
+    if instance.buyer_contract and instance.integration_contract:
+        raise contract_exceptions.MultipleRelationException()
+
+
 pre_save.connect(check_contract_vertical, sender='buyers.BuyerContract')
 pre_save.connect(check_contract_vertical, sender='integrations.ApiIntegrationContract')
 pre_save.connect(add_vertical_form, sender='contracts.Vertical')
+pre_save.connect(check_multiple_relations, sender='contracts.ContractRelation')
 
 
 class ContractFormMixin(models.Model):
@@ -98,7 +108,11 @@ class ContractRelationCapsMixin(models.Model):
         abstract = True
 
     def save(self, *args, **kwargs):
-        if not self.caps:
+         # TODO come back to this
+        try:
+            if self.caps.pk:
+                pass
+        except models.ObjectDoesNotExist:
             self.caps = Caps.objects.create()
         super(ContractRelationCapsMixin, self).save(*args, **kwargs)
 

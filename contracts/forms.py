@@ -2,6 +2,7 @@ import datetime
 import pytz
 from pytz import timezone
 
+from django.db.models import Q
 from django.forms import BooleanField, ChoiceField, DateTimeField, \
     Form, ModelChoiceField, ModelMultipleChoiceField, ValidationError
 
@@ -10,6 +11,7 @@ from contracts import constants
 from contracts.models import ContractRelation
 from caps.forms import CapsForm
 from partners.models import PartnerContract
+from integrations.models import ApiIntegrationContract
 
 
 class ContractRelationCapsForm(CapsForm):
@@ -21,9 +23,25 @@ class ContractUpdateStatusForm(Form):
 
 
 class BulkUpdateSuppressionsForm(Form):
-    buyer_contracts = ModelMultipleChoiceField(queryset=BuyerContract.objects.all())
+    buyer_contracts = ModelMultipleChoiceField(queryset=BuyerContract.objects.all(), required=False)
     partner_contracts = ModelMultipleChoiceField(queryset=PartnerContract.objects.all())
+    integration_contracts = ModelMultipleChoiceField(queryset=ApiIntegrationContract.objects.all(), required=False)
     suppressed = BooleanField(required=False)
+
+    def clean(self):
+        if not self.errors:
+            existing = ContractRelation.objects.none()
+            for partner in self.cleaned_data['partner_contracts']:
+                buyers = Q(buyer_contract__in=self.cleaned_data.get('buyer_contracts'))
+                integrations = Q(integration_contract__in=self.cleaned_data.get('integration_contracts'))
+                existing |= partner.contract_relations.filter(buyers | integrations)
+
+            self.cleaned_data['existing_relations'] = existing
+
+    def clean_partner_contracts(self):
+        if not self.cleaned_data.get('buyer_contracts') and not self.cleaned_data.get('integration_contracts'):
+            return self.add_error('partner_contracts', 'Must pass ONE of [buyer_contracts, integration_contracts]')
+        return self.cleaned_data['partner_contracts']
 
 
 class ContractSuppressionForm(Form):
