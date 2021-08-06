@@ -87,14 +87,19 @@ class ContractTests(TenantTestCase):
         )
 
         # Create Integration Contracts
-        # self.integration_contract = ApiIntegrationContract.objects.create(
-        #     client=self.client,
-        #     name='Integration Contract Main'
-        # )
-        # self.integration_contract_secondary = ApiIntegrationContract.objects.create(
-        #     client=self.client,
-        #     name='Integration Contract Secondary'
-        # )
+        self.integration_contract = ApiIntegrationContract.objects.create(
+            client=self.client,
+            name='Integration Contract Main',
+            vertical=self.vertical,
+            order=1
+
+        )
+        self.integration_contract_secondary = ApiIntegrationContract.objects.create(
+            client=self.client,
+            name='Integration Contract Secondary',
+            vertical=self.vertical,
+            order=2
+        )
 
         # Create Contract Relations
         self.contract_relation = ContractRelation.objects.create(
@@ -378,13 +383,13 @@ class ContractTests(TenantTestCase):
             'buyer_contracts': [self.buyer_contract.pk],
             'partner_contracts': [self.partner_contract.pk],
         }
-        # request_data_secondary = {
-        #     'suppressed': suppressed,
-        #     'integration_contracts': [self.integration_contract.pk],
-        #     'partner_contracts': [self.partner_contract.pk],
-        # }
+        request_data_secondary = {
+            'suppressed': suppressed,
+            'integration_contracts': [self.integration_contract.pk],
+            'partner_contracts': [self.partner_contract.pk],
+        }
         suppression_response = self.c.post(self.bulk_edit_suppression_api_url, data=request_data)
-        # suppression_response_secondary = self.c.post(self.bulk_edit_suppression_api_url, data=request_data_secondary)
+        suppression_response_secondary = self.c.post(self.bulk_edit_suppression_api_url, data=request_data_secondary)
 
         response_data = [
             {
@@ -395,6 +400,7 @@ class ContractTests(TenantTestCase):
                 'integration_contract': None
             },
         ]
+
         # response_data = [
         #     {
         #         'id': self.contract_relation.pk,
@@ -449,7 +455,8 @@ class ContractTests(TenantTestCase):
                 "id": created_relation.pk,
                 "suppressed": new_cr.suppressed,
                 "buyer_contract": self.buyer_contract_secondary.pk,
-                "partner_contract": self.partner_contract.pk
+                "partner_contract": self.partner_contract.pk,
+                "integration_contract": None
             }],
             'existing_relations': []
         }
@@ -473,7 +480,8 @@ class ContractTests(TenantTestCase):
                 "id": ContractRelation.objects.last().pk,
                 "suppressed": new_cr.suppressed,
                 "buyer_contract": new_cr.buyer_contract.pk,
-                "partner_contract": self.partner_contract_secondary.pk
+                "partner_contract": self.partner_contract_secondary.pk,
+                "integration_contract": None
             }],
             'existing_relations': []
         }
