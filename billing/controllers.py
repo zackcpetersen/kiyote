@@ -10,6 +10,7 @@ class BillingBaseController(BaseLeadFilterController):
     def __init__(self, start_date=None, end_date=None, get_leads=False):
         super(BillingBaseController, self).__init__(start_date, end_date)
         self.get_leads = get_leads
+        self.leads = Lead.objects.none()
         if self.get_leads:
             self.leads = Lead.objects.filter(
                 created_at__range=(self.start_date, self.end_date)).select_related(
@@ -30,6 +31,7 @@ class BillingPartnerClientController(BillingBaseController):
         super(BillingPartnerClientController, self).__init__(*args, **kwargs)
         self.clients = Client.objects.filter(partnercontracts__campaign__lead__created_at__range=(
                 self.start_date, self.end_date))
+        self.leads = self.leads.filter(campaign__contract__client__in=self.clients)
 
     def generate_queryset(self):
         traversal = 'partnercontracts__campaign__lead'
@@ -41,6 +43,7 @@ class BillingBuyerClientController(BillingBaseController):
         super(BillingBuyerClientController, self).__init__(*args, **kwargs)
         self.clients = Client.objects.filter(
             buyercontracts__offer_contracts__offer__lead__created_at__range=(self.start_date, self.end_date))
+        self.leads = self.leads.filter(offer__contract__parent__client__in=self.clients)
 
     def generate_queryset(self):
         traversal = 'buyercontracts__offer_contracts__offer__lead'
@@ -52,6 +55,7 @@ class BillingPartnerContractController(BillingBaseController):
         super(BillingPartnerContractController, self).__init__(*args, **kwargs)
         self.client = client
         self.contracts = client.partnercontracts.all()
+        self.leads = self.leads.filter(campaign__contract__in=self.contracts)
 
     def generate_queryset(self):
         traversal = 'campaign__lead'
@@ -63,6 +67,7 @@ class BillingBuyerContractController(BillingBaseController):
         super(BillingBuyerContractController, self).__init__(*args, **kwargs)
         self.client = client
         self.contracts = client.buyercontracts.all()
+        self.leads = self.leads.filter(offer__contract__parent__in=self.contracts)
 
     def generate_queryset(self):
         traversal = 'offer_contracts__offer__lead'
@@ -74,6 +79,7 @@ class BillingCampaignController(BillingBaseController):
         super(BillingCampaignController, self).__init__(*args, **kwargs)
         self.contract = partner_contract
         self.campaigns = partner_contract.campaign_set.all()
+        self.leads = self.leads.filter(campaign__in=self.campaigns)
 
     def generate_queryset(self):
         traversal = 'lead'
@@ -85,6 +91,7 @@ class BillingOfferContractController(BillingBaseController):
         super(BillingOfferContractController, self).__init__(*args, **kwargs)
         self.contract = buyer_contract
         self.offer_contracts = buyer_contract.offer_contracts.all()
+        self.leads = self.leads.filter(offer__contract__in=self.offer_contracts)
 
     def generate_queryset(self):
         traversal = 'offer__lead'
