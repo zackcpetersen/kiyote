@@ -7,8 +7,16 @@ from partners.models import PartnerContract
 
 
 class BillingBaseController(BaseLeadFilterController):
-    def __init__(self, start_date=None, end_date=None):
+    def __init__(self, start_date=None, end_date=None, get_leads=False):
         super(BillingBaseController, self).__init__(start_date, end_date)
+        self.get_leads = get_leads
+        if self.get_leads:
+            self.leads = Lead.objects.filter(
+                created_at__range=(self.start_date, self.end_date)).select_related(
+                'campaign__contract__client',
+                'offer__product__product_group__brand',
+                'offer__product__product_group__campus',
+                'offer__contract__parent__client')
 
     def annotations(self, traversal, queryset):
         controller = BillingAggregationController(
@@ -17,9 +25,9 @@ class BillingBaseController(BaseLeadFilterController):
         return controller.annotate_queryset(queryset=queryset)
 
 
-class PartnerClientBillingController(BillingBaseController):
+class BillingPartnerClientController(BillingBaseController):
     def __init__(self, *args, **kwargs):
-        super(PartnerClientBillingController, self).__init__(*args, **kwargs)
+        super(BillingPartnerClientController, self).__init__(*args, **kwargs)
         self.clients = Client.objects.filter(partnercontracts__campaign__lead__created_at__range=(
                 self.start_date, self.end_date))
 
@@ -28,9 +36,9 @@ class PartnerClientBillingController(BillingBaseController):
         self.clients = self.annotations(traversal, self.clients)
 
 
-class BuyerClientBillingController(BillingBaseController):
+class BillingBuyerClientController(BillingBaseController):
     def __init__(self, *args, **kwargs):
-        super(BuyerClientBillingController, self).__init__(*args, **kwargs)
+        super(BillingBuyerClientController, self).__init__(*args, **kwargs)
         self.clients = Client.objects.filter(
             buyercontracts__offer_contracts__offer__lead__created_at__range=(self.start_date, self.end_date))
 
@@ -39,23 +47,45 @@ class BuyerClientBillingController(BillingBaseController):
         self.clients = self.annotations(traversal, self.clients)
 
 
-class PartnerContractBillingController(BillingBaseController):
+class BillingPartnerContractController(BillingBaseController):
     def __init__(self, client, *args, **kwargs):
-        super(PartnerContractBillingController, self).__init__(*args, **kwargs)
+        super(BillingPartnerContractController, self).__init__(*args, **kwargs)
         self.client = client
-        self.contracts = PartnerContract.objects.filter(client=client)
+        self.contracts = client.partnercontracts.all()
 
     def generate_queryset(self):
         traversal = 'campaign__lead'
         self.contracts = self.annotations(traversal, self.contracts)
 
 
-class BuyerContractBillingController(BillingBaseController):
+class BillingBuyerContractController(BillingBaseController):
     def __init__(self, client, *args, **kwargs):
-        super(BuyerContractBillingController, self).__init__(*args, **kwargs)
+        super(BillingBuyerContractController, self).__init__(*args, **kwargs)
         self.client = client
-        self.contracts = BuyerContract.objects.filter(client=client)
+        self.contracts = client.buyercontracts.all()
 
     def generate_queryset(self):
         traversal = 'offer_contracts__offer__lead'
         self.contracts = self.annotations(traversal, self.contracts)
+
+
+class BillingCampaignController(BillingBaseController):
+    def __init__(self, partner_contract, *args, **kwargs):
+        super(BillingCampaignController, self).__init__(*args, **kwargs)
+        self.contract = partner_contract
+        self.campaigns = partner_contract.campaign_set.all()
+
+    def generate_queryset(self):
+        traversal = 'lead'
+        self.campaigns = self.annotations(traversal, self.campaigns)
+
+
+class BillingOfferContractController(BillingBaseController):
+    def __init__(self, buyer_contract, *args, **kwargs):
+        super(BillingOfferContractController, self).__init__(*args, **kwargs)
+        self.contract = buyer_contract
+        self.offer_contracts = buyer_contract.offer_contracts.all()
+
+    def generate_queryset(self):
+        traversal = 'offer__lead'
+        self.offer_contracts = self.annotations(traversal, self.offer_contracts)

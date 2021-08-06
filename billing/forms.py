@@ -11,6 +11,7 @@ from partners.models import PartnerContract
 class BillingDateForm(forms.Form):
     start_date = forms.DateTimeField(required=False)
     end_date = forms.DateTimeField(required=False)
+    get_leads = forms.BooleanField(initial=False)
 
     def clean(self):
         today = datetime.datetime.now(tz=pytz.UTC)

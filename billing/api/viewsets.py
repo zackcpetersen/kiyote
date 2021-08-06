@@ -1,13 +1,13 @@
 from rest_framework import views
 from rest_framework.response import Response
 
-from billing.api import serializers
+from analytics.api import serializers as analytics_serializers
 from billing import controllers
 from billing import forms as billing_forms
 
 
 class BillingBaseAPIView(views.APIView):
-    def run_billing(self, form_data, controller, serializer):
+    def get_billing_data(self, form_data, controller, serializer):
         billing_data = controller(**form_data)
         billing_data.generate_queryset()
         serializer = serializer(billing_data)
@@ -18,37 +18,53 @@ class BillingBaseAPIView(views.APIView):
     def get(self, request, form, controller, serializer):
         form = form(request.GET)
         if form.is_valid():
-            return self.run_billing(form.cleaned_data, controller, serializer)
+            return self.get_billing_data(form.cleaned_data, controller, serializer)
         return Response(status=400, data=form.errors)
 
 
 class PartnerClientBillingView(BillingBaseAPIView):
     def get(self, request, **kwargs):
         form = billing_forms.BillingDateForm
-        controller = controllers.PartnerClientBillingController
-        serializer = serializers.ClientsBillingSerializer
+        controller = controllers.BillingPartnerClientController
+        serializer = analytics_serializers.ClientSerializer
         return super(PartnerClientBillingView, self).get(request, form, controller, serializer)
 
 
 class BuyerClientBillingView(BillingBaseAPIView):
     def get(self, request, **kwargs):
         form = billing_forms.BillingDateForm
-        controller = controllers.BuyerClientBillingController
-        serializer = serializers.ClientsBillingSerializer
+        controller = controllers.BillingBuyerClientController
+        serializer = analytics_serializers.ClientSerializer
         return super(BuyerClientBillingView, self).get(request, form, controller, serializer)
 
 
 class PartnerContractBillingView(BillingBaseAPIView):
     def get(self, request, **kwargs):
         form = billing_forms.ClientBillingForm
-        controller = controllers.PartnerContractBillingController
-        serializer = serializers.ContractsBillingSerializer
+        controller = controllers.BillingPartnerContractController
+        serializer = analytics_serializers.ContractSerializer
         return super(PartnerContractBillingView, self).get(request, form, controller, serializer)
 
 
 class BuyerContractBillingView(BillingBaseAPIView):
     def get(self, request, **kwargs):
         form = billing_forms.ClientBillingForm
-        controller = controllers.BuyerContractBillingController
-        serializer = serializers.ContractsBillingSerializer
+        controller = controllers.BillingBuyerContractController
+        serializer = analytics_serializers.ContractSerializer
         return super(BuyerContractBillingView, self).get(request, form, controller, serializer)
+
+
+class CampaignBillingView(BillingBaseAPIView):
+    def get(self, request, **kwargs):
+        form = billing_forms.PartnerContractBillingForm
+        controller = controllers.BillingCampaignController
+        serializer = analytics_serializers.CampaignSerializer
+        return super(CampaignBillingView, self).get(request, form, controller, serializer)
+
+
+class OfferContractBillingView(BillingBaseAPIView):
+    def get(self, request, **kwargs):
+        form = billing_forms.BuyerContractBillingForm
+        controller = controllers.BillingOfferContractController
+        serializer = analytics_serializers.OfferContractSerializer
+        return super(OfferContractBillingView, self).get(request, form, controller, serializer)

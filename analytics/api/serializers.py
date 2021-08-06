@@ -95,7 +95,7 @@ class LeadSearchSerializer(DateInitSerializer):
 
 class AnalyticsBaseSerializer(DateInitSerializer):
     totals = BaseTotalsSerializer()
-    leads = AnalyticsLeadSerializer(many=True)
+    leads = AnalyticsLeadSerializer(many=True, required=False)
     ancestors = serializers.SerializerMethodField(required=False)
 
     def get_ancestors(self, data):
@@ -125,7 +125,7 @@ class ContractSerializer(AnalyticsBaseSerializer):
 
 
 class CampaignOfferContractBaseSerializer(AnalyticsBaseSerializer):
-    client = AnalyticsIdNameSlugSerializer()
+    client = AnalyticsIdNameSlugSerializer(required=False)
     contract = AnalyticsIdNameParentSerializer()
     descendants = serializers.SerializerMethodField()
 
