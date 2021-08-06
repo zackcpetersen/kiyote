@@ -364,27 +364,34 @@ class ContractTests(TenantTestCase):
             'partner_contracts': [self.partner_contract.pk, self.partner_contract_secondary.pk]
         }
         suppression_response = self.c.post(self.bulk_edit_suppression_api_url, data=request_data)
+        relations = ContractRelation.objects.filter(
+            partner_contract__in=[self.partner_contract, self.partner_contract_secondary],
+            buyer_contract__in=[self.buyer_contract, self.buyer_contract_secondary])
         response_data = [
             {
-                'id': 1,
+                'id': relations.get(partner_contract=self.partner_contract,
+                                    buyer_contract=self.buyer_contract).pk,
                 'suppressed': suppressed,
                 'buyer_contract': self.buyer_contract.pk,
                 'partner_contract': self.partner_contract.pk
             },
             {
-                'id': 2,
+                'id': relations.get(partner_contract=self.partner_contract_secondary,
+                                    buyer_contract=self.buyer_contract).pk,
                 'suppressed': suppressed,
                 'buyer_contract': self.buyer_contract.pk,
                 'partner_contract': self.partner_contract_secondary.pk
             },
             {
-                'id': 3,
+                'id': relations.get(partner_contract=self.partner_contract,
+                                    buyer_contract=self.buyer_contract_secondary).pk,
                 'suppressed': suppressed,
                 'buyer_contract': self.buyer_contract_secondary.pk,
                 'partner_contract': self.partner_contract.pk
             },
             {
-                'id': 4,
+                'id': relations.get(partner_contract=self.partner_contract_secondary,
+                                    buyer_contract=self.buyer_contract_secondary).pk,
                 'suppressed': suppressed,
                 'buyer_contract': self.buyer_contract_secondary.pk,
                 'partner_contract': self.partner_contract_secondary.pk
@@ -392,7 +399,7 @@ class ContractTests(TenantTestCase):
         ]
 
         # Assert suppressions are correct
-        self.assertEqual(suppression_response.json(), response_data)
+        self.assertEqual(suppression_response.json(), sorted(response_data, key=lambda x: x.get('id')))
 
     def test_copy_suppressions(self):
         # Test buyer contract copy suppressions
@@ -418,7 +425,8 @@ class ContractTests(TenantTestCase):
                 "id": created_relation.pk,
                 "suppressed": new_cr.suppressed,
                 "buyer_contract": self.buyer_contract_secondary.pk,
-                "partner_contract": self.partner_contract.pk
+                "partner_contract": self.partner_contract.pk,
+                "integration_contract": None
             }],
             'existing_relations': []
         }
@@ -442,7 +450,8 @@ class ContractTests(TenantTestCase):
                 "id": ContractRelation.objects.last().pk,
                 "suppressed": new_cr.suppressed,
                 "buyer_contract": new_cr.buyer_contract.pk,
-                "partner_contract": self.partner_contract_secondary.pk
+                "partner_contract": self.partner_contract_secondary.pk,
+                "integration_contract": None
             }],
             'existing_relations': []
         }

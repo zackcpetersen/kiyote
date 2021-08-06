@@ -96,11 +96,12 @@ class SearchEducationForm(SearchForm):
         choices=search_constants.AREAS_OF_INTEREST)
     degree_level = forms.ChoiceField(choices=search_constants.DEGREE_LEVEL)
     signup_url = forms.URLField(required=False)
+    referrer_url = forms.CharField(max_length=255, required=False)
 
     def clean_birthdate(self):
         birthdate = self.cleaned_data.get('birthdate')
         if birthdate:
-            return birthdate.strftime('%Y/%m/%d')
+            return birthdate.strftime('%m/%d/%Y')
 
     def custom_clean(self):
         # Cleaning to remove full instances of model objs before saving into JSON field

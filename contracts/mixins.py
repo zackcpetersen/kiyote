@@ -14,6 +14,9 @@ from contracts import exceptions as contract_exceptions
 from forms.models import Form
 from leads.models import Lead
 
+# LEAVE IMPORTED TYPES EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
+from deliveries.types import *
+
 
 @receiver(pre_save, sender='buyers.BuyerContract')
 def check_contract_vertical(sender, instance, **kwargs):
@@ -57,6 +60,7 @@ class ContractFormMixin(models.Model):
 
 
 class StatusMixin(models.Model):
+    # todo is_active vendability check
     status = models.CharField(max_length=40,
                               choices=contract_constants.CONTRACT_STATUS_CHOICES,
                               default=contract_constants.STATUS_PAUSED)
@@ -82,7 +86,7 @@ class ContractDeliveriesMixin:
             deliveries = []
             for ancestor in self.get_ancestors(ascending=True, include_self=True):
                 if ancestor.deliveries.exists():
-                    for delivery in ancestor.deliveries.all():
+                    for delivery in ancestor.deliveries.all().order_by('order'):
                         testing = True if ancestor.inherited_status == contract_constants.STATUS_TESTING else False
                         delivery_type = eval(delivery.type)(lead_data, delivery, testing=testing)
                         deliveries.append(delivery_type.deliver())

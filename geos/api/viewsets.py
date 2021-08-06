@@ -39,10 +39,9 @@ class GeoAddLocationView(GeoView):
         form = GeoAddLocationForm(request.data)
         if form.is_valid():
             geos = form.cleaned_data.get('geos')
-            valid_locations_to_add, \
-                invalid_locations_to_add = form.cleaned_data.get(
-                    'locations') if form.cleaned_data.get(
-                        'locations') else form.cleaned_data.get('csv_file')
+            valid_locations = form.cleaned_data.get('locations') if form.cleaned_data.get(
+                'locations') else form.cleaned_data.get('csv_file')
+            invalid_locations = form.cleaned_data.get('invalid_locations')
             filtered_locations_to_add = Location.objects.none()
             found_inherited_locations = Location.objects.none()
 
@@ -60,11 +59,11 @@ class GeoAddLocationView(GeoView):
                     geo_contract.save()
                     inherited_locations, found_inherited_locations,\
                         filtered_locations_to_add = self.find_inherited_locations(
-                            geo_contract, valid_locations_to_add,
+                            geo_contract, valid_locations,
                             filtered_locations_to_add,
                             found_inherited_locations)
-                else:
-                    filtered_locations_to_add = valid_locations_to_add
+                elif valid_locations:
+                    filtered_locations_to_add = valid_locations
 
                 # if state locations uploaded to add, grab descendant postals
                 state_descendant_locations = self.get_state_descendant_locations(
@@ -76,7 +75,7 @@ class GeoAddLocationView(GeoView):
 
             serializer = ValidInvalidInheritedLocationsSerializer({
                 'valid_locations': filtered_locations_to_add,
-                'invalid_locations': invalid_locations_to_add,
+                'invalid_locations': invalid_locations,
                 'inherited_locations': found_inherited_locations})
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
@@ -87,14 +86,14 @@ class GeoAddLocationView(GeoView):
         inherited_locations = geo_contract.inherited_locations
         if hasattr(geo_contract, 'offer'):
             inherited_locations |= geo_contract.parent.inherited_locations
-
-        for location in locations_to_add:
-            if location in inherited_locations:
-                found_inherited_locations |= inherited_locations.filter(
-                    pk=location.pk)
-            else:
-                filtered_locations_to_add |= locations_to_add.filter(
-                    pk=location.pk)
+        if locations_to_add:
+            for location in locations_to_add:
+                if location in inherited_locations:
+                    found_inherited_locations |= inherited_locations.filter(
+                        pk=location.pk)
+                else:
+                    filtered_locations_to_add |= locations_to_add.filter(
+                        pk=location.pk)
         # remove duplicate inherited locations from current contract geo if
         # current contract geo location also exists as inherited location
         inherited_locations, found_inherited_locations = self.remove_duplicate_inherited_locations(
@@ -137,24 +136,23 @@ class GeoRemoveLocationView(GeoView):
         form = GeoRemoveLocationForm(request.data)
         if form.is_valid():
             geos = form.cleaned_data.get('geos')
-            valid_locations_to_remove, \
-                invalid_locations_to_remove = form.cleaned_data.get(
-                    'locations')
+            valid_locations = form.cleaned_data.get('locations')
+            invalid_locations = form.cleaned_data.get('invalid_locations')
             filtered_locations_to_remove = Location.objects.none()
             wrong_contract_locations = Location.objects.none()
 
             for geo in geos:
                 geo_contract = self.get_geo_contract(geo)
 
-                # filter locations_to_remove to make sure they belong to
-                # current contract geo
+                # filter locations_to_remove to make sure they belong to current contract geo
                 filtered_locations_to_remove, \
                     wrong_contract_locations = self.filter_removal_locations(
-                        geo_contract, valid_locations_to_remove,
-                        filtered_locations_to_remove, wrong_contract_locations)
+                        geo_contract,
+                        valid_locations,
+                        filtered_locations_to_remove,
+                        wrong_contract_locations)
 
-                # if state locations uploaded to remove, grab
-                # descendant postals
+                # if state locations uploaded to remove, grab descendant postal codes
                 descendant_locations_to_remove = self.get_state_descendant_locations(
                     geo_contract, filtered_locations_to_remove)
 
@@ -166,7 +164,7 @@ class GeoRemoveLocationView(GeoView):
 
             serializer = ValidInvalidWrongContractLocationsSerializer({
                 'valid_locations': filtered_locations_to_remove,
-                'invalid_locations': invalid_locations_to_remove,
+                'invalid_locations': invalid_locations,
                 'wrong_contract_locations': wrong_contract_locations})
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
@@ -236,26 +234,26 @@ class GeoSearchLocationsView(GeoView):
         form = GeoSearchLocationsForm(request.GET)
         if form.is_valid():
             geo_contract = self.get_geo_contract(form.cleaned_data.get('geo'))
-            valid_search_locations, \
-                invalid_search_locations = form.cleaned_data.get('locations')
+            valid_locations = form.cleaned_data.get('locations')
+            invalid_locations = form.cleaned_data.get('invalid_locations')
             found_search_locations = Location.objects.none()
             not_found_search_locations = Location.objects.none()
 
             # find locations used to search in geos
-            found_search_locations, \
-                not_found_search_locations = self.find_search_locations(
-                    geo_contract, valid_search_locations,
-                    found_search_locations, not_found_search_locations)
+            found_search_locations, not_found_search_locations = self.find_search_locations(
+                geo_contract, valid_locations,
+                found_search_locations,
+                not_found_search_locations)
 
             serializer = FoundNotFoundInvalidLocationsSerializer({
                 'found_locations': found_search_locations,
                 'not_found_locations': not_found_search_locations,
-                'invalid_locations': invalid_search_locations})
+                'invalid_locations': invalid_locations})
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 
     @staticmethod
-    def find_search_locations(geo_contract, valid_search_locations,
+    def find_search_locations(geo_contract, valid_locations,
                               found_search_locations,
                               not_found_search_locations):
         if geo_contract.toggle_geo_inheritance:
@@ -265,13 +263,11 @@ class GeoSearchLocationsView(GeoView):
         else:
             search_locations = geo_contract.geo.locations
 
-        for location in valid_search_locations:
+        for location in valid_locations:
             if location in search_locations:
-                found_search_locations |= search_locations.filter(
-                    pk=location.pk)
+                found_search_locations |= search_locations.filter(pk=location.pk)
             else:
-                not_found_search_locations |= valid_search_locations.filter(
-                    pk=location.pk)
+                not_found_search_locations |= valid_locations.filter(pk=location.pk)
 
         return found_search_locations, not_found_search_locations
 

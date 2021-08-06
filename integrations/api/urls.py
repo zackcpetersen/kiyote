@@ -6,6 +6,7 @@ from integrations.api import viewsets as integration_views
 router = routers.DefaultRouter()
 
 router.register(r'leadhoop-integrations', integration_views.LeadHoopIntegrationViewSet)
+router.register(r'leadcurrent-integrations', integration_views.LeadCurrentIntegrationViewSet)
 router.register(r'api-integration-contracts', integration_views.ApiIntegrationContractViewSet)
 router.register(r'api-integration-searches', integration_views.ApiIntegrationSearchViewSet)
 

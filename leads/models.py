@@ -39,17 +39,22 @@ class Lead(models.Model):
                     self.data.get('first_name'),
                     self.data.get('last_name'))))
 
-    def get_revenue_method_contract(self):
+    def revenue_method_contract(self):
         if self.offer and self.api_contract:
             raise AttributeError('Lead cannot have both ApiIntegrationContract and Offer')
         if self.offer:
             return self.offer.contract.parent
         return self.api_contract
 
-    def get_deliveries(self, contract):
-        lead_data = contract.form.generate_delivery_data(
-            self.data['submit_data']
-        ) if self.offer else self.data['submit_data']
+    def deliver_leads(self, contract):
+        if self.offer:
+            offer_form = contract.form.generate_delivery_data(self.data['submit_data'])
+            # TODO this may need cleaned_data
+            base_data = offer_form.data
+        else:
+            base_data = self.data['submit_data']
+        injected_fields = contract.form.get_injected_fields(self)
+        lead_data = {**base_data, **injected_fields}
         return contract.attempt_delivery(lead_data)
 
     # With larger querysets, select_related is very helpful for these properties
@@ -155,8 +160,7 @@ class Transaction(models.Model):
             return self.deliverytransaction
         elif hasattr(self, 'revenuetransaction'):
             return self.revenuetransaction
-        else:
-            return None
+        return None
 
 
 class TestEmailTransaction(Transaction):
