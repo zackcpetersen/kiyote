@@ -7,7 +7,6 @@ from accounts.models import User
 class UserSerializer(serializers.ModelSerializer):
     pass_valid = serializers.BooleanField(read_only=True)
     password = serializers.CharField(required=False, write_only=True)
-    is_admin = serializers.BooleanField(default=False)
 
     class Meta:
         model = User
