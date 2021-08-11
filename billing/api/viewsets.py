@@ -8,11 +8,12 @@ from billing import forms as billing_forms
 
 class BillingBaseAPIView(views.APIView):
     def get_billing_data(self, form_data, controller, serializer):
+        export_invoice = form_data.pop('export_invoice')
         billing_data = controller(**form_data)
         billing_data.generate_queryset()
         serializer = serializer(billing_data)
-        if form_data.get('export_invoice'):
-            return billing_data.export_invoice()
+        if export_invoice:
+            return billing_data.create_csv(billing_data.invoice_queryset)
         return Response(status=200, data=serializer.data)
 
     def get(self, request, form, controller, serializer):

@@ -11,7 +11,8 @@ from partners.models import PartnerContract
 class BillingDateForm(forms.Form):
     start_date = forms.DateTimeField(required=False)
     end_date = forms.DateTimeField(required=False)
-    get_leads = forms.BooleanField(initial=False)
+    get_leads = forms.BooleanField(required=False)
+    export_invoice = forms.BooleanField(required=False)
 
     def clean(self):
         today = datetime.datetime.now(tz=pytz.UTC)
@@ -27,6 +28,15 @@ class BillingDateForm(forms.Form):
 
         self.cleaned_data['start_date'] = self.start_of_day(self.cleaned_data['start_date'])
         self.cleaned_data['end_date'] = self.start_of_day(self.cleaned_data['end_date'])
+
+    def clean_export_invoice(self):
+        """
+        We cannot do invoices for Clients, which is the only
+        view that uses the base BillingDateForm for validation
+        """
+        if self.__class__.__name__ == 'BillingDateForm':
+            return False
+        return self.cleaned_data['export_invoice']
 
     @staticmethod
     def start_of_day(date_time):
