@@ -7,9 +7,9 @@ from billing import forms as billing_forms
 
 
 class BillingBaseAPIView(views.APIView):
-    def get_billing_data(self, form_data, controller, serializer):
+    def get_billing_data(self, form_data, controller, serializer, user):
         export_invoice = form_data.pop('export_invoice')
-        billing_data = controller(**form_data)
+        billing_data = controller(**form_data, user=user)
         billing_data.generate_queryset()
         serializer = serializer(billing_data)
         if export_invoice:
@@ -19,7 +19,7 @@ class BillingBaseAPIView(views.APIView):
     def get(self, request, form, controller, serializer):
         form = form(request.GET)
         if form.is_valid():
-            return self.get_billing_data(form.cleaned_data, controller, serializer)
+            return self.get_billing_data(form.cleaned_data, controller, serializer, request.user)
         return Response(status=400, data=form.errors)
 
 
@@ -45,6 +45,22 @@ class PartnerContractBillingView(BillingBaseAPIView):
         controller = controllers.BillingPartnerContractController
         serializer = analytics_serializers.ContractSerializer
         return super(PartnerContractBillingView, self).get(request, form, controller, serializer)
+
+
+class PartnerContractInvoiceView(BillingBaseAPIView):
+    def get(self, request, **kwargs):
+        form = billing_forms.MultiPartnerContractBillingForm
+        controller = controllers.BillingPartnerContractExportController
+        serializer = analytics_serializers.ContractSerializer
+        return super(PartnerContractInvoiceView, self).get(request, form, controller, serializer)
+
+
+class BuyerContractBillView(BillingBaseAPIView):
+    def get(self, request, **kwargs):
+        form = billing_forms.MultiBuyerContractBillingForm
+        controller = controllers.BillingBuyerContractExportController
+        serializer = analytics_serializers.ContractSerializer
+        return super(BuyerContractBillView, self).get(request, form, controller, serializer)
 
 
 class BuyerContractBillingView(BillingBaseAPIView):
