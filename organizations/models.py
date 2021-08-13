@@ -15,4 +15,7 @@ class Organization(TimestampMixin, TenantMixin):
 
 
 class Domain(DomainMixin):
-    pass
+    # TODO may want to add attr to frontend url for redirects like Xero
+    #  frontend_url = models.URLField(blank=True, null=True)
+    def __str__(self):
+        return '{}, Primary: {}'.format(self.domain, self.is_primary)

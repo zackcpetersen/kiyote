@@ -1,6 +1,7 @@
 from .base import *
 
 DEBUG = True
+DEBUG_PORT = 6969
 
 INSTALLED_APPS += [
     'debug_toolbar'
