@@ -1,0 +1,26 @@
+import json
+
+from billing import exceptions as billing_exceptions
+from billing.models import BillingIntegrationErrors
+
+
+class BaseBillingIntegrationController:
+    def __init__(self, form_data, *args, **kwargs):
+        self.form_data = form_data
+        # self.invoices = self.form_data['invoices']
+
+    def authenticate(self):
+        raise NotImplementedError("The subclass must override this method.")
+
+    def generate_invoices(self):
+        raise NotImplementedError("The subclass must override this method.")
+
+    @staticmethod
+    def parse_response(response, integration, location):
+        try:
+            parsed_response = response.json()
+            return parsed_response
+        except json.JSONDecodeError:
+            error = {location: response.content.decode('utf-8')}
+            error_instance = BillingIntegrationErrors.objects.create(integration=integration, error=error)
+            raise billing_exceptions.IntegrationErrorException(error_instance)

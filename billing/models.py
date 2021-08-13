@@ -50,4 +50,65 @@ class Invoice(BillBaseModel):
 class InvoiceLineItem(LineItemBaseModel):
     invoice = models.ForeignKey(Invoice, related_name='items', on_delete=models.CASCADE)
     # lead_type = models.CharField('Lead Types', max_length=20, blank=True, null=True,
-    #                              choices=contract_constants.PARTNER_CHOICES)
+    #                              choices=contract_billing_constants.PARTNER_CHOICES)
+
+
+class BaseBillingIntegration(models.Model):
+    domain = models.ForeignKey(Domain, on_delete=models.CASCADE)
+    integration_name = models.CharField(max_length=255, unique=True)
+
+    def save(self, *args, **kwargs):
+        if not self.domain:
+            self.domain = Domain.objects.get(is_primary=True)
+        super(BaseBillingIntegration, self).save(*args, **kwargs)
+
+    def get_type_integration(self):
+        if hasattr(self, 'xeroclientcredentials'):
+            return self.xeroclientcredentials
+        return ValueError('You must subclass the base billing integration')
+
+
+class XeroClientCredentials(BaseBillingIntegration):
+    client_id = models.CharField(max_length=255, unique=True)
+    client_secret = models.CharField(max_length=255)
+
+    # Nothing below should be seen or edited by user
+    controller = models.CharField(max_length=255, editable=False)
+    redirect_url = models.URLField(max_length=500, editable=False)
+    state = models.CharField(max_length=255, editable=False)
+    login_url = models.URLField(max_length=500, editable=False)
+
+    # Generated in authenticate method, temporary access_token for Xero access
+    access_token = models.CharField(max_length=2000, blank=True, null=True, editable=False)
+    refresh_token = models.CharField(max_length=2000, blank=True, null=True, editable=False)
+    access_token_expires = models.DateTimeField(blank=True, null=True, editable=False)
+
+    def save(self, *args, **kwargs):
+        """
+        See XeroIntegrationController.authenticate() for more details
+        """
+        if not self.domain:
+            self.domain = Domain.objects.get(is_primary=True)
+        if not self.state:
+            self.state = ''.join(random.choices(string.ascii_uppercase + string.digits, k=10))
+        if not self.controller:
+            self.controller = 'XeroIntegrationController'
+        if not self.redirect_url:
+            url = self.domain.domain  # TODO could switch this to self.domain.frontend_url
+            if settings.DEBUG:
+                url = '{}:{}'.format(url, settings.DEBUG_PORT)
+            self.redirect_url = 'http://{}/api/xero-redirect/'.format(url)
+        if self.client_id and self.redirect_url and self.state:
+            self.login_url = xero_constants.XERO_USER_AUTHORIZATION_URL.format(
+                client_id=self.client_id, redirect_url=self.redirect_url, state=self.state)
+        super(XeroClientCredentials, self).save(*args, **kwargs)
+
+    # TODO revoke access on deletion of integration
+    # def delete(self, using=None, keep_parents=False):
+        # pass
+
+
+class BillingIntegrationErrors(TimestampMixin, models.Model):
+    integration = models.ForeignKey(
+        BaseBillingIntegration, related_name='integration_errors', on_delete=models.CASCADE)
+    error = models.JSONField(default=dict)

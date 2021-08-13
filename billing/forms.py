@@ -3,6 +3,7 @@ import pytz
 
 from django import forms
 
+from billing.models import Bill, Invoice, BaseBillingIntegration
 from buyers.models import BuyerContract
 from clients.models import Client
 from partners.models import PartnerContract
