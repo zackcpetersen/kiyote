@@ -85,3 +85,38 @@ class OfferContractBillingView(BillingBaseAPIView):
         controller = controllers.BillingOfferContractController
         serializer = analytics_serializers.OfferContractSerializer
         return super(OfferContractBillingView, self).get(request, form, controller, serializer)
+
+
+class BaseInvoiceView(views.APIView):
+    def post(self, request, form, **kwargs):
+        form = form(request.data)
+        if form.is_valid():
+            controller = eval(form.cleaned_data['integration'].controller)(form_data=form.cleaned_data)
+            if controller.needs_initial_auth:
+                return controller.initial_authorization()
+            # controller.generate_invoices()
+            # integration_form = form.cleaned_data['form'](request.data)
+            # if integration_form.is_valid():
+            #     # TODO this isn't finished
+            #     controller = integration_form.cleaned_data['integration'].controller(
+            #         form_data={**form.cleaned_data, **integration_form.cleaned_data})
+            #     controller.generate_invoices()
+            #
+            #     return Response(status=200, data={'successful': True})
+            # return Response(status=400, data=integration_form.errors)
+        return Response(status=400, data=form.errors)
+
+
+class SendInvoiceView(BaseInvoiceView):
+    authentication_classes = []
+    permission_classes = []  # todo remove these
+
+    def post(self, request, **kwargs):
+        form = billing_forms.InvoiceForm
+        return super(SendInvoiceView, self).post(request=request, form=form)
+
+
+class SendBillView(BaseInvoiceView):
+    def post(self, request, **kwargs):
+        form = billing_forms.BillForm
+        return super(SendBillView, self).post(request=request, form=form)

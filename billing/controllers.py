@@ -1,5 +1,7 @@
 import datetime
 
+from django.db.models import Sum
+
 from billing.aggregations import BillingAggregationController
 from billing import constants as billing_constants
 from billing import models as billing_models
@@ -64,6 +66,11 @@ class BillingCSVExportController(BillingBaseController):
         self.bill_object = None
         self.line_item_model = None
 
+    def get_existing_bills(self):
+        # TODO implement this and return any existing bills in the response for the given date range - this can
+        #  probably take the place of get_or_create
+        pass
+
     def create_csv(self, queryset):
         rows = self.generate_row_data(queryset)
         filename = '{}_bill'.format(datetime.datetime.now())
@@ -108,8 +115,10 @@ class BillingCSVExportController(BillingBaseController):
                 self.create_line_item(instance, instance.sold_count, billing_constants.TYPE_SOLD)
                 self.create_line_item(instance, instance.rejected_count, billing_constants.TYPE_REJECTED)
                 self.create_line_item(instance, instance.returned_count, billing_constants.TYPE_RETURNED)
-        rows = self.bill_object.items.filter(quantity__gt=0).values_list(
-            'contract_name', 'quantity', 'label', 'amount')
+        rows = list(self.bill_object.items.filter(quantity__gt=0).values_list(
+            'contract_name', 'quantity', 'label', 'amount'))
+        bill_total = self.bill_object.items.aggregate(total=Sum('amount'))
+        rows.append(['total', bill_total['total']])
         return rows
 
     def create_line_item(self, instance, count, line_item_type):

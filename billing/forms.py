@@ -65,3 +65,27 @@ class PartnerContractBillingForm(BillingDateForm):
 
 class BuyerContractBillingForm(BillingDateForm):
     buyer_contract = forms.ModelChoiceField(queryset=BuyerContract.objects.all())
+
+
+class InvoiceBaseForm(forms.Form):
+    integration = forms.ModelChoiceField(queryset=BaseBillingIntegration.objects.all())
+
+    def clean_integration(self):
+        return self.cleaned_data['integration'].get_type_integration()
+
+    def clean(self):
+        """
+        This exists to standardize the Bill and Invoice names in this form so they can be used generically
+        """
+        if self.cleaned_data.get('bills'):
+            self.cleaned_data['invoices'] = self.cleaned_data['bills']
+
+
+class InvoiceForm(InvoiceBaseForm):
+    invoices = forms.ModelMultipleChoiceField(queryset=Invoice.objects.all(),
+                                              required=False  # TODO remove this
+                                              )
+
+
+class BillForm(InvoiceBaseForm):
+    bills = forms.ModelMultipleChoiceField(queryset=Bill.objects.all())

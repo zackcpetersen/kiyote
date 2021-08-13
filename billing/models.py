@@ -1,9 +1,17 @@
+import random
+import string
+
 from django.db import models
+from django.conf import settings
 
-from billing import constants
+from billing import constants as billing_constants
+from billing.controllers.xero import constants as xero_constants
 from neutron.mixins import TimestampMixin
+from organizations.models import Domain
 
-
+# TODO update bill and invoice to Payable and receivable
+# TODO add contracts M2M field back into bill and invoice - return all existing draft bills for a given month when
+#  making a request
 class BillBaseModel(TimestampMixin, models.Model):
     billing_id = models.CharField(max_length=255, null=True, blank=True)
     generator = models.ForeignKey('accounts.User',
@@ -13,8 +21,8 @@ class BillBaseModel(TimestampMixin, models.Model):
     contracts = models.JSONField(blank=True, null=True)
     amount = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
     is_draft = models.BooleanField(default=True)
-    status = models.CharField(max_length=50, choices=constants.BILL_STATUSES,
-                              default=constants.BILL_PENDING_STATUS)
+    status = models.CharField(max_length=50, choices=billing_constants.BILL_STATUSES,
+                              default=billing_constants.BILL_PENDING_STATUS)
     billing_month = models.DateField()
 
 
@@ -23,8 +31,8 @@ class LineItemBaseModel(TimestampMixin, models.Model):
     quantity = models.IntegerField()
     price = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
     amount = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
-    label = models.CharField(max_length=255, choices=constants.LINE_ITEM_TYPES,
-                             default=constants.TYPE_SOLD)
+    label = models.CharField(max_length=255, choices=billing_constants.LINE_ITEM_TYPES,
+                             default=billing_constants.TYPE_SOLD)
 
 
 class Bill(BillBaseModel):
