@@ -1,3 +1,4 @@
+import base64
 import string
 import random
 from itertools import zip_longest
@@ -25,3 +26,8 @@ def hash_obj(obj):
     if isinstance(hashed, int):
         hashed = abs(hashed)
     return str(hashed)
+
+
+def base64_encode(raw_str):
+    byte_str = raw_str.encode('ascii')
+    return base64.b64encode(byte_str)
