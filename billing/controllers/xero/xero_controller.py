@@ -15,7 +15,6 @@ class XeroIntegrationController(BaseBillingIntegrationController):
 
     def __init__(self, *args, **kwargs):
         super(XeroIntegrationController, self).__init__(*args, **kwargs)
-        self.integration = self.form_data.get('integration')
         self.xero_invoices = {}
         self.proton_invoices = {}
         self.needs_initial_auth = False
@@ -27,14 +26,11 @@ class XeroIntegrationController(BaseBillingIntegrationController):
 
         if self.integration.access_token:
             # adding 30 second buffer to make sure requests will succeed
-            now = datetime.datetime.now(tz=pytz.UTC) + datetime.timedelta(seconds=30)
+            now = datetime.datetime.now(tz=pytz.UTC) - datetime.timedelta(seconds=30)
             if self.integration.access_token_expires < now:
-                client_id = self.integration.client_id
-                client_secret = self.integration.client_secret
-                headers = self.create_headers(client_id, client_secret)
-                self.refresh_access_token(self.integration, self.base_url, headers)
+                self.refresh_access_token()
         else:
-            # User has not authorized us to access Xero at all, needs to go through auth process
+            # User has not authorized us to access Xero at all, needs to go through frontend auth process
             self.needs_initial_auth = True
 
     def get_tenant_id(self):
@@ -49,16 +45,18 @@ class XeroIntegrationController(BaseBillingIntegrationController):
 
         return tenant.get('tenantId')
 
-    @staticmethod
-    def refresh_access_token(integration, url, headers):
-        data = {'grant_type': 'refresh_token', 'refresh_token': integration.refresh_token}
-        response = requests.post(url, headers=headers, data=data)
-        parsed_response = response.json()
-        expires_in = XeroIntegrationController.get_token_expiration(parsed_response.get('expires_in'))
+    def refresh_access_token(self):
+        headers = self.create_headers(self.integration.client_id, self.integration.client_secret)
 
-        integration.access_token = parsed_response.get('access_token')
-        integration.access_token_expires = expires_in
-        integration.save()
+        data = {'grant_type': 'refresh_token', 'refresh_token': self.integration.refresh_token}
+        response = requests.post(xero_constants.XERO_REQUEST_AUTHORIZATION_URL, headers=headers, data=data)
+        parsed_response = self.parse_response(response, self.integration,
+                                              'XeroIntegrationController.refresh_access_token')
+
+        expires_in = XeroIntegrationController.get_token_expiration(parsed_response.get('expires_in'))
+        self.integration.access_token_expires = expires_in
+        self.integration.access_token = parsed_response.get('access_token')
+        self.integration.save()
 
     @staticmethod
     def get_token_expiration(expires_in_seconds):

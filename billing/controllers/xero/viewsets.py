@@ -1,7 +1,7 @@
-import json
 import requests
 
 from rest_framework import views
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from billing.controllers.xero.forms import XeroAuthenticationForm
@@ -11,6 +11,8 @@ from billing.controllers.xero.xero_controller import XeroIntegrationController
 
 
 class XeroRedirectView(views.APIView):
+    permission_classes = [AllowAny]
+
     def get(self, request):
         # https://developer.xero.com/documentation/guides/oauth2/auth-flow#3-exchange-the-code
         form = XeroAuthenticationForm(request.GET)
