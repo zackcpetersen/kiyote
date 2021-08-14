@@ -4,9 +4,9 @@ import requests
 
 from rest_framework.response import Response
 
-from billing.controllers.base_controller import BaseBillingIntegrationController
-from billing.controllers.xero import constants as xero_constants
-from billing.controllers.xero import serializers as xero_serializers
+from billing.integration_controllers.base_controller import BaseBillingIntegrationController
+from billing.integration_controllers.xero import constants as xero_constants
+from billing.integration_controllers.xero import serializers as xero_serializers
 from neutron.utils import base64_encode
 
 

@@ -4,10 +4,10 @@ from rest_framework import views
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
-from billing.controllers.xero.forms import XeroAuthenticationForm
-from billing.controllers.xero import constants as xero_constants
-from billing.controllers.xero import serializers as xero_serializers
-from billing.controllers.xero.xero_controller import XeroIntegrationController
+from billing.integration_controllers.xero.forms import XeroAuthenticationForm
+from billing.integration_controllers.xero import constants as xero_constants
+from billing.integration_controllers.xero import serializers as xero_serializers
+from billing.integration_controllers.xero.xero_controller import XeroIntegrationController
 
 
 class XeroRedirectView(views.APIView):

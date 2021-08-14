@@ -2,11 +2,12 @@ from rest_framework import views
 from rest_framework.response import Response
 
 from analytics.api import serializers as analytics_serializers
+from billing.api import serializers as billing_serializers
 from billing import controllers
 from billing import forms as billing_forms
 
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
-from billing.controllers.xero.xero_controller import XeroIntegrationController
+from billing.integration_controllers.xero.xero_controller import XeroIntegrationController
 
 
 class BillingBaseAPIView(views.APIView):
