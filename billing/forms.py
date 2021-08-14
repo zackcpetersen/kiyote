@@ -3,7 +3,7 @@ import pytz
 
 from django import forms
 
-from billing.models import Bill, Invoice, BaseBillingIntegration
+from billing.models import Payable, Receivable, BaseBillingIntegration
 from buyers.models import BuyerContract
 from clients.models import Client
 from partners.models import PartnerContract
@@ -39,27 +39,6 @@ class ClientBillingForm(BillingDateForm):
     client = forms.ModelChoiceField(queryset=Client.objects.all())
 
 
-class ExportBillForm(BillingDateForm):
-    def clean(self):
-        super(ExportBillForm, self).clean()
-        self.cleaned_data['export_invoice'] = True
-    
-    def clean_contracts(self):
-        if not self.cleaned_data.get('contracts'):
-            return self.add_error('contracts', 'You must include contracts into subclassed ExportBillForm')
-        if len(set(self.cleaned_data.get('contracts').values_list('client', flat=True))) > 1:
-            return self.add_error('contracts', 'Only contracts for the same client are allowed for a single export')
-        return self.cleaned_data['contracts']
-
-
-class MultiPartnerContractBillingForm(ExportBillForm):
-    contracts = forms.ModelMultipleChoiceField(queryset=PartnerContract.objects.all())
-
-
-class MultiBuyerContractBillingForm(ExportBillForm):
-    contracts = forms.ModelMultipleChoiceField(queryset=BuyerContract.objects.all())
-
-
 class PartnerContractBillingForm(BillingDateForm):
     partner_contract = forms.ModelChoiceField(queryset=PartnerContract.objects.all())
 
@@ -68,25 +47,46 @@ class BuyerContractBillingForm(BillingDateForm):
     buyer_contract = forms.ModelChoiceField(queryset=BuyerContract.objects.all())
 
 
+class ExportInvoiceForm(BillingDateForm):
+    def clean(self):
+        super(ExportInvoiceForm, self).clean()
+        self.cleaned_data['export_invoice'] = True
+
+    def clean_contracts(self):
+        contracts = self.cleaned_data.get('contracts')
+        if contracts and len(set(contracts.values_list('client', flat=True))) > 1:
+            return self.add_error('contracts', 'Only contracts for the same client are allowed for a single export')
+        return contracts
+
+
+class MultiPartnerContractBillingForm(ExportInvoiceForm):
+    contracts = forms.ModelMultipleChoiceField(queryset=PartnerContract.objects.all())
+
+
+class MultiBuyerContractBillingForm(ExportInvoiceForm):
+    contracts = forms.ModelMultipleChoiceField(queryset=BuyerContract.objects.all())
+
+
 class InvoiceBaseForm(forms.Form):
     integration = forms.ModelChoiceField(queryset=BaseBillingIntegration.objects.all())
 
     def clean_integration(self):
         return self.cleaned_data['integration'].get_type_integration()
 
-    def clean(self):
-        """
-        This exists to standardize the Bill and Invoice names in this form so they can be used generically
-        """
-        if self.cleaned_data.get('bills'):
-            self.cleaned_data['invoices'] = self.cleaned_data['bills']
+
+class ReceivableForm(InvoiceBaseForm):
+    receivables = forms.ModelMultipleChoiceField(queryset=Receivable.objects.all(),
+                                                 required=False  # TODO remove this
+                                                 )
+
+    def clean_receivables(self):
+        self.cleaned_data['invoices'] = self.cleaned_data['receivables']
+        return self.cleaned_data['receivables']
 
 
-class InvoiceForm(InvoiceBaseForm):
-    invoices = forms.ModelMultipleChoiceField(queryset=Invoice.objects.all(),
-                                              required=False  # TODO remove this
-                                              )
+class PayableForm(InvoiceBaseForm):
+    payables = forms.ModelMultipleChoiceField(queryset=Payable.objects.all())
 
-
-class BillForm(InvoiceBaseForm):
-    bills = forms.ModelMultipleChoiceField(queryset=Bill.objects.all())
+    def clean_payables(self):
+        self.cleaned_data['invoices'] = self.cleaned_data['payables']
+        return self.cleaned_data['payables']

@@ -47,31 +47,15 @@ class PartnerContractBillingView(BillingBaseAPIView):
     def get(self, request, **kwargs):
         form = billing_forms.ClientBillingForm
         controller = controllers.BillingPartnerContractController
-        serializer = analytics_serializers.ContractSerializer
+        serializer = billing_serializers.BillingConractSerializer
         return super(PartnerContractBillingView, self).get(request, form, controller, serializer)
-
-
-class PartnerContractInvoiceView(BillingBaseAPIView):
-    def get(self, request, **kwargs):
-        form = billing_forms.MultiPartnerContractBillingForm
-        controller = controllers.BillingPartnerContractExportController
-        serializer = analytics_serializers.ContractSerializer
-        return super(PartnerContractInvoiceView, self).get(request, form, controller, serializer)
-
-
-class BuyerContractBillView(BillingBaseAPIView):
-    def get(self, request, **kwargs):
-        form = billing_forms.MultiBuyerContractBillingForm
-        controller = controllers.BillingBuyerContractExportController
-        serializer = analytics_serializers.ContractSerializer
-        return super(BuyerContractBillView, self).get(request, form, controller, serializer)
 
 
 class BuyerContractBillingView(BillingBaseAPIView):
     def get(self, request, **kwargs):
         form = billing_forms.ClientBillingForm
         controller = controllers.BillingBuyerContractController
-        serializer = analytics_serializers.ContractSerializer
+        serializer = billing_serializers.BillingConractSerializer
         return super(BuyerContractBillingView, self).get(request, form, controller, serializer)
 
 
@@ -89,6 +73,22 @@ class OfferContractBillingView(BillingBaseAPIView):
         controller = controllers.BillingOfferContractController
         serializer = analytics_serializers.OfferContractSerializer
         return super(OfferContractBillingView, self).get(request, form, controller, serializer)
+
+
+class PartnerContractInvoiceExportView(BillingBaseAPIView):
+    def get(self, request, **kwargs):
+        form = billing_forms.MultiPartnerContractBillingForm
+        controller = controllers.BillingPartnerContractExportController
+        serializer = analytics_serializers.ContractSerializer
+        return super(PartnerContractInvoiceExportView, self).get(request, form, controller, serializer)
+
+
+class BuyerContractInvoiceExportView(BillingBaseAPIView):
+    def get(self, request, **kwargs):
+        form = billing_forms.MultiBuyerContractBillingForm
+        controller = controllers.BillingBuyerContractExportController
+        serializer = analytics_serializers.ContractSerializer
+        return super(BuyerContractInvoiceExportView, self).get(request, form, controller, serializer)
 
 
 class BaseInvoiceView(views.APIView):
@@ -116,11 +116,11 @@ class SendInvoiceView(BaseInvoiceView):
     permission_classes = []  # todo remove these
 
     def post(self, request, **kwargs):
-        form = billing_forms.InvoiceForm
+        form = billing_forms.ReceivableForm
         return super(SendInvoiceView, self).post(request=request, form=form)
 
 
 class SendBillView(BaseInvoiceView):
     def post(self, request, **kwargs):
-        form = billing_forms.BillForm
+        form = billing_forms.PayableForm
         return super(SendBillView, self).post(request=request, form=form)

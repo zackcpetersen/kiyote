@@ -59,135 +59,37 @@ class BillingBuyerClientController(BillingBaseController):
         self.clients = self.annotations(traversal, self.clients)
 
 
-class BillingCSVExportController(BillingBaseController):
-    def __init__(self, **kwargs):
-        super(BillingCSVExportController, self).__init__(**kwargs)
-        # Will be either Bill/BillLineItem or Invoice/InvoiceLineItem -- see `def create_bill_model()`
-        self.bill_object = None
-        self.line_item_model = None
-
-    def get_existing_bills(self):
-        # TODO implement this and return any existing bills in the response for the given date range - this can
-        #  probably take the place of get_or_create
-        pass
-
-    def create_csv(self, queryset):
-        rows = self.generate_row_data(queryset)
-        filename = '{}_bill'.format(datetime.datetime.now())
-        csv_controller = GenerateCSVController(
-            headers=billing_constants.bill_header_row, rows=rows, filename=filename)
-        return csv_controller.create_csv()
-
-    def get_unit_price(self, instance):
-        if self.contract_type == 'partner':
-            revenue = instance.revenue or 0
-            sold_count = instance.sold_count or 0
-            unit_price = revenue / sold_count if revenue and sold_count else 0
-        elif self.contract_type == 'buyer':
-            if isinstance(instance, OfferContract):
-                unit_price = instance.parent.rpl
-            else:
-                unit_price = instance.rpl
-        else:
-            raise NotImplementedError('All controllers below Client level must implement a `contract_type`')
-        return round(float(unit_price), 2)
-
-    def create_bill_model(self, queryset):
-        model_base = billing_models.Bill if self.contract_type == 'partner' else billing_models.Invoice
-        self.bill_object, created = model_base.objects.get_or_create(
-            billing_month=self.start_date, contracts=list(queryset.values_list('pk', flat=True)))
-        if created:
-            self.bill_object.generator = self.user
-            self.bill_object.save()
-        return created
-
-    def get_line_item_model(self):
-        if isinstance(self.bill_object, billing_models.Bill):
-            self.line_item_model = billing_models.BillLineItem
-        else:
-            self.line_item_model = billing_models.InvoiceLineItem
-
-    def generate_row_data(self, queryset):
-        created = self.create_bill_model(queryset)
-        if created:
-            self.get_line_item_model()
-            for instance in queryset:
-                self.create_line_item(instance, instance.sold_count, billing_constants.TYPE_SOLD)
-                self.create_line_item(instance, instance.rejected_count, billing_constants.TYPE_REJECTED)
-                self.create_line_item(instance, instance.returned_count, billing_constants.TYPE_RETURNED)
-        rows = list(self.bill_object.items.filter(quantity__gt=0).values_list(
-            'contract_name', 'quantity', 'label', 'amount'))
-        bill_total = self.bill_object.items.aggregate(total=Sum('amount'))
-        rows.append(['total', bill_total['total']])
-        return rows
-
-    def create_line_item(self, instance, count, line_item_type):
-        unit_price = self.get_unit_price(instance)
-        count = count if count else 0
-        total_amount = round(float(count * unit_price), 2)
-        if line_item_type is not billing_constants.TYPE_SOLD:
-            total_amount *= -1
-        self.line_item_model.objects.create(
-            contract_name=instance.name,
-            bill=self.bill_object,
-            quantity=count,
-            price=unit_price,
-            amount=total_amount,
-            label=line_item_type)
-
-
-class BillingPartnerContractExportController(BillingCSVExportController):
-    def __init__(self, contracts, **kwargs):
-        super(BillingPartnerContractExportController, self).__init__(**kwargs)
-        self.contracts = contracts
-        self.leads = self.leads.filter(campaign__contract__in=self.contracts)
-        self.contract_type = 'partner'
-
-    def generate_queryset(self):
-        traversal = 'campaign__lead'
-        self.contracts = self.annotations(traversal, self.contracts)
-        self.invoice_queryset = self.contracts
-
-
-class BillingBuyerContractExportController(BillingCSVExportController):
-    def __init__(self, contracts, **kwargs):
-        super(BillingBuyerContractExportController, self).__init__(**kwargs)
-        self.contracts = contracts
-        self.leads = self.leads.filter(offer__contract__parent__in=self.contracts)
-        self.contract_type = 'partner'
-
-    def generate_queryset(self):
-        traversal = 'offer_contracts__offer__lead'
-        self.contracts = self.annotations(traversal, self.contracts)
-        self.invoice_queryset = self.contracts
-
-
-class BillingPartnerContractController(BillingCSVExportController):
+class BillingPartnerContractController(BillingBaseController):
     def __init__(self, client, *args, **kwargs):
         super(BillingPartnerContractController, self).__init__(*args, **kwargs)
         self.client = client
         self.contracts = client.partnercontracts.all()
         self.leads = self.leads.filter(campaign__contract__in=self.contracts)
+        self.existing_invoices = billing_models.Payable.objects.filter(
+            billing_month__range=(self.start_date, self.end_date),
+            contracts__in=self.contracts)
 
     def generate_queryset(self):
         traversal = 'campaign__lead'
         self.contracts = self.annotations(traversal, self.contracts)
 
 
-class BillingBuyerContractController(BillingCSVExportController):
+class BillingBuyerContractController(BillingBaseController):
     def __init__(self, client, *args, **kwargs):
         super(BillingBuyerContractController, self).__init__(*args, **kwargs)
         self.client = client
         self.contracts = client.buyercontracts.all()
         self.leads = self.leads.filter(offer__contract__parent__in=self.contracts)
-        self.contract_type = 'buyer'
+        self.existing_invoices = billing_models.Receivable.objects.filter(
+            billing_month__range=(self.start_date, self.end_date),
+            contracts__in=self.contracts)
 
     def generate_queryset(self):
         traversal = 'offer_contracts__offer__lead'
         self.contracts = self.annotations(traversal, self.contracts)
 
 
-class BillingCampaignController(BillingCSVExportController):
+class BillingCampaignController(BillingBaseController):
     def __init__(self, partner_contract, *args, **kwargs):
         super(BillingCampaignController, self).__init__(*args, **kwargs)
         self.contract = partner_contract
@@ -200,15 +102,112 @@ class BillingCampaignController(BillingCSVExportController):
         self.invoice_queryset = self.campaigns
 
 
-class BillingOfferContractController(BillingCSVExportController):
+class BillingOfferContractController(BillingBaseController):
     def __init__(self, buyer_contract, *args, **kwargs):
         super(BillingOfferContractController, self).__init__(*args, **kwargs)
         self.contract = buyer_contract
         self.offer_contracts = buyer_contract.offer_contracts.all()
         self.leads = self.leads.filter(offer__contract__in=self.offer_contracts)
-        self.contract_type = 'buyer'
 
     def generate_queryset(self):
         traversal = 'offer__lead'
         self.offer_contracts = self.annotations(traversal, self.offer_contracts)
         self.invoice_queryset = self.offer_contracts
+
+
+class BillingCSVExportController(BillingBaseController):
+    def __init__(self, **kwargs):
+        super(BillingCSVExportController, self).__init__(**kwargs)
+        # Will be either Payable/PayableLineItem or Receivable/ReceivableLineItem -- see `def create_bill_model()`
+        self.model_base = None
+        self.draft_invoices = None
+        self.invoice_object = None
+        self.line_item_model = None
+
+    def create_csv(self, queryset):
+        rows = self.generate_row_data(queryset)
+        filename = '{}_bill'.format(datetime.datetime.now())
+        csv_controller = GenerateCSVController(
+            headers=billing_constants.bill_header_row, rows=rows, filename=filename)
+        return csv_controller.create_csv()
+
+    def get_unit_price(self, instance):
+        if self.model_base is billing_models.Payable:
+            revenue = instance.revenue or 0
+            sold_count = instance.sold_count or 0
+            unit_price = revenue / sold_count if revenue and sold_count else 0
+        elif self.model_base is billing_models.Receivable:
+            if isinstance(instance, OfferContract):
+                unit_price = instance.parent.rpl
+            else:
+                unit_price = instance.rpl
+        else:
+            raise NotImplementedError('All integration_controllers below Client '
+                                      'level must implement a `self.model_base`')
+        return round(float(unit_price), 2)
+
+    def create_bill_model(self, queryset):
+        # TODO how to check for already existing models here?
+        self.invoice_object = self.model_base.objects.create(billing_month=self.start_date)
+        self.invoice_object.contracts.add(*queryset)
+        self.invoice_object.generator = self.user
+        self.invoice_object.save()
+
+    def get_line_item_model(self):
+        if isinstance(self.invoice_object, billing_models.Payable):
+            self.line_item_model = billing_models.PayableLineItem
+        else:
+            self.line_item_model = billing_models.ReceivableLineItem
+
+    def generate_row_data(self, queryset):
+        self.create_bill_model(queryset)
+        self.get_line_item_model()
+        for instance in queryset:
+            self.create_line_item(instance, instance.sold_count, billing_constants.TYPE_SOLD)
+            self.create_line_item(instance, instance.rejected_count, billing_constants.TYPE_REJECTED)
+            self.create_line_item(instance, instance.returned_count, billing_constants.TYPE_RETURNED)
+        rows = list(self.invoice_object.items.filter(quantity__gt=0).values_list(
+            'contract_name', 'quantity', 'label', 'amount'))
+        bill_total = self.invoice_object.items.aggregate(total=Sum('amount'))
+        rows.append(['total', bill_total['total']])
+        return rows
+
+    def create_line_item(self, instance, count, line_item_type):
+        unit_price = self.get_unit_price(instance)
+        count = count if count else 0
+        total_amount = round(float(count * unit_price), 2)
+        if line_item_type is not billing_constants.TYPE_SOLD:
+            total_amount *= -1
+        self.line_item_model.objects.create(
+            contract_name=instance.name,
+            invoice=self.invoice_object,
+            quantity=count,
+            price=unit_price,
+            amount=total_amount,
+            label=line_item_type)
+
+
+class BillingPartnerContractExportController(BillingCSVExportController):
+    def __init__(self, contracts, **kwargs):
+        super(BillingPartnerContractExportController, self).__init__(**kwargs)
+        self.contracts = contracts
+        self.leads = self.leads.filter(campaign__contract__in=self.contracts)
+        self.model_base = billing_models.Payable
+
+    def generate_queryset(self):
+        traversal = 'campaign__lead'
+        self.contracts = self.annotations(traversal, self.contracts)
+        self.invoice_queryset = self.contracts
+
+
+class BillingBuyerContractExportController(BillingCSVExportController):
+    def __init__(self, contracts, **kwargs):
+        super(BillingBuyerContractExportController, self).__init__(**kwargs)
+        self.contracts = contracts
+        self.leads = self.leads.filter(offer__contract__parent__in=self.contracts)
+        self.model_base = billing_models.Receivable
+
+    def generate_queryset(self):
+        traversal = 'offer_contracts__offer__lead'
+        self.contracts = self.annotations(traversal, self.contracts)
+        self.invoice_queryset = self.contracts
