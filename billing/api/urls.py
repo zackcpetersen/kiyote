@@ -10,9 +10,9 @@ urlpatterns = [
     path('billing/buyer-contracts/', billing_views.BuyerContractBillingView.as_view()),
     path('billing/campaigns/', billing_views.CampaignBillingView.as_view()),
     path('billing/offer-contracts/', billing_views.OfferContractBillingView.as_view()),
-    path('billing/partner-contracts/invoice-export/', billing_views.PartnerContractInvoiceExportView.as_view()),
-    path('billing/buyer-contracts/bill-export/', billing_views.BuyerContractInvoiceExportView.as_view()),
-    path('billing/send-invoices/', billing_views.SendInvoiceView.as_view()),
-    path('billing/send-bills/', billing_views.SendBillView.as_view()),
+    path('billing/partner-contracts/create-drafts-payable/', billing_views.PartnerContractCreateDraftView.as_view()),
+    path('billing/buyer-contracts/create-drafts-receivable/', billing_views.BuyerContractCreateDraftView.as_view()),
+    path('billing/send-receivables/', billing_views.SendReceivableView.as_view()),
+    path('billing/send-payables/', billing_views.SendPayableView.as_view()),
     path('xero-redirect/', xero_views.XeroRedirectView.as_view())
 ]

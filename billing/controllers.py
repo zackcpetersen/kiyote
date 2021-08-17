@@ -65,9 +65,9 @@ class BillingPartnerContractController(BillingBaseController):
         self.client = client
         self.contracts = client.partnercontracts.all()
         self.leads = self.leads.filter(campaign__contract__in=self.contracts)
-        self.existing_invoices = billing_models.Payable.objects.filter(
+        self.invoices = billing_models.Payable.objects.filter(
             billing_month__range=(self.start_date, self.end_date),
-            contracts__in=self.contracts)
+            contracts__in=self.contracts).distinct()
 
     def generate_queryset(self):
         traversal = 'campaign__lead'
@@ -80,9 +80,9 @@ class BillingBuyerContractController(BillingBaseController):
         self.client = client
         self.contracts = client.buyercontracts.all()
         self.leads = self.leads.filter(offer__contract__parent__in=self.contracts)
-        self.existing_invoices = billing_models.Receivable.objects.filter(
+        self.invoices = billing_models.Receivable.objects.filter(
             billing_month__range=(self.start_date, self.end_date),
-            contracts__in=self.contracts)
+            contracts__in=self.contracts).distinct()
 
     def generate_queryset(self):
         traversal = 'offer_contracts__offer__lead'
@@ -115,21 +115,84 @@ class BillingOfferContractController(BillingBaseController):
         self.invoice_queryset = self.offer_contracts
 
 
-class BillingCSVExportController(BillingBaseController):
-    def __init__(self, **kwargs):
-        super(BillingCSVExportController, self).__init__(**kwargs)
-        # Will be either Payable/PayableLineItem or Receivable/ReceivableLineItem -- see `def create_bill_model()`
-        self.model_base = None
-        self.draft_invoices = None
-        self.invoice_object = None
+class BillingDraftCreationController(BillingBaseController):
+    def __init__(self, contracts, **kwargs):
+        super(BillingDraftCreationController, self).__init__(**kwargs)
+        # Will be either Payable/PayableLineItem or Receivable/ReceivableLineItem -- see `def find_or_create_drafts()`
+        self.invoices = []
         self.line_item_model = None
 
-    def create_csv(self, queryset):
-        rows = self.generate_row_data(queryset)
-        filename = '{}_bill'.format(datetime.datetime.now())
-        csv_controller = GenerateCSVController(
-            headers=billing_constants.bill_header_row, rows=rows, filename=filename)
-        return csv_controller.create_csv()
+        self.contracts = contracts
+        self.invoice_queryset = self.contracts
+        self.billing_ids = list(set(self.contracts.values_list('billing_id', flat=True)))
+
+    # TODO keep this and move to csv controller
+    # def create_csv(self):
+    #     rows = self.generate_row_data()
+    #     filename = '{}_bill'.format(datetime.datetime.now())
+    #     csv_controller = GenerateCSVController(
+    #         headers=billing_constants.bill_header_row, rows=rows, filename=filename)
+    #     return csv_controller.create_csv()
+    #     TODO add this too
+    #     rows.append(['billing_id', instance.billing_id])
+    #     rows = list(invoice.items.filter(quantity__gt=0).values_list(
+    #         'contract_name', 'quantity', 'label', 'amount'))
+    #     bill_total = invoice.items.aggregate(total=Sum('amount'))
+    #     rows.append(['total', bill_total['total']])
+    #     rows.append([])
+
+    def find_or_create_drafts(self):
+        """
+        Sets self.invoices with any matching existing drafts or creates new ones
+        """
+        for billing_id in self.billing_ids:
+            existing = False
+            contracts = self.invoice_queryset.filter(billing_id=billing_id)
+            matching_invoices = self.model_base.objects.filter(billing_month=self.start_date,
+                                                               contracts__in=contracts,
+                                                               billing_id=billing_id,
+                                                               is_draft=True)
+            for invoice in matching_invoices.distinct():
+                if list(invoice.contracts.all()) == list(self.invoice_queryset):
+                    self.invoices.append(invoice)
+                    existing = True
+            if not existing:
+                new_invoice = self.model_base.objects.create(billing_month=self.start_date,
+                                                             generator=self.user,
+                                                             billing_id=billing_id)
+                new_invoice.contracts.add(*contracts)
+                self.create_invoice_line_items(new_invoice)
+                self.invoices.append(new_invoice)
+
+    def create_invoice_line_items(self, invoice):
+        self.get_line_item_model(invoice)
+        for instance in self.invoice_queryset:
+            if instance.sold_count:
+                self.create_line_item(instance, invoice, instance.sold_count, billing_constants.TYPE_SOLD)
+            if instance.rejected_count:
+                self.create_line_item(instance, invoice, instance.rejected_count, billing_constants.TYPE_REJECTED)
+            if instance.returned_count:
+                self.create_line_item(instance, invoice, instance.returned_count, billing_constants.TYPE_RETURNED)
+
+    def get_line_item_model(self, model_instance):
+        if isinstance(model_instance, billing_models.Payable):
+            self.line_item_model = billing_models.PayableLineItem
+        else:
+            self.line_item_model = billing_models.ReceivableLineItem
+
+    def create_line_item(self, instance, invoice, count, line_item_type):
+        unit_price = self.get_unit_price(instance)
+        count = count if count else 0
+        total_amount = round(float(count * unit_price), 2)
+        if line_item_type is not billing_constants.TYPE_SOLD:
+            total_amount *= -1
+        self.line_item_model.objects.create(
+            contract_name=instance.name,
+            invoice=invoice,
+            quantity=count,
+            price=unit_price,
+            amount=total_amount,
+            label=line_item_type)
 
     def get_unit_price(self, instance):
         if self.model_base is billing_models.Payable:
@@ -146,68 +209,29 @@ class BillingCSVExportController(BillingBaseController):
                                       'level must implement a `self.model_base`')
         return round(float(unit_price), 2)
 
-    def create_bill_model(self, queryset):
-        # TODO how to check for already existing models here?
-        self.invoice_object = self.model_base.objects.create(billing_month=self.start_date)
-        self.invoice_object.contracts.add(*queryset)
-        self.invoice_object.generator = self.user
-        self.invoice_object.save()
 
-    def get_line_item_model(self):
-        if isinstance(self.invoice_object, billing_models.Payable):
-            self.line_item_model = billing_models.PayableLineItem
-        else:
-            self.line_item_model = billing_models.ReceivableLineItem
-
-    def generate_row_data(self, queryset):
-        self.create_bill_model(queryset)
-        self.get_line_item_model()
-        for instance in queryset:
-            self.create_line_item(instance, instance.sold_count, billing_constants.TYPE_SOLD)
-            self.create_line_item(instance, instance.rejected_count, billing_constants.TYPE_REJECTED)
-            self.create_line_item(instance, instance.returned_count, billing_constants.TYPE_RETURNED)
-        rows = list(self.invoice_object.items.filter(quantity__gt=0).values_list(
-            'contract_name', 'quantity', 'label', 'amount'))
-        bill_total = self.invoice_object.items.aggregate(total=Sum('amount'))
-        rows.append(['total', bill_total['total']])
-        return rows
-
-    def create_line_item(self, instance, count, line_item_type):
-        unit_price = self.get_unit_price(instance)
-        count = count if count else 0
-        total_amount = round(float(count * unit_price), 2)
-        if line_item_type is not billing_constants.TYPE_SOLD:
-            total_amount *= -1
-        self.line_item_model.objects.create(
-            contract_name=instance.name,
-            invoice=self.invoice_object,
-            quantity=count,
-            price=unit_price,
-            amount=total_amount,
-            label=line_item_type)
-
-
-class BillingPartnerContractExportController(BillingCSVExportController):
-    def __init__(self, contracts, **kwargs):
-        super(BillingPartnerContractExportController, self).__init__(**kwargs)
-        self.contracts = contracts
-        self.leads = self.leads.filter(campaign__contract__in=self.contracts)
+class BillingPartnerContractDraftController(BillingDraftCreationController):
+    def __init__(self, **kwargs):
+        super(BillingPartnerContractDraftController, self).__init__(**kwargs)
         self.model_base = billing_models.Payable
+        self.leads = self.leads.filter(campaign__contract__in=self.contracts)
 
     def generate_queryset(self):
         traversal = 'campaign__lead'
         self.contracts = self.annotations(traversal, self.contracts)
         self.invoice_queryset = self.contracts
+        self.find_or_create_drafts()
 
 
-class BillingBuyerContractExportController(BillingCSVExportController):
-    def __init__(self, contracts, **kwargs):
-        super(BillingBuyerContractExportController, self).__init__(**kwargs)
-        self.contracts = contracts
-        self.leads = self.leads.filter(offer__contract__parent__in=self.contracts)
+class BillingBuyerContractDraftController(BillingDraftCreationController):
+    def __init__(self, **kwargs):
+        super(BillingBuyerContractDraftController, self).__init__(**kwargs)
         self.model_base = billing_models.Receivable
+        self.leads = self.leads.filter(offer__contract__parent__in=self.contracts)
+
 
     def generate_queryset(self):
         traversal = 'offer_contracts__offer__lead'
         self.contracts = self.annotations(traversal, self.contracts)
         self.invoice_queryset = self.contracts
+        self.find_or_create_drafts()

@@ -12,12 +12,12 @@ from billing.integration_controllers.xero.xero_controller import XeroIntegration
 
 class BillingBaseAPIView(views.APIView):
     def get_billing_data(self, form_data, controller, serializer, user):
-        export_invoice = form_data.pop('export_invoice')
+        export_invoice = form_data.pop('export_invoice') if form_data.get('export_invoice') else False
         billing_data = controller(**form_data, user=user)
         billing_data.generate_queryset()
         serializer = serializer(billing_data)
         if export_invoice:
-            return billing_data.create_csv(billing_data.invoice_queryset)
+            return billing_data.create_csv()
         return Response(status=200, data=serializer.data)
 
     def get(self, request, form, controller, serializer):
@@ -47,7 +47,7 @@ class PartnerContractBillingView(BillingBaseAPIView):
     def get(self, request, **kwargs):
         form = billing_forms.ClientBillingForm
         controller = controllers.BillingPartnerContractController
-        serializer = billing_serializers.BillingConractSerializer
+        serializer = billing_serializers.BillingContractSerializer
         return super(PartnerContractBillingView, self).get(request, form, controller, serializer)
 
 
@@ -55,7 +55,7 @@ class BuyerContractBillingView(BillingBaseAPIView):
     def get(self, request, **kwargs):
         form = billing_forms.ClientBillingForm
         controller = controllers.BillingBuyerContractController
-        serializer = billing_serializers.BillingConractSerializer
+        serializer = billing_serializers.BillingContractSerializer
         return super(BuyerContractBillingView, self).get(request, form, controller, serializer)
 
 
@@ -75,20 +75,20 @@ class OfferContractBillingView(BillingBaseAPIView):
         return super(OfferContractBillingView, self).get(request, form, controller, serializer)
 
 
-class PartnerContractInvoiceExportView(BillingBaseAPIView):
+class PartnerContractCreateDraftView(BillingBaseAPIView):
     def get(self, request, **kwargs):
         form = billing_forms.MultiPartnerContractBillingForm
-        controller = controllers.BillingPartnerContractExportController
-        serializer = analytics_serializers.ContractSerializer
-        return super(PartnerContractInvoiceExportView, self).get(request, form, controller, serializer)
+        controller = controllers.BillingPartnerContractDraftController
+        serializer = billing_serializers.BillingContractSerializer
+        return super(PartnerContractCreateDraftView, self).get(request, form, controller, serializer)
 
 
-class BuyerContractInvoiceExportView(BillingBaseAPIView):
+class BuyerContractCreateDraftView(BillingBaseAPIView):
     def get(self, request, **kwargs):
         form = billing_forms.MultiBuyerContractBillingForm
-        controller = controllers.BillingBuyerContractExportController
-        serializer = analytics_serializers.ContractSerializer
-        return super(BuyerContractInvoiceExportView, self).get(request, form, controller, serializer)
+        controller = controllers.BillingBuyerContractDraftController
+        serializer = billing_serializers.BillingContractSerializer
+        return super(BuyerContractCreateDraftView, self).get(request, form, controller, serializer)
 
 
 class BaseInvoiceView(views.APIView):
@@ -111,16 +111,16 @@ class BaseInvoiceView(views.APIView):
         return Response(status=400, data=form.errors)
 
 
-class SendInvoiceView(BaseInvoiceView):
+class SendReceivableView(BaseInvoiceView):
     authentication_classes = []
     permission_classes = []  # todo remove these
 
     def post(self, request, **kwargs):
         form = billing_forms.ReceivableForm
-        return super(SendInvoiceView, self).post(request=request, form=form)
+        return super(SendReceivableView, self).post(request=request, form=form)
 
 
-class SendBillView(BaseInvoiceView):
+class SendPayableView(BaseInvoiceView):
     def post(self, request, **kwargs):
         form = billing_forms.PayableForm
-        return super(SendBillView, self).post(request=request, form=form)
+        return super(SendPayableView, self).post(request=request, form=form)

@@ -28,7 +28,6 @@ class BillingDateForm(forms.Form):
 
         self.cleaned_data['start_date'] = self.start_of_day(self.cleaned_data['start_date'])
         self.cleaned_data['end_date'] = self.start_of_day(self.cleaned_data['end_date'])
-        self.cleaned_data['export_invoice'] = False
 
     @staticmethod
     def start_of_day(date_time):
@@ -47,23 +46,20 @@ class BuyerContractBillingForm(BillingDateForm):
     buyer_contract = forms.ModelChoiceField(queryset=BuyerContract.objects.all())
 
 
-class ExportInvoiceForm(BillingDateForm):
-    def clean(self):
-        super(ExportInvoiceForm, self).clean()
-        self.cleaned_data['export_invoice'] = True
+class DraftInvoiceForm(BillingDateForm):
 
     def clean_contracts(self):
         contracts = self.cleaned_data.get('contracts')
         if contracts and len(set(contracts.values_list('client', flat=True))) > 1:
-            return self.add_error('contracts', 'Only contracts for the same client are allowed for a single export')
+            return self.add_error('contracts', 'Only contracts for the same client are allowed to create a draft')
         return contracts
 
 
-class MultiPartnerContractBillingForm(ExportInvoiceForm):
+class MultiPartnerContractBillingForm(DraftInvoiceForm):
     contracts = forms.ModelMultipleChoiceField(queryset=PartnerContract.objects.all())
 
 
-class MultiBuyerContractBillingForm(ExportInvoiceForm):
+class MultiBuyerContractBillingForm(DraftInvoiceForm):
     contracts = forms.ModelMultipleChoiceField(queryset=BuyerContract.objects.all())
 
 

@@ -90,6 +90,13 @@ class ContractDeliveriesMixin:
         raise NotImplementedError('Deliveries mixin can only be used on Buyer and Api Integration Contracts')
 
 
+class ContractBillingIdMixin(models.Model):
+    billing_id = models.CharField(max_length=255, blank=True, null=True)
+
+    class Meta:
+        abstract = True
+
+
 class ContractRelationCapsMixin(models.Model):
     caps = models.OneToOneField(Caps,
                                 on_delete=models.SET_NULL,

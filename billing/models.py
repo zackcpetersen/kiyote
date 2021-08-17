@@ -9,10 +9,6 @@ from billing.integration_controllers.xero import constants as xero_constants
 from neutron.mixins import TimestampMixin
 from organizations.models import Domain
 
-# TODO update bill and invoice to Payable and receivable
-# TODO add contracts M2M field back into bill and invoice - return all existing draft bills for a given month when
-#  making a request
-
 
 class InvoiceBaseModel(TimestampMixin, models.Model):
     billing_id = models.CharField(max_length=255, null=True, blank=True)
@@ -23,7 +19,7 @@ class InvoiceBaseModel(TimestampMixin, models.Model):
     is_draft = models.BooleanField(default=True)
     status = models.CharField(max_length=50, choices=billing_constants.BILL_STATUSES,
                               default=billing_constants.BILL_PENDING_STATUS)
-    billing_month = models.DateField()
+    billing_month = models.DateTimeField()
 
 
 class LineItemBaseModel(TimestampMixin, models.Model):

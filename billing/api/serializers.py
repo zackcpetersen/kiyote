@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from analytics.api.serializers import ContractSerializer
+from analytics.api.serializers import AnalyticsIdNameSlugSerializer, ContractSerializer
 from billing.models import Payable, Receivable
 
 
@@ -16,12 +16,13 @@ class ReceivableModelSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class BillingConractSerializer(ContractSerializer):
-    existing_invoices = serializers.SerializerMethodField()
+class BillingContractSerializer(ContractSerializer):
+    client = AnalyticsIdNameSlugSerializer(required=False)
+    invoices = serializers.SerializerMethodField()
 
-    def get_existing_invoices(self, controller):
+    def get_invoices(self, controller):
         invoice_data = []
-        for invoice in controller.existing_invoices:
+        for invoice in controller.invoices:
             if isinstance(invoice, Payable):
                 invoice_data.append(PayableModelSerializer(invoice).data)
             elif isinstance(invoice, Receivable):
