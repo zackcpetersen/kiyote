@@ -1,7 +1,7 @@
 import copy
 
 from rest_framework.authentication import SessionAuthentication, \
-    BasicAuthentication
+    TokenAuthentication
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import views, viewsets
 from rest_framework.response import Response
@@ -22,7 +22,7 @@ from search.forms import SearchEducationForm
 
 
 class SearchView(views.APIView):
-    authentication_classes = [SessionAuthentication, BasicAuthentication]
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
@@ -191,7 +191,7 @@ class CompleteOfferContent(views.APIView):
 
 
 class ParentSearchViewSet(viewsets.ReadOnlyModelViewSet):
-    authentication_classes = [SessionAuthentication, BasicAuthentication]
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
     permission_classes = [IsAuthenticated]
 
     queryset = ParentSearch.objects.all()
@@ -199,7 +199,7 @@ class ParentSearchViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class InternalSearchViewSet(viewsets.ReadOnlyModelViewSet):
-    authentication_classes = [SessionAuthentication, BasicAuthentication]
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
     permission_classes = [IsAuthenticated]
 
     queryset = InternalSearch.objects.all()

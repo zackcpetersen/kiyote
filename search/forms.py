@@ -38,12 +38,13 @@ class SearchForm(forms.Form):
         super(SearchForm, self).__init__(*args, **kwargs)
 
     def clean(self):
-        postal = Location.validate_location(
-            self.data['postal_code'], [self.data['city'], self.data['state']])
-        postal_ancestors = postal.get_ancestors()
-        self.cleaned_data['postal_code'] = postal.code
-        self.cleaned_data['city'] = postal_ancestors.get(scope=location_constants.SCOPE_CITY).code
-        self.cleaned_data['state'] = postal_ancestors.get(scope=location_constants.SCOPE_REGION).code
+        if not self.errors:
+            postal = Location.validate_location(
+                self.data['postal_code'], [self.data['city'], self.data['state']])
+            postal_ancestors = postal.get_ancestors()
+            self.cleaned_data['postal_code'] = postal.code
+            self.cleaned_data['city'] = postal_ancestors.get(scope=location_constants.SCOPE_CITY).code
+            self.cleaned_data['state'] = postal_ancestors.get(scope=location_constants.SCOPE_REGION).code
 
     def custom_clean(self):
         # Override if vertical form data needs to return
