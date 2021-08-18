@@ -11,7 +11,8 @@ from geos.forms import GeoAddLocationForm, GeoRemoveLocationForm, \
 from locations import constants
 from locations.api.serializers import InheritedLocationContractSerializer, \
     ValidInvalidInheritedLocationsSerializer, \
-    ValidInvalidWrongContractLocationsSerializer
+    ValidInvalidWrongContractLocationsSerializer, \
+    FoundNotFoundInvalidLocationsSerializer
 from locations.models import Location
 from neutron.csv_controller import GenerateCSVController
 
@@ -54,7 +55,7 @@ class GeoAddLocationView(GeoView):
 
                 # Grab inherited locations, find if locations_to_add are in
                 # inherited locations, filter out found locations
-                if form.cleaned_data.get('toggle_geo_inheritance'):
+                if form.cleaned_data.get('toggle_geo_inheritance') or geo_contract.toggle_geo_inheritance:
                     geo_contract.toggle_geo_inheritance = True
                     geo_contract.save()
                     inherited_locations, found_inherited_locations,\
@@ -85,7 +86,7 @@ class GeoAddLocationView(GeoView):
                                  found_inherited_locations):
         inherited_locations = geo_contract.inherited_locations
         if hasattr(geo_contract, 'offer'):
-            inherited_locations |= geo_contract.geo.locations.all()
+            inherited_locations |= geo_contract.parent.inherited_locations
 
         for location in locations_to_add:
             if location in inherited_locations:
@@ -235,44 +236,44 @@ class GeoSearchLocationsView(GeoView):
         form = GeoSearchLocationsForm(request.GET)
         if form.is_valid():
             geo_contract = self.get_geo_contract(form.cleaned_data.get('geo'))
-            locations_list = [location for location in
-                              form.cleaned_data.get('locations').split(',')]
+            valid_search_locations, \
+                invalid_search_locations = form.cleaned_data.get('locations')
+            found_search_locations = Location.objects.none()
+            not_found_search_locations = Location.objects.none()
 
             # find locations used to search in geos
-            found_search_locations = self.find_search_locations(
-                geo_contract, locations_list)
-            found = []
-            if found_search_locations:
-                for location in found_search_locations:
-                    found.append(location.code)
-            not_found = [code for code in locations_list if code not in found]
-            return Response(status=200,
-                            data={'found': found, 'not_found': not_found})
+            found_search_locations, \
+                not_found_search_locations = self.find_search_locations(
+                    geo_contract, valid_search_locations,
+                    found_search_locations, not_found_search_locations)
+
+            serializer = FoundNotFoundInvalidLocationsSerializer({
+                'found_locations': found_search_locations,
+                'not_found_locations': not_found_search_locations,
+                'invalid_locations': invalid_search_locations})
+            return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 
-    def find_search_locations(self, geo_contract, locations_list):
+    @staticmethod
+    def find_search_locations(geo_contract, valid_search_locations,
+                              found_search_locations,
+                              not_found_search_locations):
         if geo_contract.toggle_geo_inheritance:
             search_locations = geo_contract.inherited_locations
+            if hasattr(geo_contract, 'offer'):
+                search_locations |= geo_contract.parent.inherited_locations
         else:
             search_locations = geo_contract.geo.locations
-        found_search_locations = self.found_locations_queryset(
-            geo_contract, search_locations, locations_list)
-        return found_search_locations
 
-    @staticmethod
-    def found_locations_queryset(geo_contract, search_locations,
-                                 locations_list):
-        found_search_locations = search_locations.filter(
-            code__in=locations_list).get_descendants(
-            include_self=True).exclude(
-            scope=constants.SCOPE_CITY).distinct()
-        if hasattr(geo_contract, 'offer'):
-            found_search_locations |= geo_contract.geo.locations.filter(
-                code__in=locations_list).get_descendants(
-                include_self=True).exclude(
-                scope=constants.SCOPE_CITY).distinct()
+        for location in valid_search_locations:
+            if location in search_locations:
+                found_search_locations |= search_locations.filter(
+                    pk=location.pk)
+            else:
+                not_found_search_locations |= valid_search_locations.filter(
+                    pk=location.pk)
 
-        return found_search_locations
+        return found_search_locations, not_found_search_locations
 
 
 class GeoGetInheritedLocationContractsView(GeoView):
