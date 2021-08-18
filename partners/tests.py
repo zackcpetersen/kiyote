@@ -461,6 +461,32 @@ class PartnerContractTests(TenantTestCase):
         archived_contracts = self.c.get(self.archived_contracts_url)
         self.assertEqual(partner_contract_status_response.json(), archived_contracts.json())
 
+    def test_partner_contract_response(self):
+        url = '{}{}/'.format(self.partner_url, self.partner_contract.pk)
+        datetime_format = '%Y-%m-%dT%H:%M:%S.%fZ'
+        partner_response = self.c.get(url)
+        expected = {'id': self.partner_contract.pk, 'client_data': {'id': self.partner_contract.client.pk,
+                                                                    'name': 'Regular Client', 'slug': 'regular'},
+                    'caps': {'id': self.partner_contract.caps.pk, 'month_caps': [], 'day_caps': []}, 'children': [],
+                    'campaigns': [campaign.pk for campaign in self.partner_contract.campaign_set.all()],
+                    'ancestors': [],
+                    'alternate_ids': [{'id': code.id,
+                                       'random_id': code.random_id,
+                                       'enabled': code.enabled,
+                                       'contract': code.contract.pk
+                                       } for code in self.partner_contract.campaigncodealternateid_set.order_by('id')],
+                    'created_at': self.partner_contract.created_at.strftime(datetime_format),
+                    'updated_at': self.partner_contract.updated_at.strftime(datetime_format),
+                    'status': self.partner_contract.status, 'activate_at': self.partner_contract.activate_at,
+                    'name': self.partner_contract.name, 'ping_back_url': self.partner_contract.ping_back_url,
+                    'minimum_rpl': self.partner_contract.minimum_rpl,
+                    'warm_call_transfer': self.partner_contract.warm_call_transfer,
+                    'client': self.partner_contract.client.pk, 'parent': self.partner_contract.parent,
+                    'vertical': self.partner_contract.vertical, 'channel': self.partner_contract.channel,
+                    'pricing_tier_group': self.partner_contract.pricing_tier_group}
+
+        self.assertDictEqual(partner_response.json(), expected)
+
     def create_leads(self):
         for i in range(1, 5):
             Lead.objects.create(
