@@ -14,5 +14,6 @@ urlpatterns = [
     path('billing/buyer-contracts/create-drafts-receivable/', billing_views.BuyerContractCreateDraftView.as_view()),
     path('billing/send-receivables/', billing_views.SendReceivableView.as_view()),
     path('billing/send-payables/', billing_views.SendPayableView.as_view()),
+    path('billing/export-draft-invoices/', billing_views.ExportDraftView.as_view()),
     path('xero-redirect/', xero_views.XeroRedirectView.as_view())
 ]

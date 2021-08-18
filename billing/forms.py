@@ -3,7 +3,7 @@ import pytz
 
 from django import forms
 
-from billing.models import Payable, Receivable, BaseBillingIntegration
+from billing.models import BaseBillingIntegration, InvoiceBaseModel, Payable, Receivable
 from buyers.models import BuyerContract
 from clients.models import Client
 from partners.models import PartnerContract
@@ -61,6 +61,13 @@ class MultiPartnerContractBillingForm(DraftInvoiceForm):
 
 class MultiBuyerContractBillingForm(DraftInvoiceForm):
     contracts = forms.ModelMultipleChoiceField(queryset=BuyerContract.objects.all())
+
+
+class BillingDraftForm(forms.Form):
+    draft = forms.ModelChoiceField(queryset=InvoiceBaseModel.objects.all())
+
+    def clean_draft(self):
+        return self.cleaned_data.get('draft').get_invoice_type()
 
 
 class InvoiceBaseForm(forms.Form):

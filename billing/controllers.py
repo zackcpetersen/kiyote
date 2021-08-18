@@ -126,21 +126,6 @@ class BillingDraftCreationController(BillingBaseController):
         self.invoice_queryset = self.contracts
         self.billing_ids = list(set(self.contracts.values_list('billing_id', flat=True)))
 
-    # TODO keep this and move to csv controller
-    # def create_csv(self):
-    #     rows = self.generate_row_data()
-    #     filename = '{}_bill'.format(datetime.datetime.now())
-    #     csv_controller = GenerateCSVController(
-    #         headers=billing_constants.bill_header_row, rows=rows, filename=filename)
-    #     return csv_controller.create_csv()
-    #     TODO add this too
-    #     rows.append(['billing_id', instance.billing_id])
-    #     rows = list(invoice.items.filter(quantity__gt=0).values_list(
-    #         'contract_name', 'quantity', 'label', 'amount'))
-    #     bill_total = invoice.items.aggregate(total=Sum('amount'))
-    #     rows.append(['total', bill_total['total']])
-    #     rows.append([])
-
     def find_or_create_drafts(self):
         """
         Sets self.invoices with any matching existing drafts or creates new ones
@@ -229,9 +214,26 @@ class BillingBuyerContractDraftController(BillingDraftCreationController):
         self.model_base = billing_models.Receivable
         self.leads = self.leads.filter(offer__contract__parent__in=self.contracts)
 
-
     def generate_queryset(self):
         traversal = 'offer_contracts__offer__lead'
         self.contracts = self.annotations(traversal, self.contracts)
         self.invoice_queryset = self.contracts
         self.find_or_create_drafts()
+
+
+class BillingDraftExportController:
+    def __init__(self, form_data):
+        self.draft = form_data.get('draft')
+        self.rows = []
+
+    def create_csv(self):
+        filename = '{}_invoice'.format(datetime.datetime.now())
+
+        for row in self.draft.items.filter(quantity__gt=0).values_list('contract_name', 'quantity', 'label', 'amount'):
+            self.rows.append(row)
+        bill_total = self.draft.items.aggregate(total=Sum('amount'))
+        self.rows.append(['total', bill_total.get('total')])
+
+        csv_controller = GenerateCSVController(
+            headers=billing_constants.bill_header_row, rows=self.rows, filename=filename)
+        return csv_controller.create_csv()

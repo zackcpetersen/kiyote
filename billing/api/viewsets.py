@@ -91,6 +91,15 @@ class BuyerContractCreateDraftView(BillingBaseAPIView):
         return super(BuyerContractCreateDraftView, self).get(request, form, controller, serializer)
 
 
+class ExportDraftView(views.APIView):
+    def get(self, request):
+        form = billing_forms.BillingDraftForm(request.GET)
+        if form.is_valid():
+            controller = controllers.BillingDraftExportController(form.cleaned_data)
+            return controller.create_csv()
+        return Response(status=400, data=form.errors)
+
+
 class BaseInvoiceView(views.APIView):
     def post(self, request, form, **kwargs):
         form = form(request.data)

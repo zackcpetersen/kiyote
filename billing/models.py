@@ -21,6 +21,13 @@ class InvoiceBaseModel(TimestampMixin, models.Model):
                               default=billing_constants.BILL_PENDING_STATUS)
     billing_month = models.DateTimeField()
 
+    def get_invoice_type(self):
+        if hasattr(self, 'payable'):
+            return self.payable
+        elif hasattr(self, 'receivable'):
+            return self.receivable
+        return None
+
 
 class LineItemBaseModel(TimestampMixin, models.Model):
     contract_name = models.CharField(max_length=255)  # for use with exports
