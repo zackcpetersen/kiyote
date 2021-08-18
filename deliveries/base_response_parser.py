@@ -21,4 +21,4 @@ class BaseResponseParser:
         try:
             return response.json()
         except json.JSONDecodeError:
-            return response.content
+            return response.text
