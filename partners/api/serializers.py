@@ -72,7 +72,7 @@ class PartnerContractSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PartnerContract
-        fields = '__all__'
+        exclude = ['lft', 'rght', 'tree_id', 'level']
 
     def get_campaigns(self, partner_contract):
         return Campaign.objects.filter(
