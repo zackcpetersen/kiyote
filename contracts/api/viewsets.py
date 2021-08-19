@@ -72,6 +72,17 @@ class BulkUpdateSuppressions(views.APIView):
 
 
 class CopyContractRelations(views.APIView):
+    def post(self, request, contract_form):
+        form = contract_form(request.data)
+        if form.is_valid():
+            copied_relations = self.copy_relations(
+                form.cleaned_data['source_contract'],
+                form.cleaned_data['destination_contracts'])
+
+            serializer = CopyContractRelationSerializer(copied_relations)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
     def copy_relations(self, source, destinations):
         copy_relations = self.NewVsExistingContractRelations()
         for contract in destinations:
@@ -101,29 +112,15 @@ class CopyContractRelations(views.APIView):
 
 
 class CopyBuyerContractSuppressions(CopyContractRelations):
-    def post(self, request):
-        form = CopyBuyerContractSuppressionForm(request.data)
-        if form.is_valid():
-            copied_relations = self.copy_relations(
-                form.cleaned_data['source_contract'],
-                form.cleaned_data['destination_contracts'])
-
-            serializer = CopyContractRelationSerializer(copied_relations)
-            return Response(status=200, data=serializer.data)
-        return Response(status=400, data=form.errors)
+    def post(self, request, *args):
+        contract_form = CopyBuyerContractSuppressionForm
+        return super(CopyBuyerContractSuppressions, self).post(request, contract_form)
 
 
 class CopyPartnerContractSuppressions(CopyContractRelations):
-    def post(self, request):
-        form = CopyPartnerContractSuppressionForm(request.data)
-        if form.is_valid():
-            copied_relations = self.copy_relations(
-                form.cleaned_data['source_contract'],
-                form.cleaned_data['destination_contracts'])
-
-            serializer = CopyContractRelationSerializer(copied_relations)
-            return Response(status=200, data=serializer.data)
-        return Response(status=400, data=form.errors)
+    def post(self, request, *args):
+        contract_form = CopyPartnerContractSuppressionForm
+        return super(CopyPartnerContractSuppressions, self).post(request, contract_form)
 
 
 class VerticalViewSet(viewsets.ReadOnlyModelViewSet):

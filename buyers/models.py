@@ -74,6 +74,7 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
     locations_hash = models.ForeignKey('locations.LocationSetHash',
                                        null=True, blank=True,
                                        on_delete=models.PROTECT)
+    warm_call_transfer = models.BooleanField(default=False)
 
     def __str__(self):
         return '{} ({})'.format(self.name, self.pk)
