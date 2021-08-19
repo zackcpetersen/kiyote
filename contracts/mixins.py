@@ -17,8 +17,12 @@ from leads.models import Lead
 
 @receiver(pre_save, sender='buyers.BuyerContract')
 def check_contract_vertical(sender, instance, **kwargs):
-    if not instance.vertical:
+    if instance.vertical and instance.vertical != instance.parent.vertical:
+        raise contract_exceptions.InheritedVerticalException()
+    if not instance.vertical and not instance.parent:
         raise contract_exceptions.VerticalRequiredException(instance)
+    elif not instance.vertical and instance.parent:
+        instance.vertical = instance.parent.vertical
 
 
 @receiver(pre_save, sender='integrations.ApiIntegrationContract')
