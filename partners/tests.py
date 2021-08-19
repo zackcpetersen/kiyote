@@ -155,6 +155,20 @@ class PartnerContractTests(TenantTestCase):
         self.archived_contracts_url = '/api/archived-contracts/partners/'
         self.update_alternate_id_status_url = '/api/update-alternate-id-status/'
 
+    def test_contract_relation_caps(self):
+        """
+        Test Caps stays same after save
+        """
+        # Check for Caps on Partner Contract
+        self.assertIsInstance(self.partner_contract.caps, Caps)
+
+        # Save and check caps again
+        caps_pk = self.partner_contract.caps.pk
+        self.partner_contract.name = 'Went through caps test!'
+        self.partner_contract.save()
+
+        self.assertEqual(caps_pk, self.partner_contract.caps.pk)
+
     def test_campaign_code_generation(self):
         """
         Test generation of campaign code

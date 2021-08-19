@@ -221,6 +221,21 @@ class ContractTests(TenantTestCase):
         self.schedule_buyer_contract_api = '/api/schedule-start/buyers/'
         self.schedule_partner_contract_api = '/api/schedule-start/partners/'
 
+    def test_contract_relation_caps(self):
+        """
+        Test Caps stays same after save
+        """
+        # Check for Caps on Contract Relation
+        self.assertIsInstance(self.contract_relation.caps, Caps)
+
+        # Save and check caps again
+        caps_pk = self.contract_relation.caps.pk
+        self.contract_relation.suppressed = True
+        self.contract_relation.save()
+
+        self.assertEqual(caps_pk, self.contract_relation.caps.pk)
+
+
     def test_update_contract_relation_suppression(self):
         """
         Test Contract Relation API to update suppressions
