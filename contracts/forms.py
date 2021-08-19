@@ -29,6 +29,8 @@ class BulkUpdateSuppressionsForm(Form):
     suppressed = BooleanField(required=False)
 
     def clean(self):
+        if not self.cleaned_data.get('buyer_contracts') and not self.cleaned_data.get('integration_contracts'):
+            self.add_error('partner_contracts', 'Must pass ONE of [buyer_contracts, integration_contracts]')
         if not self.errors:
             existing = ContractRelation.objects.none()
             for partner in self.cleaned_data['partner_contracts']:
@@ -37,11 +39,6 @@ class BulkUpdateSuppressionsForm(Form):
                 existing |= partner.contract_relations.filter(buyers | integrations)
 
             self.cleaned_data['existing_relations'] = existing
-
-    def clean_partner_contracts(self):
-        if not self.cleaned_data.get('buyer_contracts') and not self.cleaned_data.get('integration_contracts'):
-            return self.add_error('partner_contracts', 'Must pass ONE of [buyer_contracts, integration_contracts]')
-        return self.cleaned_data['partner_contracts']
 
 
 class ContractSuppressionForm(Form):
@@ -60,6 +57,11 @@ class CopyBuyerContractSuppressionForm(ContractSuppressionForm):
 class CopyPartnerContractSuppressionForm(ContractSuppressionForm):
     source_contract = ModelChoiceField(PartnerContract.objects.all())
     destination_contracts = ModelMultipleChoiceField(PartnerContract.objects.all())
+
+
+class CopyIntegrationContractSuppressionForm(ContractSuppressionForm):
+    source_contract = ModelChoiceField(ApiIntegrationContract.objects.all())
+    destination_contracts = ModelMultipleChoiceField(ApiIntegrationContract.objects.all())
 
 
 class ScheduleStartForm(Form):

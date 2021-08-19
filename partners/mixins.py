@@ -64,7 +64,7 @@ class PartnerContractCapsMixin(models.Model):
         abstract = True
 
     def save(self, *args, **kwargs):
-        if not self.caps:
+        if self.caps is None:
             self.caps = Caps.objects.create()
         super(PartnerContractCapsMixin, self).save(*args, **kwargs)
 

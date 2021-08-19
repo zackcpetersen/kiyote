@@ -34,18 +34,20 @@ def add_vertical_form(sender, instance, **kwargs):
 
 
 @receiver(pre_save, sender='contracts.ContractRelation')
-def check_multiple_relations(sender, instance, **kwargs):
+def check_contract_relations(sender, instance, **kwargs):
     """
     Check that either buyer_contract or integration_contract exists and NOT both
     """
-    if instance.buyer_contract and instance.integration_contract:
-        raise contract_exceptions.MultipleRelationException()
+    both_contracts = instance.buyer_contract and instance.integration_contract
+    neither_contracts = not instance.buyer_contract and not instance.integration_contract
+    if both_contracts or neither_contracts:
+        raise contract_exceptions.ContractRelationException()
 
 
 pre_save.connect(check_contract_vertical, sender='buyers.BuyerContract')
 pre_save.connect(check_contract_vertical, sender='integrations.ApiIntegrationContract')
 pre_save.connect(add_vertical_form, sender='contracts.Vertical')
-pre_save.connect(check_multiple_relations, sender='contracts.ContractRelation')
+pre_save.connect(check_contract_relations, sender='contracts.ContractRelation')
 
 
 class ContractFormMixin(models.Model):
@@ -100,7 +102,6 @@ class ContractRelationCapsMixin(models.Model):
     caps = models.OneToOneField(Caps,
                                 on_delete=models.SET_NULL,
                                 null=True,
-                                default=True,
                                 blank=True,
                                 related_name='caps_contract_relation')
 
@@ -108,11 +109,7 @@ class ContractRelationCapsMixin(models.Model):
         abstract = True
 
     def save(self, *args, **kwargs):
-         # TODO come back to this
-        try:
-            if self.caps.pk:
-                pass
-        except models.ObjectDoesNotExist:
+        if self.caps is None:  # see Caps.__bool__ method
             self.caps = Caps.objects.create()
         super(ContractRelationCapsMixin, self).save(*args, **kwargs)
 

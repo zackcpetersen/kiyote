@@ -13,8 +13,10 @@ from caps.models import Caps
 from contracts.api.serializers import CopyContractRelationSerializer, ContractRelationSerializer, \
     SuppressionUpdateSerializer, VerticalSerializer
 from contracts.forms import BulkUpdateSuppressionsForm, ContractRelationCapsForm, CopyBuyerContractSuppressionForm, \
-    CopyPartnerContractSuppressionForm
+    CopyPartnerContractSuppressionForm, CopyIntegrationContractSuppressionForm
 from contracts.models import ContractRelation, Vertical
+from integrations.models import ApiIntegrationContract
+from partners.models import PartnerContract
 
 
 class ContractRelationViewSet(viewsets.ModelViewSet):
@@ -71,11 +73,14 @@ class CopyContractRelations(views.APIView):
         for contract in destinations:
             for relation in source.contract_relations.all().distinct():
                 buyer_contract = contract if isinstance(contract, BuyerContract) else relation.buyer_contract
-                partner_contract = contract if not isinstance(contract, BuyerContract) else relation.partner_contract
+                partner_contract = contract if isinstance(contract, PartnerContract) else relation.partner_contract
+                integration_contract = contract if isinstance(
+                    contract, ApiIntegrationContract) else relation.integration_contract
 
                 contract_relation, created = contract.contract_relations.get_or_create(
                     buyer_contract=buyer_contract,
                     partner_contract=partner_contract,
+                    integration_contract=integration_contract,
                     suppressed=relation.suppressed,
                     defaults={'caps': Caps.objects.create()})
 
@@ -110,6 +115,19 @@ class CopyBuyerContractSuppressions(CopyContractRelations):
 class CopyPartnerContractSuppressions(CopyContractRelations):
     def post(self, request):
         form = CopyPartnerContractSuppressionForm(request.data)
+        if form.is_valid():
+            copied_relations = self.copy_relations(
+                form.cleaned_data['source_contract'],
+                form.cleaned_data['destination_contracts'])
+
+            serializer = CopyContractRelationSerializer(copied_relations)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+
+class CopyIntegrationContractSuppressions(CopyContractRelations):
+    def post(self, request):
+        form = CopyIntegrationContractSuppressionForm(request.data)
         if form.is_valid():
             copied_relations = self.copy_relations(
                 form.cleaned_data['source_contract'],
