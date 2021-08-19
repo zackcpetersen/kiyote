@@ -56,7 +56,6 @@ class PartnerContractCapsMixin(models.Model):
     caps = models.OneToOneField(Caps,
                                 on_delete=models.SET_NULL,
                                 null=True,
-                                default=None,
                                 blank=True,
                                 related_name='partner_contract')
 
