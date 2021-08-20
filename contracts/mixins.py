@@ -15,9 +15,7 @@ from forms.models import Form
 from leads.models import Lead
 
 
-@receiver(pre_save, sender='buyers.BuyerContract')
-def check_buyer_contract_vertical(sender, instance, **kwargs):
-
+def check_contract_vertical(instance):
     if (parent := instance.parent) or instance.vertical:
         if parent and parent.vertical != instance.vertical:
             raise contract_exceptions.InheritedVerticalException()
@@ -25,17 +23,16 @@ def check_buyer_contract_vertical(sender, instance, **kwargs):
             instance.vertical = parent.vertical
     else:
         raise contract_exceptions.VerticalRequiredException(instance)
+
+
+@receiver(pre_save, sender='buyers.BuyerContract')
+def check_buyer_contract_vertical(sender, instance, **kwargs):
+    check_contract_vertical(instance)
 
 
 @receiver(pre_save, sender='integrations.ApiIntegrationContract')
 def check_integration_contract_vertical(sender, instance, **kwargs):
-    if (parent := instance.parent) or instance.vertical:
-        if parent and parent.vertical != instance.vertical:
-            raise contract_exceptions.InheritedVerticalException()
-        elif parent and parent.vertical and not instance.vertical:
-            instance.vertical = parent.vertical
-    else:
-        raise contract_exceptions.VerticalRequiredException(instance)
+    check_contract_vertical(instance)
 
 
 @receiver(pre_save, sender='contracts.Vertical')
@@ -52,7 +49,7 @@ pre_save.connect(add_vertical_form, sender='contracts.Vertical')
 class ContractFormMixin(models.Model):
     form = models.OneToOneField(Form,
                                 null=True, blank=True,
-                                on_delete=models.SET_NULL,)
+                                on_delete=models.SET_NULL, )
 
     class Meta:
         abstract = True
@@ -83,6 +80,7 @@ class ContractDeliveriesMixin:
     """
     Only to be used with Buyer and Api Integration Contracts
     """
+
     def attempt_delivery(self, lead_data):
         class_name = self.__class__.__name__
         if class_name in ['BuyerContract', 'ApiIntegrationContract']:
