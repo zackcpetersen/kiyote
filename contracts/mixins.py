@@ -16,18 +16,25 @@ from leads.models import Lead
 
 
 @receiver(pre_save, sender='buyers.BuyerContract')
-def check_contract_vertical(sender, instance, **kwargs):
-    if instance.vertical and instance.vertical != instance.parent.vertical:
-        raise contract_exceptions.InheritedVerticalException()
-    if not instance.vertical and not instance.parent:
+def check_buyer_contract_vertical(sender, instance, **kwargs):
+
+    if (parent := instance.parent) or instance.vertical:
+        if parent and parent.vertical != instance.vertical:
+            raise contract_exceptions.InheritedVerticalException()
+        elif parent and parent.vertical and not instance.vertical:
+            instance.vertical = parent.vertical
+    else:
         raise contract_exceptions.VerticalRequiredException(instance)
-    elif not instance.vertical and instance.parent:
-        instance.vertical = instance.parent.vertical
 
 
 @receiver(pre_save, sender='integrations.ApiIntegrationContract')
-def check_contract_vertical(sender, instance, **kwargs):
-    if not instance.vertical:
+def check_integration_contract_vertical(sender, instance, **kwargs):
+    if (parent := instance.parent) or instance.vertical:
+        if parent and parent.vertical != instance.vertical:
+            raise contract_exceptions.InheritedVerticalException()
+        elif parent and parent.vertical and not instance.vertical:
+            instance.vertical = parent.vertical
+    else:
         raise contract_exceptions.VerticalRequiredException(instance)
 
 
@@ -37,8 +44,8 @@ def add_vertical_form(sender, instance, **kwargs):
         instance.form = Form.objects.create()
 
 
-pre_save.connect(check_contract_vertical, sender='buyers.BuyerContract')
-pre_save.connect(check_contract_vertical, sender='integrations.ApiIntegrationContract')
+pre_save.connect(check_buyer_contract_vertical, sender='buyers.BuyerContract')
+pre_save.connect(check_integration_contract_vertical, sender='integrations.ApiIntegrationContract')
 pre_save.connect(add_vertical_form, sender='contracts.Vertical')
 
 
