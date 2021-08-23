@@ -75,9 +75,7 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
     locations_hash = models.ForeignKey('locations.LocationSetHash',
                                        null=True, blank=True,
                                        on_delete=models.PROTECT)
-
-    def __str__(self):
-        return '{} ({})'.format(self.name, self.pk)
+    warm_call_transfer = models.BooleanField(default=False)
 
     @property
     def ancestor_buyer_group(self):
