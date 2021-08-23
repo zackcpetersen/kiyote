@@ -23,7 +23,7 @@ class CampaignSerializer(serializers.ModelSerializer):
         model = Campaign
         fields = ['contract', 'contract_data', 'code', 'name', 'created_at',
                   'updated_at', 'client', 'client_data', 'id',
-                  'partner_ancestors']
+                  'partner_ancestors', 'path']
         read_only_fields = ['code']
 
     def get_client_data(self, campaign):
@@ -72,7 +72,7 @@ class PartnerContractSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PartnerContract
-        fields = '__all__'
+        exclude = ['lft', 'rght', 'tree_id', 'level']
 
     def get_campaigns(self, partner_contract):
         return Campaign.objects.filter(

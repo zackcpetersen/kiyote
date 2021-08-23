@@ -241,7 +241,7 @@ class OfferContractCapsMixin(models.Model, ContractCapsMixin):
         abstract = True
 
     def save(self, *args, **kwargs):
-        if not self.caps:
+        if self.caps is None:
             self.caps = Caps.objects.create()
         super(OfferContractCapsMixin, self).save(*args, **kwargs)
 
@@ -328,7 +328,7 @@ class BuyerContractCapsMixin(models.Model, ContractCapsMixin):
         abstract = True
 
     def save(self, *args, **kwargs):
-        if not self.caps:
+        if self.caps is None:
             self.caps = Caps.objects.create()
         super(BuyerContractCapsMixin, self).save(*args, **kwargs)
 

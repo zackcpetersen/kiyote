@@ -39,3 +39,10 @@ class InheritedVerticalException(APIException):
 
     def __init__(self):
         self.detail = 'Child contracts must have same vertical as parents'
+
+
+class ContractRelationException(APIException):
+    status_code = 409
+
+    def __init__(self):
+        self.detail = 'Must pick buyer OR integration for contract relation'
