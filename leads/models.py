@@ -115,8 +115,10 @@ class Lead(models.Model):
         self.save()
 
     def check_test_email(self):
-        if any(test_email in self.data.get('email') for test_email in leads_constants.TEST_EMAIL_STRINGS):
-            return True, leads_exceptions.LeadEmailIsTestException(self.data.get('email'))
+        # TODO link this to internal search params
+        if self.data.get('email'):
+            if any(test_email in self.data.get('email') for test_email in leads_constants.TEST_EMAIL_STRINGS):
+                return True, leads_exceptions.LeadEmailIsTestException(self.data.get('email'))
         return False, []
 
 

@@ -14,6 +14,9 @@ from contracts import exceptions as contract_exceptions
 from forms.models import Form
 from leads.models import Lead
 
+# LEAVE IMPORTED TYPES EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
+from deliveries.types import *
+
 
 @receiver(pre_save, sender='buyers.BuyerContract')
 def check_contract_vertical(sender, instance, **kwargs):
