@@ -76,9 +76,6 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
                                        on_delete=models.PROTECT)
     warm_call_transfer = models.BooleanField(default=False)
 
-    def __str__(self):
-        return '{} ({})'.format(self.name, self.pk)
-
     @property
     def ancestor_buyer_group(self):
         # Returns ancestor CONTRACT that contains a buyer group
