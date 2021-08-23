@@ -12,8 +12,10 @@ from caps.models import Caps
 from contracts.api.serializers import CopyContractRelationSerializer, ContractRelationSerializer, \
     SuppressionUpdateSerializer, VerticalSerializer
 from contracts.forms import BulkUpdateSuppressionsForm, ContractRelationCapsForm, CopyBuyerContractSuppressionForm, \
-    CopyPartnerContractSuppressionForm
+    CopyPartnerContractSuppressionForm, CopyIntegrationContractSuppressionForm
 from contracts.models import ContractRelation, Vertical
+from integrations.models import ApiIntegrationContract
+from partners.models import PartnerContract
 
 
 class ContractRelationViewSet(viewsets.ModelViewSet):
@@ -57,16 +59,9 @@ class BulkUpdateSuppressions(views.APIView):
     def post(self, request):
         form = BulkUpdateSuppressionsForm(request.data)
         if form.is_valid():
-            contract_relations = []
-            for buyer in form.cleaned_data['buyer_contracts']:
-                for partner in form.cleaned_data['partner_contracts']:
-                    relation = ContractRelation.objects.get_or_create(
-                        buyer_contract=buyer, partner_contract=partner)[0]
-                    relation.suppressed = form.cleaned_data['suppressed']
-                    relation.save()
-                    contract_relations.append(relation)
-            serializer = SuppressionUpdateSerializer(contract_relations, many=True)
-
+            existing = form.cleaned_data['existing_relations']
+            existing.update(suppressed=form.cleaned_data['suppressed'])
+            serializer = SuppressionUpdateSerializer(existing, many=True)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 
@@ -88,11 +83,14 @@ class CopyContractRelations(views.APIView):
         for contract in destinations:
             for relation in source.contract_relations.all().distinct():
                 buyer_contract = contract if isinstance(contract, BuyerContract) else relation.buyer_contract
-                partner_contract = contract if not isinstance(contract, BuyerContract) else relation.partner_contract
+                partner_contract = contract if isinstance(contract, PartnerContract) else relation.partner_contract
+                integration_contract = contract if isinstance(
+                    contract, ApiIntegrationContract) else relation.integration_contract
 
                 contract_relation, created = contract.contract_relations.get_or_create(
                     buyer_contract=buyer_contract,
                     partner_contract=partner_contract,
+                    integration_contract=integration_contract,
                     suppressed=relation.suppressed,
                     defaults={'caps': Caps.objects.create()})
 
@@ -121,6 +119,19 @@ class CopyPartnerContractSuppressions(CopyContractRelations):
     def post(self, request, *args):
         contract_form = CopyPartnerContractSuppressionForm
         return super(CopyPartnerContractSuppressions, self).post(request, contract_form)
+
+
+class CopyIntegrationContractSuppressions(CopyContractRelations):
+    def post(self, request):
+        form = CopyIntegrationContractSuppressionForm(request.data)
+        if form.is_valid():
+            copied_relations = self.copy_relations(
+                form.cleaned_data['source_contract'],
+                form.cleaned_data['destination_contracts'])
+
+            serializer = CopyContractRelationSerializer(copied_relations)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
 
 
 class VerticalViewSet(viewsets.ReadOnlyModelViewSet):

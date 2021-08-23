@@ -80,9 +80,6 @@ class PartnerContract(PartnerContractCapsMixin,
                                       blank=True, null=True)
     warm_call_transfer = models.BooleanField(default=False)
 
-    def __str__(self):
-        return '{} ({})'.format(self.name, self.pk)
-
     def get_alternate_ids(self):
         return self.campaigncodealternateid_set.all()
 
