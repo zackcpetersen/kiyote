@@ -30,6 +30,9 @@ class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
     vertical = models.ForeignKey(Vertical, on_delete=models.PROTECT,
                                  blank=True, null=True)
 
+    def __str__(self):
+        return '{} ({})'.format(self.name, self.pk)
+
     class Meta:
         abstract = True
 
