@@ -235,7 +235,6 @@ class ContractTests(TenantTestCase):
 
         self.assertEqual(caps_pk, self.contract_relation.caps.pk)
 
-
     def test_update_contract_relation_suppression(self):
         """
         Test Contract Relation API to update suppressions
@@ -506,15 +505,15 @@ class ContractTests(TenantTestCase):
         self.assertEqual(self.integration_contract.contract_relations.count(), 1)
 
         # Copy integration contract suppression to other integration contract
-        new_ic = ApiIntegrationContract.objects.create(
+        new_integration_contract = ApiIntegrationContract.objects.create(
             client=self.client, order=3, name='New Integration Contract', vertical=self.vertical)
-        new_cr = ContractRelation.objects.create(
-            integration_contract=new_ic,
+        new_contract_relation = ContractRelation.objects.create(
+            integration_contract=new_integration_contract,
             partner_contract=self.partner_contract,
             caps=Caps.objects.create())
 
         post_data = {
-            'source_contract': new_ic.pk,
+            'source_contract': new_integration_contract.pk,
             'destination_contracts': [self.integration_contract_secondary.pk]
         }
 
@@ -523,8 +522,8 @@ class ContractTests(TenantTestCase):
         response_data = {
             'new_relations_created': [{
                 "id": created_relation.pk,
-                "suppressed": new_cr.suppressed,
-                "buyer_contract": new_cr.buyer_contract,
+                "suppressed": new_contract_relation.suppressed,
+                "buyer_contract": new_contract_relation.buyer_contract,
                 "integration_contract": self.integration_contract_secondary.pk,
                 "partner_contract": self.partner_contract.pk
             }],
@@ -538,14 +537,15 @@ class ContractTests(TenantTestCase):
         self.assertEqual(self.buyer_contract.contract_relations.count(), 1)
 
         # Copy buyer contract suppression to other buyer contract
-        new_bc = BuyerContract.objects.create(client=self.client, name='My Contract', vertical=self.vertical)
-        new_cr = ContractRelation.objects.create(
-            buyer_contract=new_bc,
+        new_buyer_contract = BuyerContract.objects.create(client=self.client, name='My Contract',
+                                                          vertical=self.vertical)
+        new_contract_relation = ContractRelation.objects.create(
+            buyer_contract=new_buyer_contract,
             partner_contract=self.partner_contract,
             caps=Caps.objects.create())
 
         post_data = {
-            'source_contract': new_bc.pk,
+            'source_contract': new_buyer_contract.pk,
             'destination_contracts': [self.buyer_contract_secondary.pk]
         }
 
@@ -554,9 +554,9 @@ class ContractTests(TenantTestCase):
         response_data = {
             'new_relations_created': [{
                 "id": created_relation.pk,
-                "suppressed": new_cr.suppressed,
+                "suppressed": new_contract_relation.suppressed,
                 "buyer_contract": self.buyer_contract_secondary.pk,
-                "integration_contract": new_cr.integration_contract,
+                "integration_contract": new_contract_relation.integration_contract,
                 "partner_contract": self.partner_contract.pk
             }],
             'existing_relations': []
@@ -564,14 +564,14 @@ class ContractTests(TenantTestCase):
 
         self.assertEqual(copy_request.json(), response_data)
         # Copy partner contract suppression to other buyer contract
-        new_pc = PartnerContract.objects.create(client=self.client, name='PC Main')
+        new_partner_contract = PartnerContract.objects.create(client=self.client, name='PC Main')
         contract_relation_caps = Caps.objects.create()
-        new_cr = ContractRelation.objects.create(partner_contract=new_pc,
-                                                 buyer_contract=self.buyer_contract,
-                                                 caps=contract_relation_caps,
-                                                 suppressed=True)
+        new_contract_relation = ContractRelation.objects.create(partner_contract=new_partner_contract,
+                                                                buyer_contract=self.buyer_contract,
+                                                                caps=contract_relation_caps,
+                                                                suppressed=True)
         post_data = {
-            'source_contract': new_pc.pk,
+            'source_contract': new_partner_contract.pk,
             'destination_contracts': [self.partner_contract_secondary.pk]
         }
 
@@ -579,9 +579,9 @@ class ContractTests(TenantTestCase):
         response_data = {
             'new_relations_created': [{
                 "id": ContractRelation.objects.last().pk,
-                "suppressed": new_cr.suppressed,
-                "buyer_contract": new_cr.buyer_contract.pk,
-                "integration_contract": new_cr.integration_contract,
+                "suppressed": new_contract_relation.suppressed,
+                "buyer_contract": new_contract_relation.buyer_contract.pk,
+                "integration_contract": new_contract_relation.integration_contract,
                 "partner_contract": self.partner_contract_secondary.pk
             }],
             'existing_relations': []
