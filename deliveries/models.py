@@ -58,7 +58,7 @@ class BuyerDelivery(Deliveries):
                                        on_delete=models.PROTECT,
                                        related_name='deliveries')
     response_parser = models.CharField(max_length=255, choices=BUYER_RESPONSE_PARSERS)
-    preprocessor = models.CharField(max_length=255, choices=BUYER_PREPROCESSORS)
+    preprocessor = models.CharField(max_length=255, blank=True, null=True, choices=BUYER_PREPROCESSORS)
 
 
 class IntegrationDelivery(Deliveries):

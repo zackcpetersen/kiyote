@@ -14,6 +14,10 @@ from contracts import exceptions as contract_exceptions
 from forms.models import Form
 from leads.models import Lead
 
+# Must be imported for the eval statements(see attempt_delivery)
+from buyers.preprocessors import MockPreprocessor
+from deliveries.types import MockHttpPostDelivery
+
 
 @receiver(pre_save, sender='buyers.BuyerContract')
 def check_contract_vertical(sender, instance, **kwargs):
@@ -92,7 +96,7 @@ class ContractDeliveriesMixin:
                 if ancestor.deliveries.exists():
                     for delivery in ancestor.deliveries.all():
                         testing = True if ancestor.inherited_status == contract_constants.STATUS_TESTING else False
-                        processed_data = delivery.preprocess(lead_data)
+                        processed_data = eval(delivery.preprocessor).process(lead_data)
                         delivery_type = eval(delivery.type)(processed_data, delivery, testing=testing)
                         deliveries.append(delivery_type.deliver())
             return deliveries

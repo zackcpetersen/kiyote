@@ -1,5 +1,6 @@
 import inspect
 
+from buyers.preprocessors.mock_preprocessor import *
 from buyers.preprocessors.base_preprocessor import BasePreprocessor
 
 BUYER_PREPROCESSORS = [
