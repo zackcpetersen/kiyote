@@ -3,6 +3,7 @@ from django.db.models.signals import pre_save, post_save
 from django.dispatch import receiver
 
 from buyers.response_parsers import BUYER_RESPONSE_PARSERS
+from buyers.preprocessors import BUYER_PREPROCESSORS
 from deliveries import DELIVERY_METHODS
 from integrations.response_parsers import INTEGRATION_RESPONSE_PARSERS
 from neutron.mixins import TimestampMixin
@@ -57,6 +58,7 @@ class BuyerDelivery(Deliveries):
                                        on_delete=models.PROTECT,
                                        related_name='deliveries')
     response_parser = models.CharField(max_length=255, choices=BUYER_RESPONSE_PARSERS)
+    preprocessor = models.CharField(max_length=255, blank=True, null=True, choices=BUYER_PREPROCESSORS)
 
 
 class IntegrationDelivery(Deliveries):
