@@ -78,9 +78,7 @@ class PartnerContract(PartnerContractCapsMixin,
                                            null=True, blank=True)
     minimum_rpl = models.DecimalField(max_digits=20, decimal_places=2,
                                       blank=True, null=True)
-
-    def __str__(self):
-        return '{} ({})'.format(self.name, self.pk)
+    warm_call_transfer = models.BooleanField(default=False)
 
     def get_alternate_ids(self):
         return self.campaigncodealternateid_set.all()
@@ -101,6 +99,8 @@ class Campaign(TimestampMixin, DeletionProtectionMixin, models.Model):
 
     name = models.CharField(max_length=255, verbose_name='Campaign Name')
     code = models.CharField(max_length=255, unique=True)
+    path = models.CharField(max_length=255, choices=partners_constants.PATH_CHOICES,
+                            default=partners_constants.PATH_WEB)
 
     def __str__(self):
         return 'Campaign {}'.format(self.name)

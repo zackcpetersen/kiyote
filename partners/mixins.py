@@ -56,7 +56,6 @@ class PartnerContractCapsMixin(models.Model):
     caps = models.OneToOneField(Caps,
                                 on_delete=models.SET_NULL,
                                 null=True,
-                                default=None,
                                 blank=True,
                                 related_name='partner_contract')
 
@@ -64,7 +63,7 @@ class PartnerContractCapsMixin(models.Model):
         abstract = True
 
     def save(self, *args, **kwargs):
-        if not self.caps:
+        if self.caps is None:
             self.caps = Caps.objects.create()
         super(PartnerContractCapsMixin, self).save(*args, **kwargs)
 

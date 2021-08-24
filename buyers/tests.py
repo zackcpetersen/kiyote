@@ -197,6 +197,20 @@ class BuyerContractTests(TenantTestCase):
         self.fpi_url = '/api/fpi-download/'
         self.offer_url_url = '/api/offer-urls/'
 
+    def test_contract_relation_caps(self):
+        """
+        Test Caps stays same after save
+        """
+        # Check for Caps on Buyer Contract
+        self.assertIsInstance(self.buyer_contract.caps, Caps)
+
+        # Save and check caps again
+        caps_pk = self.buyer_contract.caps.pk
+        self.buyer_contract.name = 'Went through caps test!'
+        self.buyer_contract.save()
+
+        self.assertEqual(caps_pk, self.buyer_contract.caps.pk)
+
     def test_buyer_group_api(self):
         group_name = 'My First Buyer Group'
         data = {'name': group_name}
