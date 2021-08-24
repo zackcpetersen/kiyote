@@ -2,6 +2,7 @@ from decimal import Decimal
 import re
 
 from django.db import models
+from django import forms as django_forms
 
 from leads import constants as leads_constants
 from leads import exceptions as leads_exceptions
@@ -46,11 +47,30 @@ class Lead(models.Model):
             return self.offer.contract.parent
         return self.api_contract
 
-    def get_deliveries(self, contract):
-        lead_data = contract.form.generate_delivery_data(
-            self.data['submit_data']
-        ) if self.offer else self.data['submit_data']
-        return contract.attempt_delivery(lead_data)
+    def convert_to_dict(self, *args):
+        """
+        Takes any number of django_forms (args), converts them into dictionaries and returns a combined dict
+        """
+        combined_fields = {}
+        for form in args:
+            if isinstance(form, django_forms.Form):
+                for key, val in form.fields.items():
+                    initial = val.initial
+                    value = initial[0] if (isinstance(initial, list) and len(initial) == 1) else initial
+                    combined_fields.update({key: value})
+
+        return combined_fields
+
+    def get_deliveries(self, submitting_contract, delivery_contract, lead):
+        lead_data = self.data['submit_data']
+        if self.offer:
+            main_contract_fields = submitting_contract.form.generate_delivery_data(self.data['submit_data'])
+            contract_hidden_fields = submitting_contract.form.generate_hidden_fields()
+            injected_field_data = submitting_contract.form.generate_injected_fields(lead)
+
+            combined_form_data = self.convert_to_dict(main_contract_fields, contract_hidden_fields)
+            lead_data = {**combined_form_data, **injected_field_data}
+        return delivery_contract.attempt_deliveries(self, lead_data)
 
     # With larger querysets, select_related is very helpful for these properties
     @property

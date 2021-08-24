@@ -87,7 +87,7 @@ class ContractDeliveriesMixin:
     """
     Only to be used with Buyer and Api Integration Contracts
     """
-    def attempt_delivery(self, lead_data):
+    def attempt_deliveries(self, lead, lead_data):
         class_name = self.__class__.__name__
         if class_name in ['BuyerContract', 'ApiIntegrationContract']:
             deliveries = []
@@ -95,9 +95,9 @@ class ContractDeliveriesMixin:
                 if ancestor.deliveries.exists():
                     for delivery in ancestor.deliveries.all():
                         testing = True if ancestor.inherited_status == contract_constants.STATUS_TESTING else False
-                        processed_data = delivery.preprocess(lead_data)
-                        delivery_type = eval(delivery.type)(processed_data, delivery, testing=testing)
-                        deliveries.append(delivery_type.deliver())
+                        delivery_instance = eval(delivery.type)(lead_data, delivery, testing=testing)
+                        delivery_instance.deliver()
+                        deliveries.append(delivery_instance)
             return deliveries
         raise NotImplementedError('Deliveries mixin can only be used on Buyer and Api Integration Contracts')
 
