@@ -63,8 +63,8 @@ class HttpPostDelivery(BaseDelivery):
 
 
 class MockHttpPostDelivery(BaseDelivery):
-    def deliver(self):
-        self.response = constants.mock_response
+    def deliver(self, response=constants.mock_response):
+        self.response = response
         self.request = constants.mock_request
         response_parser = eval(self.response_parser)()
         self.parsed_response = response_parser.parse(self.response)
