@@ -5,10 +5,10 @@ from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
 from contracts.mixins import ContractRelationCapsMixin, ScheduledStartMixin, StatusMixin
 from forms.models import Field, Form
-from neutron.mixins import TimestampMixin
+from neutron.mixins import TimestampMixin, DeletionProtectionMixin
 
 
-class Vertical(models.Model):
+class Vertical(DeletionProtectionMixin, models.Model):
     name = models.CharField(max_length=255, unique=True,
                             choices=contract_constants.VERTICAL_CHOICES)
     form = models.OneToOneField(Form,
@@ -20,14 +20,14 @@ class Vertical(models.Model):
         return self.name
 
 
-class Contract(TimestampMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
+class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
     client = models.ForeignKey('clients.Client', on_delete=models.PROTECT,
                                related_name='%(class)ss')
     name = models.CharField(max_length=100, db_index=True)
 
     parent = TreeForeignKey('self', on_delete=models.CASCADE, null=True,
                             blank=True, related_name='children')
-    vertical = models.ForeignKey(Vertical, on_delete=models.PROTECT,
+    vertical = models.ForeignKey(Vertical, on_delete=models.SET_NULL,
                                  blank=True, null=True)
 
     def __str__(self):
