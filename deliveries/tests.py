@@ -119,7 +119,7 @@ class DeliveryTests(TenantTestCase):
         self.assertEqual(delivery.delivery.test_target, test_target)
 
     def test_preprocessor_response(self):
-        attempt = self.delivery_buyer_contract.attempt_delivery(self.lead)
+        attempt = self.delivery_buyer_contract.attempt_deliveries(self.lead)
         self.assertEqual(attempt[0].lead_data, MOCK_PREPROCESSOR_RESPONSE)
 
     def test_delivery_stage(self):
