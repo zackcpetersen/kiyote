@@ -26,7 +26,7 @@ class BaseDelivery:
 
     def preprocess(self):
         if self.delivery.preprocessor:
-            return eval(self.delivery.preprocessor).process(lead_data=self.lead_data)
+            return eval(self.delivery.preprocessor)().process(lead_data=self.lead_data)
         return self.lead_data
 
     def deliver(self):
@@ -64,6 +64,7 @@ class HttpPostDelivery(BaseDelivery):
 
 class MockHttpPostDelivery(BaseDelivery):
     def deliver(self, response=constants.mock_response):
+        self.lead_data = self.preprocess()
         self.response = response
         self.request = constants.mock_request
         response_parser = eval(self.response_parser)()
