@@ -33,8 +33,10 @@ class BuyerContractFpiForm(Form):
     csv_download = BooleanField(required=False)
 
     def clean_contract(self):
-        if not self.cleaned_data['contract'].offers:
-            msg = '{} must have at least one offer contract to generate ' \
-                  'an FPI'.format(self.cleaned_data['contract'])
-            self.add_error('contract', msg)
-        return self.cleaned_data['contract']
+        contract = self.cleaned_data.get('contract')
+        if not self.errors:
+            if contract and not contract.offers:
+                msg = '{} must have at least one offer contract to generate ' \
+                      'an FPI'.format(self.cleaned_data['contract'])
+                self.add_error('contract', msg)
+        return contract
