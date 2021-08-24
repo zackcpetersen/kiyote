@@ -96,8 +96,7 @@ class ContractDeliveriesMixin:
                     for delivery in ancestor.deliveries.all():
                         testing = True if ancestor.inherited_status == contract_constants.STATUS_TESTING else False
                         delivery_instance = eval(delivery.type)(lead_data, delivery, testing=testing)
-                        delivery_instance.deliver()
-                        deliveries.append(delivery_instance)
+                        deliveries.append(delivery_instance.deliver())
             return deliveries
         raise NotImplementedError('Deliveries mixin can only be used on Buyer and Api Integration Contracts')
 
