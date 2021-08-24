@@ -20,7 +20,7 @@ class ApiIntegrationContractCapsMixin(models.Model, ContractCapsMixin):
         abstract = True
 
     def save(self, *args, **kwargs):
-        if not self.caps:
+        if self.caps is None:
             self.caps = Caps.objects.create()
         super(ApiIntegrationContractCapsMixin, self).save(*args, **kwargs)
 
