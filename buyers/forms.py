@@ -37,6 +37,6 @@ class BuyerContractFpiForm(Form):
         if not self.errors:
             if contract and not contract.offers:
                 msg = '{} must have at least one offer contract to generate ' \
-                      'an FPI'.format(self.cleaned_data['contract'])
+                      'an FPI'.format(contract)
                 self.add_error('contract', msg)
         return contract
