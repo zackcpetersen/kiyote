@@ -7,13 +7,13 @@ from django_tenants.test.client import TenantClient
 
 from accounts.models import User
 from buyers.models import BuyerContract, BuyerGroup, Offer, OfferContract
+from integrations.models import ApiIntegrationContract
 from caps.models import MonthCap, DayCap, Caps
 from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
 from contracts.models import ContractRelation, Vertical
 from deliveries.models import BuyerDelivery
 from leads.models import Lead
-from neutron import constants as neutron_constants
 from partners.models import Campaign, PartnerContract, PricingTierGroup, \
     PricingTier
 from products.models.core_models import Brand, Product, ProductGroup
@@ -85,11 +85,39 @@ class ContractTests(TenantTestCase):
             name='PC Secondary'
         )
 
+        # Create Integration Contracts
+        self.integration_contract = ApiIntegrationContract.objects.create(
+            client=self.client,
+            order=1,
+            name='Integration Contract Main',
+            vertical=self.vertical
+        )
+        self.integration_contract_secondary = ApiIntegrationContract.objects.create(
+            client=self.client,
+            order=2,
+            name='Integration Contract Secondary',
+            vertical=self.vertical
+        )
+
         # Create Contract Relations
         self.contract_relation = ContractRelation.objects.create(
             buyer_contract=self.buyer_contract,
             partner_contract=self.partner_contract,
-            caps=Caps.objects.create()
+        )
+
+        self.contract_relation_secondary = ContractRelation.objects.create(
+            integration_contract=self.integration_contract,
+            partner_contract=self.partner_contract,
+        )
+        # These two are for def test_integration_bulk_update_suppressions(self):
+        self.contract_relation_tertiary = ContractRelation.objects.create(
+            buyer_contract=self.buyer_contract_secondary,
+            partner_contract=self.partner_contract_secondary,
+        )
+
+        self.contract_relation_quaternary = ContractRelation.objects.create(
+            integration_contract=self.integration_contract_secondary,
+            partner_contract=self.partner_contract_secondary,
         )
 
         # Create Buyer Deliveries
@@ -188,8 +216,23 @@ class ContractTests(TenantTestCase):
         self.bulk_edit_suppression_api_url = '/api/bulk-update-suppressions/'
         self.copy_partner_suppression_api = '/api/copy-partner-suppressions/'
         self.copy_buyer_suppression_api = '/api/copy-buyer-suppressions/'
+        self.copy_integration_suppression_api = '/api/copy-integration-suppressions/'
         self.schedule_buyer_contract_api = '/api/schedule-start/buyers/'
         self.schedule_partner_contract_api = '/api/schedule-start/partners/'
+
+    def test_contract_relation_caps(self):
+        """
+        Test Caps stays same after save
+        """
+        # Check for Caps on Contract Relation
+        self.assertIsInstance(self.contract_relation.caps, Caps)
+
+        # Save and check caps again
+        caps_pk = self.contract_relation.caps.pk
+        self.contract_relation.suppressed = True
+        self.contract_relation.save()
+
+        self.assertEqual(caps_pk, self.contract_relation.caps.pk)
 
     def test_update_contract_relation_suppression(self):
         """
@@ -350,81 +393,168 @@ class ContractTests(TenantTestCase):
         self.assertEqual(self.contract_relation.caps.daycap_set.get(
             date=day_date).limit, day_limit)
 
-    def test_bulk_update_suppressions(self):
+    # Returns Suppression Response for Contract_relation_pk passed in
+    def suppressed_response(self, contract_relation_pk):
         # Assert that suppression is False
-        relation_url = '{}{}/'.format(self.contract_relation_url, self.contract_relation.pk)
+        relation_url = '{}{}/'.format(self.contract_relation_url, contract_relation_pk)
         relation_response = self.c.get(relation_url)
-        self.assertFalse(relation_response.json()['suppressed'])
+        return relation_response.json()['suppressed']
 
-        # Set suppression to True
+    def test_buyer_bulk_update_suppressions(self):
+
+        is_suppressed = self.suppressed_response(contract_relation_pk=self.contract_relation.pk)
+        self.assertFalse(is_suppressed)
+
         suppressed = True
         request_data = {
             'suppressed': suppressed,
-            'buyer_contracts': [self.buyer_contract.pk, self.buyer_contract_secondary.pk],
-            'partner_contracts': [self.partner_contract.pk, self.partner_contract_secondary.pk]
+            'buyer_contracts': [self.buyer_contract.pk],
+            'partner_contracts': [self.partner_contract.pk],
         }
         suppression_response = self.c.post(self.bulk_edit_suppression_api_url, data=request_data)
-        relations = ContractRelation.objects.filter(
-            partner_contract__in=[self.partner_contract, self.partner_contract_secondary],
-            buyer_contract__in=[self.buyer_contract, self.buyer_contract_secondary])
+        # Check that the ContractRelation is suppressed
+        primary_relation = ContractRelation.objects.get(
+            partner_contract=self.partner_contract, buyer_contract=self.buyer_contract)
         response_data = [
             {
-                'id': relations.get(partner_contract=self.partner_contract,
-                                    buyer_contract=self.buyer_contract).pk,
-                'suppressed': suppressed,
-                'buyer_contract': self.buyer_contract.pk,
-                'partner_contract': self.partner_contract.pk
+                'id': primary_relation.pk,
+                'suppressed': primary_relation.suppressed,
+                'buyer_contract': primary_relation.buyer_contract.pk,
+                'partner_contract': primary_relation.partner_contract.pk,
+                'integration_contract': primary_relation.integration_contract
+            },
+        ]
+        self.assertEqual(suppression_response.json(), response_data)
+
+    def test_integration_bulk_update_suppressions(self):
+
+        is_suppressed = self.suppressed_response(contract_relation_pk=self.contract_relation_secondary.pk)
+        self.assertFalse(is_suppressed)
+
+        suppressed = True
+        request_data = {
+            'suppressed': suppressed,
+            'partner_contracts': [self.partner_contract.pk],
+            'integration_contracts': [self.integration_contract.pk],
+        }
+        suppression_response = self.c.post(self.bulk_edit_suppression_api_url, data=request_data)
+
+        # Check that the ContractRelation is suppressed
+        primary_relation = ContractRelation.objects.get(
+            partner_contract=self.partner_contract, integration_contract=self.integration_contract)
+        response_data = [
+            {
+                'id': primary_relation.pk,
+                'suppressed': primary_relation.suppressed,
+                'buyer_contract': primary_relation.buyer_contract,
+                'partner_contract': primary_relation.partner_contract.pk,
+                'integration_contract': primary_relation.integration_contract.pk
+            },
+        ]
+        self.assertEqual(suppression_response.json(), response_data)
+
+    def test_integration_buyer_bulk_update_suppressions(self):
+
+        is_buyer_suppressed = self.suppressed_response(contract_relation_pk=self.contract_relation_tertiary.pk)
+        is_integration_suppressed = self.suppressed_response(contract_relation_pk=self.contract_relation_quaternary.pk)
+
+        self.assertFalse(is_buyer_suppressed)
+        self.assertFalse(is_integration_suppressed)
+
+        # Checks if passing in integration contracts AND buyer contracts
+        suppressed = True
+        request_data = {
+            'suppressed': suppressed,
+            'buyer_contracts': [self.buyer_contract_secondary.pk],
+            'partner_contracts': [self.partner_contract_secondary.pk],
+            'integration_contracts': [self.integration_contract_secondary.pk],
+        }
+
+        suppression_response = self.c.post(self.bulk_edit_suppression_api_url, data=request_data)
+
+        buyer_relation = ContractRelation.objects.get(
+            partner_contract=self.partner_contract_secondary, buyer_contract=self.buyer_contract_secondary)
+
+        integration_relation = ContractRelation.objects.get(
+            partner_contract=self.partner_contract_secondary, integration_contract=self.integration_contract_secondary)
+
+        response_data = [
+            {
+                'id': buyer_relation.pk,
+                'suppressed': buyer_relation.suppressed,
+                'buyer_contract': buyer_relation.buyer_contract.pk,
+                'partner_contract': buyer_relation.partner_contract.pk,
+                'integration_contract': buyer_relation.integration_contract
             },
             {
-                'id': relations.get(partner_contract=self.partner_contract_secondary,
-                                    buyer_contract=self.buyer_contract).pk,
-                'suppressed': suppressed,
-                'buyer_contract': self.buyer_contract.pk,
-                'partner_contract': self.partner_contract_secondary.pk
-            },
-            {
-                'id': relations.get(partner_contract=self.partner_contract,
-                                    buyer_contract=self.buyer_contract_secondary).pk,
-                'suppressed': suppressed,
-                'buyer_contract': self.buyer_contract_secondary.pk,
-                'partner_contract': self.partner_contract.pk
-            },
-            {
-                'id': relations.get(partner_contract=self.partner_contract_secondary,
-                                    buyer_contract=self.buyer_contract_secondary).pk,
-                'suppressed': suppressed,
-                'buyer_contract': self.buyer_contract_secondary.pk,
-                'partner_contract': self.partner_contract_secondary.pk
+                'id': integration_relation.pk,
+                'suppressed': integration_relation.suppressed,
+                'buyer_contract': integration_relation.buyer_contract,
+                'partner_contract': integration_relation.partner_contract.pk,
+                'integration_contract': integration_relation.integration_contract.pk
             }
         ]
 
-        # Assert suppressions are correct
-        self.assertEqual(suppression_response.json(), sorted(response_data, key=lambda x: x.get('id')))
+        self.assertEqual(suppression_response.json(), response_data)
 
     def test_copy_suppressions(self):
-        # Test buyer contract copy suppressions
-        # Assert that bc has one contract relation
-        self.assertEqual(self.buyer_contract.contract_relations.get().partner_contract, self.partner_contract)
+        # Test integration contract copy suppressions
+        # Assert that ic has one contract relation
+        self.assertEqual(self.integration_contract.contract_relations.count(), 1)
 
-        # Copy buyer contract suppression to other buyer contract
-        new_bc = BuyerContract.objects.create(client=self.client, name='My Contract', vertical=self.vertical)
-        new_cr = ContractRelation.objects.create(
-            buyer_contract=new_bc,
+        # Copy integration contract suppression to other integration contract
+        new_integration_contract = ApiIntegrationContract.objects.create(
+            client=self.client, order=3, name='New Integration Contract', vertical=self.vertical)
+        new_contract_relation = ContractRelation.objects.create(
+            integration_contract=new_integration_contract,
             partner_contract=self.partner_contract,
             caps=Caps.objects.create())
 
         post_data = {
-            'source_contract': new_bc.pk,
+            'source_contract': new_integration_contract.pk,
+            'destination_contracts': [self.integration_contract_secondary.pk]
+        }
+
+        copy_request = self.c.post(self.copy_integration_suppression_api, data=post_data)
+        created_relation = self.integration_contract_secondary.contract_relations.last()
+        response_data = {
+            'new_relations_created': [{
+                "id": created_relation.pk,
+                "suppressed": new_contract_relation.suppressed,
+                "buyer_contract": new_contract_relation.buyer_contract,
+                "integration_contract": self.integration_contract_secondary.pk,
+                "partner_contract": self.partner_contract.pk
+            }],
+            'existing_relations': []
+        }
+
+        self.assertEqual(copy_request.json(), response_data)
+
+        # Test buyer contract copy suppressions
+        # Assert that bc has one contract relation
+        self.assertEqual(self.buyer_contract.contract_relations.count(), 1)
+
+        # Copy buyer contract suppression to other buyer contract
+        new_buyer_contract = BuyerContract.objects.create(client=self.client, name='My Contract',
+                                                          vertical=self.vertical)
+        new_contract_relation = ContractRelation.objects.create(
+            buyer_contract=new_buyer_contract,
+            partner_contract=self.partner_contract,
+            caps=Caps.objects.create())
+
+        post_data = {
+            'source_contract': new_buyer_contract.pk,
             'destination_contracts': [self.buyer_contract_secondary.pk]
         }
 
         copy_request = self.c.post(self.copy_buyer_suppression_api, data=post_data)
-        created_relation = self.buyer_contract_secondary.contract_relations.get()
+        created_relation = self.buyer_contract_secondary.contract_relations.last()
         response_data = {
             'new_relations_created': [{
                 "id": created_relation.pk,
-                "suppressed": new_cr.suppressed,
+                "suppressed": new_contract_relation.suppressed,
                 "buyer_contract": self.buyer_contract_secondary.pk,
+                "integration_contract": new_contract_relation.integration_contract,
                 "partner_contract": self.partner_contract.pk
             }],
             'existing_relations': []
@@ -432,14 +562,14 @@ class ContractTests(TenantTestCase):
 
         self.assertEqual(copy_request.json(), response_data)
         # Copy partner contract suppression to other buyer contract
-        new_pc = PartnerContract.objects.create(client=self.client, name='PC Main')
+        new_partner_contract = PartnerContract.objects.create(client=self.client, name='PC Main')
         contract_relation_caps = Caps.objects.create()
-        new_cr = ContractRelation.objects.create(partner_contract=new_pc,
-                                                 buyer_contract=self.buyer_contract,
-                                                 caps=contract_relation_caps,
-                                                 suppressed=True)
+        new_contract_relation = ContractRelation.objects.create(partner_contract=new_partner_contract,
+                                                                buyer_contract=self.buyer_contract,
+                                                                caps=contract_relation_caps,
+                                                                suppressed=True)
         post_data = {
-            'source_contract': new_pc.pk,
+            'source_contract': new_partner_contract.pk,
             'destination_contracts': [self.partner_contract_secondary.pk]
         }
 
@@ -447,8 +577,9 @@ class ContractTests(TenantTestCase):
         response_data = {
             'new_relations_created': [{
                 "id": ContractRelation.objects.last().pk,
-                "suppressed": new_cr.suppressed,
-                "buyer_contract": new_cr.buyer_contract.pk,
+                "suppressed": new_contract_relation.suppressed,
+                "buyer_contract": new_contract_relation.buyer_contract.pk,
+                "integration_contract": new_contract_relation.integration_contract,
                 "partner_contract": self.partner_contract_secondary.pk
             }],
             'existing_relations': []

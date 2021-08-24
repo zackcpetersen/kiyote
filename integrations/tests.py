@@ -5,7 +5,7 @@ from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
-from caps.models import DayCap, MonthCap
+from caps.models import DayCap, MonthCap, Caps
 from clients.models import Client
 from contracts import constants as contract_constants
 from contracts.models import Vertical
@@ -94,6 +94,20 @@ class ApiIntegrationTests(TenantTestCase):
         self.update_integration_contract_order_url = '/api/update-order/api-integration-contracts/'
         self.update_integration_contract_status_url = '/api/update-status/api-integration-contracts/'
         self.integration_caps_calendar_url = '/api/caps-calendar/integrations/{}/'
+
+    def test_contract_relation_caps(self):
+        """
+        Test Caps stays same after save
+        """
+        # Check for Caps on Partner Contract
+        self.assertIsInstance(self.integration_contract_astoria.caps, Caps)
+
+        # Save and check caps again
+        caps_pk = self.integration_contract_astoria.caps.pk
+        self.integration_contract_astoria.order = 5
+        self.integration_contract_astoria.save()
+
+        self.assertEqual(caps_pk, self.integration_contract_astoria.caps.pk)
 
     def test_bulk_update_integration_contract_order(self):
         provide_order = 1

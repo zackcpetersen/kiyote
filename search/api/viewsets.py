@@ -17,7 +17,7 @@ from search.models import InternalSearch, ParentSearch
 
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
 from integrations.controllers.leadhoop.controller import LeadHoopController
-from integrations.models import LeadHoopIntegrationSearch
+from integrations.models import LeadHoopIntegrationSearch, LeadCurrentIntegrationSearch
 from search.forms import SearchEducationForm
 
 
@@ -91,7 +91,7 @@ class SearchView(views.APIView):
             if is_vendable:
                 vendable_integration_contract_pks.append(integration_contract.pk)
             else:
-                vendability_exceptions.append(exceptions)
+                vendability_exceptions.extend(exceptions)
 
         if vendability_exceptions:
             self.save_vendability_exceptions(parent_search, vendability_exceptions)
@@ -183,7 +183,7 @@ class SearchView(views.APIView):
 
     @staticmethod
     def save_vendability_exceptions(parent_search, exceptions):
-        parent_search.integration_search_exceptions = exceptions
+        parent_search.integration_search_exceptions = str(exceptions)
         parent_search.save()
 
 

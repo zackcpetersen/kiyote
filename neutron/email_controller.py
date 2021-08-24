@@ -1,6 +1,7 @@
 from django.core.mail import send_mail
-
 from django.conf import settings
+
+from organizations.models import Domain
 
 
 class EmailController:
@@ -14,8 +15,9 @@ class EmailController:
 
     @staticmethod
     def create_rand_pass_content(user, password):
-        return 'Temporary password created for {} {}\n\nEmail: {}\n\nPassword: {}'.format(
-            user.first_name, user.last_name, user.email, password)
+        # TODO update neutron.neutroninteractive.com to dynamic tenant url
+        return 'Temporary password created for {} {}\n\nEmail: {}\n\nPassword: {}\n\nSign in at {}'.format(
+            user.first_name, user.last_name, user.email, password, 'neutron.neutroninteractive.com')
 
     @staticmethod
     def create_account_creation_subject(email):

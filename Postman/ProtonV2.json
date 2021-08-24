@@ -1,0 +1,742 @@
+{
+	"info": {
+		"_postman_id": "3ef70fee-c96f-4983-bcb6-d653c6e33e84",
+		"name": "ProtonV2 Endpoints",
+		"description": "Proton V2 Endpoints",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Accounts",
+			"item": [
+				{
+					"name": "GET",
+					"item": [
+						{
+							"name": "CurrentUser",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{url}}current-user/",
+									"host": [
+										"{{url}}current-user"
+									],
+									"path": [
+										""
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Analytics",
+			"item": [
+				{
+					"name": "GET",
+					"item": [
+						{
+							"name": "Partner Client Analytics",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{url}}analytics/buyer-clients/?start_date=2021-08-10&end_date=2021-08-12",
+									"host": [
+										"{{url}}analytics"
+									],
+									"path": [
+										"buyer-clients",
+										""
+									],
+									"query": [
+										{
+											"key": "start_date",
+											"value": "2021-08-10"
+										},
+										{
+											"key": "end_date",
+											"value": "2021-08-12"
+										},
+										{
+											"key": "csv_download",
+											"value": null,
+											"disabled": true
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Buyer Client Analytics",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": null
+							},
+							"response": []
+						},
+						{
+							"name": "Partner Contract Analytics",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{url}}analytics/partner-contracts/?client=1",
+									"host": [
+										"{{url}}analytics"
+									],
+									"path": [
+										"partner-contracts",
+										""
+									],
+									"query": [
+										{
+											"key": "client",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Buyer Contract Analytics",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{url}}analytics/buyer-contracts/?client=1",
+									"host": [
+										"{{url}}analytics"
+									],
+									"path": [
+										"buyer-contracts",
+										""
+									],
+									"query": [
+										{
+											"key": "client",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Campaign Analytics",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{url}}analytics/campaigns/?partner_contract=1",
+									"host": [
+										"{{url}}analytics"
+									],
+									"path": [
+										"campaigns",
+										""
+									],
+									"query": [
+										{
+											"key": "partner_contract",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Offer Contracts Analytics",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{url}}analytics/offer-contracts/?buyer_contract=1",
+									"host": [
+										"{{url}}analytics"
+									],
+									"path": [
+										"offer-contracts",
+										""
+									],
+									"query": [
+										{
+											"key": "buyer_contract",
+											"value": "1"
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Lead Analytics",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{url}}analytics/leads/?campaign=1",
+									"host": [
+										"{{url}}analytics"
+									],
+									"path": [
+										"leads",
+										""
+									],
+									"query": [
+										{
+											"key": "campaign",
+											"value": "1"
+										},
+										{
+											"key": "offer_contract",
+											"value": "1",
+											"disabled": true
+										}
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Lead Search Analytics",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{url}}analytics/lead-search/",
+									"host": [
+										"{{url}}analytics"
+									],
+									"path": [
+										"lead-search",
+										""
+									],
+									"query": [
+										{
+											"key": "ids",
+											"value": null,
+											"disabled": true
+										},
+										{
+											"key": "emails",
+											"value": "",
+											"disabled": true
+										},
+										{
+											"key": "csv_download",
+											"value": "False",
+											"disabled": true
+										}
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Buyer",
+			"item": [
+				{
+					"name": "GET",
+					"item": [
+						{
+							"name": "Buyer Caps-Calendar",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{url}}caps-calendar/buyers/1/",
+									"host": [
+										"{{url}}caps-calendar"
+									],
+									"path": [
+										"buyers",
+										"1",
+										""
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Offer Caps-Calendar",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{url}}caps-calendar/offer-contracts/1/",
+									"host": [
+										"{{url}}caps-calendar"
+									],
+									"path": [
+										"offer-contracts",
+										"1",
+										""
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Archived Buyer Contracts",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{url}}archived-contracts/buyers/",
+									"host": [
+										"{{url}}archived-contracts"
+									],
+									"path": [
+										"buyers",
+										""
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Archived Offer Contracts",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{url}}archived-contracts/offers/",
+									"host": [
+										"{{url}}archived-contracts"
+									],
+									"path": [
+										"offers",
+										""
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Buyer Contract FPI(field posting instructions)",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{url}}fpi-download/?contract=1",
+									"host": [
+										"{{url}}fpi-download"
+									],
+									"path": [
+										""
+									],
+									"query": [
+										{
+											"key": "contract",
+											"value": "1"
+										},
+										{
+											"key": "csv_download",
+											"value": null,
+											"disabled": true
+										}
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "POST",
+					"item": [
+						{
+							"name": "Bulk BuyerContract Status",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n    \"status\": \"paused\",\r\n    \"contracts\": [4, 5, 6]\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{url}}update-status/buyers/",
+									"host": [
+										"{{url}}update-status"
+									],
+									"path": [
+										"buyers",
+										""
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Bulk OfferContract Status",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n    \"status\": \"archived\",\r\n    \"contracts\": [4, 5, 6]\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{url}}update-status/offers/",
+									"host": [
+										"{{url}}update-status"
+									],
+									"path": [
+										"offers",
+										""
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Buyer Schedule Start",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n    \"start\": \"2021-08-10\",\r\n    \"contracts\": [4, 5, 6]\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{url}}schedule-start/buyers/",
+									"host": [
+										"{{url}}schedule-start"
+									],
+									"path": [
+										"buyers",
+										""
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Offer Schedule Start",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\r\n    \"start\": \"2021-08-10\",\r\n    \"contracts\": [4, 5, 6]\r\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{url}}schedule-start/offers/",
+									"host": [
+										"{{url}}schedule-start"
+									],
+									"path": [
+										"offers",
+										""
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Caps",
+			"item": [
+				{
+					"name": "GET",
+					"item": [
+						{
+							"name": "Caps",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{url}}caps/",
+									"host": [
+										"{{url}}caps"
+									],
+									"path": [
+										""
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Day Caps",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{url}}day-cap/",
+									"host": [
+										"{{url}}day-cap"
+									],
+									"path": [
+										""
+									]
+								}
+							},
+							"response": []
+						},
+						{
+							"name": "Month Cap",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{url}}month-cap/",
+									"host": [
+										"{{url}}month-cap"
+									],
+									"path": [
+										""
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "POST",
+					"item": [
+						{
+							"name": "Bulk Day Cap",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"parent\": 1,\n    \"dates\": \"2012-02-22\",\n    \"limit\": 2\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{url}}day-cap-bulk/",
+									"host": [
+										"{{url}}day-cap-bulk"
+									],
+									"path": [
+										""
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Clients",
+			"item": [
+				{
+					"name": "GET",
+					"item": [
+						{
+							"name": "Clients",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{url}}clients/",
+									"host": [
+										"{{url}}clients"
+									],
+									"path": [
+										""
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Contracts",
+			"item": [
+				{
+					"name": "GET",
+					"item": [
+						{
+							"name": "Contract Relation Calendar",
+							"protocolProfileBehavior": {
+								"disableBodyPruning": true
+							},
+							"request": {
+								"method": "GET",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": ""
+								},
+								"url": {
+									"raw": "{{url}}caps-calendar/relations/1",
+									"host": [
+										"{{url}}caps-calendar"
+									],
+									"path": [
+										"relations",
+										"1"
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				},
+				{
+					"name": "POST",
+					"item": [
+						{
+							"name": "Bulk Update Suppressions",
+							"request": {
+								"method": "POST",
+								"header": [],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n    \"buyer_contracts\": [2],\n    \"partner_contracts\": [2],\n    \"suppressed\": false\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{url}}bulk-update-suppressions/",
+									"host": [
+										"{{url}}bulk-update-suppressions"
+									],
+									"path": [
+										""
+									]
+								}
+							},
+							"response": []
+						}
+					]
+				}
+			]
+		}
+	],
+	"auth": {
+		"type": "oauth2",
+		"oauth2": [
+			{
+				"key": "headerPrefix",
+				"value": "Token",
+				"type": "string"
+			},
+			{
+				"key": "addTokenTo",
+				"value": "header",
+				"type": "string"
+			}
+		]
+	},
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"let token = pm.collectionVariables.get(\"token\");",
+					"let email = pm.environment.get(\"email\");",
+					"let password = pm.environment.get(\"password\");",
+					"let serverUrl = pm.environment.get(\"url\");",
+					"",
+					"// const jar = pm.cookies.jar();",
+					"// jar.clear(serverUrl, function (err) {",
+					"//     throw new Error(\"Failed to clear cookies\"), err;",
+					"// })",
+					"",
+					"authenticateUser();",
+					"",
+					"",
+					"function authenticateUser(){",
+					"    if(!token){",
+					"        console.log('No token found - Authenticating');",
+					"        const authRequest = {",
+					"            url: serverUrl + 'accounts/login/',",
+					"            method: 'POST',",
+					"            header: {",
+					"                \"content-type\": \"application/json\",",
+					"                \"accept\": \"application/json\"",
+					"            },",
+					"            body: {",
+					"                mode: 'raw',",
+					"                raw: JSON.stringify({                ",
+					"                    \"email\": email,",
+					"                    \"password\": password",
+					"                })",
+					"            }",
+					"        }",
+					"",
+					"        pm.sendRequest(authRequest, function(err, res) {",
+					"            if(err){",
+					"                throw new Error(\"Failed while authenticating\")",
+					"            }else {",
+					"                pm.collectionVariables.set(\"token\", res.json().key);",
+					"            }",
+					"        });",
+					"    }",
+					"}",
+					"",
+					"        "
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "token",
+			"value": ""
+		}
+	]
+}

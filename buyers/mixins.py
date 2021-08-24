@@ -241,7 +241,7 @@ class OfferContractCapsMixin(models.Model, ContractCapsMixin):
         abstract = True
 
     def save(self, *args, **kwargs):
-        if not self.caps:
+        if self.caps is None:
             self.caps = Caps.objects.create()
         super(OfferContractCapsMixin, self).save(*args, **kwargs)
 
@@ -328,7 +328,7 @@ class BuyerContractCapsMixin(models.Model, ContractCapsMixin):
         abstract = True
 
     def save(self, *args, **kwargs):
-        if not self.caps:
+        if self.caps is None:
             self.caps = Caps.objects.create()
         super(BuyerContractCapsMixin, self).save(*args, **kwargs)
 
@@ -433,10 +433,17 @@ class ContractGeosMixin(models.Model):
             geo__locations__isnull=False).distinct()
         inherited_locations = Location.objects.none()
         for contract in contracts:
+            # since buyercontract and offercontract are two separate models which
+            # inherit base contract, need to annotate using specific model names
             if hasattr(contract, 'buyercontract'):
-                inherited_locations |= contract.geo.locations.annotate(
-                    contract_id=models.F('geo__buyercontract__id'),
-                    contract_name=models.F('geo__buyercontract__name'))
+                contract_id_reference = 'geo__buyercontract__id'
+                contract_name_reference = 'geo__buyercontract__name'
+            else:
+                contract_id_reference = 'geo__offercontract__id'
+                contract_name_reference = 'geo__offercontract__name'
+            inherited_locations |= contract.geo.locations.annotate(
+                contract_id=models.F(contract_id_reference),
+                contract_name=models.F(contract_name_reference))
         return inherited_locations
 
     @property
