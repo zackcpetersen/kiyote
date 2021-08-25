@@ -15,8 +15,8 @@ from forms.models import Form
 from leads.models import Lead
 
 # Must be imported for the eval statements(see attempt_delivery)
-from buyers.preprocessors import MockPreprocessor
-from deliveries.types import MockHttpPostDelivery
+from buyers.preprocessors import *
+from deliveries.types import *
 
 
 def check_contract_vertical(instance):
@@ -95,7 +95,7 @@ class ContractDeliveriesMixin:
     """
     Only to be used with Buyer and Api Integration Contracts
     """
-    def attempt_delivery(self, lead_data):
+    def attempt_deliveries(self, lead_data):
         class_name = self.__class__.__name__
         if class_name in ['BuyerContract', 'ApiIntegrationContract']:
             deliveries = []
@@ -103,9 +103,8 @@ class ContractDeliveriesMixin:
                 if ancestor.deliveries.exists():
                     for delivery in ancestor.deliveries.all():
                         testing = True if ancestor.inherited_status == contract_constants.STATUS_TESTING else False
-                        processed_data = eval(delivery.preprocessor).process(lead_data)
-                        delivery_type = eval(delivery.type)(processed_data, delivery, testing=testing)
-                        deliveries.append(delivery_type.deliver())
+                        delivery_instance = eval(delivery.type)(lead_data, delivery, testing=testing)
+                        deliveries.append(delivery_instance.deliver())
             return deliveries
         raise NotImplementedError('Deliveries mixin can only be used on Buyer and Api Integration Contracts')
 
