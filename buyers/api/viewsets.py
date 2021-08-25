@@ -226,23 +226,25 @@ class FpiDownloadView(views.APIView):
     def get(self, request):
         form = buyer_forms.BuyerContractFpiForm(request.GET)
         if form.is_valid():
-            contract = form.cleaned_data['contract']
-            active_offer_contracts = [offer_contract.pk for offer_contract in
-                                      contract.offer_contracts.all() if
-                                      offer_contract.active or offer_contract.paused]
+            contract_fields = []
+            for contract in form.cleaned_data['descendant_contracts']:
+                active_offer_contracts = [offer_contract.pk for offer_contract in
+                                          contract.offer_contracts.all() if
+                                          offer_contract.active or offer_contract.paused]
+                fields_and_locations = {
+                    'contract_name': contract.name,
+                    'buyer_contract_fields': self.format_fields(
+                        contract.inherited_fields,
+                        offer_contracts=active_offer_contracts),
+                    'buyer_contract_locations': list(contract.inherited_locations.values_list('code', flat=True)),
+                    'offer_contract_fields': self.format_fields(self.offer_contract_fields(contract)),
+                    'offer_contracts': self.offer_values(contract),
+                }
+                contract_fields.append(fields_and_locations)
 
-            fields_and_locations = {
-                'buyer_contract_fields': self.format_fields(
-                    contract.inherited_fields,
-                    offers=active_offer_contracts),
-                'buyer_contract_locations': list(contract.inherited_locations.values_list('code', flat=True)),
-                'offer_contract_fields': self.format_fields(self.offer_contract_fields(contract)),
-                'offer_contracts': self.offer_values(contract),
-            }
-
-            serializer = FpiBuyerSerializer(fields_and_locations)
+            serializer = FpiBuyerSerializer(contract_fields, many=True)
             if form.cleaned_data.get('csv_download'):
-                return self.fpi_csv(fields_and_locations, contract)
+                return self.fpi_csv(contract_fields, form.cleaned_data.get('contract'))
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 
@@ -250,15 +252,14 @@ class FpiDownloadView(views.APIView):
         offers = []
         for offer_contract in contract.offer_contracts.all().select_related(
                 'offer__product__product_group__brand'):
-            # Cannot call values() here because of 'active' and
-            # inherited_status custom properties
+            # Cannot call values() here because of 'active' and inherited_status custom properties
             if offer_contract.active:
                 offer = offer_contract.offer
                 offer_values = {
                     'offer_contract_id': offer_contract.id,
                     'product': offer.product.name,
                     'brand': offer.product.product_group.brand.name,
-                    'vertical': offer.contract.vertical,
+                    'vertical': offer.contract.parent.vertical,
                     'status': offer.contract.inherited_status,
                     'locations': None
                 }
@@ -277,20 +278,20 @@ class FpiDownloadView(views.APIView):
         return offer_contract_fields
 
     @staticmethod
-    def format_fields(fields, offers=None):
+    def format_fields(fields, offer_contracts=None):
         formatted_fields = []
         for field in fields:
             type_field = field.get_type_field
             if not isinstance(type_field, form_models.HiddenField):
-                offers = [field.form.offercontract.pk] if hasattr(
-                    field.form, 'offercontract') else offers
+                offer_contracts = [field.form.offercontract.pk] if hasattr(
+                    field.form, 'offercontract') else offer_contracts
                 field_values = {
                     'id': type_field.id,
                     'name': type_field.base_field_name,
                     'label': type_field.label,
                     'type': type_field.type,
                     'requried': type_field.required,
-                    'offer_contract_ids': offers,
+                    'offer_contract_ids': offer_contracts,
                     'options': None
                 }
                 if isinstance(type_field, form_models.OptionField):
@@ -301,18 +302,20 @@ class FpiDownloadView(views.APIView):
                 formatted_fields.append(field_values)
         return formatted_fields
 
-    def fpi_csv(self, fields_and_locations, contract):
+    def fpi_csv(self, contract_fields, contract):
         # TODO domain may have to change
         posting_url = '{}/api/direct-submit/'.format(Domain.objects.get(is_primary=True).domain)
-        rows = [['Post URL', posting_url]]
-        for header, items in fields_and_locations.items():
-            if items:
-                rows.append([header])
-                row = list(items[0].keys()) if isinstance(items[0], dict) else [items]
-                rows.append(row)
-                for item in items:
-                    if isinstance(item, dict):
-                        rows.append(list(item.values()))
+        rows = [['Post URL', posting_url], ['']]
+        for fields_and_locations in contract_fields:
+            for header, items in fields_and_locations.items():
+                if items:
+                    rows.append([header])
+                    row = list(items[0].keys()) if isinstance(items[0], dict) else [items]
+                    rows.append(row)
+                    for item in items:
+                        if isinstance(item, dict):
+                            rows.append(list(item.values()))
+                    rows.append([''])
             rows.append([''])
 
         filename = 'FPI Download - {}'.format(contract.name)
