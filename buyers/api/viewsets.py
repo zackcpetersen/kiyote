@@ -1,6 +1,7 @@
 import copy
 import datetime
 
+from django.db.models import F
 from rest_framework import viewsets, views
 from rest_framework.response import Response
 
@@ -18,6 +19,7 @@ from caps.controllers import ContractCapsCalendarController
 from contracts import constants as contract_constants
 from forms import models as form_models
 from neutron.csv_controller import GenerateCSVController
+from organizations.models import Domain
 
 
 class OfferViewSet(viewsets.ModelViewSet):
@@ -274,29 +276,35 @@ class FpiDownloadView(views.APIView):
                     offer_contract_fields |= offer_contract.form.fields.all()
         return offer_contract_fields
 
-    def format_fields(self, fields, offers=None):
+    @staticmethod
+    def format_fields(fields, offers=None):
         formatted_fields = []
         for field in fields:
-            offers = [field.form.offercontract.pk] if hasattr(
-                field.form, 'offercontract') else offers
             type_field = field.get_type_field
-            field_values = {
-                'id': type_field.id,
-                'name': type_field.base_field_name,
-                'label': type_field.label,
-                'type': type_field.type,
-                'offer_contract_ids': offers,
-                'options': None
-            }
-            if isinstance(type_field, form_models.OptionField):
-                field_values['options'] = type_field.options.values_list('label', 'mapping')
-            elif isinstance(type_field, form_models.BooleanField):
-                field_values['options'] = [('true', True), ('false', False)]
-            formatted_fields.append(field_values)
+            if not isinstance(type_field, form_models.HiddenField):
+                offers = [field.form.offercontract.pk] if hasattr(
+                    field.form, 'offercontract') else offers
+                field_values = {
+                    'id': type_field.id,
+                    'name': type_field.base_field_name,
+                    'label': type_field.label,
+                    'type': type_field.type,
+                    'requried': type_field.required,
+                    'offer_contract_ids': offers,
+                    'options': None
+                }
+                if isinstance(type_field, form_models.OptionField):
+                    field_values['options'] = list(type_field.options.values(
+                        'label', 'mapping', will_reject=F('scrub')))
+                elif isinstance(type_field, form_models.BooleanField):
+                    field_values['options'] = [('true', True), ('false', False)]
+                formatted_fields.append(field_values)
         return formatted_fields
 
     def fpi_csv(self, fields_and_locations, contract):
-        rows = []
+        # TODO domain may have to change
+        posting_url = '{}/api/direct-submit/'.format(Domain.objects.get(is_primary=True).domain)
+        rows = [['Post URL', posting_url]]
         for header, items in fields_and_locations.items():
             if items:
                 rows.append([header])
