@@ -6,6 +6,7 @@ from leads.models import Lead, LeadRequest
 from neutron.celery import app
 
 # LEAVE IMPORTED STAGES EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
+from integrations.models import LeadCurrentIntegrationSearch
 from leads.stages import *
 
 
@@ -50,17 +51,24 @@ class LeadCreationController:
             self.lead.api_contract = self.external_search.integration.contract
             lead_data = form.cleaned_data.get('external_search').offer_hashes.get(
                 form.cleaned_data['offer_hash'])
-            lead_data.update(**form.data)
+            lead_data.update(form.data.dict())
+            self.remove_internal_fields(lead_data, form)
+            lead_data = self.external_search.integration.integration_type.prepare_delivery(
+                self.lead, lead_data, self.external_search)
         else:
-            self.stage_order = lead_constants.INTERNAL_STAGED_ORDER
+            self.stage_order = lead_constants.INTERNAL_STAGE_ORDER
             self.lead.offer = self.form.cleaned_data['offer']
-            lead_data = {**form.data, **form.cleaned_data}
-        [lead_data.pop(key) for key in form.cleaned_data.keys() if key in lead_data]
+            lead_data = {**form.data.dict(), **form.cleaned_data}
+            # TODO MAYBE - self.remove_internal_fields(lead_data, form)
         self.lead.data['submit_data'] = lead_data
         self.lead.save()
 
         self.stage_status = {'lead_id': self.lead.pk,
                              'successful': False}
+
+    @staticmethod
+    def remove_internal_fields(lead_data, form):
+        [lead_data.pop(key) for key in form.cleaned_data.keys() if key in lead_data]
 
     def create_lead_request(self):
         return LeadRequest.objects.create(

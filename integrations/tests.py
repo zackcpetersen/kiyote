@@ -9,9 +9,9 @@ from caps.models import DayCap, MonthCap, Caps
 from clients.models import Client
 from contracts import constants as contract_constants
 from contracts.models import Vertical
+from integrations.controllers.leadcurrent import example_search_response as leadcurrent_example
 from integrations.controllers.leadhoop import constants as leadhoop_constants
-from integrations.controllers.leadhoop.example_search_response import astoria_search_response, \
-    standardized_response
+from integrations.controllers.leadhoop import example_search_response as leadhoop_example
 from integrations import models as integration_models
 from leads.models import Lead
 from partners.models import Campaign, Channel, PartnerContract
@@ -38,6 +38,13 @@ class ApiIntegrationTests(TenantTestCase):
             order=1,
             vertical=self.education_vertical)
         self.integration_contract_astoria.channels.add(self.api_channel)
+        self.integration_contract_degreescout = integration_models.ApiIntegrationContract.objects.create(
+            status=contract_constants.STATUS_ACTIVE,
+            client=self.api_client,
+            name='DegreeScoutWeb',
+            order=2,
+            vertical=self.education_vertical)
+        self.integration_contract_degreescout.channels.add(self.api_channel)
         self.api_integration_provide = integration_models.LeadHoopApiIntegration.objects.create(
             name='ProvideMediaWeb',
             contract=self.integration_contract_provide,
@@ -55,6 +62,12 @@ class ApiIntegrationTests(TenantTestCase):
             api_partner_code='Kvq1piITHvLRokf7VaJbYw',
             api_username='Ninteractive',
             api_password='E6B139dfyXye')
+        self.api_integration_degreescout = integration_models.LeadCurrentApiIntegration.objects.create(
+            name='DegreeScoutWeb',
+            contract=self.integration_contract_degreescout,
+            search_url='https://leadcurrentcrm.com/onesearch/xapiv3/search/',
+            submit_url='https://leadcurrentcrm.com/onesearch/xapiv3/submit/',
+            access_key='6e296fe9-635f-48d0-a480-42eae54984d3')
         self.partner_contract = PartnerContract.objects.create(
             client=self.api_client,
             name='Api Contract',
@@ -200,11 +213,37 @@ class ApiIntegrationTests(TenantTestCase):
         parent_search = ParentSearch.objects.create(vertical=self.education_vertical, campaign=self.campaign)
         leadhoop_search = integration_models.LeadHoopIntegrationSearch.objects.create(
             integration=self.api_integration_astoria, parent=parent_search,
-            parsed_response=astoria_search_response, status_code=200,
-            raw_response=str(astoria_search_response),
+            parsed_response=leadhoop_example.astoria_search_response, status_code=200,
+            raw_response=str(leadhoop_example.astoria_search_response),
             has_results=True, successful=True)
 
-        leadhoop_search.standardize_response()
+        self.external_actual_vs_expected(leadhoop_search, leadhoop_example.standardized_response)
 
-        self.assertEqual(len(leadhoop_search.standardized_response['offers']),
-                         len(standardized_response['offers']))
+    def test_leadcurrent_standardization(self):
+        parent_search = ParentSearch.objects.create(vertical=self.education_vertical, campaign=self.campaign)
+        data = {
+            # This data is obtained in from the search api and used in the results api for lead current
+            'search_response': {
+                'accesskey': '6e296fe9-635f-48d0-a480-42eae54984d3',
+                'search_identifier': '98598d7f-854f-4cf8-9980-d351812fa769'
+            }
+        }
+        leadcurrent_search = integration_models.LeadCurrentIntegrationSearch.objects.create(
+            integration=self.api_integration_degreescout, parent=parent_search,
+            parsed_response=leadcurrent_example.degreescout_search_response, status_code=200,
+            raw_response=str(leadcurrent_example.degreescout_search_response),
+            has_results=True, successful=True, data=data)
+
+        self.external_actual_vs_expected(leadcurrent_search, leadcurrent_example.standardized_response)
+
+    def external_actual_vs_expected(self, actual_search, saved_search):
+        actual_search.standardize_response()
+
+        actual_response = actual_search.standardized_response['offers']
+        expected_response = saved_search['offers']
+
+        self.assertEqual(len(actual_response), len(expected_response))
+        self.assertEqual(len(actual_response[0]['custom_questions']),
+                         len(expected_response[0]['custom_questions']))
+        self.assertEqual(len(actual_response[0]['product_groups'][0]['products']),
+                         len(expected_response[0]['product_groups'][0]['products']))

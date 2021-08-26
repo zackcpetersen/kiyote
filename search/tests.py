@@ -710,7 +710,7 @@ class SearchFullTest(TenantTestCase):
                     'required': field.textfield.required
                 })
         offers = {'id': full_implementation_response.json().get('id'),
-                  'offers': [self.offer1]}
+                  'offers': [self.offer1, self.offer2, self.offer3, self.offer4, self.offer5]}
 
         expected = SearchAPISerializer(offers).data
         self.assertEqual(

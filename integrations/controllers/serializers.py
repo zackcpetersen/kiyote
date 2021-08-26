@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 
 class SearchStandardizedEducationProductSerializer(serializers.Serializer):
-    id = serializers.IntegerField()
+    id = serializers.CharField()
     name = serializers.CharField()
     short_description = serializers.CharField()
     area_of_interest = serializers.CharField()
@@ -19,7 +19,7 @@ class SearchStandardizedProductSerializer(serializers.Serializer):
 
 
 class SearchStandardizedProductGroupSerializer(serializers.Serializer):
-    id = serializers.IntegerField()
+    id = serializers.CharField()
     name = serializers.CharField()
     short_description = serializers.CharField()
     is_online = serializers.BooleanField()
@@ -36,27 +36,29 @@ class SearchStandardizedProductGroupSerializer(serializers.Serializer):
 
 
 class SearchStandardizedCustomQuestionOptionSerializer(serializers.Serializer):
-    id = serializers.IntegerField()
+    id = serializers.CharField()
     order = serializers.IntegerField()
     label = serializers.CharField()
     value = serializers.CharField()
 
 
 class SearchStandardizedCustomQuestionSerializer(serializers.Serializer):
-    id = serializers.IntegerField()
+    id = serializers.CharField()
     type = serializers.CharField()
     mapping = serializers.CharField()
     label = serializers.CharField()
     order = serializers.IntegerField()
     required = serializers.BooleanField()
+    value = serializers.CharField()
     options = SearchStandardizedCustomQuestionOptionSerializer(many=True)
 
 
 class SearchStandardizeOfferSerializer(serializers.Serializer):
-    id = serializers.IntegerField()
+    id = serializers.CharField()
     name = serializers.CharField()
     short_description = serializers.CharField()
     website = serializers.URLField()
+    # TODO add logo - also on standardize methods
     product_groups = SearchStandardizedProductGroupSerializer(many=True)
     custom_questions = SearchStandardizedCustomQuestionSerializer(many=True)
 
@@ -65,5 +67,5 @@ class SearchStandardizedResultSerializer(serializers.Serializer):
     """
     Use this with the SearchResultController to build and serialize standardized offers from APIs
     """
-    id = serializers.IntegerField()
+    id = serializers.CharField()
     offers = SearchStandardizeOfferSerializer(many=True)

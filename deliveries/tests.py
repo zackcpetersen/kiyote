@@ -119,19 +119,17 @@ class DeliveryTests(TenantTestCase):
         self.assertEqual(delivery.delivery.test_target, test_target)
 
     def test_preprocessor_response(self):
-        attempt = self.delivery_buyer_contract.attempt_delivery(self.lead)
-        self.assertEqual(attempt[0].lead_data, MOCK_PREPROCESSOR_RESPONSE)
+        delivery = eval(self.preprocessor_delivery.type)(self.lead.data, self.preprocessor_delivery).deliver()
+        self.assertEqual(delivery.lead_data, MOCK_PREPROCESSOR_RESPONSE)
 
     def test_delivery_stage(self):
-        for stage in leads_constants.INTERNAL_STAGED_ORDER:
-            if stage[0] == leads_constants.TRANSACTION_DELIVERIES:
-                delivery_stage = stage
-
-        stage = eval(delivery_stage[2])(self.lead.pk, str(uuid.uuid4()))
-        success, revenue_transaction = stage.process()
+        submit_data = {}
+        lead = Lead.objects.create(campaign=self.campaign, offer=self.offer, data={'submit_data': submit_data})
+        stage = DeliveryStage()
+        success, revenue_transaction = stage.process(lead.pk, str(uuid.uuid4()))
 
         revenue_method = None
-        for transaction in self.lead.transaction_set.all():
+        for transaction in lead.transaction_set.all():
             if transaction.deliverytransaction == revenue_transaction:
                 revenue_method = transaction.deliverytransaction
 

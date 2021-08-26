@@ -62,20 +62,6 @@ class CreateFieldsApiTest(TenantTestCase):
             name='hidden field',
             label='hidden-field')
 
-    def test_api_form_create(self):
-        form_create_response = self.c.post('/api/forms/', {})
-        self.assertEqual(
-            form_create_response.json(),
-            {
-                "buyer_contract": None,
-                "offer_contract": None,
-                "fields": [],
-                "injected_fields": [],
-                "additional_form_content": [],
-                "id": Form.objects.last().pk
-            }
-        )
-
     def test_api_boolean_field_create(self):
         base_boolean_field_clone_response = self.c.post(
             '/api/boolean-fields/', {

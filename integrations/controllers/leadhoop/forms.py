@@ -14,7 +14,7 @@ class LeadHoopSearchForm(SearchEducationForm):
 
     def contract_version(self):
         if hasattr(self, 'contract'):
-            return self.contract.apiintegration.api_name.version
+            return self.contract.apiintegration.integration_type.version
         return None
 
     def clean_birthdate(self):

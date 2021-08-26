@@ -13,6 +13,7 @@ from integrations import exceptions as integration_exceptions
 from integrations.forms import ApiIntegrationContractCapsForm, ApiIntegrationContractStatusForm, \
     ApiIntegrationContractOrderForm
 from integrations import models as api_models
+from integrations.response_parsers import INTEGRATION_RESPONSE_PARSERS
 
 
 class LeadHoopIntegrationViewSet(viewsets.ModelViewSet):
@@ -21,6 +22,14 @@ class LeadHoopIntegrationViewSet(viewsets.ModelViewSet):
 
     queryset = api_models.LeadHoopApiIntegration.objects.all()
     serializer_class = integration_serializers.LeadHoopIntegrationSerializer
+
+
+class LeadCurrentIntegrationViewSet(viewsets.ModelViewSet):
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    queryset = api_models.LeadCurrentApiIntegration.objects.all()
+    serializer_class = integration_serializers.LeadCurrentIntegrationSerializer
 
 
 class ApiIntegrationContractViewSet(viewsets.ModelViewSet):
@@ -111,3 +120,9 @@ class BulkUpdateApiIntegrationContractOrder(views.APIView):
 
         serializer = integration_serializers.ApiIntegrationContractSerializer(contracts, many=True)
         return Response(status=200, data=serializer.data)
+
+
+class IntegrationResponseParserView(views.APIView):
+    def get(self, request):
+        data = [{'name': parser[1], 'value': parser[0]} for parser in INTEGRATION_RESPONSE_PARSERS]
+        return Response(status=200, data=data)

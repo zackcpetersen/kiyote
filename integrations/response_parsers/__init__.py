@@ -1,6 +1,7 @@
 import inspect
 
 from deliveries.base_response_parser import BaseResponseParser
+from integrations.response_parsers.leadcurrent_response_parser import *
 from integrations.response_parsers.leadhoop_response_parser import *
 
 INTEGRATION_RESPONSE_PARSERS = [

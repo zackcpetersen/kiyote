@@ -19,23 +19,25 @@ class SearchResultController:
 
 class SearchOfferController:
     def __init__(self, offer_id=None, name=None, short_description=None,
-                 website=None):
+                 logos=None, website=None):
         self.id = offer_id
         self.name = name
         self.short_description = short_description
+        self.logos = logos
         self.website = website
         self.product_groups = []
         self.custom_questions = []
 
 
 class SearchProductGroupController:
-    def __init__(self, product_group_id=None, name=None, short_description=None,
+    def __init__(self, id=None, name=None, short_description=None, logos=None,
                  is_online=False, address1=None, address2=None, city=None, state=None,
                  postal_code=None, phone_type=None, phone_number=None, phone_extension=None,
                  description=None):
-        self.id = product_group_id
+        self.id = id
         self.name = name
         self.short_description = short_description
+        self.logos = logos
         self.is_online = is_online
         self.address1 = address1
         self.address2 = address2
@@ -51,13 +53,14 @@ class SearchProductGroupController:
 
 class SearchCustomQuestionController:
     def __init__(self, field_id=None, field_type=None, mapping=None,
-                 label=None, order=None, required=None):
+                 label=None, order=None, required=None, value=None):
         self.id = field_id
         self.type = field_type
         self.mapping = mapping
         self.label = label
         self.order = order
         self.required = required
+        self.value = value
         self.options = []
 
 

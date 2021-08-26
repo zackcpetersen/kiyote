@@ -42,8 +42,9 @@ post_save.connect(auto_add_buyer_delivery_contract_revenue_method,
 class Deliveries(TimestampMixin, DeletionProtectionMixin, models.Model):
     target = models.CharField(max_length=255)
     test_target = models.CharField(max_length=255, blank=True, null=True)
-    headers = models.JSONField(default=dict)
+    headers = models.JSONField(blank=True, null=True)
     type = models.CharField(max_length=255, choices=DELIVERY_METHODS)
+    order = models.IntegerField(default=0)
 
     def get_type_delivery(self):
         if hasattr(self, 'buyerdelivery'):
@@ -58,7 +59,8 @@ class BuyerDelivery(Deliveries):
                                        on_delete=models.PROTECT,
                                        related_name='deliveries')
     response_parser = models.CharField(max_length=255, choices=BUYER_RESPONSE_PARSERS)
-    preprocessor = models.CharField(max_length=255, blank=True, null=True, choices=BUYER_PREPROCESSORS)
+    preprocessor = models.CharField(max_length=255, blank=True, null=True,
+                                    choices=BUYER_PREPROCESSORS)
 
 
 class IntegrationDelivery(Deliveries):

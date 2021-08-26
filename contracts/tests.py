@@ -14,7 +14,6 @@ from contracts import constants as contract_constants
 from contracts.models import ContractRelation, Vertical
 from deliveries.models import BuyerDelivery
 from leads.models import Lead
-from neutron import constants as neutron_constants
 from partners.models import Campaign, PartnerContract, PricingTierGroup, \
     PricingTier
 from products.models.core_models import Brand, Product, ProductGroup
@@ -413,7 +412,6 @@ class ContractTests(TenantTestCase):
             'partner_contracts': [self.partner_contract.pk],
         }
         suppression_response = self.c.post(self.bulk_edit_suppression_api_url, data=request_data)
-
         # Check that the ContractRelation is suppressed
         primary_relation = ContractRelation.objects.get(
             partner_contract=self.partner_contract, buyer_contract=self.buyer_contract)

@@ -177,6 +177,13 @@ class Form(models.Model):
             django_form.fields[field.get_type_field.base_field.name] = generated_field
         return django_form
 
+    def generate_hidden_fields(self):
+        django_form = django_forms.Form()
+        for field in self.get_fields().filter(type='hidden'):
+            generated_field = field.generate_delivery_field(field.get_type_field.value)
+            django_form.fields[field.mapping] = generated_field
+        return django_form
+
     def generate_delivery_data(self, data=None):
         django_form = django_forms.Form()
         for field in self.get_fields().all():
@@ -185,6 +192,15 @@ class Form(models.Model):
                 generated_field = field.generate_delivery_field(field_name)
                 django_form.fields[field.mapping] = generated_field
         return django_form
+
+    def get_injected_fields(self, lead):
+        contract_injected_fields = self.generate_injected_fields(lead)
+
+        offer_injected_fields = {}
+        if hasattr(lead, 'offer'):
+            offer_injected_fields = lead.offer.contract.form.generate_injected_fields(lead)
+
+        return {**contract_injected_fields, **offer_injected_fields}
 
 
 class Field(DeletionProtectionMixin, models.Model):
