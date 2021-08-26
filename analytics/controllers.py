@@ -14,10 +14,12 @@ from partners.models import Campaign, PartnerContract
 
 
 class AnalyticsBaseController:
-    def __init__(self, start_date=None, end_date=None, csv_download=False):
+    def __init__(self, user, start_date=None, end_date=None, csv_download=False):
+        self.user = user
         self.start_date = start_date
         self.end_date = end_date
-        self.leads = Lead.objects.filter(created_at__range=(
+        filtered_leads = self.filter_leads_permission()
+        self.leads = filtered_leads.filter(created_at__range=(
             self.start_date, self.end_date)
         ).select_related('campaign__contract__client',
                          'offer__product__product_group__brand',
@@ -25,6 +27,18 @@ class AnalyticsBaseController:
                          'offer__contract__parent__client')
         self.totals = {}
         self.csv_download = csv_download
+
+    def filter_leads_permission(self):
+        if self.user.is_admin:
+            return Lead.objects.all()
+        return Lead.objects.filter(
+            Q(campaign__contract__client=self.user.client) |
+            Q(offer__contract__parent__client=self.user.client))
+
+    def filter_clients_permission(self):
+        if self.user.is_admin:
+            return Client.objects.all()
+        return Client.objects.filter(pk=self.user.client.pk)
 
     def generate_queryset(self):
         raise NotImplementedError()
@@ -54,7 +68,8 @@ class AnalyticsBaseController:
 class PartnerClientAnalyticsController(AnalyticsBaseController):
     def __init__(self, *args, **kwargs):
         super(PartnerClientAnalyticsController, self).__init__(*args, **kwargs)
-        self.clients = Client.objects.filter(
+        filtered_clients = self.filter_clients_permission()
+        self.clients = filtered_clients.filter(
             partnercontracts__campaign__lead__created_at__range=(
                 self.start_date, self.end_date))
         self.leads = self.leads.filter(
@@ -68,7 +83,8 @@ class PartnerClientAnalyticsController(AnalyticsBaseController):
 class BuyerClientAnalyticsController(AnalyticsBaseController):
     def __init__(self, *args, **kwargs):
         super(BuyerClientAnalyticsController, self).__init__(*args, **kwargs)
-        self.clients = Client.objects.filter(
+        filtered_clients = self.filter_clients_permission()
+        self.clients = filtered_clients.filter(
             buyercontracts__offer_contracts__offer__lead__created_at__range=(
                 self.start_date, self.end_date))
         self.leads = self.leads.filter(

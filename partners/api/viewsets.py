@@ -2,10 +2,9 @@ import copy
 import datetime
 
 from rest_framework import viewsets, views
-from rest_framework.authentication import SessionAuthentication, TokenAuthentication
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from accounts.permissions import IsAdmin
 from caps.controllers import ContractCapsCalendarController
 from contracts import constants as contract_constants
 from partners.api.serializers import CampaignSerializer, ChannelSerializer, \
@@ -23,8 +22,7 @@ class CampaignViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows users to be viewed or edited.
     """
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = Campaign.objects.all().order_by('-created_at').select_related('contract__client')
     serializer_class = CampaignSerializer
@@ -34,8 +32,7 @@ class PartnerContractViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows users to be viewed or edited.
     """
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = PartnerContract.objects.all().select_related('client', 'caps').prefetch_related('caps__daycap_set', 'caps__monthcap_set')
     serializer_class = PartnerContractSerializer
@@ -71,8 +68,7 @@ class ChannelViewSet(viewsets.ModelViewSet):
     """
     API Endpoint to create, view and edit channels
     """
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = Channel.objects.all().order_by('name')
     serializer_class = ChannelSerializer
@@ -82,8 +78,7 @@ class PricingTierGroupViewSet(viewsets.ModelViewSet):
     """
     API Endpoint to create, view and edit Pricing Tier Groups
     """
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = PricingTierGroup.objects.all()
     serializer_class = PricingTierGroupSerializer
@@ -93,8 +88,7 @@ class PricingTierViewSet(viewsets.ModelViewSet):
     """
     API Endpoint to create, view and edit Pricing Tiers
     """
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = PricingTier.objects.all()
     serializer_class = PricingTierSerializer
@@ -104,7 +98,6 @@ class BulkUpdatePartnerContractStatus(views.APIView):
     """
     API Endpoint to update Partner Contract Status
     """
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
 
     def post(self, request):
         form = PartnerContractStatusForm(request.data)

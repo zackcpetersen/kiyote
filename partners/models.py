@@ -5,7 +5,7 @@ from django.dispatch import receiver
 
 from contracts.models import Contract
 from neutron import utils as neutron_utils
-from neutron.mixins import TimestampMixin
+from neutron.mixins import DeletionProtectionMixin, TimestampMixin
 from partners import constants as partners_constants
 from partners.exceptions import PricingTierLowerBoundException, \
     UniquePricingTierException, PricingTierDoesNotExist
@@ -60,7 +60,7 @@ def generate_alternate_ids(sender, instance, **kwargs):
 post_save.connect(generate_alternate_ids, sender='partners.PartnerContract')
 
 
-class Channel(models.Model):
+class Channel(DeletionProtectionMixin, models.Model):
     name = models.CharField(max_length=255, blank=True, null=True)
 
     def __str__(self):
@@ -80,9 +80,6 @@ class PartnerContract(PartnerContractCapsMixin,
                                       blank=True, null=True)
     warm_call_transfer = models.BooleanField(default=False)
 
-    def __str__(self):
-        return '{} ({})'.format(self.name, self.pk)
-
     def get_alternate_ids(self):
         return self.campaigncodealternateid_set.all()
 
@@ -97,7 +94,7 @@ class PartnerContract(PartnerContractCapsMixin,
         return q.order_by('?')[0].random_id
 
 
-class Campaign(TimestampMixin, models.Model):
+class Campaign(TimestampMixin, DeletionProtectionMixin, models.Model):
     contract = models.ForeignKey(PartnerContract, on_delete=models.PROTECT)
 
     name = models.CharField(max_length=255, verbose_name='Campaign Name')
@@ -113,7 +110,7 @@ class Campaign(TimestampMixin, models.Model):
         return self.contract.client.pk
 
 
-class PricingTierGroup(models.Model):
+class PricingTierGroup(DeletionProtectionMixin, models.Model):
     name = models.CharField(max_length=150, unique=True)
 
     def __str__(self):

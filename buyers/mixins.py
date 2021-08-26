@@ -241,7 +241,7 @@ class OfferContractCapsMixin(models.Model, ContractCapsMixin):
         abstract = True
 
     def save(self, *args, **kwargs):
-        if not self.caps:
+        if self.caps is None:
             self.caps = Caps.objects.create()
         super(OfferContractCapsMixin, self).save(*args, **kwargs)
 
@@ -328,7 +328,7 @@ class BuyerContractCapsMixin(models.Model, ContractCapsMixin):
         abstract = True
 
     def save(self, *args, **kwargs):
-        if not self.caps:
+        if self.caps is None:
             self.caps = Caps.objects.create()
         super(BuyerContractCapsMixin, self).save(*args, **kwargs)
 
@@ -416,7 +416,8 @@ class ContractGeosMixin(models.Model):
         abstract = True
 
     def save(self, *args, **kwargs):
-        if not self.geo:
+        # Cannot check for `if not self.geo` - see geo model __bool__ method for details
+        if self.geo is None:
             self.geo = Geo.objects.create()
         super(ContractGeosMixin, self).save(*args, **kwargs)
 

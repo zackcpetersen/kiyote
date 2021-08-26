@@ -4,11 +4,11 @@ from django.db import models
 
 from forms import constants
 from forms import exceptions as form_exceptions
-from neutron.mixins import TimestampMixin
+from neutron.mixins import DeletionProtectionMixin, TimestampMixin
 
 
 # Base Fields
-class BaseField(TimestampMixin, models.Model):
+class BaseField(TimestampMixin, DeletionProtectionMixin, models.Model):
     name = models.CharField(
         verbose_name='Form Field Name',
         max_length=255, unique=True,
@@ -72,7 +72,7 @@ class BaseOptionField(BaseField):
         return 'BaseOptionField: {}'.format(self.name)
 
 
-class BaseOption(models.Model):
+class BaseOption(DeletionProtectionMixin, models.Model):
     field = models.ForeignKey(BaseOptionField, on_delete=models.CASCADE,
                               related_name='base_options')
     label = models.CharField(max_length=255, default='')
@@ -177,6 +177,13 @@ class Form(models.Model):
             django_form.fields[field.get_type_field.base_field.name] = generated_field
         return django_form
 
+    def generate_hidden_fields(self):
+        django_form = django_forms.Form()
+        for field in self.get_fields().filter(type='hidden'):
+            generated_field = field.generate_delivery_field(field.get_type_field.value)
+            django_form.fields[field.mapping] = generated_field
+        return django_form
+
     def generate_delivery_data(self, data=None):
         django_form = django_forms.Form()
         for field in self.get_fields().all():
@@ -186,8 +193,17 @@ class Form(models.Model):
                 django_form.fields[field.mapping] = generated_field
         return django_form
 
+    def get_injected_fields(self, lead):
+        contract_injected_fields = self.generate_injected_fields(lead)
 
-class Field(models.Model):
+        offer_injected_fields = {}
+        if hasattr(lead, 'offer'):
+            offer_injected_fields = lead.offer.contract.form.generate_injected_fields(lead)
+
+        return {**contract_injected_fields, **offer_injected_fields}
+
+
+class Field(DeletionProtectionMixin, models.Model):
 
     form = models.ForeignKey(Form, on_delete=models.CASCADE,
                              related_name='fields')

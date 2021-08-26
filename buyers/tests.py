@@ -6,6 +6,7 @@ from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
+from buyers import constants as buyer_constants
 from buyers import exceptions as buyer_exceptions
 from buyers.models import BuyerContract, BuyerGroup, Offer, OfferUrl, \
     OfferContract
@@ -23,6 +24,10 @@ from locations.models import Location
 from partners.models import Campaign, Channel, PartnerContract, PricingTier, \
     PricingTierGroup
 from products.models.core_models import Brand, Product, ProductGroup
+
+# LEAVE IMPORTS EVEN THOUGH THEY APPEAR TO NOT BE USED
+from deliveries.types import *
+from buyers.response_parsers import *
 
 
 class BuyerContractTests(TenantTestCase):
@@ -177,7 +182,8 @@ class BuyerContractTests(TenantTestCase):
         self.user = User.objects.create_user(email='test_admin@gmail.com',
                                              first_name='admin',
                                              last_name='test',
-                                             password='test')
+                                             password='test',
+                                             is_admin=True)
 
         # Login
         self.c = TenantClient(self.tenant)
@@ -196,6 +202,20 @@ class BuyerContractTests(TenantTestCase):
         self.archived_contracts_url = '/api/archived-contracts/buyers/'
         self.fpi_url = '/api/fpi-download/'
         self.offer_url_url = '/api/offer-urls/'
+
+    def test_contract_relation_caps(self):
+        """
+        Test Caps stays same after save
+        """
+        # Check for Caps on Buyer Contract
+        self.assertIsInstance(self.buyer_contract.caps, Caps)
+
+        # Save and check caps again
+        caps_pk = self.buyer_contract.caps.pk
+        self.buyer_contract.name = 'Went through caps test!'
+        self.buyer_contract.save()
+
+        self.assertEqual(caps_pk, self.buyer_contract.caps.pk)
 
     def test_buyer_group_api(self):
         group_name = 'My First Buyer Group'
@@ -734,6 +754,20 @@ class BuyerContractTests(TenantTestCase):
         active_offer_contracts = self.count_active_offer_contracts(self.buyer_contract)
         self.assertEqual(len(response.json()['offer_contracts']), active_offer_contracts)
 
+    def test_sparkroom(self):
+        sparkroom_delivery = BuyerDelivery.objects.create(
+            target='https://leadiq.sparkroom.com/Sparkroom/postLead',
+            type='MockHttpPostDelivery',
+            buyer_contract=self.buyer_contract_secondary,
+            response_parser='Sparkroom')
+        delivery = eval(sparkroom_delivery.type)(lead_data={}, delivery=sparkroom_delivery)
+        delivery = delivery.deliver(response=MockResponse(buyer_constants.SPARKROOM_EXAMPLE_RESPONSE))
+        actual = delivery.parsed_response
+        expected = {'RESULT': 'REJECT',
+                    'STATUS_CODE': 'SR-502',
+                    'MESSAGE': 'Format of phone number [55512345689] is invalid.'}
+        self.assertEqual(actual, expected)
+
     def update_contract_status(self, contract, status):
         contract.status = status
         contract.save()
@@ -745,3 +779,8 @@ class BuyerContractTests(TenantTestCase):
             if contract.active:
                 active_offer_contracts += 1
         return active_offer_contracts
+
+
+class MockResponse:
+    def __init__(self, response_text):
+        self.text = response_text

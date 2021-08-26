@@ -5,13 +5,15 @@ from datetime import datetime
 import pytz
 from django_tenants.test.cases import TenantTestCase
 
+from buyers.constants import MOCK_PREPROCESSOR_RESPONSE
 from buyers.models import BuyerContract, Offer, OfferContract
+from buyers.preprocessors import MockPreprocessor
+from buyers.response_parsers import MockResponseParser, Proton
 from contracts import constants as contract_constants
 from contracts.models import Vertical
 from clients.models import Client
 from deliveries import constants as delivery_constants
 from deliveries.models import BuyerDelivery
-from buyers.response_parsers import MockResponseParser, Proton
 from deliveries.types import HttpPostDelivery, MockHttpPostDelivery
 from leads import constants as leads_constants
 from leads.models import DeliveryTransaction
@@ -34,6 +36,8 @@ class DeliveryTests(TenantTestCase):
             client=self.client, name='Utah Gyms', vertical=self.vertical)
         self.secondary_bc = BuyerContract.objects.create(
             client=self.client, name='Crossfit Gyms', vertical=self.vertical)
+        self.delivery_buyer_contract = BuyerContract.objects.create(
+            client=self.client, name='Delivery Gyms', vertical=self.vertical)
 
         # Create Buyer Deliveries
         self.delivery_main = BuyerDelivery.objects.create(
@@ -47,6 +51,14 @@ class DeliveryTests(TenantTestCase):
             response_parser='MockResponseParser',
             target='http://proton.neutroninteractive.com/api/v1/lead/submit/',
             buyer_contract=self.buyer_contract
+        )
+
+        self.preprocessor_delivery = BuyerDelivery.objects.create(
+            type='MockHttpPostDelivery',
+            response_parser='MockResponseParser',
+            target='http://proton.neutroninteractive.com/api/v1/lead/submit/',
+            buyer_contract=self.delivery_buyer_contract,
+            preprocessor='MockPreprocessor'
         )
 
         # Add revenue method
@@ -106,16 +118,18 @@ class DeliveryTests(TenantTestCase):
 
         self.assertEqual(delivery.delivery.test_target, test_target)
 
-    def test_delivery_stage(self):
-        for stage in leads_constants.INTERNAL_STAGED_ORDER:
-            if stage[0] == leads_constants.TRANSACTION_DELIVERIES:
-                delivery_stage = stage
+    def test_preprocessor_response(self):
+        delivery = eval(self.preprocessor_delivery.type)(self.lead.data, self.preprocessor_delivery).deliver()
+        self.assertEqual(delivery.lead_data, MOCK_PREPROCESSOR_RESPONSE)
 
-        stage = eval(delivery_stage[2])(self.lead.pk, str(uuid.uuid4()))
-        success, revenue_transaction = stage.process()
+    def test_delivery_stage(self):
+        submit_data = {}
+        lead = Lead.objects.create(campaign=self.campaign, offer=self.offer, data={'submit_data': submit_data})
+        stage = DeliveryStage()
+        success, revenue_transaction = stage.process(lead.pk, str(uuid.uuid4()))
 
         revenue_method = None
-        for transaction in self.lead.transaction_set.all():
+        for transaction in lead.transaction_set.all():
             if transaction.deliverytransaction == revenue_transaction:
                 revenue_method = transaction.deliverytransaction
 
