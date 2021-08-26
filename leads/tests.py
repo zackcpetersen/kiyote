@@ -115,7 +115,7 @@ class LeadTests(TenantTestCase):
 
         self.lead = Lead.objects.create(
             campaign=self.campaign, offer=self.offer, data={
-                'parent_search': {'search_params': {'email': 'test@gmail.com'}}})
+                'submit_data': {'email': 'test@gmail.com'}})
 
         self.user = User.objects.create_user(email='caps-test@gmail.com',
                                              first_name='zack',
