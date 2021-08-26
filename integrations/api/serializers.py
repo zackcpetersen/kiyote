@@ -18,7 +18,7 @@ class IntegrationBaseSerializer(serializers.ModelSerializer):
     type = serializers.SerializerMethodField()
 
     def get_type(self, integration):
-        return integration.api_name.__class__.__name__
+        return integration.integration_type.__class__.__name__
 
 
 class LeadHoopIntegrationSerializer(IntegrationBaseSerializer):
@@ -27,10 +27,18 @@ class LeadHoopIntegrationSerializer(IntegrationBaseSerializer):
         exclude = ['created_at', 'updated_at', 'controller', 'form', 'save_model']
 
 
+class LeadCurrentIntegrationSerializer(IntegrationBaseSerializer):
+    class Meta:
+        model = integration_models.LeadCurrentApiIntegration
+        exclude = ['created_at', 'updated_at', 'controller', 'form', 'save_model']
+
+
 class IntegrationRelatedSerializer(serializers.Serializer):
     def to_representation(self, integration):
         if hasattr(integration, 'leadhoopapiintegration'):
-            return LeadHoopIntegrationSerializer(integration.api_name).data
+            return LeadHoopIntegrationSerializer(integration.integration_type).data
+        if hasattr(integration, 'leadcurrentapiintegration'):
+            return LeadCurrentIntegrationSerializer(integration.integration_type.data)
         raise NotImplementedError('Unexpected subclass for integration')
 
 

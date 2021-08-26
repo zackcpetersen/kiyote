@@ -12,9 +12,10 @@ from clients.models import Client
 from contracts import constants as contract_constants
 from contracts.models import Vertical
 from deliveries.models import IntegrationDelivery
-from deliveries.types import HttpPostDelivery
+from deliveries.types import HttpPostDelivery, RawJsonHttpPostDelivery
 from integrations.controllers.leadhoop import constants as leadhoop_constants
 from integrations import models as integration_models
+from integrations.response_parsers.leadcurrent_response_parser import LeadCurrentResponseParser
 from integrations.response_parsers.leadhoop_response_parser import LeadHoopResponseParser
 from leads.models import Lead
 from partners.models import Campaign, Channel, PartnerContract
@@ -215,21 +216,31 @@ class Command(BaseCommand):
             offer_data={'product_id': self.product_main.pk}, parent=self.buyer_contract_deep_descendant1)
 
     def create_api_integrations(self):
-        self.api_client = Client.objects.create(name='LeadHoop', slug='leadhoop-api')
+        self.api_client = Client.objects.create(name='API Contracts', slug='api-contracts')
+
         self.integration_contract_provide = integration_models.ApiIntegrationContract.objects.create(
             status=contract_constants.STATUS_ACTIVE,
             client=self.api_client,
             name='Provide Media',
             order=2,
             vertical=self.education_vertical)
-        self.integration_contract_provide.channels.add(self.api_channel)
         self.integration_contract_astoria = integration_models.ApiIntegrationContract.objects.create(
             status=contract_constants.STATUS_ACTIVE,
             client=self.api_client,
             name='AstoriaWeb',
             order=1,
             vertical=self.education_vertical)
+        self.integration_contract_degreescout = integration_models.ApiIntegrationContract.objects.create(
+            status=contract_constants.STATUS_ACTIVE,
+            client=self.api_client,
+            name='DegreeScoutWeb',
+            order=3,
+            vertical=self.education_vertical)
+
+        self.integration_contract_provide.channels.add(self.api_channel)
         self.integration_contract_astoria.channels.add(self.api_channel)
+        self.integration_contract_degreescout.channels.add(self.api_channel)
+
         self.api_integration_provide = integration_models.LeadHoopApiIntegration.objects.create(
             name='ProvideMediaWeb',
             contract=self.integration_contract_provide,
@@ -239,9 +250,6 @@ class Command(BaseCommand):
             api_username='RyanK1',
             api_password='WebNeu#@!',
             version=leadhoop_constants.LEADHOOP_API_V1)
-        self.provide_delivery = IntegrationDelivery.objects.create(
-            type=HttpPostDelivery, integration_contract=self.integration_contract_provide,
-            response_parser=LeadHoopResponseParser)
         self.api_integration_astoria = integration_models.LeadHoopApiIntegration.objects.create(
             name='AstoriaWeb',
             contract=self.integration_contract_astoria,
@@ -250,9 +258,22 @@ class Command(BaseCommand):
             api_partner_code='Kvq1piITHvLRokf7VaJbYw',
             api_username='Ninteractive',
             api_password='E6B139dfyXye')
-        self.astoria_delivery = IntegrationDelivery.objects.create(
-            type=HttpPostDelivery, integration_contract=self.integration_contract_astoria,
+        self.api_integration_degreescout = integration_models.LeadCurrentApiIntegration.objects.create(
+            name='DegreeScoutWeb',
+            contract=self.integration_contract_degreescout,
+            search_url='https://leadcurrentcrm.com/onesearch/xapiv3/search/',
+            submit_url='https://leadcurrentcrm.com/onesearch/xapiv3/submit/',
+            access_key='6e296fe9-635f-48d0-a480-42eae54984d3')
+
+        self.provide_delivery = IntegrationDelivery.objects.create(
+            type=HttpPostDelivery.label(), integration_contract=self.integration_contract_provide,
             response_parser=LeadHoopResponseParser)
+        self.astoria_delivery = IntegrationDelivery.objects.create(
+            type=HttpPostDelivery.label(), integration_contract=self.integration_contract_astoria,
+            response_parser=LeadHoopResponseParser)
+        self.degreescout_delivery = IntegrationDelivery.objects.create(
+            type=RawJsonHttpPostDelivery.label(), integration_contract=self.integration_contract_degreescout,
+            response_parser=LeadCurrentResponseParser)
 
     def create_leads(self):
         first_names = ['Alexa', 'Kayden', 'Janiyah', 'Alden', 'Amara', 'Julianna', 'Teresa', 'Mark', 'Cason', 'Phoenix', 'August', 'Jocelynn',]

@@ -1,3 +1,4 @@
+import json
 from xml.etree import ElementTree as ET
 
 
@@ -8,9 +9,20 @@ class BaseResponseParser:
     def parse(self, *args, **kwargs):
         raise NotImplementedError("The subclass must override this method.")
 
+    @staticmethod
+    def is_successful(parsed_response):
+        raise NotImplementedError("The subclass must override this method.")
+
     @classmethod
     def label(cls):
         return cls.__name__
+
+    @staticmethod
+    def response_json(response):
+        try:
+            return response.json()
+        except json.JSONDecodeError:
+            return response.text
 
 
 class BaseXMLResponseParser(BaseResponseParser):

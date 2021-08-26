@@ -24,6 +24,14 @@ class LeadHoopIntegrationViewSet(viewsets.ModelViewSet):
     serializer_class = integration_serializers.LeadHoopIntegrationSerializer
 
 
+class LeadCurrentIntegrationViewSet(viewsets.ModelViewSet):
+    authentication_classes = [SessionAuthentication, TokenAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    queryset = api_models.LeadCurrentApiIntegration.objects.all()
+    serializer_class = integration_serializers.LeadCurrentIntegrationSerializer
+
+
 class ApiIntegrationContractViewSet(viewsets.ModelViewSet):
     authentication_classes = [SessionAuthentication, TokenAuthentication]
     permission_classes = [IsAuthenticated]

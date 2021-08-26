@@ -44,6 +44,7 @@ class Deliveries(TimestampMixin, models.Model):
     test_target = models.CharField(max_length=255, blank=True, null=True)
     headers = models.JSONField(blank=True, null=True)
     type = models.CharField(max_length=255, choices=DELIVERY_METHODS)
+    order = models.IntegerField(default=0)
 
     def get_type_delivery(self):
         if hasattr(self, 'buyerdelivery'):
