@@ -295,7 +295,7 @@ class FpiDownloadView(views.APIView):
                     'options': None
                 }
                 if isinstance(type_field, form_models.OptionField):
-                    field_values['options'] = list(type_field.options.values(
+                    field_values['options'] = list(type_field.options.filter(hide=False).values(
                         'label', 'mapping', will_reject=F('scrub')))
                 elif isinstance(type_field, form_models.BooleanField):
                     field_values['options'] = [('true', True), ('false', False)]
