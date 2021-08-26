@@ -1,8 +1,7 @@
-import copy
-
 from rest_framework import views, viewsets
 from rest_framework.response import Response
 
+from accounts.permissions import IsAdmin
 from caps.api import serializers
 from caps import forms
 from caps.models import Caps, DayCap, MonthCap
@@ -12,6 +11,8 @@ class CapsViewSet(viewsets.ModelViewSet):
     """
     API Endpoint to create and view new caps
     """
+    permission_classes = [IsAdmin]
+
     queryset = Caps.objects.all().prefetch_related('monthcap_set', 'daycap_set')
     serializer_class = serializers.CapsSerializer
 
@@ -20,6 +21,8 @@ class DayCapViewSet(viewsets.ModelViewSet):
     """
     API Endpoint to create and view new day caps
     """
+    permission_classes = [IsAdmin]
+
     queryset = DayCap.objects.all()
     serializer_class = serializers.DayCapSerializer
 
@@ -28,11 +31,15 @@ class MonthCapViewSet(viewsets.ModelViewSet):
     """
     API Endpoint to create and view new month caps
     """
+    permission_classes = [IsAdmin]
+
     queryset = MonthCap.objects.all()
     serializer_class = serializers.MonthCapSerializer
 
 
 class DayCapBulkUpdateView(views.APIView):
+    permission_classes = [IsAdmin]
+
     def post(self, request):
         form = forms.DayCapBulkCreateForm(request.data)
         if form.is_valid():

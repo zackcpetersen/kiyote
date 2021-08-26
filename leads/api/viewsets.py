@@ -1,9 +1,8 @@
-from rest_framework.authentication import SessionAuthentication, TokenAuthentication
 from rest_framework import mixins
-from rest_framework.permissions import IsAuthenticated
 from rest_framework import views, viewsets
 from rest_framework.response import Response
 
+from accounts.permissions import IsAdmin
 from leads.api.serializers import LeadPageSerializer, ReasonSerializer, RegexPieceSerializer, ReasonMappingSerializer, \
     TransactionSerializer, LeadSerializer, ChannelTransactionSerializer, DuplicateTransactionSerializer, \
     GeoTransactionSerializer, FormTransactionSerializer, CapTransactionSerializer, SuppressionTransactionSerializer, \
@@ -22,8 +21,7 @@ from integrations.controllers.leadhoop.controller import LeadHoopController
 class LeadRetrieveUpdateViewSet(viewsets.GenericViewSet,
                                 mixins.RetrieveModelMixin,
                                 mixins.UpdateModelMixin):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = Lead.objects.all().select_related(
         'campaign__contract__client',
@@ -36,9 +34,6 @@ class LeadRetrieveUpdateViewSet(viewsets.GenericViewSet,
 
 
 class SubmissionView(views.APIView):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
-
     def post(self, request):
         form = LeadSubmitForm(request.data)
         if form.is_valid():
@@ -52,32 +47,28 @@ class SubmissionView(views.APIView):
 
 
 class ReasonViewSet(viewsets.ModelViewSet):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
-
+    permission_classes = [IsAdmin]
+    
     queryset = Reason.objects.all()
     serializer_class = ReasonSerializer
 
 
 class RegexPieceViewSet(viewsets.ModelViewSet):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = RegexPiece.objects.all()
     serializer_class = RegexPieceSerializer
 
 
 class ReasonMappingViewSet(viewsets.ModelViewSet):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = ReasonMapping.objects.all()
     serializer_class = ReasonMappingSerializer
 
 
 class TransactionViewSet(viewsets.ModelViewSet):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = Transaction.objects.all()
     serializer_class = TransactionSerializer
@@ -89,88 +80,77 @@ class TransactionViewSet(viewsets.ModelViewSet):
 
 
 class ChannelTransactionViewset(viewsets.ModelViewSet):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = ChannelTransaction.objects.all()
     serializer_class = ChannelTransactionSerializer
 
 
 class DuplicateTransactionViewset(viewsets.ModelViewSet):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = DuplicateTransaction.objects.all()
     serializer_class = DuplicateTransactionSerializer
 
 
 class GeoTransactionViewset(viewsets.ModelViewSet):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = GeoTransaction.objects.all()
     serializer_class = GeoTransactionSerializer
 
 
 class FormTransactionViewset(viewsets.ModelViewSet):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = FormTransaction.objects.all()
     serializer_class = FormTransactionSerializer
 
 
 class CapTransactionViewset(viewsets.ModelViewSet):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = CapTransaction.objects.all()
     serializer_class = CapTransactionSerializer
 
 
 class SuppressionTransactionViewset(viewsets.ModelViewSet):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = SuppressionTransaction.objects.all()
     serializer_class = SuppressionTransactionSerializer
 
 
 class BuyerGroupTransactionViewset(viewsets.ModelViewSet):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = BuyerGroupTransaction.objects.all()
     serializer_class = BuyerGroupTransactionSerializer
 
 
 class PingBackTransactionViewset(viewsets.ModelViewSet):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = PingBackTransaction.objects.all()
     serializer_class = PingBackTransactionSerializer
 
 
 class DeliveryTransactionViewset(viewsets.ModelViewSet):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = DeliveryTransaction.objects.all()
     serializer_class = DeliveryTransactionSerializer
 
 
 class RevenueTransactionViewset(viewsets.ModelViewSet):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = RevenueTransaction.objects.all()
     serializer_class = RevenueTransactionSerializer
 
 
 class LeadViewSet(viewsets.ModelViewSet):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = Lead.objects.all()
     serializer_class = LeadSerializer

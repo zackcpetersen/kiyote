@@ -104,7 +104,8 @@ class SearchAPITest(TenantTestCase):
         self.user = User.objects.create_user(email='test_admin@gmail.com',
                                              first_name='admin',
                                              last_name='test',
-                                             password='test')
+                                             password='test',
+                                             is_admin=True)
         self.c = TenantClient(self.tenant)
         self.c.force_login(self.user)
 
@@ -224,7 +225,8 @@ class SearchFilteringTests(TenantTestCase):
         self.user = User.objects.create_user(email='test_admin@gmail.com',
                                              first_name='admin',
                                              last_name='test',
-                                             password='test')
+                                             password='test',
+                                             is_admin=True)
         self.search_data = {
             'email': self.user.email,
             'campaign': self.campaign.code,
@@ -477,7 +479,7 @@ class SearchFullTest(TenantTestCase):
         # create User
         self.user = User.objects.create_user(
             email='test_admin@gmail.com', first_name='admin', last_name='test',
-            password='test')
+            password='test', is_admin=True)
 
         self.search_data = {
             'email': self.user.email,
@@ -838,7 +840,7 @@ class SearchCompleteOfferContentTest(TenantTestCase):
         # create User
         self.user = User.objects.create_user(
             email='test_admin@gmail.com', first_name='admin', last_name='test',
-            password='test')
+            password='test', is_admin=True)
         self.c = TenantClient(self.tenant)
         self.c.force_login(self.user)
 

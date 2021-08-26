@@ -2,11 +2,9 @@ import copy
 import datetime
 
 from rest_framework import viewsets, views
-from rest_framework.authentication import SessionAuthentication, \
-    TokenAuthentication
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from accounts.permissions import IsAdmin
 from buyers import forms as buyer_forms
 from buyers.api.serializers import BuyerContractSerializer, \
     BuyerContractStatusSerializer, BuyerGroupSerializer, OfferSerializer, \
@@ -26,8 +24,7 @@ class OfferViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows offers to be viewed.
     """
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = Offer.objects.all()
     serializer_class = OfferSerializer
@@ -37,8 +34,8 @@ class OfferUrlViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows offer urls to be viewed
     """
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+
+    permission_classes = [IsAdmin]
 
     queryset = OfferUrl.objects.all()
     serializer_class = OfferUrlSerializer
@@ -48,8 +45,7 @@ class OfferContractViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows offer contracts to be viewed.
     """
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = OfferContract.objects.all()
     serializer_class = OfferContractSerializer
@@ -59,8 +55,7 @@ class BuyerContractViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows buyer contracts to be viewed.
     """
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = BuyerContract.objects.all()
     serializer_class = BuyerContractSerializer
@@ -71,16 +66,14 @@ class BuyerGroupViewSet(viewsets.ModelViewSet):
     API endpoint that allows BuyerGroups to be viewed.
     """
 
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = BuyerGroup.objects.all()
     serializer_class = BuyerGroupSerializer
 
 
 class BuyerContractCalendar(ContractCapsCalendarController, views.APIView):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     def get(self, request, pk):
         data = copy.deepcopy(request.GET)
@@ -108,8 +101,7 @@ class BuyerContractCalendar(ContractCapsCalendarController, views.APIView):
 
 
 class OfferContractCalendar(ContractCapsCalendarController, views.APIView):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     def get(self, request, pk):
         data = copy.deepcopy(request.GET)
@@ -140,8 +132,7 @@ class BulkUpdateBuyerContractStatus(views.APIView):
     """
     API Endpoint to update Buyer Contract Status
     """
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     def post(self, request):
         form = buyer_forms.BuyerContractStatusForm(request.data)
@@ -156,8 +147,7 @@ class BulkUpdateBuyerContractStatus(views.APIView):
 
 
 class ArchivedBuyerContracts(views.APIView):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     def get(self, request):
         archived_contracts = BuyerContract.objects.filter(
@@ -170,8 +160,7 @@ class ArchivedBuyerContracts(views.APIView):
 
 
 class ScheduleBuyerContract(views.APIView):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     def post(self, request):
         form = buyer_forms.ScheduleBuyerContractForm(request.data)
@@ -188,8 +177,7 @@ class BulkUpdateOfferContractStatus(views.APIView):
     """
     API Endpoint to update Offer Contract Status
     """
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     def post(self, request):
         form = buyer_forms.OfferContractStatusForm(request.data)
@@ -204,8 +192,7 @@ class BulkUpdateOfferContractStatus(views.APIView):
 
 
 class ArchivedOfferContracts(views.APIView):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     def get(self, request):
         archived_contracts = OfferContract.objects.filter(
@@ -218,8 +205,7 @@ class ArchivedOfferContracts(views.APIView):
 
 
 class ScheduleOfferContract(views.APIView):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     def post(self, request):
         form = buyer_forms.ScheduleOfferContractForm(request.data)
@@ -233,8 +219,7 @@ class ScheduleOfferContract(views.APIView):
 
 
 class FpiDownloadView(views.APIView):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     def get(self, request):
         form = buyer_forms.BuyerContractFpiForm(request.GET)

@@ -1,20 +1,32 @@
 import secrets
 import string
 
-from django.db import models
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
+from django.db import models
+from django.dispatch import receiver
 
+from accounts.exceptions import ClientRequiredException
 from neutron.email_controller import EmailController
 
 
+@receiver(models.signals.pre_save, sender='accounts.User')
+def require_client_non_admin(sender, instance, **kwargs):
+    if not instance.is_admin and not instance.client:
+        raise ClientRequiredException()
+
+
+models.signals.pre_save.connect(require_client_non_admin, sender='accounts.User')
+
+
 class CustomUserManager(BaseUserManager):
-    def create_user(self, email, first_name, last_name, password=None):
+    def create_user(self, email, first_name, last_name, password=None, is_admin=False, client=None):
         user = self.model(
             email=self.normalize_email(email),
             first_name=first_name,
-            last_name=last_name
+            last_name=last_name,
+            is_admin=is_admin,
+            client=client
         )
-        user.is_staff = True
         if password:
             user.pass_valid = True
             user.set_password(password)
@@ -41,9 +53,10 @@ class CustomUserManager(BaseUserManager):
         user = User(
             email=self.normalize_email(email),
             first_name=first_name,
-            last_name=last_name
+            last_name=last_name,
         )
         user.is_staff = True
+        user.is_admin = True
         user.is_superuser = True
         user.set_password(password)
         user.save()
@@ -63,3 +76,6 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     pass_valid = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
+    is_admin = models.BooleanField(default=False)
+    client = models.ForeignKey('clients.Client', blank=True, null=True,
+                               on_delete=models.SET_NULL, to_field='id')
