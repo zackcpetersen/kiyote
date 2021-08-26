@@ -154,14 +154,30 @@ class CompleteOfferContentSerializer(serializers.Serializer):
         return offer_meta
 
 
-class SearchCampusSerializer(serializers.ModelSerializer):
+class LogoBannerSerializer(serializers.ModelSerializer):
+    def get_logos(self, instance):
+        if hasattr(instance, 'logos'):
+            logos = instance.logos.filter(scale_name='medium').distinct()
+            return [logo.image.url for logo in logos if hasattr(logo, 'image')]
+
+    def get_banners(self, instance):
+        if hasattr(instance, 'banners'):
+            banners = instance.banners.filter(scale_name='medium').distinct()
+            return [banner.image.url for banner in banners if hasattr(banner, 'image')]
+
+
+class SearchCampusSerializer(LogoBannerSerializer):
+    logos = serializers.SerializerMethodField()
+    banners = serializers.SerializerMethodField()
 
     class Meta:
         model = Campus
         exclude = ['created_at', 'updated_at', 'brand']
 
 
-class SearchProductGroupSerializer(serializers.ModelSerializer):
+class SearchProductGroupSerializer(LogoBannerSerializer):
+    logos = serializers.SerializerMethodField()
+    banners = serializers.SerializerMethodField()
 
     class Meta:
         model = ProductGroup
@@ -177,7 +193,9 @@ class SearchProductGroupRelatedSerializer(serializers.Serializer):
         return serializer.data
 
 
-class SearchBrandSerializer(serializers.ModelSerializer):
+class SearchBrandSerializer(LogoBannerSerializer):
+    logos = serializers.SerializerMethodField()
+    banners = serializers.SerializerMethodField()
 
     class Meta:
         model = Brand
@@ -185,21 +203,18 @@ class SearchBrandSerializer(serializers.ModelSerializer):
 
 
 class SearchFormSerializer(FormSerializer):
-
     class Meta:
         model = Form
         fields = ['id', 'fields', 'injected_fields', 'additional_form_content']
 
 
 class SearchProductSerializer(serializers.ModelSerializer):
-
     class Meta:
         model = Product
         exclude = ['created_at', 'updated_at']
 
 
 class SearchEducationProductSerializer(serializers.ModelSerializer):
-
     class Meta:
         model = EducationProduct
         exclude = ['created_at', 'updated_at']
