@@ -137,12 +137,10 @@ class Lead(DeletionProtectionMixin, models.Model):
         self.save()
 
     def check_test_email(self):
-        # TODO link this to internal search params
-        parent_search = self.data.get('parent_search')
-        if parent_search:
-            search_params = parent_search.get('search_params')
-            if any(test_email in search_params.get('email') for test_email in leads_constants.TEST_EMAIL_STRINGS):
-                return True, leads_exceptions.LeadEmailIsTestException(search_params.get('email'))
+        submit_data = self.data.get('submit_data')
+        if submit_data and submit_data.get('email'):
+            if any(test_email in submit_data.get('email') for test_email in leads_constants.TEST_EMAIL_STRINGS):
+                return True, leads_exceptions.LeadEmailIsTestException(submit_data.get('email'))
         return False, []
 
 

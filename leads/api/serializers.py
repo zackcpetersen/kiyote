@@ -212,10 +212,11 @@ class RegexPieceSerializer(serializers.ModelSerializer):
 
 
 class LeadDataSerializer(serializers.Serializer):
-    parent_search = serializers.SerializerMethodField()
-    offer_hash = serializers.CharField()
+    parent_search = serializers.SerializerMethodField(required=False)
+    offer_hash = serializers.CharField(required=False)
     offer = OfferSerializer(required=False)
     external_search = IntegrationSearchSerializer(required=False)
+    lead_data = serializers.DictField(required=False)
 
     def get_parent_search(self, lead_data):
         parent_search = lead_data.get('search_id')
