@@ -14,6 +14,8 @@ from buyers.api.serializers import BuyerContractSerializer, \
     OfferUrlSerializer, FpiBuyerSerializer
 from buyers.models import BuyerContract, BuyerGroup, Offer, OfferUrl, \
     OfferContract
+from buyers.preprocessors import BUYER_PREPROCESSORS
+from buyers.response_parsers import BUYER_RESPONSE_PARSERS
 from caps.controllers import ContractCapsCalendarController
 from contracts import constants as contract_constants
 from forms import models as form_models
@@ -323,3 +325,15 @@ class FpiDownloadView(views.APIView):
         filename = 'FPI Download - {}'.format(contract.name)
         controller = GenerateCSVController(headers=[filename], rows=rows, filename=filename)
         return controller.create_csv()
+
+
+class BuyerResponseParserView(views.APIView):
+    def get(self, request):
+        data = [{'name': parser[1], 'value': parser[0]} for parser in BUYER_RESPONSE_PARSERS]
+        return Response(status=200, data=data)
+
+
+class BuyerPreprocessorView(views.APIView):
+    def get(self, request):
+        data = [{'name': processor[1], 'value': processor[0]} for processor in BUYER_PREPROCESSORS]
+        return Response(status=200, data=data)

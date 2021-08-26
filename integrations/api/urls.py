@@ -16,5 +16,7 @@ url_patterns = [
     path('update-order/api-integration-contracts/',
          integration_views.BulkUpdateApiIntegrationContractOrder.as_view()),
     path('caps-calendar/integrations/<pk>/',
-         integration_views.IntegrationContractCalendar.as_view())
+         integration_views.IntegrationContractCalendar.as_view()),
+    path('response-parsers/integrations/',
+         integration_views.IntegrationResponseParserView.as_view())
 ]
