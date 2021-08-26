@@ -5,6 +5,7 @@ from datetime import datetime
 from decimal import Decimal
 
 import pytz
+from django.http import QueryDict
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
@@ -16,9 +17,12 @@ from contracts import constants as contract_constants
 from contracts.models import ContractRelation, Vertical
 from deliveries import constants as delivery_constants
 from deliveries.models import BuyerDelivery
+from leads.controllers import LeadCreationController
 from leads import constants as lead_constants
+from leads.forms import LeadDirectSubmissionForm
 from leads.models import DeliveryTransaction, Lead, Reason, RegexPiece, ReasonMapping
 from leads.stages import *
+from neutron.test_utils import MockRequest
 from partners.models import Campaign, PartnerContract, PricingTier, PricingTierGroup
 from products.models.core_models import Brand, Product, ProductGroup
 
@@ -389,3 +393,22 @@ class LeadTests(TenantTestCase):
 
         self.assertTrue(Lead.objects.get(pk=successful_delivery.lead.pk).reason)
         self.assertTrue(Lead.objects.get(pk=failed_delivery.lead.pk).reason)
+
+    def test_direct_submission_lead_stage_controller(self):
+        mock_request_data = QueryDict('', mutable=True)
+        mock_request_data.update({'offer_contract': self.offer_contract.pk,
+                                  'campaign': self.campaign.code,
+                                  'email': 'testingemail@gmail.com'})
+        request = MockRequest(data=mock_request_data, headers={})
+        form = LeadDirectSubmissionForm(request.data)
+        self.assertTrue(form.is_valid())
+        controller = LeadCreationController(form=form, request=request,
+                                            campaign=form.cleaned_data.get('campaign'))
+        new_lead = Lead.objects.last()
+        self.assertEqual(new_lead.offer, self.offer_contract.offer)
+        lead_data = {'offer_contract': mock_request_data['offer_contract'],
+                     'campaign': mock_request_data['campaign'],
+                     'email': mock_request_data['email'],
+                     'offer': self.offer_contract.offer.pk}
+        self.assertEqual(new_lead.data['submit_data'], lead_data)
+        self.assertEqual(controller.stage_order, lead_constants.INTERNAL_STAGE_ORDER)
