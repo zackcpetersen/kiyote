@@ -1,6 +1,7 @@
 import datetime
 import pytz
 
+from integrations.models import ApiIntegrationContract
 from leads.constants import TRANSACTION_STATUS_SUCCESS, \
     TRANSACTION_STATUS_FAILED, TRANSACTION_STATUS_INITIALIZED, TRANSACTION_STATUS_SKIPPED, \
     TRANSACTION_DELIVERIES
@@ -15,7 +16,8 @@ class DeliveryStage(StageInterface):
     def process(lead_pk, transaction_group_uuid):
         lead = Lead.objects.get(pk=lead_pk)
         contract = lead.get_revenue_method_contract()
-        deliveries = lead.get_deliveries(contract)
+        submitting_contract = contract if isinstance(contract, ApiIntegrationContract) else lead.offer.contract
+        deliveries = lead.get_deliveries(submitting_contract=submitting_contract, delivery_contract=contract, lead=lead)
         processed = []
         revenue_transaction = None
         for delivery in deliveries:
