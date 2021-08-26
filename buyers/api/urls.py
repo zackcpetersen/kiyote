@@ -29,5 +29,9 @@ urlpatterns = [
     path('schedule-start/offers/',
          buyer_views.ScheduleOfferContract.as_view()),
     path('fpi-download/',
-         buyer_views.FpiDownloadView.as_view())
+         buyer_views.FpiDownloadView.as_view()),
+    path('response-parsers/buyers/',
+         buyer_views.BuyerResponseParserView.as_view()),
+    path('preprocessors/buyers/',
+         buyer_views.BuyerPreprocessorView.as_view())
 ]

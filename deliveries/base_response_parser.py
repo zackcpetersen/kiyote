@@ -1,11 +1,12 @@
 import json
+from xml.etree import ElementTree as ET
 
 
 class BaseResponseParser:
     class ParseError(Exception):
         pass
 
-    def parse(self, response):
+    def parse(self, *args, **kwargs):
         raise NotImplementedError("The subclass must override this method.")
 
     @staticmethod
@@ -22,3 +23,15 @@ class BaseResponseParser:
             return response.json()
         except json.JSONDecodeError:
             return response.text
+
+
+class BaseXMLResponseParser(BaseResponseParser):
+    def parse(self, response):
+        """
+        Returns a iterable that can be looped through or accessed via bracket notation `[1]`
+        https://docs.python.org/3/library/xml.etree.elementtree.html#parsing-xml
+        """
+        try:
+            return ET.fromstring(response.text)
+        except ET.ParseError:
+            raise self.ParseError('There was a problem parsing XML data. Response: {}'.format(response.text))

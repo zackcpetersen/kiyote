@@ -2,6 +2,7 @@ from decimal import Decimal
 import re
 
 from django.db import models
+from django import forms as django_forms
 
 from leads import constants as leads_constants
 from leads import exceptions as leads_exceptions
@@ -46,16 +47,30 @@ class Lead(models.Model):
             return self.offer.contract.parent
         return self.api_contract
 
-    def deliver_leads(self, contract):
+    def convert_to_dict(self, *args):
+        """
+        Takes any number of django_forms (args), converts them into dictionaries and returns a combined dict
+        """
+        combined_fields = {}
+        for form in args:
+            if isinstance(form, django_forms.Form):
+                for key, val in form.fields.items():
+                    initial = val.initial
+                    value = initial[0] if (isinstance(initial, list) and len(initial) == 1) else initial
+                    combined_fields.update({key: value})
+
+        return combined_fields
+
+    def get_deliveries(self, submitting_contract, delivery_contract, lead):
+        lead_data = self.data['submit_data']
         if self.offer:
-            offer_form = contract.form.generate_delivery_data(self.data['submit_data'])
-            # TODO this may need cleaned_data
-            base_data = offer_form.data
-        else:
-            base_data = self.data['submit_data']
-        injected_fields = contract.form.get_injected_fields(self)
-        lead_data = {**base_data, **injected_fields}
-        return contract.attempt_delivery(lead_data)
+            main_contract_fields = submitting_contract.form.generate_delivery_data(self.data['submit_data'])
+            contract_hidden_fields = submitting_contract.form.generate_hidden_fields()
+            injected_field_data = submitting_contract.form.generate_injected_fields(lead)
+
+            combined_form_data = self.convert_to_dict(main_contract_fields, contract_hidden_fields)
+            lead_data = {**combined_form_data, **injected_field_data}
+        return delivery_contract.attempt_deliveries(self, lead_data)
 
     # With larger querysets, select_related is very helpful for these properties
     @property
@@ -120,8 +135,11 @@ class Lead(models.Model):
         self.save()
 
     def check_test_email(self):
-        if any(test_email in self.data.get('email') for test_email in leads_constants.TEST_EMAIL_STRINGS):
-            return True, leads_exceptions.LeadEmailIsTestException(self.data.get('email'))
+        parent_search = self.data.get('parent_search')
+        if parent_search:
+            search_params = parent_search.get('search_params')
+            if any(test_email in search_params.get('email') for test_email in leads_constants.TEST_EMAIL_STRINGS):
+                return True, leads_exceptions.LeadEmailIsTestException(search_params.get('email'))
         return False, []
 
 

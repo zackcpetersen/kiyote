@@ -177,6 +177,13 @@ class Form(models.Model):
             django_form.fields[field.get_type_field.base_field.name] = generated_field
         return django_form
 
+    def generate_hidden_fields(self):
+        django_form = django_forms.Form()
+        for field in self.get_fields().filter(type='hidden'):
+            generated_field = field.generate_delivery_field(field.get_type_field.value)
+            django_form.fields[field.mapping] = generated_field
+        return django_form
+
     def generate_delivery_data(self, data=None):
         django_form = django_forms.Form()
         for field in self.get_fields().all():
