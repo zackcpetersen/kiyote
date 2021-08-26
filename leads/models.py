@@ -137,7 +137,6 @@ class Lead(DeletionProtectionMixin, models.Model):
         self.save()
 
     def check_test_email(self):
-        # TODO link this to internal search params
         parent_search = self.data.get('parent_search')
         if parent_search:
             search_params = parent_search.get('search_params')
