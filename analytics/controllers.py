@@ -38,7 +38,7 @@ class AnalyticsBaseController:
     def filter_clients_permission(self):
         if self.user.is_admin:
             return Client.objects.all()
-        return self.user.client
+        return Client.objects.filter(pk=self.user.client.pk)
 
     def generate_queryset(self):
         raise NotImplementedError()
