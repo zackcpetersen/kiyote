@@ -18,7 +18,7 @@ class Domain(DomainMixin):
     pass
 
 
-class Portal(TimestampMixin, TenantMixin):
+class Portal(TimestampMixin):
     name = models.CharField(max_length=255)
     base_url = models.URLField(max_length=200)
     organization = models.ForeignKey(
