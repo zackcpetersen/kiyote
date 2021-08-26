@@ -40,7 +40,7 @@ class Lead(models.Model):
                     self.data.get('first_name'),
                     self.data.get('last_name'))))
 
-    def get_revenue_method_contract(self):
+    def revenue_method_contract(self):
         if self.offer and self.api_contract:
             raise AttributeError('Lead cannot have both ApiIntegrationContract and Offer')
         if self.offer:
