@@ -14,7 +14,7 @@ from contracts import exceptions as contract_exceptions
 from forms.models import Form
 from leads.models import Lead
 
-# Must be imported for the eval statements(see attempt_delivery)
+# LEAVE IMPORTED TYPES EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
 from buyers.preprocessors import *
 from deliveries.types import *
 
