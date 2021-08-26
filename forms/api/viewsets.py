@@ -1,6 +1,7 @@
 from rest_framework import views, viewsets
 from rest_framework.response import Response
 
+from accounts.permissions import IsAdmin
 from forms import forms as form_forms
 from forms.api import serializers as form_serializers
 from forms import models as form_models
@@ -10,12 +11,16 @@ class FormViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows Forms to be viewed.
     """
+    permission_classes = [IsAdmin]
+
     queryset = form_models.Form.objects.all().select_related('buyercontract', 'offercontract').prefetch_related(
         'fields', 'injected_fields', 'additional_form_content')
     serializer_class = form_serializers.FormSerializer
 
 
 class BaseHiddenFieldViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAdmin]
+
     queryset = form_models.BaseHiddenField.objects.all()
     serializer_class = form_serializers.BaseHiddenFieldSerializer
 
@@ -24,6 +29,8 @@ class BaseTextFieldViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows BaseTextFields to be viewed.
     """
+    permission_classes = [IsAdmin]
+
     queryset = form_models.BaseTextField.objects.all()
     serializer_class = form_serializers.BaseTextFieldSerializer
 
@@ -32,6 +39,8 @@ class BaseBooleanFieldViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows BaseBooleanFields to be viewed
     """
+    permission_classes = [IsAdmin]
+
     queryset = form_models.BaseBooleanField.objects.all()
     serializer_class = form_serializers.BaseBooleanFieldSerializer
 
@@ -40,6 +49,8 @@ class BaseOptionFieldViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows BaseOptionFields to be viewed.
     """
+    permission_classes = [IsAdmin]
+
     queryset = form_models.BaseOptionField.objects.all()
     serializer_class = form_serializers.BaseOptionFieldSerializer
 
@@ -48,6 +59,8 @@ class BaseOptionViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows BaseOptions to be viewed.
     """
+    permission_classes = [IsAdmin]
+
     queryset = form_models.BaseOption.objects.all()
     serializer_class = form_serializers.BaseOptionSerializer
 
@@ -56,6 +69,8 @@ class OptionViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows Options to be viewed.
     """
+    permission_classes = [IsAdmin]
+
     queryset = form_models.Option.objects.all()
 
     def get_serializer_class(self):
@@ -68,6 +83,8 @@ class OptionFieldViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows OptionFields to be viewed.
     """
+    permission_classes = [IsAdmin]
+
     queryset = form_models.OptionField.objects.all()
     serializer_class = form_serializers.OptionFieldSerializer
 
@@ -76,6 +93,8 @@ class TextFieldViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows TextFields to be viewed.
     """
+    permission_classes = [IsAdmin]
+
     queryset = form_models.TextField.objects.all()
     serializer_class = form_serializers.TextFieldSerializer
 
@@ -84,11 +103,15 @@ class BooleanFieldViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows BooleanFields to be viewed
     """
+    permission_classes = [IsAdmin]
+
     queryset = form_models.BooleanField.objects.all()
     serializer_class = form_serializers.BooleanFieldSerializer
 
 
 class HiddenFieldViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAdmin]
+
     queryset = form_models.HiddenField.objects.all()
     serializer_class = form_serializers.HiddenFieldSerializer
 
@@ -97,6 +120,8 @@ class CreatedAtInjectedFieldViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows InjectedFields to be viewed.
     """
+    permission_classes = [IsAdmin]
+
     queryset = form_models.CreatedAtInjectedField.objects.all()
     serializer_class = form_serializers.CreatedAtInjectedFieldSerializer
 
@@ -105,16 +130,22 @@ class AdditionalFormContentViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows AdditionalFormContent to be viewed.
     """
+    permission_classes = [IsAdmin]
+
     queryset = form_models.AdditionalFormContent.objects.all()
     serializer_class = form_serializers.AdditionalFormContentSerializer
 
 
 class AdditionalFormContentDoubleOptInViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAdmin]
+
     queryset = form_models.AdditionalFormContentDoubleOptIn.objects.all()
     serializer_class = form_serializers.AdditionalFormContentDoubleOptInSerializer
 
 
 class CreateFormFields(views.APIView):
+    permission_classes = [IsAdmin]
+
     @staticmethod
     def create_fields(form, field_model):
         contract_forms = form.cleaned_data['contract_forms']
@@ -130,6 +161,8 @@ class CreateFormFields(views.APIView):
 
 
 class CreateBuyerContractFormTextFields(CreateFormFields):
+    permission_classes = [IsAdmin]
+
     def post(self, request):
         form = form_forms.BuyerContractCreateTextFieldForm(request.data)
 
@@ -142,6 +175,8 @@ class CreateBuyerContractFormTextFields(CreateFormFields):
 
 
 class CreateBuyerContractFormBooleanFields(CreateFormFields):
+    permission_classes = [IsAdmin]
+
     def post(self, request):
         form = form_forms.BuyerContractCreateBooleanFieldForm(request.data)
 
@@ -154,6 +189,8 @@ class CreateBuyerContractFormBooleanFields(CreateFormFields):
 
 
 class CreateBuyerContractFormOptionFields(CreateFormFields):
+    permission_classes = [IsAdmin]
+
     def post(self, request):
         form = form_forms.BuyerContractCreateOptionFieldForm(request.data)
 
@@ -166,6 +203,8 @@ class CreateBuyerContractFormOptionFields(CreateFormFields):
 
 
 class DeleteBuyerContractFormFields(views.APIView):
+    permission_classes = [IsAdmin]
+
     def post(self, request):
         form = form_forms.BuyerContractDeleteFieldsForm(request.data)
 
@@ -180,6 +219,8 @@ class DeleteBuyerContractFormFields(views.APIView):
 
 
 class UsedBaseFieldView(views.APIView):
+    permission_classes = [IsAdmin]
+
     def get(self, request):
         form = form_forms.UsedBaseFieldForm(request.GET)
         if form.is_valid():

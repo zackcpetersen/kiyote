@@ -2,11 +2,9 @@ import copy
 import datetime
 
 from rest_framework import viewsets, views
-from rest_framework.authentication import SessionAuthentication, \
-    TokenAuthentication
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from accounts.permissions import IsAdmin
 from caps.controllers import ContractCapsCalendarController
 from integrations.api import serializers as integration_serializers
 from integrations import exceptions as integration_exceptions
@@ -17,40 +15,35 @@ from integrations.response_parsers import INTEGRATION_RESPONSE_PARSERS
 
 
 class LeadHoopIntegrationViewSet(viewsets.ModelViewSet):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = api_models.LeadHoopApiIntegration.objects.all()
     serializer_class = integration_serializers.LeadHoopIntegrationSerializer
 
 
 class LeadCurrentIntegrationViewSet(viewsets.ModelViewSet):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = api_models.LeadCurrentApiIntegration.objects.all()
     serializer_class = integration_serializers.LeadCurrentIntegrationSerializer
 
 
 class ApiIntegrationContractViewSet(viewsets.ModelViewSet):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = api_models.ApiIntegrationContract.objects.all()
     serializer_class = integration_serializers.ApiIntegrationContractSerializer
 
 
 class ApiIntegrationSearchViewSet(viewsets.ReadOnlyModelViewSet):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = api_models.IntegrationSearch.objects.all()
     serializer_class = integration_serializers.IntegrationSearchSerializer
 
 
 class IntegrationContractCalendar(ContractCapsCalendarController, views.APIView):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     def get(self, request, pk):
         data = copy.deepcopy(request.GET)
@@ -78,8 +71,7 @@ class IntegrationContractCalendar(ContractCapsCalendarController, views.APIView)
 
 
 class BulkUpdateApiIntegrationContractStatus(views.APIView):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     def post(self, request):
         form = ApiIntegrationContractStatusForm(request.data)
@@ -92,8 +84,7 @@ class BulkUpdateApiIntegrationContractStatus(views.APIView):
 
 
 class BulkUpdateApiIntegrationContractOrder(views.APIView):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     def post(self, request):
         contract_pks = []
