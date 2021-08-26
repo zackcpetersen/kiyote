@@ -228,6 +228,7 @@ class FpiDownloadView(views.APIView):
         if form.is_valid():
             contract_fields = []
             for contract in form.cleaned_data['descendant_contracts']:
+                # Cannot call values() here because of 'active' and 'paused' custom properties
                 active_offer_contracts = [offer_contract.pk for offer_contract in
                                           contract.offer_contracts.all() if
                                           offer_contract.active or offer_contract.paused]
