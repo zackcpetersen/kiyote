@@ -12,7 +12,6 @@ class TimestampMixin(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    # TODO this wont make all inherited models that use this abstract, will it?
     class Meta:
         abstract = True
 
