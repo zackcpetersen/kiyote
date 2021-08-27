@@ -1,5 +1,7 @@
 import uuid
 
+from django.http import QueryDict
+
 from leads.api.serializers import LeadDataSerializer
 from leads import constants as lead_constants
 from leads.models import Lead, LeadRequest
@@ -71,7 +73,8 @@ class LeadCreationController:
             # Submitting to internal offer
             self.stage_order = lead_constants.INTERNAL_STAGE_ORDER
             self.lead.offer = self.form_data['offer']
-            lead_data = {**form.data.dict(), **form.custom_clean()}
+            form_data = form.data.dict() if isinstance(form.data, QueryDict) else form.data
+            lead_data = {**form_data, **form.custom_clean()}
         self.lead.data['submit_data'] = lead_data
         self.lead.save()
 
