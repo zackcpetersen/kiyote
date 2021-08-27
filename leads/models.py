@@ -42,7 +42,7 @@ class Lead(DeletionProtectionMixin, models.Model):
                     self.data.get('first_name'),
                     self.data.get('last_name'))))
 
-    def revenue_method_contract(self):
+    def get_revenue_method_contract(self):
         if self.offer and self.api_contract:
             raise AttributeError('Lead cannot have both ApiIntegrationContract and Offer')
         if self.offer:
@@ -72,7 +72,7 @@ class Lead(DeletionProtectionMixin, models.Model):
 
             combined_form_data = self.convert_to_dict(main_contract_fields, contract_hidden_fields)
             lead_data = {**combined_form_data, **injected_field_data}
-        return delivery_contract.attempt_deliveries(self, lead_data)
+        return delivery_contract.attempt_deliveries(lead_data)
 
     # With larger querysets, select_related is very helpful for these properties
     @property

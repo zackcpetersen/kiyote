@@ -35,8 +35,11 @@ class BuyerContractFpiForm(Form):
     def clean_contract(self):
         contract = self.cleaned_data.get('contract')
         if not self.errors:
-            if contract and not contract.offers:
-                msg = '{} must have at least one offer contract to generate ' \
-                      'an FPI'.format(contract)
+            descendant_contracts = contract.get_descendants(
+                include_self=True).filter(offer_contracts__isnull=False)
+            if not descendant_contracts.exists():
+                msg = '{} must have at least one offer contract or descendant ' \
+                      'offer contract to generate an FPI'.format(contract)
                 self.add_error('contract', msg)
+            self.cleaned_data['descendant_contracts'] = descendant_contracts.distinct()
         return contract
