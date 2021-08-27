@@ -694,6 +694,7 @@ class BuyerContractTests(TenantTestCase):
         self.assertEqual(list(grandparent_contract.descendants), pk_list)
 
     def test_fpi(self):
+        # TODO this doesn't test for descendant data in FPI
         offer_contract = self.buyer_contract.offer_contracts.first()
         self.update_contract_status(self.buyer_contract, contract_constants.STATUS_ACTIVE)
         self.update_contract_status(offer_contract, contract_constants.STATUS_ACTIVE)
@@ -738,21 +739,22 @@ class BuyerContractTests(TenantTestCase):
 
         buyer_contract_field_count = self.buyer_contract.form.fields.count()
         offer_contract_field_count = offer_contract.form.fields.count()
-        self.assertEqual(len(response.json()['buyer_contract_fields']), buyer_contract_field_count)
-        self.assertEqual(len(response.json()['offer_contract_fields']), offer_contract_field_count)
+        first_offer = response.json()[0]
+        self.assertEqual(len(first_offer['buyer_contract_fields']), buyer_contract_field_count)
+        self.assertEqual(len(first_offer['offer_contract_fields']), offer_contract_field_count)
 
         active_offer_contracts = self.count_active_offer_contracts(self.buyer_contract)
-        self.assertEqual(len(response.json()['offer_contracts']), active_offer_contracts)
+        self.assertEqual(len(first_offer['offer_contracts']), active_offer_contracts)
 
-        self.assertEqual(response.json()['buyer_contract_locations'][0], location_ut.code)
-        self.assertEqual(response.json()['offer_contracts'][0]['locations'][0], location_90210.code)
+        self.assertEqual(first_offer['buyer_contract_locations'][0], location_ut.code)
+        self.assertEqual(first_offer['offer_contracts'][0]['locations'][0], location_90210.code)
 
         # Mess with contract statuses, should change what offer contracts show
         self.update_contract_status(self.buyer_contract, contract_constants.STATUS_PAUSED)
 
         response = self.c.get(self.fpi_url, data={'contract': self.buyer_contract.id})
         active_offer_contracts = self.count_active_offer_contracts(self.buyer_contract)
-        self.assertEqual(len(response.json()['offer_contracts']), active_offer_contracts)
+        self.assertEqual(len(response.json()[0]['offer_contracts']), active_offer_contracts)
 
     def test_sparkroom(self):
         sparkroom_delivery = BuyerDelivery.objects.create(
