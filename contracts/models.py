@@ -29,6 +29,7 @@ class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledSt
                             blank=True, related_name='children')
     vertical = models.ForeignKey(Vertical, on_delete=models.SET_NULL,
                                  blank=True, null=True)
+    tags = models.ManyToManyField('contracts.Tag')
 
     def __str__(self):
         return '{} ({})'.format(self.name, self.pk)
@@ -125,4 +126,4 @@ class ContractRelation(ContractRelationCapsMixin):
 
 class Tag(models.Model):
     name = models.CharField(max_length=150)
-    contracts = models.ManyToManyField(Contract, related_name="tags")
+

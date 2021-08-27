@@ -62,7 +62,8 @@ class BuyerGroup(TimestampMixin, DeletionProtectionMixin, models.Model):
 class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
                     BuyerContractFormMixin, BuyerContractCapsMixin,
                     ContractSuppressionMixin, ContractGeosMixin,
-                    SisterBrandMixin, MinimumRplMixin, Contract):
+                    SisterBrandMixin, MinimumRplMixin,
+                     Contract):
     buyer_group = models.ForeignKey(BuyerGroup, null=True,
                                     blank=True, on_delete=models.PROTECT)
     revenue_method = models.ForeignKey('deliveries.BuyerDelivery', null=True,

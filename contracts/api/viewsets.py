@@ -150,10 +150,3 @@ class TagViewSet(viewsets.ModelViewSet):
 
     queryset = Tag.objects.all()
     serializer_class = TagSerializer
-
-    # questions:
-    # where is the permissions.py file
-    # why is permissions set to only admins
-    # when do i need to write get and post functions
-
-    # how do i write a test
