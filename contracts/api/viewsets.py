@@ -9,10 +9,10 @@ from buyers.models import BuyerContract
 from caps.controllers import ContractCapsCalendarController
 from caps.models import Caps
 from contracts.api.serializers import CopyContractRelationSerializer, ContractRelationSerializer, \
-    SuppressionUpdateSerializer, VerticalSerializer
+    SuppressionUpdateSerializer, VerticalSerializer, TagSerializer
 from contracts.forms import BulkUpdateSuppressionsForm, ContractRelationCapsForm, CopyBuyerContractSuppressionForm, \
     CopyPartnerContractSuppressionForm, CopyIntegrationContractSuppressionForm
-from contracts.models import ContractRelation, Vertical
+from contracts.models import ContractRelation, Vertical, Tag
 from integrations.models import ApiIntegrationContract
 from partners.models import PartnerContract
 
@@ -143,3 +143,17 @@ class VerticalViewSet(viewsets.ReadOnlyModelViewSet):
 
     queryset = Vertical.objects.all()
     serializer_class = VerticalSerializer
+
+
+class TagViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAdmin]
+
+    queryset = Tag.objects.all()
+    serializer_class = TagSerializer
+
+    # questions:
+    # where is the permissions.py file
+    # why is permissions set to only admins
+    # when do i need to write get and post functions
+
+    # how do i write a test

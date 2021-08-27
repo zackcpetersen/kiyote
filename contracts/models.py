@@ -121,3 +121,8 @@ class ContractRelation(ContractRelationCapsMixin):
     def __str__(self):
         return 'Contract Relation: Buyer: {}\nPartner: {}\nIntegration: {}'.format(
             self.buyer_contract, self.partner_contract, self.integration_contract)
+
+
+class Tag(models.Model):
+    name = models.CharField(max_length=150)
+    contracts = models.ManyToManyField(Contract, related_name="tags")

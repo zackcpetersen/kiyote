@@ -2,7 +2,7 @@ from rest_framework import serializers
 from rest_framework.validators import UniqueTogetherValidator
 
 from caps.api.serializers import CapsSerializer
-from contracts.models import ContractRelation, Vertical
+from contracts.models import ContractRelation, Vertical, Tag
 
 
 class ContractRelationSerializer(serializers.ModelSerializer):
@@ -43,4 +43,9 @@ class CopyContractRelationSerializer(serializers.Serializer):
 class VerticalSerializer(serializers.ModelSerializer):
     class Meta:
         model = Vertical
+        fields = '__all__'
+
+class TagSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Tag
         fields = '__all__'
