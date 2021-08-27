@@ -26,4 +26,5 @@ router.register(r'revenue-transactions', leads_views.RevenueTransactionViewset)
 
 urlpatterns = [
     path('submit/', leads_views.SubmissionView.as_view()),
+    path('direct-submit/', leads_views.DirectSubmissionView.as_view())
 ]
