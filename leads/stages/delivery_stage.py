@@ -2,6 +2,7 @@ import datetime
 import pytz
 
 from integrations.models import ApiIntegrationContract
+from leads.api.serializers import DeliveryTransactionSerializer
 from leads.constants import TRANSACTION_STATUS_SUCCESS, \
     TRANSACTION_STATUS_FAILED, TRANSACTION_STATUS_INITIALIZED, TRANSACTION_STATUS_SKIPPED, \
     TRANSACTION_DELIVERIES

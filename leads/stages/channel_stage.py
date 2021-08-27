@@ -1,6 +1,7 @@
 import datetime
 import pytz
 
+from leads.api.serializers import ChannelTransactionSerializer
 from leads.constants import TRANSACTION_STATUS_SUCCESS, \
     TRANSACTION_STATUS_FAILED, TRANSACTION_STATUS_INITIALIZED,\
     TRANSACTION_STATUS_SKIPPED, TRANSACTION_CHANNELS
@@ -36,4 +37,4 @@ class ChannelStage(StageInterface):
         transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
         transaction.status = TRANSACTION_STATUS_FAILED
         transaction.save()
-        return False, transaction
+        return False, ChannelTransactionSerializer(transaction).data

@@ -5,7 +5,7 @@ from integrations.api.serializers import IntegrationSearchSerializer
 from leads.models import Lead, Reason, RegexPiece, ReasonMapping, Transaction, \
     ChannelTransaction, DuplicateTransaction, GeoTransaction, FormTransaction, \
     CapTransaction, SuppressionTransaction, BuyerGroupTransaction,\
-    PingBackTransaction, DeliveryTransaction, RevenueTransaction
+    PingBackTransaction, DeliveryTransaction, RevenueTransaction, TestEmailTransaction
 from search.api.serializers import ParentSearchSerializer
 
 
@@ -58,61 +58,67 @@ class TransactionSerializer(serializers.ModelSerializer):
 class ChannelTransactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = ChannelTransaction
-        fields = '__all__'
+        exclude = ['type']
 
 
 class DuplicateTransactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = DuplicateTransaction
-        fields = '__all__'
+        exclude = ['type']
 
 
 class GeoTransactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = GeoTransaction
-        fields = '__all__'
+        exclude = ['type']
 
 
 class FormTransactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = FormTransaction
-        fields = '__all__'
+        exclude = ['type']
 
 
 class CapTransactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = CapTransaction
-        fields = '__all__'
+        exclude = ['type']
 
 
 class SuppressionTransactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = SuppressionTransaction
-        fields = '__all__'
+        exclude = ['type']
 
 
 class BuyerGroupTransactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = BuyerGroupTransaction
-        fields = '__all__'
+        exclude = ['type']
 
 
 class PingBackTransactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = PingBackTransaction
-        fields = '__all__'
+        exclude = ['type']
 
 
 class DeliveryTransactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = DeliveryTransaction
-        fields = '__all__'
+        exclude = ['type']
 
 
 class RevenueTransactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = RevenueTransaction
-        fields = '__all__'
+        exclude = ['type']
+
+
+class TestEmailTransactionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TestEmailTransaction
+        exclude = ['type']
 
 
 class LeadSerializer(serializers.ModelSerializer):
