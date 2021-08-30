@@ -1,9 +1,9 @@
 from django.db import models
 
-from neutron.mixins import TimestampMixin
+from neutron.mixins import TimestampMixin, DeletionProtectionMixin
 
 
-class Client(TimestampMixin, models.Model):
+class Client(TimestampMixin, DeletionProtectionMixin, models.Model):
     name = models.CharField(
         max_length=255, blank=False, db_index=True,
         verbose_name="Client Name")

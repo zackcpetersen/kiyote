@@ -1,18 +1,3 @@
-# TODO these will be static_params or form fields on the contract
-LEAD_CURRENT_ADDITIONAL_PARAMS = {
-    "searchtype": "WEB",
-    "traffic_category": "Education",
-    "internet": "Yes",
-    "phone2": "",
-    "street2": "",
-    "military_branch": "",
-    "military_relationship": "",
-    "callcenter_agent": "",
-    "callcenter_brand": "",
-    "callcenter_callid": "",
-    "callcenter_sessionid": ""
-}
-
 LEAD_CURRENT_STATIC_FIELDS = ['accesskey', 'search_identifier',
                               'search_result_identifier',
                               'search_result_set_identifier', 'answers']

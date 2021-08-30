@@ -4,8 +4,7 @@ from django.db import models
 from PIL import Image as PILImage
 from tempfile import NamedTemporaryFile
 
-from neutron import constants as neutron_constants
-from neutron.mixins import TimestampMixin
+from neutron.mixins import DeletionProtectionMixin, TimestampMixin
 from products import constants as product_constants
 
 
@@ -15,7 +14,7 @@ def _get_file_path(self, filename):
         self._meta.db_table, os.path.basename(filename)))
 
 
-class BaseProduct(TimestampMixin, models.Model):
+class BaseProduct(TimestampMixin, DeletionProtectionMixin, models.Model):
     name = models.CharField(max_length=255)
     short_description = models.CharField(
         'Short Description', max_length=140, blank=True, null=True)
@@ -122,7 +121,7 @@ class BrandLogo(BaseScalingImage):
 
 class BrandBanner(BaseScalingImage):
     brand = models.ForeignKey(Brand, related_name='banners',
-                              on_delete=models.PROTECT)
+                              on_delete=models.CASCADE)
     scales = product_constants.BRAND_BANNER_SCALES
 
     def create_scaled_image(self, scale_name, new_image_file):
@@ -148,7 +147,7 @@ class ProductGroup(BaseProduct):
 
 class ProductGroupLogo(BaseScalingImage):
     product_group = models.ForeignKey(ProductGroup, related_name='logos',
-                                      on_delete=models.PROTECT)
+                                      on_delete=models.CASCADE)
     scales = product_constants.PRODUCT_GROUP_LOGO_SCALES
 
     def create_scaled_image(self, scale_name, new_image_file):
@@ -160,7 +159,7 @@ class ProductGroupLogo(BaseScalingImage):
 
 class ProductGroupBanner(BaseScalingImage):
     product_group = models.ForeignKey(ProductGroup, related_name='banners',
-                                      on_delete=models.PROTECT)
+                                      on_delete=models.CASCADE)
     scales = product_constants.PRODUCT_GROUP_BANNER_SCALES
 
     def create_scaled_image(self, scale_name, new_image_file):

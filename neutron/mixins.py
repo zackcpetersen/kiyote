@@ -1,5 +1,7 @@
 from django.db import models
 
+from neutron.exceptions import ProtectedObjectDeleteException
+
 
 class AbstractModelMixin(models.Model):
     class Meta:
@@ -12,3 +14,11 @@ class TimestampMixin(models.Model):
 
     class Meta:
         abstract = True
+
+
+class DeletionProtectionMixin:
+    def delete(self, *args, **kwargs):
+        try:
+            super(DeletionProtectionMixin, self).delete(*args, **kwargs)
+        except models.ProtectedError as e:
+            raise ProtectedObjectDeleteException(self, e)

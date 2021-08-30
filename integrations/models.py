@@ -164,13 +164,13 @@ class IntegrationSearch(TimestampMixin, models.Model):
 
 class LeadCurrentIntegrationSearch(IntegrationSearch):
     def standardize_response(self):
-        # TODO add logo
         if self.has_results:
             results = response_controllers.SearchResultController()
             for offer in self.parsed_response:
                 offer_controller = response_controllers.SearchOfferController(
                     offer_id=offer.get('result_identifier'),
-                    name=offer.get('brand_name'))
+                    name=offer.get('brand_name'),
+                    logos=offer.get('logo'))
                 if offer_controller.name not in [offer.name for offer in results.offers]:
                     results.offers.append(offer_controller)
                 else:
@@ -178,6 +178,8 @@ class LeadCurrentIntegrationSearch(IntegrationSearch):
                     for existing_offer in results.offers:
                         if offer_controller.name == existing_offer.name:
                             offer_controller = existing_offer
+                            break
+
                 product_group_controller = response_controllers.SearchProductGroupController(
                     id=offer.get('schoolid'),
                     name=offer.get('school'),
@@ -191,6 +193,8 @@ class LeadCurrentIntegrationSearch(IntegrationSearch):
                         for existing_product_group in existing_offer.product_groups:
                             if product_group_controller.id == existing_product_group.id:
                                 product_group_controller = existing_product_group
+                                break
+
                 hidden_custom_questions = [question for question in offer.get('questions')
                                            if question.get('QuestionType') == 'HiddenField'
                                            and 'tcpa' not in question.get('QuestionFieldName')]

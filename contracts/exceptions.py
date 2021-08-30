@@ -34,6 +34,13 @@ class VerticalRequiredException(APIException):
         self.detail = 'Vertical is required for {}'.format(contract)
 
 
+class InheritedVerticalException(APIException):
+    status_code = 409
+
+    def __init__(self):
+        self.detail = 'Child contracts must have same vertical as parents'
+
+
 class ContractRelationException(APIException):
     status_code = 409
 

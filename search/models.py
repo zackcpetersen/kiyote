@@ -1,9 +1,9 @@
 from django.db import models
 
-from neutron.mixins import TimestampMixin
+from neutron.mixins import DeletionProtectionMixin, TimestampMixin
 
 
-class ParentSearch(TimestampMixin, models.Model):
+class ParentSearch(TimestampMixin, DeletionProtectionMixin, models.Model):
     vertical = models.ForeignKey('contracts.Vertical',
                                  related_name='searches',
                                  on_delete=models.PROTECT)

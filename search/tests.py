@@ -515,12 +515,16 @@ class SearchFullTest(TenantTestCase):
                 {'id': self.brand1.pk,
                  'name': self.brand1.name,
                  'short_description': self.brand1.short_description,
+                 'logos': [],
+                 'banners': [],
                  'alias': self.brand1.alias,
                  'website': self.brand1.website,
                  'product_groups': [
                      {'id': self.product_group1.pk,
                       'name': self.product_group1.name,
                       'short_description': self.product_group1.short_description,
+                      'logos': [],
+                      'banners': [],
                       'is_online': self.product_group1.is_online,
                       'address1': self.product_group1.address1,
                       'address2': self.product_group1.address2,
@@ -554,6 +558,8 @@ class SearchFullTest(TenantTestCase):
                      {'id': self.product_group2.pk,
                       'name': self.product_group2.name,
                       'short_description': self.product_group2.short_description,
+                      'logos': [],
+                      'banners': [],
                       'is_online': self.product_group2.is_online,
                       'address1': self.product_group2.address1,
                       'address2': self.product_group2.address2,
@@ -624,12 +630,16 @@ class SearchFullTest(TenantTestCase):
                 {'id': self.brand2.pk,
                  'name': self.brand2.name,
                  'short_description': self.brand2.short_description,
+                 'logos': [],
+                 'banners': [],
                  'alias': self.brand2.alias,
                  'website': self.brand2.website,
                  'product_groups': [
                      {'id': self.product_group3.pk,
                       'name': self.product_group3.name,
                       'short_description': self.product_group3.short_description,
+                      'logos': [],
+                      'banners': [],
                       'is_online': self.product_group3.is_online,
                       'address1': self.product_group3.address1,
                       'address2': self.product_group3.address2,
@@ -663,54 +673,6 @@ class SearchFullTest(TenantTestCase):
     def test_full_implementation(self):
 
         full_implementation_response = self.c.get('/api/search/', self.search_data)
-
-        form_fields = []
-        for i, field in enumerate(self.buyer_contract.inherited_fields):
-            if field.type == form_constants.FIELD_TYPE_SELECT or field.type == form_constants.FIELD_TYPE_RADIO:
-                form_fields.append({
-                    'id': field.optionfield.pk,
-                    'options': [],
-                    'inactive_options': [],
-                    'contract': field.optionfield.contract,
-                    'label': field.optionfield.label,
-                    'mapping': field.optionfield.mapping,
-                    'order': field.optionfield.order,
-                    'deliver': field.optionfield.deliver,
-                    'type': field.optionfield.type,
-                    'form': field.optionfield.form.pk,
-                    'base_field': field.optionfield.base_field.pk,
-                    'required': field.optionfield.required
-                })
-                for option in field.optionfield.options.all():
-                    form_fields[i]['options'].append({
-                        'id': option.pk,
-                        'base_option': {
-                            'id': option.base_option.pk,
-                            'label': option.base_option.label,
-                            'value': option.base_option.value,
-                            'order': option.base_option.order,
-                            'field': option.base_option.field.pk
-                        },
-                        'order': option.order,
-                        'label': option.label,
-                        'mapping': option.mapping,
-                        'scrub': option.scrub,
-                        'hide': option.hide,
-                        'field': option.field.pk
-                    })
-            else:
-                form_fields.append({
-                    'id': field.textfield.pk,
-                    'contract': field.textfield.contract,
-                    'label': field.textfield.label,
-                    'mapping': field.textfield.mapping,
-                    'order': field.textfield.order,
-                    'deliver': field.textfield.deliver,
-                    'type': field.textfield.type,
-                    'form': field.textfield.form.pk,
-                    'base_field': field.textfield.base_field.pk,
-                    'required': field.textfield.required
-                })
         offers = {'id': full_implementation_response.json().get('id'),
                   'offers': [self.offer1, self.offer2, self.offer3, self.offer4, self.offer5]}
 

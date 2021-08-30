@@ -1,11 +1,11 @@
-import json
 import requests
 
 from deliveries import constants
 
-# BELOW IMPORTS MUST STAY
-from buyers.response_parsers import MockResponseParser, Proton
-from integrations.response_parsers import LeadCurrentResponseParser, LeadHoopResponseParser
+# LEAVE IMPORTS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
+from buyers.preprocessors import *
+from buyers.response_parsers import *
+from integrations.response_parsers import *
 
 
 class BaseDelivery:
@@ -24,6 +24,11 @@ class BaseDelivery:
         if testing and delivery.test_target:
             self.target = delivery.test_target
 
+    def preprocess(self):
+        if self.delivery.preprocessor:
+            return eval(self.delivery.preprocessor)().process(lead_data=self.lead_data)
+        return self.lead_data
+
     def deliver(self):
         raise NotImplementedError('The subclass must override this method.')
 
@@ -33,6 +38,11 @@ class BaseDelivery:
             'body': self.response.request.body
         }
 
+    def parse_response(self):
+        response_parser = eval(self.response_parser)()
+        self.parsed_response = response_parser.parse(self.response)
+        self.success = response_parser.is_successful(self.parsed_response)
+
     @classmethod
     def label(cls):
         return cls.__name__
@@ -41,9 +51,11 @@ class BaseDelivery:
 class HttpPostDelivery(BaseDelivery):
     def deliver(self):
         try:
-            self.response = requests.post(self.target, data=self.lead_data,
+            delivery_data = self.preprocess()
+            self.response = requests.post(self.target, data=delivery_data,
                                           headers=self.delivery.headers,
                                           timeout=self.timeout)
+            self.request = self.parse_request()
             self.parse_response()
         except Exception as e:
             self.exception = e
@@ -63,8 +75,9 @@ class RawJsonHttpPostDelivery(HttpPostDelivery):
 
 
 class MockHttpPostDelivery(BaseDelivery):
-    def deliver(self):
-        self.response = constants.mock_response
+    def deliver(self, response=constants.mock_response):
+        self.lead_data = self.preprocess()
+        self.response = response
         self.request = constants.mock_request
         response_parser = eval(self.response_parser)()
         self.parsed_response = response_parser.parse(self.response)
