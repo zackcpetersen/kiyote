@@ -145,6 +145,7 @@ class FpiOfferContractSerializer(serializers.Serializer):
 
 
 class FpiBuyerSerializer(serializers.Serializer):
+    contract_name = serializers.CharField()
     buyer_contract_fields = FpiFieldSerializer(many=True)
     buyer_contract_locations = serializers.ListField(required=False)
     offer_contract_fields = FpiFieldSerializer(many=True)
