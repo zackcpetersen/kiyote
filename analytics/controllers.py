@@ -8,6 +8,8 @@ from analytics.aggregations import AggregationController
 from analytics.exceptions import NoLeadsException
 from buyers.models import BuyerContract, OfferContract
 from clients.models import Client
+from contracts.constants import *
+from integrations.models import ApiIntegrationContract
 from leads.models import Lead
 from neutron.csv_controller import GenerateCSVController
 from partners.models import Campaign, PartnerContract
@@ -217,3 +219,50 @@ class LeadSearchController(AnalyticsBaseController):
 
     def generate_queryset(self):
         pass
+
+
+class DashboardIntegrationController(AnalyticsBaseController):
+    def __init__(self, *args, **kwargs):
+        super(DashboardIntegrationController, self).__init__(*args, **kwargs)
+        self.clients = Client.objects.filter(apiintegrationcontracts__isnull=False,
+                                             apiintegrationcontracts__status__in=[STATUS_ACTIVE,
+                                                                                  STATUS_PAUSED]).distinct()
+        self.contracts = ApiIntegrationContract.objects.filter(client__in=self.clients)
+
+    def generate_queryset(self):
+        traversal = 'apiintegrationcontracts__lead'
+        self.clients = self.annotations(traversal, self.clients)
+        contract_traversal = 'lead'
+        self.contracts = self.annotations(contract_traversal, self.contracts)
+
+
+class DashboardPartnerContractController(AnalyticsBaseController):
+    def __init__(self, *args, **kwargs):
+        super(DashboardPartnerContractController, self).__init__(*args, **kwargs)
+        self.clients = Client.objects.filter(partnercontracts__isnull=False,
+                                             partnercontracts__status__in=[STATUS_ACTIVE, STATUS_PAUSED]).distinct()
+        self.contracts = PartnerContract.objects.filter(client__in=self.clients)
+
+    def generate_queryset(self):
+        traversal = 'partnercontracts__campaign__lead'
+        self.clients = self.annotations(traversal, self.clients, totals=False)
+        contract_traversal = 'campaign__lead'
+        campaign_traversal = 'campaign'
+        self.contracts = self.annotations(contract_traversal, self.contracts,
+                                          campaign_traversal=campaign_traversal)
+
+
+class DashboardBuyerContractController(AnalyticsBaseController):
+    def __init__(self, *args, **kwargs):
+        super(DashboardBuyerContractController, self).__init__(*args, **kwargs)
+        self.clients = Client.objects.filter(buyercontracts__isnull=False,
+                                             buyercontracts__status__in=[STATUS_ACTIVE, STATUS_PAUSED]).distinct()
+        self.contracts = BuyerContract.objects.filter(client__in=self.clients)
+
+    def generate_queryset(self):
+        traversal = 'buyercontracts__offer_contracts__offer__lead'
+        self.clients = self.annotations(traversal, self.clients, totals=False)
+        contract_traversal = 'offer_contracts__offer__lead'
+        offer_contract_traversal = 'offer_contracts'
+        self.contracts = self.annotations(contract_traversal, self.contracts,
+                                          offer_contract_traversal=offer_contract_traversal)
