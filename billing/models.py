@@ -57,12 +57,9 @@ class ReceivableLineItem(LineItemBaseModel):
 
 
 class BaseBillingIntegration(models.Model):
-    domain = models.ForeignKey(Domain, on_delete=models.CASCADE)
     integration_name = models.CharField(max_length=255, unique=True)
 
     def save(self, *args, **kwargs):
-        if not self.domain:
-            self.domain = Domain.objects.get(is_primary=True)
         super(BaseBillingIntegration, self).save(*args, **kwargs)
 
     def get_type_integration(self):
@@ -90,14 +87,12 @@ class XeroClientCredentials(BaseBillingIntegration):
         """
         See XeroIntegrationController.authenticate() for more details
         """
-        if not self.domain:
-            self.domain = Domain.objects.get(is_primary=True)
         if not self.state:
             self.state = ''.join(random.choices(string.ascii_uppercase + string.digits, k=10))
         if not self.controller:
             self.controller = 'XeroIntegrationController'
         if not self.redirect_url:
-            url = self.domain.domain  # TODO could switch this to self.domain.frontend_url
+            url = Domain.objects.get(is_primary=True).domain  # TODO could switch this to self.domain.frontend_url
             if settings.DEBUG:
                 url = '{}:{}'.format(url, settings.DEBUG_PORT)
             self.redirect_url = 'http://{}/api/xero-redirect/'.format(url)
