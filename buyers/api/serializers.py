@@ -93,7 +93,7 @@ class BuyerContractSerializer(serializers.ModelSerializer):
                   'descendant_buyer_groups', 'revenue_method', 'status',
                   'activate_at', 'id', 'children', 'descendants',
                   'offer_contracts', 'ancestors', 'offer_url_template',
-                  'toggle_geo_inheritance', 'warm_call_transfer']
+                  'toggle_geo_inheritance', 'warm_call_transfer', 'tags']
 
     def get_offer_contracts(self, buyer_contract):
         return OfferContract.objects.filter(

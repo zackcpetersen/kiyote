@@ -45,6 +45,7 @@ class VerticalSerializer(serializers.ModelSerializer):
         model = Vertical
         fields = '__all__'
 
+
 class TagSerializer(serializers.ModelSerializer):
     class Meta:
         model = Tag

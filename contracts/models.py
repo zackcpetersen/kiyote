@@ -1,4 +1,4 @@
-from django.db import models
+from django.db import models, signals
 from mptt.models import MPTTModel, TreeForeignKey
 
 from contracts import constants as contract_constants
@@ -72,7 +72,7 @@ class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledSt
     def inherited_fields(self):
         """
         Returns all inherited fields (including fields on self.form) - if contract is an OfferContract,
-        this automatically grabs it's parent and ancestor fields
+        this automatically grabs its parent and ancestor fields
         """
         contract, class_name = self.get_contract_type()
         ancestors = contract.get_ancestors(include_self=True).prefetch_related('form__fields')
@@ -89,6 +89,17 @@ class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledSt
             form_fields |= self.form.fields.all().order_by(
                 'order').select_related('form__offercontract', 'form__buyercontract')
         return form_fields
+
+    @property
+    def inherited_tags(self):
+        contract, class_name = self.get_contract_type()
+        ancestors = contract.get_ancestors(include_self=True)
+        contract_tags = Tag.objects.none()
+        for ancestor in ancestors:
+            contract_tags |= ancestor.form.tags.all()
+        if 'Offer' in class_name and self.tags:
+            contract_tags |= self.form.tags.all()
+        return contract_tags
 
 
 class ContractRelation(ContractRelationCapsMixin):

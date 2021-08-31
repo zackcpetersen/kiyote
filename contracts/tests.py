@@ -11,7 +11,7 @@ from integrations.models import ApiIntegrationContract
 from caps.models import MonthCap, DayCap, Caps
 from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
-from contracts.models import ContractRelation, Vertical
+from contracts.models import ContractRelation, Tag, Vertical
 from deliveries.models import BuyerDelivery
 from leads.models import Lead
 from partners.models import Campaign, PartnerContract, PricingTierGroup, \
@@ -209,6 +209,7 @@ class ContractTests(TenantTestCase):
         # Misc
         self.buyer_url = '/api/buyers/'
         self.partner_url = '/api/partners/'
+        self.integration_contract_url = '/api/api-integration-contracts/'
         self.contract_relation_url = '/api/contract-relations/'
         self.channel_url = '/api/channels/'
         self.caps_calendar_url = '/api/caps-calendar/'
@@ -632,6 +633,26 @@ class ContractTests(TenantTestCase):
 
         response = self.c.post(self.schedule_buyer_contract_api, data=post_data)
         self.assertEqual(response.json()['start'], ['Start date must be in the future!'])
+
+    def test_buyer_contract_tags(self):
+        # import tags, create tags here,
+        # hit the 3 urls (with code) and add those tags there (put)
+        # check with get request--assertEqual
+        tag = Tag.objects.create(name="deer")
+        tag1 = Tag.objects.create(name="object")
+        tag2 = Tag.objects.create(name="oriented")
+        tag3 = Tag.objects.create(name="programming")
+
+        post_data = {
+            "tags": [tag.pk, tag1.pk, tag2.pk, tag3.pk]
+        }
+        buyer_endpoint = '{}{}/'.format(self.buyer_url, self.buyer_contract.pk)
+        partner_endpoint = '{}{}/'.format(self.partner_url, self.partner_contract.pk)
+        integration_endpoint = '{}{}/'.format(self.integration_contract_url, self.integration_contract.pk)
+
+        for endpoint in [buyer_endpoint, partner_endpoint, integration_endpoint]:
+            response = self.c.patch(endpoint, content_type="application/json", data=post_data)
+            self.assertEqual(post_data.get("tags"), response.json().get("tags"))
 
     def create_leads(self):
         for i in range(1, 5):
