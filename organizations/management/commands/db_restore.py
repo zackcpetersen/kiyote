@@ -1,12 +1,13 @@
 import datetime
 import pytz
+from random import choices, choice, seed, randint
 import string
 
 from django.core.management.base import BaseCommand
 from django_tenants.utils import get_tenant_model, tenant_context
 
 from accounts.models import User
-from random import choices, choice, seed, randint
+from billing.models import XeroClientCredentials
 from buyers.models import BuyerContract, OfferContract
 from clients.models import Client
 from contracts import constants as contract_constants
@@ -44,6 +45,7 @@ class Command(BaseCommand):
                 self.create_partner()
                 self.create_buyer()
                 self.create_api_integrations()
+                self.create_billing()
                 self.create_leads()
 
                 self.stdout.write(self.style.SUCCESS(
@@ -288,6 +290,12 @@ class Command(BaseCommand):
         self.degreescout_delivery = IntegrationDelivery.objects.create(
             type=RawJsonHttpPostDelivery.label(), integration_contract=self.integration_contract_degreescout,
             response_parser=LeadCurrentResponseParser)
+
+    def create_billing(self):
+        self.billing_integration = XeroClientCredentials.objects.create(
+            integration_name='XeroIntegration - from script',
+            client_id='B5A3E0172BA7467BB588F973D8BC32FF',
+            client_secret='VQPg1R5z4zUeWCQbVBMRDrjGZtcrCarNxsDYiUv3gItQ-tPf')
 
     def create_leads(self):
         first_names = ['Alexa', 'Kayden', 'Janiyah', 'Alden', 'Amara', 'Julianna', 'Teresa', 'Mark', 'Cason', 'Phoenix', 'August', 'Jocelynn',]

@@ -8,6 +8,7 @@ from billing import constants as billing_constants
 from billing.integration_controllers.xero import constants as xero_constants
 from neutron.mixins import TimestampMixin
 from organizations.models import Domain
+from partners.constants import PATH_CHOICES
 
 
 class InvoiceBaseModel(TimestampMixin, models.Model):
@@ -52,8 +53,8 @@ class Receivable(InvoiceBaseModel):
 
 class ReceivableLineItem(LineItemBaseModel):
     invoice = models.ForeignKey(Receivable, related_name='items', on_delete=models.CASCADE)
-    # lead_type = models.CharField('Lead Types', max_length=20, blank=True, null=True,
-    #                              choices=contract_billing_constants.PARTNER_CHOICES)
+    lead_type = models.CharField('Lead Types', max_length=20, blank=True,
+                                 null=True, choices=PATH_CHOICES)
 
 
 class BaseBillingIntegration(models.Model):

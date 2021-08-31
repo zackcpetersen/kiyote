@@ -33,6 +33,7 @@ elasticsearch = "*"
 elasticsearch-dsl = "*"
 ElasticMock = "*"
 ipython = "*"
+xero-python = "*"
 
 [requires]
 python_version = "3.8"
