@@ -7,6 +7,7 @@ from random import choices, choice, seed, randint
 
 from accounts.models import User
 from analytics.api import serializers as analytics_serializers
+from analytics.constants import *
 from buyers.models import BuyerContract, OfferContract
 from clients.models import Client
 from contracts import constants as contract_constants
@@ -65,6 +66,10 @@ class AnalyticsTests(TenantTestCase):
         self.offer_contract_url = '/api/analytics/offer-contracts/'
         self.leads_url = '/api/analytics/leads/'
         self.lead_search_url = '/api/analytics/lead-search/'
+
+        self.dashboard_partner_url = '/api/dashboard/partner-contracts'
+        self.dashboard_buyer_url = '/api/dashboard/buyer-contracts'
+        self.dashboard_integration_url = '/api/dashboard/integration-contracts'
 
     def test_partner_client_endpoint(self):
         partner_client_data = {'start_date': self.date_start}
@@ -273,6 +278,21 @@ class AnalyticsTests(TenantTestCase):
                           'scrub_rate': None,
                           'margin_percent': None}
         self.assertEqual(buyer_response.json()['totals'], buyer_expected)
+
+    def test_dashboard_partner_endpoint(self):
+        partner_data = {'start_date': self.date_start}
+        dashboard_partner_response = self.analytics_endpoint(self.dashboard_partner_url, partner_data)
+        self.assertEqual(dashboard_partner_response.json(), DASHBOARD_PARTNER_RESPONSE)
+
+    def test_dashboard_buyer_endpoint(self):
+        buyer_data = {'start_date': self.date_start}
+        dashboard_buyer_response = self.analytics_endpoint(self.dashboard_buyer_url, buyer_data)
+        self.assertEqual(dashboard_buyer_response.json(), DASHBOARD_BUYER_RESPONSE)
+
+    def test_dashboard_integration_endpoint(self):
+        integration_data = {'start_date': self.date_start}
+        dashboard_integration_response = self.analytics_endpoint(self.dashboard_integration_url, integration_data)
+        self.assertEqual(dashboard_integration_response.json(), DASHBOARD_INTEGRATION_RESPONSE)
 
     def analytics_endpoint(self, endpoint, endpoint_data):
         return self.c.get(endpoint, endpoint_data)
