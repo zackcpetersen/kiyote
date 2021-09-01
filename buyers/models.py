@@ -15,7 +15,7 @@ from buyers.mixins import BuyerContractChannelMixin, BuyerContractFormMixin, \
 from contracts.mixins import ContractDeliveriesMixin
 from contracts.models import Contract
 from leads.models import Lead
-from neutron.mixins import TimestampMixin
+from neutron.mixins import DeletionProtectionMixin, TimestampMixin
 from products.models.core_models import Product
 
 
@@ -52,7 +52,7 @@ pre_save.connect(sync_offer_offercontract, sender='buyers.OfferContract')
 post_save.connect(create_offer, sender='buyers.OfferContract')
 
 
-class BuyerGroup(TimestampMixin, models.Model):
+class BuyerGroup(TimestampMixin, DeletionProtectionMixin, models.Model):
     name = models.CharField(max_length=255, unique=True)
 
     def __str__(self):
@@ -148,9 +148,6 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
         except models.ObjectDoesNotExist:
             return False, []
 
-    def save(self, *args, **kwargs):
-        super(BuyerContract, self).save(*args, **kwargs)
-
     def check_leads_in_buyer_group(self, email):
         #  returns queryset of leads matching a given email in the last x days
         #  in the BuyerGroup that BuyerContract belongs to
@@ -204,7 +201,7 @@ class OfferContract(BuyerContractFormMixin, OfferContractCapsMixin,
         return vendability, exceptions
 
 
-class Offer(TimestampMixin, models.Model):
+class Offer(TimestampMixin, DeletionProtectionMixin, models.Model):
     name = models.CharField(max_length=255, verbose_name='Offer Name')
     contract = models.OneToOneField('buyers.OfferContract',
                                     on_delete=models.CASCADE)
@@ -216,7 +213,7 @@ class Offer(TimestampMixin, models.Model):
 
 class OfferUrl(models.Model):
     buyer_contract = models.OneToOneField('buyers.BuyerContract',
-                                          on_delete=models.PROTECT)
+                                          on_delete=models.CASCADE)
     website_url = models.CharField(help_text='Website for offer pages',
                                    max_length=255)
     offer_uri = models.CharField(
