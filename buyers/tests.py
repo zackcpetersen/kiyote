@@ -787,19 +787,17 @@ class BuyerContractTests(TenantTestCase):
         offer_contract_expected_urls = [portal_expected_url]
         self.assertEqual(response.json().get('offer_urls'), offer_contract_expected_urls)
 
+    def update_contract_status(self, contract, status):
+        contract.status = status
+        contract.save()
 
-def update_contract_status(self, contract, status):
-    contract.status = status
-    contract.save()
-
-
-def count_active_offer_contracts(self, buyer_contract):
-    active_offer_contracts = 0
-    for contract in buyer_contract.offer_contracts.all():
-        # contract.active is a custom property to check inherited status
-        if contract.active:
-            active_offer_contracts += 1
-    return active_offer_contracts
+    def count_active_offer_contracts(self, buyer_contract):
+        active_offer_contracts = 0
+        for contract in buyer_contract.offer_contracts.all():
+            # contract.active is a custom property to check inherited status
+            if contract.active:
+                active_offer_contracts += 1
+        return active_offer_contracts
 
 
 class MockResponse:
