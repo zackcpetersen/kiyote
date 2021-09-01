@@ -206,6 +206,7 @@ class BuyerContractTests(TenantTestCase):
         self.update_buyer_contract_status_url = '/api/update-status/buyers/'
         self.archived_contracts_url = '/api/archived-contracts/buyers/'
         self.fpi_url = '/api/fpi-download/'
+        self.offer_contract_url = '/api/offer-contracts/'
         self.offer_url_url = '/api/offer-urls/'
 
     def test_contract_relation_caps(self):
@@ -775,22 +776,30 @@ class BuyerContractTests(TenantTestCase):
                     'MESSAGE': 'Format of phone number [55512345689] is invalid.'}
         self.assertEqual(actual, expected)
 
-    def test_url_format(self):
-        url = self.portal.url(self.offer_contract.id)
-        expected_url = '{}/{}'.format(self.portal.base_url, self.offer_contract.id)
-        self.assertEqual(url, expected_url)
+    def test_portal_url_method(self):
+        # Check that portal url method works
+        portal_url = self.portal.url(self.offer_contract.id)
+        portal_expected_url = '{}/{}'.format(self.portal.base_url, self.offer_contract.id)
+        self.assertEqual(portal_url, portal_expected_url)
+        # Check that offer_urls are returned correctly in OfferContractSerializer
+        response = self.c.get('{}{}/'.format(self.offer_contract_url, self.offer_contract.id),
+                              content_type='application/json')
+        offer_contract_expected_urls = [portal_expected_url]
+        self.assertEqual(response.json().get('offer_urls'), offer_contract_expected_urls)
 
-    def update_contract_status(self, contract, status):
-        contract.status = status
-        contract.save()
 
-    def count_active_offer_contracts(self, buyer_contract):
-        active_offer_contracts = 0
-        for contract in buyer_contract.offer_contracts.all():
-            # contract.active is a custom property to check inherited status
-            if contract.active:
-                active_offer_contracts += 1
-        return active_offer_contracts
+def update_contract_status(self, contract, status):
+    contract.status = status
+    contract.save()
+
+
+def count_active_offer_contracts(self, buyer_contract):
+    active_offer_contracts = 0
+    for contract in buyer_contract.offer_contracts.all():
+        # contract.active is a custom property to check inherited status
+        if contract.active:
+            active_offer_contracts += 1
+    return active_offer_contracts
 
 
 class MockResponse:
