@@ -16,6 +16,7 @@ class BaseIntegrationController:
         `fields`, `integration`, and `search=False` for submit
         """
         self.errors = []
+        self.extra_data = {}
         self.parsed_request_body = None
         self.response = None
         self.parsed_response = None
@@ -25,45 +26,47 @@ class BaseIntegrationController:
             # Search
             if not fields or not contract:
                 raise ValueError('Search requires `search_fields` and `contract`')
-            self.contract = contract
-            self.api_integration = self.contract.apiintegration.api_name
-            self.fields = self.map_search_fields(fields)
-            self.is_testing()
-            self.static_params()
-            self.search()
-            self.parse_request_body()
             self.has_results = False
-            self.parse_response()
-            self.is_successful()
+            self.contract = contract
+            self.api_integration = self.contract.apiintegration.integration_type
+            self.map_search_fields(fields)
+            self.search()
+            self.check_successful()
         else:
             # Submit
             if not integration or not fields:
                 raise ValueError('Submit requires `search_fields` and `integration`')
             self.api_integration = integration
             self.fields = fields
-            self.response = None
-            self.parsed_response = None
-            self.submit()
-            self.parse_response()
-            self.parse_request_body()
-            self.is_successful()
+            self.pre_submit()
 
     # Below methods must be implemented in each controller
     def search(self):
         raise NotImplementedError()
 
-    def submit(self):
+    def pre_submit(self):
         raise NotImplementedError()
 
     def get_field_mappings(self):
+        # Return APIs field mappings for our search fields
         raise NotImplementedError()
 
     def static_params(self):
+        # Add any hardcoded params to self.fields
         raise NotImplementedError()
 
     def parse_response(self):
         # Can override for custom functionality
-        self.parsed_response = self.results_to_json(self.response)
+        return self.results_to_json(self.response)
+
+    def check_results(self):
+        # Use to set self.has_results to True or False
+        raise NotImplementedError()
+
+    def check_successful(self):
+        # Can override for custom functionality
+        if hasattr(self.response, 'status_code') and self.response.ok:
+            self.successful = True
 
     def map_search_fields(self, search_fields):
         mappings = self.get_field_mappings()
@@ -72,7 +75,7 @@ class BaseIntegrationController:
             mapped_key = mappings.get(key)
             if mapped_key:
                 mapped_fields[mapped_key] = val
-        return mapped_fields
+        self.fields = mapped_fields
 
     def is_testing(self):
         if settings.DEBUG or self.contract.inherited_status == contract_constants.STATUS_TESTING:
@@ -80,7 +83,7 @@ class BaseIntegrationController:
 
     def post_request(self, url, data, headers, timeout):
         try:
-            self.response = requests.post(
+            return requests.post(
                 url, data=data, headers=headers, timeout=timeout)
         except requests.exceptions.Timeout as e:
             self.errors.append({'post_request_timeout': str(e)})
@@ -92,12 +95,12 @@ class BaseIntegrationController:
         byte_str = raw_str.encode('ascii')
         return base64.b64encode(byte_str)
 
-    @staticmethod
-    def results_to_json(search_results):
+    def results_to_json(self, search_results):
         try:
             return search_results.json()
         except json.JSONDecodeError:
-            return json.loads(search_results)
+            self.errors.append({'JSONDecodeError': search_results.text})
+            return search_results.text
 
     def parse_request_body(self):
         if hasattr(self.response, 'request'):
@@ -106,8 +109,3 @@ class BaseIntegrationController:
                 self.parsed_request_body = urllib.parse.parse_qs(request_body)
             except AttributeError:
                 self.parsed_request_body = request_body
-
-    def is_successful(self):
-        # Can override for custom functionality
-        if hasattr(self.response, 'status_code') and self.response.ok:
-            self.successful = True

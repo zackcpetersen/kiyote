@@ -45,7 +45,7 @@ INTEGRATION_STAGE_ORDER = (
     (TRANSACTION_REVENUE, 'Revenue', 'RevenueStage')
 )
 
-INTERNAL_STAGED_ORDER = (
+INTERNAL_STAGE_ORDER = (
     (TRANSACTION_TEST_EMAIL, 'Test Email Check', 'TestEmailStage'),
     # (TRANSACTION_CHANNELS, 'Channels Check', 'ChannelStage'),
     (TRANSACTION_DUPES, 'Duplicates Check', 'DuplicateStage'),

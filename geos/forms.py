@@ -10,6 +10,7 @@ from locations.models import Location
 class GeoForm(forms.Form):
     def clean_locations(self, csv_locations=None):
         form_locations = csv_locations if csv_locations else self.cleaned_data.get('locations')
+        self.cleaned_data['invalid_locations'] = []
         if form_locations:
             converted_locations_delimiters = form_locations.replace("\n", ",")
             location_codes = [loc.strip() for loc in
@@ -29,12 +30,9 @@ class GeoForm(forms.Form):
                 code__in=location_codes).distinct()
             invalid_location_codes = set(location_codes) - set(
                 valid_locations.values_list('code', flat=True))
-            invalid_locations = list()
-            for invalid_location_code in invalid_location_codes:
-                invalid_locations.append({'code': invalid_location_code,
-                                          'name': invalid_location_code})
-
-            return valid_locations, invalid_locations
+            self.cleaned_data['invalid_locations'] = invalid_location_codes if invalid_location_codes else []
+            if valid_locations:
+                return valid_locations
 
     def clean_csv_file(self):
         if self.data.get('csv_file'):
@@ -62,9 +60,8 @@ class GeoAddLocationForm(GeoForm):
                     ['locations', 'csv_file']))
             self.add_error('locations', msg)
             self.add_error('csv_file', msg)
-        elif not locations and not csv_file:
+        elif not locations and not csv_file and not self.data.get('locations') and not self.data.get('csv_file'):
             if self.cleaned_data.get('toggle_geo_inheritance'):
-                self.cleaned_data['locations'] = [], []
                 return self.cleaned_data
             else:
                 msg = forms.ValidationError(

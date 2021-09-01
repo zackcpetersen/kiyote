@@ -2,10 +2,9 @@ import copy
 import datetime
 
 from rest_framework import views, viewsets
-from rest_framework.authentication import SessionAuthentication, TokenAuthentication
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+from accounts.permissions import IsAdmin
 from buyers.models import BuyerContract
 from caps.controllers import ContractCapsCalendarController
 from caps.models import Caps
@@ -22,14 +21,15 @@ class ContractRelationViewSet(viewsets.ModelViewSet):
     """
     API Endpoint to create, view, and edit Contract Relations
     """
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = ContractRelation.objects.all()
     serializer_class = ContractRelationSerializer
 
 
 class ContractRelationCalendar(ContractCapsCalendarController, views.APIView):
+    permission_classes = [IsAdmin]
+
     def get(self, request, pk):
         data = copy.deepcopy(request.GET)
         data.update({'contract_relation': pk})
@@ -56,6 +56,8 @@ class ContractRelationCalendar(ContractCapsCalendarController, views.APIView):
 
 
 class BulkUpdateSuppressions(views.APIView):
+    permission_classes = [IsAdmin]
+
     def post(self, request):
         form = BulkUpdateSuppressionsForm(request.data)
         if form.is_valid():
@@ -67,6 +69,8 @@ class BulkUpdateSuppressions(views.APIView):
 
 
 class CopyContractRelations(views.APIView):
+    permission_classes = [IsAdmin]
+
     def post(self, request, contract_form):
         form = contract_form(request.data)
         if form.is_valid():
@@ -122,7 +126,7 @@ class CopyPartnerContractSuppressions(CopyContractRelations):
 
 
 class CopyIntegrationContractSuppressions(CopyContractRelations):
-    def post(self, request):
+    def post(self, request, *args):
         form = CopyIntegrationContractSuppressionForm(request.data)
         if form.is_valid():
             copied_relations = self.copy_relations(
@@ -135,8 +139,7 @@ class CopyIntegrationContractSuppressions(CopyContractRelations):
 
 
 class VerticalViewSet(viewsets.ReadOnlyModelViewSet):
-    authentication_classes = [SessionAuthentication, TokenAuthentication]
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdmin]
 
     queryset = Vertical.objects.all()
     serializer_class = VerticalSerializer

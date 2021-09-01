@@ -15,3 +15,10 @@ class DuplicateOrderException(APIException):
     def __init__(self, duplicated_orders):
         self.detail = 'The following contracts have duplicate order numbers: {}'.format(
             duplicated_orders)
+
+
+class FormInvalidException(APIException):
+    status_code = 409
+
+    def __init__(self, form_errors):
+        self.detail = form_errors

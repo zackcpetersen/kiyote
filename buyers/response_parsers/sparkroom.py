@@ -1,0 +1,11 @@
+from buyers import constants as buyer_constants
+from deliveries.base_response_parser import BaseXMLResponseParser
+
+
+class Sparkroom(BaseXMLResponseParser):
+    def parse(self, response):
+        element = super(Sparkroom, self).parse(response)
+        return {child.tag: child.text for child in element}
+
+    def is_successful(self, parsed):
+        return parsed.get('RESULT') == buyer_constants.SPARKROOM_SUCCESS_VALUE

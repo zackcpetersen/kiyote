@@ -25,7 +25,7 @@ class CreateFieldsApiTest(TenantTestCase):
         self.maxDiff = None
 
         User.objects.create_user(email='test@gmail.com', first_name='test',
-                                 last_name='test', password='test')
+                                 last_name='test', password='test', is_admin=True)
         self.c = TenantClient(self.tenant)
         self.c.login(username='test@gmail.com', password='test')
         self.client = Client.objects.create(name='test_client')
@@ -61,20 +61,6 @@ class CreateFieldsApiTest(TenantTestCase):
         self.base_hidden_field = BaseHiddenField.objects.create(
             name='hidden field',
             label='hidden-field')
-
-    def test_api_form_create(self):
-        form_create_response = self.c.post('/api/forms/', {})
-        self.assertEqual(
-            form_create_response.json(),
-            {
-                "buyer_contract": None,
-                "offer_contract": None,
-                "fields": [],
-                "injected_fields": [],
-                "additional_form_content": [],
-                "id": Form.objects.last().pk
-            }
-        )
 
     def test_api_boolean_field_create(self):
         base_boolean_field_clone_response = self.c.post(
@@ -275,7 +261,7 @@ class CreateFieldsApiTest(TenantTestCase):
 class CreateInjectedFieldApiTest(TenantTestCase):
     def setUp(self):
         User.objects.create_user(email='test@gmail.com', first_name='test',
-                                 last_name='test', password='test')
+                                 last_name='test', password='test', is_admin=True)
         self.c = TenantClient(self.tenant)
         self.c.login(username='test@gmail.com', password='test')
         self.client = Client.objects.create(name='test_client')
@@ -311,7 +297,7 @@ class CreateInjectedFieldApiTest(TenantTestCase):
 class DuplicateFieldExceptionTest(TenantTestCase):
     def setUp(self):
         User.objects.create_user(email='test@gmail.com', first_name='test',
-                                 last_name='test', password='test')
+                                 last_name='test', password='test', is_admin=True)
         self.c = TenantClient(self.tenant)
         self.c.login(username='test@gmail.com', password='test')
         self.client = Client.objects.create(name='test_client')
@@ -392,7 +378,8 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
         self.user = User.objects.create_user(email='test_admin@gmail.com',
                                              first_name='admin',
                                              last_name='test',
-                                             password='test')
+                                             password='test',
+                                             is_admin=True)
 
         # Login
         self.c = TenantClient(self.tenant)

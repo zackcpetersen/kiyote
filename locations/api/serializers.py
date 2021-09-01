@@ -47,16 +47,15 @@ class ValidInvalidLocationsSerializer(serializers.Serializer):
 
     @staticmethod
     def get_valid_locations(locations):
-        return LocationSerializer(locations.get('valid_locations'),
-                                  many=True).data
+        return LocationSerializer(
+            locations.get('valid_locations'), many=True).data
 
     @staticmethod
     def get_invalid_locations(locations):
-        return locations.get('invalid_locations')
+        return locations['invalid_locations']
 
 
-class ValidInvalidInheritedLocationsSerializer(
-        ValidInvalidLocationsSerializer):
+class ValidInvalidInheritedLocationsSerializer(ValidInvalidLocationsSerializer):
     inherited_locations = serializers.SerializerMethodField()
 
     @staticmethod

@@ -50,7 +50,8 @@ class AnalyticsTests(TenantTestCase):
         self.user = User.objects.create_user(email='test_admin@gmail.com',
                                              first_name='admin',
                                              last_name='test',
-                                             password='test')
+                                             password='test',
+                                             is_admin=True)
 
         # Login
         self.c = TenantClient(self.tenant)
@@ -241,6 +242,37 @@ class AnalyticsTests(TenantTestCase):
         invalid_in_resp = [int(id.strip("\'")) for id in lead_search_resp.json()[
             'invalid_ids'].strip("][").split(', ')]
         self.assertEqual(invalid_in_resp, invalid_ids)
+
+    def test_analytics_user_client_permissions(self):
+        """
+        Test that a non admin user only sees data from their related client
+        """
+        user_data = {'first_name': 'testing',
+                     'last_name': 'account',
+                     'email': 'testing@gmail.com',
+                     'client': self.partner_client}
+        non_admin_user = User.objects.create(**user_data)
+
+        self.c.force_login(non_admin_user)
+        partner_response = self.analytics_endpoint(self.partner_client_url, {'start_date': self.date_start})
+        partner_expected = {'lead_count': 1470,
+                            'sold_count': 1470,
+                            'revenue': 1085,
+                            'margin': 810,
+                            'payout': 75,
+                            'scrub_rate': '0.00',
+                            'margin_percent': '0.75'}
+        self.assertEqual(partner_response.json()['totals'], partner_expected)
+
+        buyer_response = self.analytics_endpoint(self.buyer_client_url, {'start_date': self.date_start})
+        buyer_expected = {'lead_count': None,
+                          'sold_count': None,
+                          'revenue': None,
+                          'margin': None,
+                          'payout': None,
+                          'scrub_rate': None,
+                          'margin_percent': None}
+        self.assertEqual(buyer_response.json()['totals'], buyer_expected)
 
     def analytics_endpoint(self, endpoint, endpoint_data):
         return self.c.get(endpoint, endpoint_data)

@@ -15,7 +15,8 @@ class CapsTests(TenantTestCase):
         self.user = User.objects.create_user(email='test_admin@gmail.com',
                                              first_name='admin',
                                              last_name='test',
-                                             password='test')
+                                             password='test',
+                                             is_admin=True)
 
         # Login
         self.c = TenantClient(self.tenant)

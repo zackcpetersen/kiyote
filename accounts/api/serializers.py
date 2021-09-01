@@ -7,10 +7,11 @@ from accounts.models import User
 class UserSerializer(serializers.ModelSerializer):
     pass_valid = serializers.BooleanField(read_only=True)
     password = serializers.CharField(required=False, write_only=True)
+    is_admin = serializers.BooleanField(default=False)
 
     class Meta:
         model = User
-        fields = ['email', 'first_name', 'last_name', 'id', 'pass_valid', 'password']
+        fields = ['id', 'email', 'first_name', 'last_name', 'is_admin', 'client', 'pass_valid', 'password']
 
     def create(self, validated_data):
         return User.objects.create_user(**validated_data)

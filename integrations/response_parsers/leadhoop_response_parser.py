@@ -1,14 +1,9 @@
-import json
-
 from deliveries.base_response_parser import BaseResponseParser
 
 
 class LeadHoopResponseParser(BaseResponseParser):
     def parse(self, response):
-        try:
-            return response.json()
-        except json.JSONDecodeError:
-            return response.content
+        return self.response_json(response)
 
     @staticmethod
     def is_successful(parsed_response):

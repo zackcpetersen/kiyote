@@ -3,7 +3,10 @@ import threading
 from search import exceptions as search_exceptions
 
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
+from integrations.controllers.leadcurrent.controller import LeadCurrentController
 from integrations.controllers.leadhoop.controller import LeadHoopController
+
+from integrations.controllers.leadcurrent.forms import LeadCurrentSearchForm
 from integrations.controllers.leadhoop.forms import LeadHoopSearchForm
 
 
@@ -13,15 +16,11 @@ class SearchAggregator:
         self.raw_search_params = raw_search_params
         self.threads = []
         self.controller_results = []
-        self.external_results = {
-            'api_results': [],
-            'errors': []
-        }
 
     def thread_search(self):
         for integration_contract in self.integration_contracts.order_by('order'):
             if hasattr(integration_contract, 'apiintegration'):
-                controller = integration_contract.apiintegration.api_name.controller
+                controller = integration_contract.apiintegration.integration_type.controller
                 search_fields = self.get_search_fields(integration_contract)
                 process = threading.Thread(
                     target=self.handle_controller,
@@ -33,7 +32,7 @@ class SearchAggregator:
             process.join()
 
     def get_search_fields(self, integration_contract):
-        controller_form_class = integration_contract.apiintegration.api_name.form
+        controller_form_class = integration_contract.apiintegration.integration_type.form
         controller_form = eval(controller_form_class)(data=self.raw_search_params, contract=integration_contract)
         if controller_form.is_valid():
             contract_form_data = self.get_contract_form_fields(integration_contract)
@@ -56,14 +55,3 @@ class SearchAggregator:
     def handle_controller(self, integration_contract, controller, search_fields):
         controller_instance = eval(controller)(search_fields, integration_contract)
         self.controller_results.append(controller_instance)
-        if controller_instance.parsed_response:
-            self.external_results['api_results'].append({
-                integration_contract.apiintegration.name: controller_instance.parsed_response
-            })
-        if controller_instance.errors:
-            self.external_results['errors'].append({
-                integration_contract.apiintegration.name: {
-                    'errors': controller_instance.errors,
-                    'raw_request_params': controller.parsed_request_body
-                }
-            })

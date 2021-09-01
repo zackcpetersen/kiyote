@@ -1,9 +1,9 @@
 from django.db import models
 
-from neutron.mixins import TimestampMixin
+from neutron.mixins import DeletionProtectionMixin, TimestampMixin
 
 
-class ParentSearch(TimestampMixin, models.Model):
+class ParentSearch(TimestampMixin, DeletionProtectionMixin, models.Model):
     vertical = models.ForeignKey('contracts.Vertical',
                                  related_name='searches',
                                  on_delete=models.PROTECT)
@@ -11,6 +11,7 @@ class ParentSearch(TimestampMixin, models.Model):
                                  related_name='searches',
                                  on_delete=models.PROTECT)
     search_params = models.JSONField(default=dict)
+    integration_search_exceptions = models.JSONField(default=dict)
 
     def __str__(self):
         return '{} - {}'.format(self.vertical, self.created_at.strftime('%Y-%m-%d %H:%m:%S'))
