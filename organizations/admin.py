@@ -2,7 +2,7 @@ from django.contrib import admin
 
 from django_tenants.admin import TenantAdminMixin
 
-from organizations.models import Organization, Portal
+from organizations.models import Organization
 
 
 class OrganizationAdmin(TenantAdminMixin, admin.ModelAdmin):
@@ -10,4 +10,3 @@ class OrganizationAdmin(TenantAdminMixin, admin.ModelAdmin):
 
 
 admin.site.register(Organization, OrganizationAdmin)
-admin.site.register(Portal, OrganizationAdmin)

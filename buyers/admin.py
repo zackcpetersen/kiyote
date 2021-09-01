@@ -1,9 +1,8 @@
 from django.contrib import admin
 
-from buyers.models import BuyerContract, OfferContract, Offer, BuyerGroup
+from buyers.models import BuyerContract, OfferContract, Offer, BuyerGroup, Portal
 from forms.models import Form
 from mptt.admin import DraggableMPTTAdmin, MPTTModelAdmin
-
 
 admin.site.register(BuyerContract, DraggableMPTTAdmin,
                     list_display=('tree_actions', 'indented_title',
@@ -19,8 +18,9 @@ admin.site.register(OfferContract, MPTTModelAdmin,
 admin.site.register(Offer, admin.ModelAdmin,
                     list_display=('name', 'contract', 'product'))
 
-
 admin.site.register(Form, admin.ModelAdmin,
                     list_display=('pk', 'buyercontract', 'offercontract'))
 
 admin.site.register(BuyerGroup, admin.ModelAdmin)
+
+admin.site.register(Portal, admin.ModelAdmin)

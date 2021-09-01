@@ -136,9 +136,9 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
                            has_location,
                            channel_allowed])
         exceptions = forms_exceptions + suppression_exceptions + \
-            buyer_contract_caps_exceptions + contract_relation_caps_exceptions + \
-            sister_brand_exceptions + minimum_rpl_exceptions + geos_exceptions + buyer_group_exceptions + \
-            channel_exceptions
+                     buyer_contract_caps_exceptions + contract_relation_caps_exceptions + \
+                     sister_brand_exceptions + minimum_rpl_exceptions + geos_exceptions + buyer_group_exceptions + \
+                     channel_exceptions
         return vendability, exceptions
 
     def get_contract_relation_caps(self, partner_contract):
@@ -197,7 +197,7 @@ class OfferContract(BuyerContractFormMixin, OfferContractCapsMixin,
                            not is_sister_brand,
                            has_location])
         exceptions = forms_exceptions + suppression_exceptions + \
-            caps_exceptions + sister_brand_exceptions + geos_exceptions
+                     caps_exceptions + sister_brand_exceptions + geos_exceptions
         return vendability, exceptions
 
 
@@ -224,3 +224,14 @@ class OfferUrl(models.Model):
     @property
     def full_offer_url(self):
         return '{}{}'.format(self.website_url, self.offer_uri)
+
+
+class Portal(TimestampMixin):
+    name = models.CharField(max_length=255)
+    base_url = models.URLField(max_length=200)
+
+    def __str__(self):
+        return 'Portal: {}'.format(self.name)
+
+    def url(self, offer_id):
+        return '{}{}'.format(self.base_url, offer_id)
