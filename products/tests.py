@@ -71,10 +71,10 @@ class BrandApiTests(TenantTestCase):
     def test_brand_product_group_bulk_image_delete(self):
 
         image_pks = {
-            'brand_logos': [1, 2],
-            'brand_banners': [1],
-            'product_group_logos': [1],
-            'product_group_banners': [1],
+            'brand_logos': [self.primary_brand_logo.id, self.secondary_brand_logo.id],
+            'brand_banners': [self.primary_brand_banner.id],
+            'product_group_logos': [self.primary_product_group_logo.id],
+            'product_group_banners': [self.primary_product_group_banner.id],
         }
 
         bulk_delete_response = self.c.post('/api/product_brand_image_bulk/', image_pks)
@@ -156,7 +156,7 @@ class BrandApiTests(TenantTestCase):
              'file_name': 'test_image.jpg', 'brand': brand.pk}
         )
 
-        get_brand_logo_response = self.c.get('/api/brand-logos/1/')
+        get_brand_logo_response = self.c.get('/api/brand-logos/{}/'.format(add_brand_logo_response.json().get('id')))
         self.assertEqual(
             get_brand_logo_response.status_code,
             200)

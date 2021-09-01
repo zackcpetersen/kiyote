@@ -121,9 +121,9 @@ class BannerProductGroupImageBulkDeleteView(views.APIView):
         if form.is_valid():
             cleaned_data = form.cleaned_data
             model_keys = {}
+
             for key in form.cleaned_data.items():
-                model_ids = [model_id.get('id') for model_id in list(key[1].values('id'))]
-                model_keys[key[0]] = model_ids
+                model_keys[key[0]] = list(key[1].values_list('id', flat=True))
                 cleaned_data[key[0]].delete()
 
             serializer = BannerProductGroupImageBulkDeleteSerializer(
