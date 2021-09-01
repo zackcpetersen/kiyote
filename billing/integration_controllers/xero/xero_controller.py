@@ -3,6 +3,10 @@ import pytz
 import requests
 
 from rest_framework.response import Response
+from xero_python.accounting import AccountingApi, Invoice, Invoices, LineItem
+from xero_python.api_client import ApiClient
+from xero_python.api_client.configuration import Configuration
+from xero_python.api_client.oauth2 import OAuth2Token
 
 from billing.integration_controllers.base_controller import BaseBillingIntegrationController
 from billing.integration_controllers.xero import constants as xero_constants
@@ -15,10 +19,9 @@ class XeroIntegrationController(BaseBillingIntegrationController):
 
     def __init__(self, *args, **kwargs):
         super(XeroIntegrationController, self).__init__(*args, **kwargs)
-        self.xero_invoices = {}
-        self.proton_invoices = {}
         self.needs_initial_auth = False
-
+        self.api_client = None
+        self.tenant_id = None
         self.authenticate()
 
     def authenticate(self):
@@ -32,6 +35,17 @@ class XeroIntegrationController(BaseBillingIntegrationController):
         else:
             # User has not authorized us to access Xero at all, needs to go through frontend auth process
             self.needs_initial_auth = True
+
+    def set_xero_api_client(self):
+        self.api_client = ApiClient(
+            Configuration(
+                debug=self.debug,
+                oauth2_token=OAuth2Token(
+                    client_id=self.integration.client_id,
+                    client_secret=self.integration.client_secret)
+            ), pool_threads=1)
+        self.api_client.set_oauth2_token(self.integration.access_token)
+        self.tenant_id = self.get_tenant_id()
 
     def get_tenant_id(self):
         headers = {'Authorization': 'Bearer {}'.format(self.integration.access_token),
@@ -80,7 +94,9 @@ class XeroIntegrationController(BaseBillingIntegrationController):
                    'Content-Type': 'application/json'}
 
     def generate_invoices(self):
-        invoices = self.invoices
-        tenant_id = self.get_tenant_id()
+        accouning_api = AccountingApi(self.api_client)
+        xero_tenant_id = self.tenant_id
+        summarize_errors = 'True'
+        accouning_api.create_invoices()
 
         # TODO this should also send invoices to Xero and set is_draft=False

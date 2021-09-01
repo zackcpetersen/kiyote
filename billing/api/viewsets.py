@@ -107,7 +107,7 @@ class BaseInvoiceView(views.APIView):
             controller = eval(form.cleaned_data['integration'].controller)(form_data=form.cleaned_data)
             if controller.needs_initial_auth:
                 return controller.initial_authorization()
-            # controller.generate_invoices()
+            controller.generate_invoices()
             # integration_form = form.cleaned_data['form'](request.data)
             # if integration_form.is_valid():
             #     # TODO this isn't finished
@@ -121,9 +121,6 @@ class BaseInvoiceView(views.APIView):
 
 
 class SendReceivableView(BaseInvoiceView):
-    authentication_classes = []
-    permission_classes = []  # todo remove these
-
     def post(self, request, **kwargs):
         form = billing_forms.ReceivableForm
         return super(SendReceivableView, self).post(request=request, form=form)

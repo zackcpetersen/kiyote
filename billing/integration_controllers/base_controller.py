@@ -1,5 +1,7 @@
 import json
 
+from django.conf import settings
+
 from billing import exceptions as billing_exceptions
 from billing.models import BillingIntegrationErrors
 
@@ -8,7 +10,8 @@ class BaseBillingIntegrationController:
     def __init__(self, form_data, *args, **kwargs):
         self.form_data = form_data
         self.integration = self.form_data.get('integration')
-        # self.invoices = self.form_data['invoices']
+        self.invoices = self.form_data['invoices']
+        self.debug = settings.DEBUG
 
     def authenticate(self):
         raise NotImplementedError("The subclass must override this method.")
