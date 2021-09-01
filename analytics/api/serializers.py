@@ -65,7 +65,7 @@ class ContractParentTotalsSerializer(IdNameSlugTotalsSerializer):
                 traversal = 'offer_contracts__offer__lead'
             elif isinstance(contract, PartnerContract):
                 traversal = 'campaign__lead'
-            if contract.get_descendants():
+            if contract.get_descendant_count():
                 controller = AggregationController(traversal, self.start_date, self.end_date)
                 queryset = contract.get_descendants(include_self=True)
                 return BaseTotalsSerializer(controller.aggregate(queryset)).data
