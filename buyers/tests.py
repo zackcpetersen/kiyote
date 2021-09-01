@@ -9,7 +9,7 @@ from accounts.models import User
 from buyers import constants as buyer_constants
 from buyers import exceptions as buyer_exceptions
 from buyers.models import BuyerContract, BuyerGroup, Offer, OfferUrl, \
-    OfferContract
+    OfferContract, Portal
 from caps.models import MonthCap, DayCap, Caps
 from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
@@ -176,6 +176,11 @@ class BuyerContractTests(TenantTestCase):
             campaign=self.campaign,
             offer=self.offer_secondary,
             data={'email': 'notha_test@msn.net'}
+        )
+
+        self.portal = Portal.objects.create(
+            name='Nether Portal',
+            base_url='https://minecraft.com'
         )
 
         # Create User
@@ -769,6 +774,11 @@ class BuyerContractTests(TenantTestCase):
                     'STATUS_CODE': 'SR-502',
                     'MESSAGE': 'Format of phone number [55512345689] is invalid.'}
         self.assertEqual(actual, expected)
+
+    def test_url_format(self):
+        url = self.portal.url(self.offer_contract.id)
+        expected_url = '{}/{}'.format(self.portal.base_url, self.offer_contract.id)
+        self.assertEqual(url, expected_url)
 
     def update_contract_status(self, contract, status):
         contract.status = status
