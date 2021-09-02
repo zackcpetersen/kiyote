@@ -60,11 +60,11 @@ class SearchEducationForm(SearchForm):
         regex=search_constants.NAME_REGEX,
         message=search_constants.NAME_MESSAGE)])
     phone = forms.CharField(max_length=12, validators=[RegexValidator(
-            regex=search_constants.PHONE_REGEX,
-            message=search_constants.PHONE_MESSAGE)])
+        regex=search_constants.PHONE_REGEX,
+        message=search_constants.PHONE_MESSAGE)])
     address = forms.CharField(min_length=5, max_length=100, validators=[RegexValidator(
-            regex=search_constants.ADDRESS_REGEX,
-            message=search_constants.ADDRESS_MESSAGE)])
+        regex=search_constants.ADDRESS_REGEX,
+        message=search_constants.ADDRESS_MESSAGE)])
     education_level = forms.ChoiceField(choices=search_constants.EDUCATION_LEVEL)
     is_registered_nurse = forms.BooleanField(required=False, initial=False,
                                              label='Are you a registered nurse?')
@@ -118,4 +118,7 @@ class SearchEducationForm(SearchForm):
 
 
 class CompleteOfferContentForm(forms.Form):
-    offer_id = forms.CharField(max_length=255, required=True)
+    offer_id = forms.ModelChoiceField(queryset=Offer.objects.all().select_related(
+        'contract__caps', 'contract__form', 'contract__parent',
+        'product__educationproduct', 'product__product_group__brand',
+        'product__product_group__campus'))
