@@ -645,10 +645,7 @@ class ContractTests(TenantTestCase):
         response = self.c.post(self.schedule_buyer_contract_api, data=post_data)
         self.assertEqual(response.json()['start'], ['Start date must be in the future!'])
 
-    def test_buyer_contract_tags(self):
-        # import tags, create tags here,
-        # hit the 3 urls (with code) and add those tags there (put)
-        # check with get request--assertEqual
+    def test_contract_tags(self):
         post_data = {
             "tags": [self.tag0.pk, self.tag1.pk, self.tag2.pk, self.tag3.pk]
         }
@@ -661,7 +658,6 @@ class ContractTests(TenantTestCase):
             self.assertEqual(post_data.get("tags"), response.json().get("tags"))
 
     def test_buyer_contract_inherited_tags(self):
-        # TODO test that tags inherit as expected for all contract types (buyer, partner, api integration, and offer)
         sky_buyer = BuyerContract.objects.create(
             client=self.client,
             name='sky',
