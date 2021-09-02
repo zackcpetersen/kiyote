@@ -6,7 +6,6 @@ from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
-from buyers import constants as buyer_constants
 from buyers import exceptions as buyer_exceptions
 from buyers.models import BuyerContract, BuyerGroup, Offer, OfferUrl, \
     OfferContract
@@ -21,6 +20,7 @@ from forms.models import BaseOption, BaseOptionField, BaseTextField, Option, Opt
 from leads.models import Lead
 from locations import constants as location_constants
 from locations.models import Location
+from neutron.test_utils import MockResponse
 from partners.models import Campaign, Channel, PartnerContract, PricingTier, \
     PricingTierGroup
 from products.models.core_models import Brand, Product, ProductGroup
@@ -781,8 +781,3 @@ class BuyerContractTests(TenantTestCase):
             if contract.active:
                 active_offer_contracts += 1
         return active_offer_contracts
-
-
-class MockResponse:
-    def __init__(self, response_text):
-        self.text = response_text
