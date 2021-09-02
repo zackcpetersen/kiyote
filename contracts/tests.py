@@ -6,6 +6,7 @@ from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
+from buyers import constants as buyer_constants
 from buyers.models import BuyerContract, BuyerGroup, Offer, OfferContract
 from integrations.models import ApiIntegrationContract
 from caps.models import MonthCap, DayCap, Caps
@@ -98,6 +99,16 @@ class ContractTests(TenantTestCase):
             name='Integration Contract Secondary',
             vertical=self.vertical
         )
+
+        # Create tags
+        self.tag0 = Tag.objects.create(name="clouds")
+        self.tag1 = Tag.objects.create(name="stars")
+        self.tag2 = Tag.objects.create(name="trees")
+        self.tag3 = Tag.objects.create(name="flowers")
+        self.tag4 = Tag.objects.create(name="earthworms")
+        self.tag5 = Tag.objects.create(name="lava")
+        self.tag6 = Tag.objects.create(name="java")
+        self.tag7 = Tag.objects.create(name="python")
 
         # Create Contract Relations
         self.contract_relation = ContractRelation.objects.create(
@@ -638,13 +649,8 @@ class ContractTests(TenantTestCase):
         # import tags, create tags here,
         # hit the 3 urls (with code) and add those tags there (put)
         # check with get request--assertEqual
-        tag = Tag.objects.create(name="deer")
-        tag1 = Tag.objects.create(name="object")
-        tag2 = Tag.objects.create(name="oriented")
-        tag3 = Tag.objects.create(name="programming")
-
         post_data = {
-            "tags": [tag.pk, tag1.pk, tag2.pk, tag3.pk]
+            "tags": [self.tag0.pk, self.tag1.pk, self.tag2.pk, self.tag3.pk]
         }
         buyer_endpoint = '{}{}/'.format(self.buyer_url, self.buyer_contract.pk)
         partner_endpoint = '{}{}/'.format(self.partner_url, self.partner_contract.pk)
@@ -653,6 +659,102 @@ class ContractTests(TenantTestCase):
         for endpoint in [buyer_endpoint, partner_endpoint, integration_endpoint]:
             response = self.c.patch(endpoint, content_type="application/json", data=post_data)
             self.assertEqual(post_data.get("tags"), response.json().get("tags"))
+
+    def test_buyer_contract_inherited_tags(self):
+        # TODO test that tags inherit as expected for all contract types (buyer, partner, api integration, and offer)
+        sky_buyer = BuyerContract.objects.create(
+            client=self.client,
+            name='sky',
+            buyer_group=self.buyer_group,
+            rpl=10,
+            vertical=self.vertical)
+        ground_buyer = BuyerContract.objects.create(
+            client=self.client,
+            name='ground',
+            rpl=10,
+            vertical=self.vertical,
+            parent=sky_buyer)
+        underground_buyer = BuyerContract.objects.create(
+            client=self.client,
+            name='underground',
+            rpl=30,
+            vertical=self.vertical,
+            parent=ground_buyer)
+        offer_contract = OfferContract.objects.create(
+            client=self.client,
+            name='offer',
+            parent=underground_buyer,
+            offer_data={'product_id': self.product.id}
+        )
+        self.add_tags(sky_buyer, ground_buyer, underground_buyer, offer_contract)
+        self.tag_inheritance_assert_equals(sky_buyer, ground_buyer, underground_buyer, offer_contract)
+
+    def test_partner_contract_inherited_tags(self):
+        sky_partner = PartnerContract.objects.create(
+            client=self.client,
+            name="sky"
+        )
+        ground_partner = PartnerContract.objects.create(
+            client=self.client,
+            name="ground",
+            parent=sky_partner
+        )
+        underground_partner = PartnerContract.objects.create(
+            client=self.client,
+            name="underground",
+            parent=ground_partner
+        )
+        self.add_tags(sky_partner, ground_partner, underground_partner)
+        self.tag_inheritance_assert_equals(sky_partner, ground_partner, underground_partner)
+
+    def test_api_integration_contract_inherited_tags(self):
+        sky_api_integration = ApiIntegrationContract.objects.create(
+            client=self.client,
+            name="sky",
+            order=1,
+            vertical=self.vertical
+        )
+        ground_api_integration = ApiIntegrationContract.objects.create(
+            client=self.client,
+            name="ground",
+            parent=sky_api_integration,
+            order=1,
+            vertical=self.vertical
+        )
+        underground_api_integration = ApiIntegrationContract.objects.create(
+            client=self.client,
+            name="underground",
+            parent=ground_api_integration,
+            order=1,
+            vertical=self.vertical
+        )
+        self.add_tags(sky_api_integration, ground_api_integration, underground_api_integration)
+        self.tag_inheritance_assert_equals(sky_api_integration, ground_api_integration, underground_api_integration)
+
+    def add_tags(self, sky, ground, underground, *args):
+        sky.tags.add(self.tag0.id, self.tag1.id)
+        self.refresh_instance(sky)
+        ground.tags.add(self.tag2.id, self.tag3.id)
+        self.refresh_instance(ground)
+        underground.tags.add(self.tag4.id, self.tag5.id)
+        self.refresh_instance(underground)
+        if len(args) > 0:
+            offer = args[0]
+            offer.tags.add(self.tag6.id, self.tag7.id)
+            self.refresh_instance(offer)
+
+    def tag_inheritance_assert_equals(self, sky, ground, underground, *args):
+        self.assertEqual(list(sky.inherited_tags), [self.tag0, self.tag1])
+        self.assertEqual(list(ground.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3])
+        self.assertEqual(list(underground.inherited_tags),
+                         [self.tag0, self.tag1, self.tag2, self.tag3, self.tag4, self.tag5])
+        if len(args) > 0:
+            offer = args[0]
+            self.assertEqual(list(offer.inherited_tags),
+                         [self.tag0, self.tag1, self.tag2, self.tag3, self.tag4, self.tag5, self.tag6, self.tag7])
+
+    def refresh_instance(self, instance):
+        instance.refresh_from_db()
 
     def create_leads(self):
         for i in range(1, 5):

@@ -20,6 +20,13 @@ class Vertical(DeletionProtectionMixin, models.Model):
         return self.name
 
 
+class Tag(models.Model):
+    name = models.CharField(max_length=150)
+
+    def __str__(self):
+        return self.name
+
+
 class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
     client = models.ForeignKey('clients.Client', on_delete=models.PROTECT,
                                related_name='%(class)ss')
@@ -94,12 +101,10 @@ class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledSt
     def inherited_tags(self):
         contract, class_name = self.get_contract_type()
         ancestors = contract.get_ancestors(include_self=True)
-        contract_tags = Tag.objects.none()
-        for ancestor in ancestors:
-            contract_tags |= ancestor.form.tags.all()
-        if 'Offer' in class_name and self.tags:
-            contract_tags |= self.form.tags.all()
-        return contract_tags
+        contract_tags = list(ancestors.values_list('tags__pk', flat=True))
+        if 'Offer' in class_name and self.tags.exists():
+            contract_tags.extend(list(self.tags.values_list('pk', flat=True)))
+        return Tag.objects.filter(pk__in=contract_tags).distinct()
 
 
 class ContractRelation(ContractRelationCapsMixin):
@@ -133,8 +138,3 @@ class ContractRelation(ContractRelationCapsMixin):
     def __str__(self):
         return 'Contract Relation: Buyer: {}\nPartner: {}\nIntegration: {}'.format(
             self.buyer_contract, self.partner_contract, self.integration_contract)
-
-
-class Tag(models.Model):
-    name = models.CharField(max_length=150)
-
