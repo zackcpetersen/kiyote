@@ -1,5 +1,7 @@
 import uuid
 
+from django.http import QueryDict
+
 from leads.api.serializers import LeadDataSerializer
 from leads import constants as lead_constants
 from leads.models import Lead, LeadRequest
@@ -33,20 +35,32 @@ class LeadStageController:
 
 
 class LeadCreationController:
-    def __init__(self, parent_search, form, request):
-        self.parent_search = parent_search
-        self.form = form
-        self.form_data = self.form.cleaned_data
+    def __init__(self, form, request, parent_search=None, campaign=None):
+        """
+        Pass parent_search from SubmissionView, or campaign from DirectSubmissionView
+        """
+        if not (parent_search or campaign) or (parent_search and campaign):
+            raise Exception('You must pass EITHER parent search or campaign!')
+        self.form_data = form.cleaned_data
+        self.external_search = self.form_data.get('external_search')
+        if parent_search:
+            self.parent_search = parent_search
+            self.campaign = self.parent_search.campaign
+            self.lead_data = self.parent_search.search_params
+        if campaign:
+            self.campaign = campaign
+            self.lead_data = form.data
+
         self.request = request
-        self.external_search = self.form.cleaned_data.get('external_search')
-        lead_serializer = LeadDataSerializer(self.form.cleaned_data)
+        lead_serializer = LeadDataSerializer({**self.form_data, 'lead_data': self.lead_data})
 
         self.lead = Lead.objects.create(
-            campaign=parent_search.campaign,
+            campaign=self.campaign,
             data=lead_serializer.data)
         self.create_lead_request()
 
         if self.external_search:
+            # Submitting to ApiContract
             self.stage_order = lead_constants.INTEGRATION_STAGE_ORDER
             self.lead.api_contract = self.external_search.integration.contract
             lead_data = form.cleaned_data.get('external_search').offer_hashes.get(
@@ -56,10 +70,11 @@ class LeadCreationController:
             lead_data = self.external_search.integration.integration_type.prepare_delivery(
                 self.lead, lead_data, self.external_search)
         else:
+            # Submitting to internal offer
             self.stage_order = lead_constants.INTERNAL_STAGE_ORDER
-            self.lead.offer = self.form.cleaned_data['offer']
-            lead_data = {**form.data.dict(), **form.cleaned_data}
-            # TODO MAYBE - self.remove_internal_fields(lead_data, form)
+            self.lead.offer = self.form_data['offer']
+            form_data = form.data.dict() if isinstance(form.data, QueryDict) else form.data
+            lead_data = {**form_data, **form.custom_clean()}
         self.lead.data['submit_data'] = lead_data
         self.lead.save()
 

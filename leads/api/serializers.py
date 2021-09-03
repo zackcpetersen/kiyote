@@ -58,67 +58,67 @@ class TransactionSerializer(serializers.ModelSerializer):
 class ChannelTransactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = ChannelTransaction
-        exclude = ['type']
+        exclude = '__all__'
 
 
 class DuplicateTransactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = DuplicateTransaction
-        exclude = ['type']
+        exclude = '__all__'
 
 
 class GeoTransactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = GeoTransaction
-        exclude = ['type']
+        exclude = '__all__'
 
 
 class FormTransactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = FormTransaction
-        exclude = ['type']
+        exclude = '__all__'
 
 
 class CapTransactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = CapTransaction
-        exclude = ['type']
+        exclude = '__all__'
 
 
 class SuppressionTransactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = SuppressionTransaction
-        exclude = ['type']
+        exclude = '__all__'
 
 
 class BuyerGroupTransactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = BuyerGroupTransaction
-        exclude = ['type']
+        exclude = '__all__'
 
 
 class PingBackTransactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = PingBackTransaction
-        exclude = ['type']
+        exclude = '__all__'
 
 
 class DeliveryTransactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = DeliveryTransaction
-        exclude = ['type']
+        exclude = '__all__'
 
 
 class RevenueTransactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = RevenueTransaction
-        exclude = ['type']
+        exclude = '__all__'
 
 
 class TestEmailTransactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = TestEmailTransaction
-        exclude = ['type']
+        exclude = '__all__'
 
 
 class LeadSerializer(serializers.ModelSerializer):
@@ -218,10 +218,11 @@ class RegexPieceSerializer(serializers.ModelSerializer):
 
 
 class LeadDataSerializer(serializers.Serializer):
-    parent_search = serializers.SerializerMethodField()
-    offer_hash = serializers.CharField()
+    parent_search = serializers.SerializerMethodField(required=False)
+    offer_hash = serializers.CharField(required=False)
     offer = OfferSerializer(required=False)
     external_search = IntegrationSearchSerializer(required=False)
+    lead_data = serializers.DictField(required=False)
 
     def get_parent_search(self, lead_data):
         parent_search = lead_data.get('search_id')

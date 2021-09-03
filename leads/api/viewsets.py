@@ -9,13 +9,41 @@ from leads.api.serializers import LeadPageSerializer, ReasonSerializer, RegexPie
     BuyerGroupTransactionSerializer, PingBackTransactionSerializer, DeliveryTransactionSerializer, \
     RevenueTransactionSerializer
 from leads.controllers import LeadCreationController, LeadStageController
-from leads.forms import LeadSubmitForm
+from leads.forms import LeadDirectSubmissionForm, LeadSubmitForm
 from leads.models import Lead, Reason, RegexPiece, ReasonMapping, Transaction, ChannelTransaction,\
     DuplicateTransaction, GeoTransaction, FormTransaction, CapTransaction, SuppressionTransaction,\
     BuyerGroupTransaction, PingBackTransaction, DeliveryTransaction, RevenueTransaction
 
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
 from integrations.controllers.leadhoop.controller import LeadHoopController
+
+
+class BaseSubmissionView(views.APIView):
+    def post(self, lead_controller, *args, **kwargs):
+        stages_controller = LeadStageController(lead=lead_controller.lead, stages=lead_controller.stage_order)
+        successful = stages_controller.execute_stages(False)
+        lead_controller.stage_status['successful'] = successful
+        return Response(status=200, data=lead_controller.stage_status)
+
+
+class SubmissionView(BaseSubmissionView):
+    def post(self, request, *args, **kwargs):
+        form = LeadSubmitForm(request.data)
+        if form.is_valid():
+            parent_search = form.cleaned_data['search_id']
+            lead_controller = LeadCreationController(form=form, request=request, parent_search=parent_search)
+            return super(SubmissionView, self).post(lead_controller=lead_controller)
+        return Response(status=400, data=form.errors)
+
+
+class DirectSubmissionView(BaseSubmissionView):
+    def post(self, request, *args, **kwargs):
+        form = LeadDirectSubmissionForm(request.data)
+        if form.is_valid():
+            lead_controller = LeadCreationController(form=form, request=request,
+                                                     campaign=form.cleaned_data.get('campaign'))
+            return super(DirectSubmissionView, self).post(lead_controller=lead_controller)
+        return Response(status=400, data=form.errors)
 
 
 class LeadRetrieveUpdateViewSet(viewsets.GenericViewSet,
@@ -31,19 +59,6 @@ class LeadRetrieveUpdateViewSet(viewsets.GenericViewSet,
         'offer__product__product_group__campus',
         'offer__contract__parent__client')
     serializer_class = LeadPageSerializer
-
-
-class SubmissionView(views.APIView):
-    def post(self, request):
-        form = LeadSubmitForm(request.data)
-        if form.is_valid():
-            parent_search = form.cleaned_data['search_id']
-            lead_controller = LeadCreationController(parent_search, form, request)
-            stages_controller = LeadStageController(lead=lead_controller.lead, stages=lead_controller.stage_order)
-            successful = stages_controller.execute_stages(False)
-            lead_controller.stage_status['successful'] = successful
-            return Response(status=200, data=lead_controller.stage_status)
-        return Response(status=400, data=form.errors)
 
 
 class ReasonViewSet(viewsets.ModelViewSet):
