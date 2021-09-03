@@ -1,6 +1,7 @@
 import datetime
 import pytz
 
+from leads.api.serializers import SuppressionTransactionSerializer
 from leads.constants import TRANSACTION_STATUS_SUCCESS, \
     TRANSACTION_STATUS_FAILED, TRANSACTION_STATUS_INITIALIZED, \
     TRANSACTION_STATUS_SKIPPED, TRANSACTION_SUPPRESSIONS
@@ -35,4 +36,4 @@ class SuppressionStage(StageInterface):
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             transaction.status = TRANSACTION_STATUS_FAILED
             transaction.save()
-            return False, transaction
+            return False, SuppressionTransactionSerializer(transaction).data

@@ -5,7 +5,7 @@ from integrations.api.serializers import IntegrationSearchSerializer
 from leads.models import Lead, Reason, RegexPiece, ReasonMapping, Transaction, \
     ChannelTransaction, DuplicateTransaction, GeoTransaction, FormTransaction, \
     CapTransaction, SuppressionTransaction, BuyerGroupTransaction,\
-    PingBackTransaction, DeliveryTransaction, RevenueTransaction
+    PingBackTransaction, DeliveryTransaction, RevenueTransaction, TestEmailTransaction
 from search.api.serializers import ParentSearchSerializer
 
 
@@ -112,6 +112,12 @@ class DeliveryTransactionSerializer(serializers.ModelSerializer):
 class RevenueTransactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = RevenueTransaction
+        fields = '__all__'
+
+
+class TestEmailTransactionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TestEmailTransaction
         fields = '__all__'
 
 
