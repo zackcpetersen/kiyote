@@ -232,6 +232,6 @@ CELERY_TASK_ROUTES = {
 # }
 
 # Elasticsearch
-USE_ELASTIC = False
+USE_ELASTIC = True
 ELASTIC_SEARCH_URL = 'http://localhost:9200/'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
