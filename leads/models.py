@@ -182,6 +182,8 @@ class Transaction(models.Model):
             return self.deliverytransaction
         elif hasattr(self, 'revenuetransaction'):
             return self.revenuetransaction
+        elif hasattr(self, 'testemailtransaction'):
+            return self.testemailtransaction
         return None
 
 
