@@ -1,0 +1,29 @@
+FROM python:3.8.5-alpine
+
+# set work directory
+WORKDIR /usr/src/app
+
+# set environment variables
+ENV PYTHONDONTWRITEBYTECODE 1
+ENV PYTHONUNBUFFERED 1
+ENV PIPENV_VENV_IN_PROJECT=1
+ENV LIBRARY_PATH=/lib:/usr/lib
+
+# copy project
+COPY . /usr/src/app
+
+RUN apk update
+RUN apk add postgresql-dev gcc python3-dev musl-dev py-pip jpeg-dev zlib-dev
+
+RUN pip3 install --upgrade pip &&  pip3 install pipenv && pip3 install -U setuptools && pipenv install Pipfile --dev
+
+RUN pipenv --where
+
+
+# copy entrypoint.sh
+#COPY ./entrypoint.sh /usr/src/app/entrypoint.sh
+
+
+
+# run entrypoint.sh
+#ENTRYPOINT ["/usr/src/app/entrypoint.sh"]
