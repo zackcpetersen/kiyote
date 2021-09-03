@@ -20,7 +20,7 @@ class BuyerGroupStage(StageInterface):
             group_uuid=transaction_group_uuid)
         buyer_contract = lead.offer.contract.parent
         buyer_group_dupe, buyer_group_exceptions = buyer_contract.check_leads_in_buyer_group(
-            lead.data.get('email'))
+            lead.lead_data.get('email'))
         if buyer_group_dupe:
             transaction.response = str(buyer_group_exceptions)
             print(transaction.response)
@@ -29,7 +29,7 @@ class BuyerGroupStage(StageInterface):
             transaction.save()
             return False, transaction
         else:
-            transaction.response = "BuyerGroup dupe not found for {}".format(lead.data.get('email'))
+            transaction.response = "BuyerGroup dupe not found for {}".format(lead.lead_data.get('email'))
             print(transaction.response)
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             transaction.status = TRANSACTION_STATUS_SUCCESS

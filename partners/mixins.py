@@ -210,8 +210,8 @@ class PartnerContractPingBackMixin(models.Model):
             # TODO `lead has no attribute status`
             'STATUS': lead.status,
             'PAYOUT': lead.payout,
-            'SUB_CAMPAIGN': lead.data.get('sub_campaign'),
-            'SUB_CAMPAIGN_2': lead.data.get('sub_campaign_2')
+            'SUB_CAMPAIGN': lead.lead_data.get('sub_campaign'),
+            'SUB_CAMPAIGN_2': lead.lead_data.get('sub_campaign_2')
         }
 
         if self.ping_back_url:

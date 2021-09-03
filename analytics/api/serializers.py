@@ -175,7 +175,7 @@ class LeadExportSerializer(serializers.ModelSerializer):
     campaign_code = serializers.SerializerMethodField()
 
     def get_email(self, lead):
-        return lead.data.get('email')
+        return lead.lead_data.get('email')
 
     def get_buyer_client(self, lead):
         if hasattr(lead, 'buyer_client'):

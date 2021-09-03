@@ -20,7 +20,7 @@ class GeoStage(StageInterface):
             group_uuid=transaction_group_uuid)
         buyer_contract = lead.offer.contract
         has_location, exceptions = buyer_contract.has_location(
-            lead.data.get('postal_code'))
+            lead.lead_data.get('postal_code'))
         if has_location:
             transaction.response = "Lead Offer Geo Check Passed."
             print(transaction.response)

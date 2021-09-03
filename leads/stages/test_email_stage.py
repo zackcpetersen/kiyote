@@ -27,7 +27,7 @@ class TestEmailStage(StageInterface):
             transaction.save()
             return False, transaction
 
-        email = lead.data.get('email')
+        email = lead.lead_data.get('email')
         transaction.response = "Lead with email: {} is not test".format(email)
         transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
         transaction.status = TRANSACTION_STATUS_SUCCESS
