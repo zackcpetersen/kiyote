@@ -120,6 +120,12 @@ class TestEmailTransactionSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
+class TestEmailTransactionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = lead_models.TestEmailTransaction
+        fields = '__all__'
+
+
 class LeadSerializer(serializers.ModelSerializer):
     buyer_client_data = serializers.SerializerMethodField()
     buyer_contract_data = serializers.SerializerMethodField()
