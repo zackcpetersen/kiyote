@@ -77,6 +77,10 @@ class Lead(DeletionProtectionMixin, models.Model):
             lead_data = {**combined_form_data, **injected_field_data}
         return delivery_contract.attempt_deliveries(lead_data)
 
+    @property
+    def lead_data(self):
+        return self.data.get('lead_data') if self.data.get('lead_data') else self.data
+
     # With larger querysets, select_related is very helpful for these properties
     @property
     def buyer_client(self):

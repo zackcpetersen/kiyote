@@ -536,6 +536,7 @@ class ContractGeosMixin(models.Model):
                                            include_self=True)
         for ancestor in ancestors:
             loc_list = contract.location_elastic_search(elastic, ancestor)
+            # TODO I think these conditionals may be backward - if not geo or code in loc_list, shouldn't we return False?
             if not ancestor.geo or location.code in loc_list:
                 vendability.append(True)
             else:
@@ -545,13 +546,15 @@ class ContractGeosMixin(models.Model):
 
     @staticmethod
     def location_elastic_search(elastic, contract):
+        contract, _ = contract.get_contract_type()
         res = elastic.conn.search(
             filter_path=['hits.hits._source'],
             size=elastic.DEFAULT_ROW_LIMIT,
             index=geos_constants.ES_GEOS_INDEX,
             q=['hash_id:{}'.format(contract.locations_hash_id)])
-        loc_list = [doc['_source']['code'] for doc in res['hits']['hits']]
-        return loc_list
+        if res.get('hits') and res['hits'].get('hits'):
+            return [doc['_source']['code'] for doc in res['hits']['hits']]
+        return {}
 
 
 class BuyerContractChannelMixin(models.Model):
