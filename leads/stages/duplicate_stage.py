@@ -23,7 +23,7 @@ class DuplicateStage(StageInterface):
         leads = Lead.objects.filter(
             offer__contract__in=buyer_contract.get_descendants(
                 include_self=True),
-            data=lead.data
+            data=lead.lead_data
         ).exclude(pk=lead.pk)
 
         if leads:
