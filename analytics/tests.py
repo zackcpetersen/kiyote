@@ -67,6 +67,101 @@ class AnalyticsTests(TenantTestCase):
         self.leads_url = '/api/analytics/leads/'
         self.lead_search_url = '/api/analytics/lead-search/'
 
+        self.dashboard_partner_url = '/api/dashboard/partner-contracts/'
+        self.dashboard_buyer_url = '/api/dashboard/buyer-contracts/'
+        self.dashboard_integration_url = '/api/dashboard/integration-contracts/'
+
+        self.expected_dashboard_totals = {
+            'lead_count': 1470,
+            'sold_count': 1470,
+            'revenue': 1085,
+            'margin': 810,
+            'payout': 75,
+            'scrub_rate': '0.00',
+            'margin_percent': '0.75',
+        }
+
+    def test_dashboard_partner_endpoint(self):
+        partner_data = {'start_date': self.date_start}
+        dashboard_partner_response = self.analytics_endpoint(self.dashboard_partner_url, partner_data).json()
+        expected_partner_contract = {
+            'lead_count': 210,
+            'sold_count': 210,
+            'revenue': 1085,
+            'margin': 810,
+            'payout': 75,
+            'scrub_rate': '0.00',
+            'margin_percent': '0.75',
+            'name': 'Education Dynamics',
+            'id': self.partner_contract.id,
+            'parent': None,
+            'campaign_count': 1,
+            'descendant_contract_data': {
+                'lead_count': None,
+                'sold_count': None,
+                'revenue': None,
+                'margin': None,
+                'payout': None,
+                'scrub_rate': None,
+                'margin_percent': None,
+            },
+            'client_data': {'id': self.partner_client.id, 'name': 'Education Dynamics',
+                            'slug': 'education_dynamics'},
+            'caps': {'id': self.partner_contract.caps.id, 'month_caps': [], 'day_caps': []},
+        }
+        # Check total, client, first contract, and contract length
+        self.assertEqual(dashboard_partner_response.get('totals'), self.expected_dashboard_totals)
+        self.assertEqual(dashboard_partner_response.get('clients')[0]['id'], self.partner_client.id)
+        self.assertEqual(dashboard_partner_response.get('contracts')[0], expected_partner_contract)
+        self.assertEqual(len(dashboard_partner_response.get('contracts')), 6)
+
+    def test_dashboard_buyer_endpoint(self):
+        buyer_data = {'start_date': self.date_start}
+        dashboard_buyer_response = self.analytics_endpoint(self.dashboard_buyer_url, buyer_data).json()
+        expected_buyer_contract = {
+                                      'lead_count': 210,
+                                      'sold_count': 210,
+                                      'revenue': 1085,
+                                      'margin': 810,
+                                      'payout': 75,
+                                      'scrub_rate': '0.00',
+                                      'margin_percent': '0.75',
+                                      'name': 'UEI',
+                                      'id': self.buyer_contract.id,
+                                      'parent': None,
+                                      'offer_contract_count': 1,
+                                      'descendant_contract_data': {
+                                          'lead_count': None,
+                                          'sold_count': None,
+                                          'revenue': None,
+                                          'margin': None,
+                                          'payout': None,
+                                          'scrub_rate': None,
+                                          'margin_percent': None,
+                                      },
+                                      'client_data': {'id': self.buyer_client.id, 'name': 'IEC', 'slug': 'iec'},
+                                      'caps': {'id': self.buyer_contract.caps.id, 'month_caps': [], 'day_caps': []},
+                                  }
+        # Check total, client, first contract, and contract length
+        self.assertEqual(dashboard_buyer_response.get('totals'), self.expected_dashboard_totals)
+        self.assertEqual(dashboard_buyer_response.get('clients')[0]['id'], self.buyer_client.id)
+        self.assertEqual(dashboard_buyer_response.get('contracts')[0], expected_buyer_contract)
+        self.assertEqual(len(dashboard_buyer_response.get('contracts')), 6)
+
+    def test_dashboard_integration_endpoint(self):
+        integration_data = {'start_date': self.date_start}
+        dashboard_integration_response = self.analytics_endpoint(self.dashboard_integration_url, integration_data)
+        expected_dashboard_integration_response = {'totals': {
+            'lead_count': None,
+            'sold_count': None,
+            'revenue': None,
+            'margin': None,
+            'payout': None,
+            'scrub_rate': None,
+            'margin_percent': None,
+        }, 'clients': [], 'contracts': []}
+        self.assertEqual(dashboard_integration_response.json(), expected_dashboard_integration_response)
+
     def test_partner_client_endpoint(self):
         partner_client_data = {'start_date': self.date_start}
         partner_contract_response = self.analytics_endpoint(self.partner_client_url, partner_client_data)
