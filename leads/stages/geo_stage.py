@@ -1,6 +1,7 @@
 import datetime
 import pytz
 
+from leads.api.serializers import GeoTransactionSerializer
 from leads.constants import TRANSACTION_STATUS_SUCCESS, \
     TRANSACTION_STATUS_FAILED, TRANSACTION_STATUS_INITIALIZED, \
     TRANSACTION_STATUS_SKIPPED, TRANSACTION_GEOS
@@ -19,7 +20,7 @@ class GeoStage(StageInterface):
             group_uuid=transaction_group_uuid)
         buyer_contract = lead.offer.contract
         has_location, exceptions = buyer_contract.has_location(
-            lead.data.get('postal_code'))
+            lead.lead_data.get('postal_code'))
         if has_location:
             transaction.response = "Lead Offer Geo Check Passed."
             print(transaction.response)
@@ -33,4 +34,4 @@ class GeoStage(StageInterface):
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             transaction.status = TRANSACTION_STATUS_FAILED
             transaction.save()
-            return False, transaction
+            return False, GeoTransactionSerializer(transaction).data

@@ -1,6 +1,7 @@
 import datetime
 import pytz
 
+from leads.api.serializers import CapTransactionSerializer
 from leads.constants import TRANSACTION_STATUS_SUCCESS, \
     TRANSACTION_STATUS_FAILED, TRANSACTION_STATUS_INITIALIZED, TRANSACTION_CAPS
 from leads.stages.base_stage import StageInterface
@@ -33,4 +34,4 @@ class CapStage(StageInterface):
             transaction.status = TRANSACTION_STATUS_FAILED
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             transaction.save()
-            return False, transaction
+            return False, CapTransactionSerializer(transaction).data

@@ -1,6 +1,7 @@
 import datetime
 import pytz
 
+from leads.api.serializers import DuplicateTransactionSerializer
 from leads.constants import TRANSACTION_STATUS_SUCCESS, \
     TRANSACTION_STATUS_FAILED, TRANSACTION_STATUS_INITIALIZED, \
     TRANSACTION_STATUS_SKIPPED, TRANSACTION_DUPES
@@ -22,7 +23,7 @@ class DuplicateStage(StageInterface):
         leads = Lead.objects.filter(
             offer__contract__in=buyer_contract.get_descendants(
                 include_self=True),
-            data=lead.data
+            data=lead.lead_data
         ).exclude(pk=lead.pk)
 
         if leads:
@@ -39,4 +40,4 @@ class DuplicateStage(StageInterface):
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             transaction.status = TRANSACTION_STATUS_SUCCESS
             transaction.save()
-            return True, transaction
+            return True, DuplicateTransactionSerializer(transaction).data

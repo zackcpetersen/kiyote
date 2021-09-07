@@ -1,8 +1,11 @@
 from decimal import Decimal
 import re
+import celery
 
 from django.db import models
 from django import forms as django_forms
+
+from celery.result import AsyncResult
 
 from leads import constants as leads_constants
 from leads import exceptions as leads_exceptions
@@ -73,6 +76,10 @@ class Lead(DeletionProtectionMixin, models.Model):
             combined_form_data = self.convert_to_dict(main_contract_fields, contract_hidden_fields)
             lead_data = {**combined_form_data, **injected_field_data}
         return delivery_contract.attempt_deliveries(lead_data)
+
+    @property
+    def lead_data(self):
+        return self.data.get('lead_data') if self.data.get('lead_data') else self.data
 
     # With larger querysets, select_related is very helpful for these properties
     @property
@@ -179,6 +186,8 @@ class Transaction(models.Model):
             return self.deliverytransaction
         elif hasattr(self, 'revenuetransaction'):
             return self.revenuetransaction
+        elif hasattr(self, 'testemailtransaction'):
+            return self.testemailtransaction
         return None
 
 

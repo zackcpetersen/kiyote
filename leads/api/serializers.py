@@ -2,10 +2,7 @@ from rest_framework import serializers
 
 from buyers.api.serializers import OfferSerializer
 from integrations.api.serializers import IntegrationSearchSerializer
-from leads.models import Lead, Reason, RegexPiece, ReasonMapping, Transaction, \
-    ChannelTransaction, DuplicateTransaction, GeoTransaction, FormTransaction, \
-    CapTransaction, SuppressionTransaction, BuyerGroupTransaction,\
-    PingBackTransaction, DeliveryTransaction, RevenueTransaction
+from leads import models as lead_models
 from search.api.serializers import ParentSearchSerializer
 
 
@@ -24,26 +21,28 @@ class LeadIdNameCodeSerializer(LeadIdNameSerializer):
 
 class TransactionRelatedField(serializers.RelatedField):
     def to_representation(self, transaction):
-        if isinstance(transaction.get_type_transaction, ChannelTransaction):
+        if isinstance(transaction.get_type_transaction, lead_models.ChannelTransaction):
             serializer = ChannelTransactionSerializer(transaction.get_type_transaction)
-        elif isinstance(transaction.get_type_transaction, DuplicateTransaction):
+        elif isinstance(transaction.get_type_transaction, lead_models.DuplicateTransaction):
             serializer = DuplicateTransactionSerializer(transaction.get_type_transaction)
-        elif isinstance(transaction.get_type_transaction, GeoTransaction):
+        elif isinstance(transaction.get_type_transaction, lead_models.GeoTransaction):
             serializer = GeoTransactionSerializer(transaction.get_type_transaction)
-        elif isinstance(transaction.get_type_transaction, FormTransaction):
+        elif isinstance(transaction.get_type_transaction, lead_models.FormTransaction):
             serializer = FormTransactionSerializer(transaction.get_type_transaction)
-        elif isinstance(transaction.get_type_transaction, CapTransaction):
+        elif isinstance(transaction.get_type_transaction, lead_models.CapTransaction):
             serializer = CapTransactionSerializer(transaction.get_type_transaction)
-        elif isinstance(transaction.get_type_transaction, SuppressionTransaction):
+        elif isinstance(transaction.get_type_transaction, lead_models.SuppressionTransaction):
             serializer = SuppressionTransactionSerializer(transaction.get_type_transaction)
-        elif isinstance(transaction.get_type_transaction, BuyerGroupTransaction):
+        elif isinstance(transaction.get_type_transaction, lead_models.BuyerGroupTransaction):
             serializer = BuyerGroupTransactionSerializer(transaction.get_type_transaction)
-        elif isinstance(transaction.get_type_transaction, PingBackTransaction):
+        elif isinstance(transaction.get_type_transaction, lead_models.PingBackTransaction):
             serializer = PingBackTransactionSerializer(transaction.get_type_transaction)
-        elif isinstance(transaction.get_type_transaction, DeliveryTransaction):
+        elif isinstance(transaction.get_type_transaction, lead_models.DeliveryTransaction):
             serializer = DeliveryTransactionSerializer(transaction.get_type_transaction)
-        elif isinstance(transaction.get_type_transaction, RevenueTransaction):
+        elif isinstance(transaction.get_type_transaction, lead_models.RevenueTransaction):
             serializer = RevenueTransactionSerializer(transaction.get_type_transaction)
+        elif isinstance(transaction.get_type_transaction, lead_models.TestEmailTransaction):
+            serializer = TestEmailTransactionSerializer(transaction.get_type_transaction)
         else:
             raise Exception('Unexpected subclass type of Transaction object')
         return serializer.data
@@ -51,67 +50,79 @@ class TransactionRelatedField(serializers.RelatedField):
 
 class TransactionSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Transaction
+        model = lead_models.Transaction
         fields = '__all__'
 
 
 class ChannelTransactionSerializer(serializers.ModelSerializer):
     class Meta:
-        model = ChannelTransaction
+        model = lead_models.ChannelTransaction
         fields = '__all__'
 
 
 class DuplicateTransactionSerializer(serializers.ModelSerializer):
     class Meta:
-        model = DuplicateTransaction
+        model = lead_models.DuplicateTransaction
         fields = '__all__'
 
 
 class GeoTransactionSerializer(serializers.ModelSerializer):
     class Meta:
-        model = GeoTransaction
+        model = lead_models.GeoTransaction
         fields = '__all__'
 
 
 class FormTransactionSerializer(serializers.ModelSerializer):
     class Meta:
-        model = FormTransaction
+        model = lead_models.FormTransaction
         fields = '__all__'
 
 
 class CapTransactionSerializer(serializers.ModelSerializer):
     class Meta:
-        model = CapTransaction
+        model = lead_models.CapTransaction
         fields = '__all__'
 
 
 class SuppressionTransactionSerializer(serializers.ModelSerializer):
     class Meta:
-        model = SuppressionTransaction
+        model = lead_models.SuppressionTransaction
         fields = '__all__'
 
 
 class BuyerGroupTransactionSerializer(serializers.ModelSerializer):
     class Meta:
-        model = BuyerGroupTransaction
+        model = lead_models.BuyerGroupTransaction
         fields = '__all__'
 
 
 class PingBackTransactionSerializer(serializers.ModelSerializer):
     class Meta:
-        model = PingBackTransaction
+        model = lead_models.PingBackTransaction
         fields = '__all__'
 
 
 class DeliveryTransactionSerializer(serializers.ModelSerializer):
     class Meta:
-        model = DeliveryTransaction
+        model = lead_models.DeliveryTransaction
         fields = '__all__'
 
 
 class RevenueTransactionSerializer(serializers.ModelSerializer):
     class Meta:
-        model = RevenueTransaction
+        model = lead_models.RevenueTransaction
+        fields = '__all__'
+
+
+class TestEmailTransactionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = lead_models.TestEmailTransaction
+        fields = '__all__'
+
+
+class TestEmailTransactionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = lead_models.TestEmailTransaction
         fields = '__all__'
 
 
@@ -127,7 +138,7 @@ class LeadSerializer(serializers.ModelSerializer):
     transaction_set = TransactionRelatedField(many=True, read_only=True)
 
     class Meta:
-        model = Lead
+        model = lead_models.Lead
         fields = '__all__'
 
     def get_buyer_client_data(self, lead):
@@ -195,19 +206,19 @@ class LeadPageSerializer(LeadSerializer):
 
 class ReasonSerializer(serializers.ModelSerializer):
     class Meta:
-        model = Reason
+        model = lead_models.Reason
         fields = '__all__'
 
 
 class ReasonMappingSerializer(serializers.ModelSerializer):
     class Meta:
-        model = ReasonMapping
+        model = lead_models.ReasonMapping
         fields = '__all__'
 
 
 class RegexPieceSerializer(serializers.ModelSerializer):
     class Meta:
-        model = RegexPiece
+        model = lead_models.RegexPiece
         fields = '__all__'
 
 
