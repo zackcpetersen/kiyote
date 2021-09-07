@@ -41,6 +41,7 @@ TRANSACTION_TYPE_CHOICES = [
 
 INTEGRATION_STAGE_ORDER = (
     (TRANSACTION_CHANNELS, 'Channels Check', 'ChannelStage'),
+    (TRANSACTION_SUPPRESSIONS, 'Suppressions Check', 'SuppressionStage'),
     (TRANSACTION_DELIVERIES, 'Lead Delivery', 'DeliveryStage'),
     (TRANSACTION_PING_BACK, 'Ping Back', 'PingBackStage'),
     (TRANSACTION_REVENUE, 'Revenue', 'RevenueStage')
