@@ -95,3 +95,27 @@ class LeadSearchView(AnalyticsBaseAPIView):
         serializer = serializers.LeadSearchSerializer
         controller = controllers.LeadSearchController
         return super(LeadSearchView, self).get(request, form, controller, serializer)
+
+
+class DashboardIntegrationContractView(AnalyticsBaseAPIView):
+    def get(self, request, **kwargs):
+        form = analytics_forms.AnalyticsDateForm
+        controller = controllers.DashboardIntegrationController
+        serializer = serializers.DashboardBaseContractSerializer
+        return super(DashboardIntegrationContractView, self).get(request, form, controller, serializer)
+
+
+class DashboardPartnerContractView(AnalyticsBaseAPIView):
+    def get(self, request, **kwargs):
+        form = analytics_forms.AnalyticsDateForm
+        controller = controllers.DashboardPartnerContractController
+        serializer = serializers.DashboardBaseContractSerializer
+        return super(DashboardPartnerContractView, self).get(request, form, controller, serializer)
+
+
+class DashboardBuyerContractView(AnalyticsBaseAPIView):
+    def get(self, request, **kwargs):
+        form = analytics_forms.AnalyticsDateForm
+        controller = controllers.DashboardBuyerContractController
+        serializer = serializers.DashboardBaseContractSerializer
+        return super(DashboardBuyerContractView, self).get(request, form, controller, serializer)

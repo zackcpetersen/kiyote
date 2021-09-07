@@ -23,6 +23,68 @@ class BrandApiTests(TenantTestCase):
         self.c = TenantClient(self.tenant)
         self.c.force_login(user)
 
+        # This is the setup specifically for testing bulk delete logos/banners
+        self.primary_brand = Brand.objects.create(name='Primary Brand',
+                                                  short_description='TestBrand', alias='TC')
+        self.primary_brand_logo = self.upload_image(pk=self.primary_brand)
+        self.secondary_brand_logo = self.upload_image(pk=self.primary_brand)
+        self.primary_brand_banner = self.upload_image(pk=self.primary_brand, banner=True)
+
+        self.primary_product_group = ProductGroup.objects.create(
+            name='Primary Product Group', short_description='TestProductGroup',
+            brand=self.primary_brand)
+
+        self.primary_product_group_logo = self.upload_image(pk=self.primary_product_group, product_group=True)
+        self.primary_product_group_banner = self.upload_image(pk=self.primary_product_group, product_group=True,
+                                                              banner=True)
+
+    @staticmethod
+    def upload_image(pk, product_group=False, banner=False):
+        filepath = os.path.join(settings.PROJECT_ROOT,
+                                'products/test_image.jpg')
+        image_file = open(filepath, 'rb')
+        uploaded_image = SimpleUploadedFile(image_file.name, image_file.read())
+        imagefield_content = {
+            'image': uploaded_image,
+            'height': 300,
+            'width': 300,
+            'total_size': 90000,
+            'alt': 'test-image',
+            'scale_name': 'original',
+            'file_name': 'test_image'
+        }
+
+        # determines what kind of image to create
+        if product_group:
+            imagefield_content['product_group'] = pk
+            if banner:
+                return ProductGroupBanner.objects.create(**imagefield_content)
+            else:
+                return ProductGroupLogo.objects.create(**imagefield_content)
+        else:
+            imagefield_content['brand'] = pk
+            if banner:
+                return BrandBanner.objects.create(**imagefield_content)
+            else:
+                return BrandLogo.objects.create(**imagefield_content)
+
+    def test_brand_product_group_bulk_image_delete(self):
+
+        image_pks = {
+            'brand_logos': [self.primary_brand_logo.id, self.secondary_brand_logo.id],
+            'brand_banners': [self.primary_brand_banner.id],
+            'product_group_logos': [self.primary_product_group_logo.id],
+            'product_group_banners': [self.primary_product_group_banner.id],
+        }
+
+        bulk_delete_response = self.c.post('/api/product_brand_image_bulk/', image_pks)
+        # Check to make sure our response is correct
+        self.assertEqual(image_pks, bulk_delete_response.data)
+
+        # Confirm the images were deleted
+        with self.assertRaises(models.ObjectDoesNotExist):
+            BrandLogo.objects.get(pk=self.primary_brand_logo.id)
+
     @freeze_time("2020-04-22 12:00:01")
     def test_create_brand(self):
         brand_data = {
@@ -39,7 +101,7 @@ class BrandApiTests(TenantTestCase):
         self.assertEqual(
             brand_create_response.json(),
             {
-                "id": 1,
+                "id": brand_create_response.json().get('id'),
                 "name": "Test Brand",
                 "short_description": "This is a test of the brand creation",
                 "created_at": "2020-04-22T12:00:01Z",
@@ -84,7 +146,7 @@ class BrandApiTests(TenantTestCase):
 
         self.assertEqual(
             add_brand_logo_response.json(),
-            {'id': 1, 'created_at': '2020-04-22T12:00:01Z',
+            {'id': add_brand_logo_response.json().get('id'), 'created_at': '2020-04-22T12:00:01Z',
              'updated_at': '2020-04-22T12:00:01Z',
              'image': 'http://tenant.test.com/media/test/products_brandlogo/test_image.jpg',
              'height': 300, 'width': 300, 'total_size': 90000,
@@ -92,7 +154,7 @@ class BrandApiTests(TenantTestCase):
              'file_name': 'test_image.jpg', 'brand': brand.pk}
         )
 
-        get_brand_logo_response = self.c.get('/api/brand-logos/1/')
+        get_brand_logo_response = self.c.get('/api/brand-logos/{}/'.format(add_brand_logo_response.json().get('id')))
         self.assertEqual(
             get_brand_logo_response.status_code,
             200)

@@ -10,9 +10,9 @@ from buyers import forms as buyer_forms
 from buyers.api.serializers import BuyerContractSerializer, \
     BuyerContractStatusSerializer, BuyerGroupSerializer, OfferSerializer, \
     OfferContractSerializer, OfferContractStatusSerializer, \
-    OfferUrlSerializer, FpiBuyerSerializer
+    OfferUrlSerializer, FpiBuyerSerializer, PortalSerializer
 from buyers.models import BuyerContract, BuyerGroup, Offer, OfferUrl, \
-    OfferContract
+    OfferContract, Portal
 from buyers.preprocessors import BUYER_PREPROCESSORS
 from buyers.response_parsers import BUYER_RESPONSE_PARSERS
 from caps.controllers import ContractCapsCalendarController
@@ -334,3 +334,13 @@ class BuyerPreprocessorView(views.APIView):
     def get(self, request):
         data = [{'name': processor[1], 'value': processor[0]} for processor in BUYER_PREPROCESSORS]
         return Response(status=200, data=data)
+
+
+class PortalViewSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows portals to be viewed or edited.
+    """
+    permission_classes = [IsAdmin]
+
+    queryset = Portal.objects.all().order_by('-created_at')
+    serializer_class = PortalSerializer
