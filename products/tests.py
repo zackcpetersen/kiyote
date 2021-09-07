@@ -82,10 +82,8 @@ class BrandApiTests(TenantTestCase):
         self.assertEqual(image_pks, bulk_delete_response.data)
 
         # Confirm the images were deleted
-        try:
-            BrandLogo.objects.get(pk=1)
-        except Exception as e:
-            self.assertEqual(e.args[0], 'BrandLogo matching query does not exist.')
+        with self.assertRaises(models.ObjectDoesNotExist):
+            BrandLogo.objects.get(pk=self.primary_brand_logo.id)
 
     @freeze_time("2020-04-22 12:00:01")
     def test_create_brand(self):
