@@ -111,10 +111,11 @@ class Lead(DeletionProtectionMixin, models.Model):
         return self.offer.product.product_group.campus
 
     def get_revenue(self):
-        for contract in self.offer.contract.parent.get_ancestors(
-                include_self=True, ascending=True):
-            if contract.rpl:
-                return contract.rpl
+        if self.offer:
+            for contract in self.offer.contract.parent.get_ancestors(
+                    include_self=True, ascending=True):
+                if contract.rpl:
+                    return contract.rpl
 
     def calculate_payout(self):
         pricing_tier = self.get_custom_pricing_tier()

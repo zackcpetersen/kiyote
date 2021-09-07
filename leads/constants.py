@@ -40,6 +40,8 @@ TRANSACTION_TYPE_CHOICES = [
 ]
 
 INTEGRATION_STAGE_ORDER = (
+    (TRANSACTION_CHANNELS, 'Channels Check', 'ChannelStage'),
+    (TRANSACTION_SUPPRESSIONS, 'Suppressions Check', 'SuppressionStage'),
     (TRANSACTION_DELIVERIES, 'Lead Delivery', 'DeliveryStage'),
     (TRANSACTION_PING_BACK, 'Ping Back', 'PingBackStage'),
     (TRANSACTION_REVENUE, 'Revenue', 'RevenueStage')
@@ -47,7 +49,7 @@ INTEGRATION_STAGE_ORDER = (
 
 INTERNAL_STAGE_ORDER = (
     (TRANSACTION_TEST_EMAIL, 'Test Email Check', 'TestEmailStage'),
-    # (TRANSACTION_CHANNELS, 'Channels Check', 'ChannelStage'),
+    (TRANSACTION_CHANNELS, 'Channels Check', 'ChannelStage'),
     (TRANSACTION_DUPES, 'Duplicates Check', 'DuplicateStage'),
     (TRANSACTION_BUYER_GROUP, 'Buyer Group Duplicate Check', 'BuyerGroupStage'),
     (TRANSACTION_GEOS, 'Geos Check', 'GeoStage'),
