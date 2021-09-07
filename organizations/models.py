@@ -16,5 +16,3 @@ class Organization(TimestampMixin, TenantMixin):
 
 class Domain(DomainMixin):
     pass
-
-
