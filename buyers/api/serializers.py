@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from buyers.models import BuyerContract, BuyerGroup, OfferContract, \
-    Offer, OfferUrl
+    Offer, OfferUrl, Portal
 from caps.api.serializers import CapsSerializer
 from contracts.api.serializers import TagSerializer
 from deliveries.api.serializers import BuyerDeliverySerializer
@@ -37,13 +37,14 @@ class OfferContractSerializer(serializers.ModelSerializer):
     buyer_ancestors = serializers.SerializerMethodField()
     parent_data = serializers.SerializerMethodField()
     inherited_tags = TagSerializer(many=True, read_only=True)
+    offer_urls = serializers.SerializerMethodField()
 
     class Meta:
         model = OfferContract
         fields = ['id', 'name', 'client', 'client_data', 'offer', 'form',
                   'parent_data', 'parent', 'buyer_ancestors', 'caps', 'geo',
                   'status', 'activate_at', 'offer_data', 'tags',
-                  'inherited_tags', 'toggle_geo_inheritance']
+                  'inherited_tags', 'toggle_geo_inheritance', 'offer_urls']
 
     def get_offer(self, offercontract):
         if hasattr(offercontract, 'offer'):
@@ -58,6 +59,13 @@ class OfferContractSerializer(serializers.ModelSerializer):
     def get_buyer_ancestors(self, offercontract):
         return BuyerIdNameSerializer(offercontract.parent.get_ancestors(
             include_self=True), many=True).data
+
+    def get_offer_urls(self, offercontract):
+        portals = Portal.objects.all()
+        offer_urls = []
+        for portal in portals:
+            offer_urls.append(portal.url(offercontract.id))
+        return offer_urls
 
 
 class BuyerContractGroupSerializer(serializers.ModelSerializer):
@@ -154,3 +162,9 @@ class FpiBuyerSerializer(serializers.Serializer):
     buyer_contract_locations = serializers.ListField(required=False)
     offer_contract_fields = FpiFieldSerializer(many=True)
     offer_contracts = FpiOfferContractSerializer(many=True)
+
+
+class PortalSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Portal
+        fields = '__all__'

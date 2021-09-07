@@ -8,7 +8,7 @@ from django_tenants.test.client import TenantClient
 from accounts.models import User
 from buyers import exceptions as buyer_exceptions
 from buyers.models import BuyerContract, BuyerGroup, Offer, OfferUrl, \
-    OfferContract
+    OfferContract, Portal
 from caps.models import MonthCap, DayCap, Caps
 from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
@@ -178,6 +178,11 @@ class BuyerContractTests(TenantTestCase):
             data={'email': 'notha_test@msn.net'}
         )
 
+        self.portal = Portal.objects.create(
+            name='Nether Portal',
+            base_url='https://minecraft.com/{offer_id}'
+        )
+
         # Create User
         self.user = User.objects.create_user(email='test_admin@gmail.com',
                                              first_name='admin',
@@ -201,6 +206,7 @@ class BuyerContractTests(TenantTestCase):
         self.update_buyer_contract_status_url = '/api/update-status/buyers/'
         self.archived_contracts_url = '/api/archived-contracts/buyers/'
         self.fpi_url = '/api/fpi-download/'
+        self.offer_contract_url = '/api/offer-contracts/'
         self.offer_url_url = '/api/offer-urls/'
 
     def test_contract_relation_caps(self):
@@ -769,6 +775,17 @@ class BuyerContractTests(TenantTestCase):
                     'STATUS_CODE': 'SR-502',
                     'MESSAGE': 'Format of phone number [55512345689] is invalid.'}
         self.assertEqual(actual, expected)
+
+    def test_portal_url_method(self):
+        # Check that portal url method works
+        portal_url = self.portal.url(self.offer_contract.id)
+        portal_expected_url = self.portal.base_url.format(offer_id=self.offer_contract.id)
+        self.assertEqual(portal_url, portal_expected_url)
+        # Check that offer_urls are returned correctly in OfferContractSerializer
+        response = self.c.get('{}{}/'.format(self.offer_contract_url, self.offer_contract.id),
+                              content_type='application/json')
+        offer_contract_expected_urls = [portal_expected_url]
+        self.assertEqual(response.json().get('offer_urls'), offer_contract_expected_urls)
 
     def update_contract_status(self, contract, status):
         contract.status = status
