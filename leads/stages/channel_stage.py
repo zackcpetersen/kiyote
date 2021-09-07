@@ -19,13 +19,12 @@ class ChannelStage(StageInterface):
             type=TRANSACTION_CHANNELS,
             lead=lead, status=TRANSACTION_STATUS_INITIALIZED,
             group_uuid=transaction_group_uuid)
-        buyer_contract = lead.offer.contract.parent
+        contract = lead.offer.contract.parent if lead.offer else lead.api_contract
         partner_contract = lead.campaign.contract
-        allowed, exceptions = buyer_contract.check_channels(partner_contract)
-        allowed = True #Remove
+        allowed, exceptions = contract.check_channels(partner_contract)
         if allowed:
             transaction.response = "Channels Allowed with {}, {}".format(
-                buyer_contract, partner_contract)
+                contract, partner_contract)
             print(transaction.response)
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             transaction.status = TRANSACTION_STATUS_SUCCESS

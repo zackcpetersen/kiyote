@@ -47,7 +47,7 @@ INTEGRATION_STAGE_ORDER = (
 
 INTERNAL_STAGE_ORDER = (
     (TRANSACTION_TEST_EMAIL, 'Test Email Check', 'TestEmailStage'),
-    # (TRANSACTION_CHANNELS, 'Channels Check', 'ChannelStage'),
+    (TRANSACTION_CHANNELS, 'Channels Check', 'ChannelStage'),
     (TRANSACTION_DUPES, 'Duplicates Check', 'DuplicateStage'),
     (TRANSACTION_BUYER_GROUP, 'Buyer Group Duplicate Check', 'BuyerGroupStage'),
     (TRANSACTION_GEOS, 'Geos Check', 'GeoStage'),
