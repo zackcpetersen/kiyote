@@ -180,7 +180,7 @@ class BuyerContractTests(TenantTestCase):
 
         self.portal = Portal.objects.create(
             name='Nether Portal',
-            base_url='https://minecraft.com'
+            base_url='https://minecraft.com/{offer_id}'
         )
 
         # Create User
@@ -779,7 +779,7 @@ class BuyerContractTests(TenantTestCase):
     def test_portal_url_method(self):
         # Check that portal url method works
         portal_url = self.portal.url(self.offer_contract.id)
-        portal_expected_url = '{}/{}'.format(self.portal.base_url, self.offer_contract.id)
+        portal_expected_url = self.portal.base_url.format(offer_id=self.offer_contract.id)
         self.assertEqual(portal_url, portal_expected_url)
         # Check that offer_urls are returned correctly in OfferContractSerializer
         response = self.c.get('{}{}/'.format(self.offer_contract_url, self.offer_contract.id),

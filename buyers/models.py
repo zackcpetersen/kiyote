@@ -234,4 +234,4 @@ class Portal(TimestampMixin):
         return 'Portal: {}'.format(self.name)
 
     def url(self, offer_id):
-        return '{}/{}'.format(self.base_url, offer_id)
+        return self.base_url.format(offer_id=offer_id)
