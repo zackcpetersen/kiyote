@@ -7,7 +7,6 @@ from random import choices, choice, seed, randint
 
 from accounts.models import User
 from analytics.api import serializers as analytics_serializers
-from analytics.constants import *
 from buyers.models import BuyerContract, OfferContract
 from clients.models import Client
 from contracts import constants as contract_constants
@@ -67,9 +66,19 @@ class AnalyticsTests(TenantTestCase):
         self.leads_url = '/api/analytics/leads/'
         self.lead_search_url = '/api/analytics/lead-search/'
 
-        self.dashboard_partner_url = '/api/dashboard/partner-contracts'
-        self.dashboard_buyer_url = '/api/dashboard/buyer-contracts'
-        self.dashboard_integration_url = '/api/dashboard/integration-contracts'
+        self.dashboard_partner_url = '/api/dashboard/partner-contracts/'
+        self.dashboard_buyer_url = '/api/dashboard/buyer-contracts/'
+        self.dashboard_integration_url = '/api/dashboard/integration-contracts/'
+
+        self.expected_dashboard_totals = {
+            'lead_count': 1470,
+            'sold_count': 1470,
+            'revenue': 1085,
+            'margin': 810,
+            'payout': 75,
+            'scrub_rate': '0.00',
+            'margin_percent': '0.75',
+        }
 
     def test_dashboard_partner_endpoint(self):
         partner_data = {'start_date': self.date_start}
@@ -100,7 +109,7 @@ class AnalyticsTests(TenantTestCase):
             'caps': {'id': self.partner_contract.caps.id, 'month_caps': [], 'day_caps': []},
         }
         # Check total, client, first contract, and contract length
-        self.assertEqual(dashboard_partner_response.get('totals'), DASHBOARD_EXPECTED_TOTALS)
+        self.assertEqual(dashboard_partner_response.get('totals'), self.expected_dashboard_totals)
         self.assertEqual(dashboard_partner_response.get('clients')[0]['id'], self.partner_client.id)
         self.assertEqual(dashboard_partner_response.get('contracts')[0], expected_partner_contract)
         self.assertEqual(len(dashboard_partner_response.get('contracts')), 6)
@@ -132,8 +141,8 @@ class AnalyticsTests(TenantTestCase):
                                       'client_data': {'id': self.buyer_client.id, 'name': 'IEC', 'slug': 'iec'},
                                       'caps': {'id': self.buyer_contract.caps.id, 'month_caps': [], 'day_caps': []},
                                   }
-
-        self.assertEqual(dashboard_buyer_response.get('totals'), DASHBOARD_EXPECTED_TOTALS)
+        # Check total, client, first contract, and contract length
+        self.assertEqual(dashboard_buyer_response.get('totals'), self.expected_dashboard_totals)
         self.assertEqual(dashboard_buyer_response.get('clients')[0]['id'], self.buyer_client.id)
         self.assertEqual(dashboard_buyer_response.get('contracts')[0], expected_buyer_contract)
         self.assertEqual(len(dashboard_buyer_response.get('contracts')), 6)
@@ -141,7 +150,16 @@ class AnalyticsTests(TenantTestCase):
     def test_dashboard_integration_endpoint(self):
         integration_data = {'start_date': self.date_start}
         dashboard_integration_response = self.analytics_endpoint(self.dashboard_integration_url, integration_data)
-        self.assertEqual(dashboard_integration_response.json(), DASHBOARD_INTEGRATION_RESPONSE)
+        expected_dashboard_integration_response = {'totals': {
+            'lead_count': None,
+            'sold_count': None,
+            'revenue': None,
+            'margin': None,
+            'payout': None,
+            'scrub_rate': None,
+            'margin_percent': None,
+        }, 'clients': [], 'contracts': []}
+        self.assertEqual(dashboard_integration_response.json(), expected_dashboard_integration_response)
 
     def test_partner_client_endpoint(self):
         partner_client_data = {'start_date': self.date_start}

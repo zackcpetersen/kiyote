@@ -227,10 +227,6 @@ class DashboardIntegrationController(AnalyticsBaseController):
         self.contracts = ApiIntegrationContract.objects.filter(
             status__in=[STATUS_ACTIVE, STATUS_PAUSED]).select_related('client', 'caps', 'parent').prefetch_related('caps__daycap_set', 'caps__monthcap_set')
         self.clients = Client.objects.filter(apiintegrationcontracts__in=self.contracts)
-        # self.clients = Client.objects.filter(apiintegrationcontracts__isnull=False,
-        #                                      apiintegrationcontracts__status__in=[STATUS_ACTIVE,
-        #                                                                           STATUS_PAUSED]).distinct()
-        # self.contracts = ApiIntegrationContract.objects.filter(client__in=self.clients)
 
     def generate_queryset(self):
         traversal = 'apiintegrationcontracts__lead'
@@ -245,9 +241,6 @@ class DashboardPartnerContractController(AnalyticsBaseController):
         self.contracts = PartnerContract.objects.filter(
             status__in=[STATUS_ACTIVE, STATUS_PAUSED]).select_related('client', 'caps', 'parent').prefetch_related('caps__daycap_set', 'caps__monthcap_set')
         self.clients = Client.objects.filter(partnercontracts__in=self.contracts)
-        # self.clients = Client.objects.filter(partnercontracts__isnull=False,
-        #                                      partnercontracts__status__in=[STATUS_ACTIVE, STATUS_PAUSED]).distinct()
-        # self.contracts = PartnerContract.objects.filter(client__in=self.clients)
 
     def generate_queryset(self):
         traversal = 'partnercontracts__campaign__lead'
