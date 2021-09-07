@@ -19,7 +19,7 @@ class ApiIntegrationContract(integration_mixins.ApiIntegrationContractCapsMixin,
                              integration_mixins.ApiIntegrationContractChannelMixin,
                              integration_mixins.ApiIntegrationFormValidMixin,
                              ContractDeliveriesMixin, ContractFormMixin,
-                             ContractSuppressionMixin, ContractGeosMixin, Contract):
+                             ContractSuppressionMixin, Contract):
     order = models.PositiveIntegerField()
     revenue_method = models.ForeignKey('deliveries.IntegrationDelivery', null=True,
                                        blank=True, on_delete=models.SET_NULL)
