@@ -1,5 +1,6 @@
 import datetime
 
+from leads.api.serializers import PingBackTransactionSerializer
 from leads.constants import TRANSACTION_STATUS_SUCCESS, \
     TRANSACTION_STATUS_FAILED, TRANSACTION_STATUS_INITIALIZED, \
     TRANSACTION_STATUS_SKIPPED, TRANSACTION_PING_BACK
@@ -41,4 +42,4 @@ class PingBackStage(StageInterface):
             transaction.completed_at = datetime.datetime.now()
             transaction.status = TRANSACTION_STATUS_SKIPPED
             transaction.save()
-            return True, transaction
+            return True, PingBackTransactionSerializer(transaction).data

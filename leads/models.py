@@ -1,8 +1,11 @@
 from decimal import Decimal
 import re
+import celery
 
 from django.db import models
 from django import forms as django_forms
+
+from celery.result import AsyncResult
 
 from leads import constants as leads_constants
 from leads import exceptions as leads_exceptions
@@ -179,6 +182,8 @@ class Transaction(models.Model):
             return self.deliverytransaction
         elif hasattr(self, 'revenuetransaction'):
             return self.revenuetransaction
+        elif hasattr(self, 'testemailtransaction'):
+            return self.testemailtransaction
         return None
 
 
