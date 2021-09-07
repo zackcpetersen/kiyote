@@ -187,7 +187,7 @@ class Form(models.Model):
     def generate_delivery_data(self, data=None):
         django_form = django_forms.Form()
         for field in self.get_fields().all():
-            field_name = data.get(field.get_type_field.base_field.name)
+            field_name = data.get(field.mapping)
             if field_name:
                 generated_field = field.generate_delivery_field(field_name)
                 django_form.fields[field.mapping] = generated_field
