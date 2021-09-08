@@ -338,7 +338,10 @@ class OptionField(Field):
         return self.generate(options=self.options.filter(scrub=False), required=False)
 
     def generate_delivery_field(self, value):
-        value_mapping = self.options.get(base_option__value=value)
+        try:
+            value_mapping = self.options.get(base_option__value=value)
+        except models.ObjectDoesNotExist:
+            raise form_exceptions.FieldDoesNotExistException(value)
         return django_forms.CharField(initial=value_mapping.mapping,
                                       required=self.required)
 
