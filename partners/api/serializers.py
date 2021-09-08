@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from caps.api.serializers import CapsSerializer
+from contracts.api.serializers import TagSerializer
 from partners.models import Campaign, Channel, PartnerContract, PricingTier, \
     PricingTierGroup, CampaignCodeAlternateId
 
@@ -69,6 +70,7 @@ class PartnerContractSerializer(serializers.ModelSerializer):
     campaigns = serializers.SerializerMethodField()
     ancestors = serializers.SerializerMethodField()
     alternate_ids = serializers.SerializerMethodField()
+    inherited_tags = TagSerializer(many=True, read_only=True)
 
     class Meta:
         model = PartnerContract

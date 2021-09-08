@@ -498,7 +498,10 @@ class PartnerContractTests(TenantTestCase):
                     'warm_call_transfer': self.partner_contract.warm_call_transfer,
                     'client': self.partner_contract.client.pk, 'parent': self.partner_contract.parent,
                     'vertical': self.partner_contract.vertical, 'channel': self.partner_contract.channel,
-                    'pricing_tier_group': self.partner_contract.pricing_tier_group}
+                    'pricing_tier_group': self.partner_contract.pricing_tier_group,
+                    'inherited_tags': list(self.partner_contract.inherited_tags),
+                    'tags': list(self.partner_contract.tags.all())}
+
 
         self.assertDictEqual(partner_response.json(), expected)
 
