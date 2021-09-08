@@ -682,8 +682,16 @@ class ContractTests(TenantTestCase):
             parent=underground_buyer,
             offer_data={'product_id': self.product.id}
         )
-        self.add_tags(sky_buyer, ground_buyer, underground_buyer, offer_contract)
-        self.tag_inheritance_assert_equals(sky_buyer, ground_buyer, underground_buyer, offer_contract)
+        self.add_tags((self.tag0, self.tag1), (sky_buyer,))
+        self.add_tags((self.tag2, self.tag3), (ground_buyer,))
+        self.add_tags((self.tag4, self.tag5), (underground_buyer,))
+        self.add_tags((self.tag6, self.tag7), (offer_contract,))
+        self.assertEqual(list(sky_buyer.inherited_tags),[self.tag0, self.tag1])
+        self.assertEqual(list(ground_buyer.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3])
+        self.assertEqual(list(underground_buyer.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3,
+                                            self.tag4, self.tag5])
+        self.assertEqual(list(offer_contract.inherited_tags), [self.tag0, self.tag1,
+                                            self.tag2, self.tag3, self.tag4, self.tag5, self.tag6, self.tag7])
 
     def test_partner_contract_inherited_tags(self):
         sky_partner = PartnerContract.objects.create(
@@ -700,8 +708,13 @@ class ContractTests(TenantTestCase):
             name="underground",
             parent=ground_partner
         )
-        self.add_tags(sky_partner, ground_partner, underground_partner)
-        self.tag_inheritance_assert_equals(sky_partner, ground_partner, underground_partner)
+        self.add_tags((self.tag0, self.tag1), (sky_partner,))
+        self.add_tags((self.tag2, self.tag3), (ground_partner,))
+        self.add_tags((self.tag4, self.tag5), (underground_partner,))
+        self.assertEqual(list(sky_partner.inherited_tags), [self.tag0, self.tag1])
+        self.assertEqual(list(ground_partner.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3])
+        self.assertEqual(list(underground_partner.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3,
+                                            self.tag4, self.tag5])
 
     def test_api_integration_contract_inherited_tags(self):
         sky_api_integration = ApiIntegrationContract.objects.create(
@@ -724,30 +737,19 @@ class ContractTests(TenantTestCase):
             order=1,
             vertical=self.vertical
         )
-        self.add_tags(sky_api_integration, ground_api_integration, underground_api_integration)
-        self.tag_inheritance_assert_equals(sky_api_integration, ground_api_integration, underground_api_integration)
+        self.add_tags((self.tag0, self.tag1),(sky_api_integration,))
+        self.add_tags((self.tag2, self.tag3), (ground_api_integration,))
+        self.add_tags((self.tag4, self.tag5), (underground_api_integration,))
+        self.assertEqual(list(sky_api_integration.inherited_tags), [self.tag0, self.tag1])
+        self.assertEqual(list(ground_api_integration.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3])
+        self.assertEqual(list(underground_api_integration.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3,
+                                            self.tag4, self.tag5])
 
-    def add_tags(self, sky, ground, underground, *args):
-        sky.tags.add(self.tag0.id, self.tag1.id)
-        self.refresh_instance(sky)
-        ground.tags.add(self.tag2.id, self.tag3.id)
-        self.refresh_instance(ground)
-        underground.tags.add(self.tag4.id, self.tag5.id)
-        self.refresh_instance(underground)
-        if len(args) > 0:
-            offer = args[0]
-            offer.tags.add(self.tag6.id, self.tag7.id)
-            self.refresh_instance(offer)
-
-    def tag_inheritance_assert_equals(self, sky, ground, underground, *args):
-        self.assertEqual(list(sky.inherited_tags), [self.tag0, self.tag1])
-        self.assertEqual(list(ground.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3])
-        self.assertEqual(list(underground.inherited_tags),
-                         [self.tag0, self.tag1, self.tag2, self.tag3, self.tag4, self.tag5])
-        if len(args) > 0:
-            offer = args[0]
-            self.assertEqual(list(offer.inherited_tags),
-                         [self.tag0, self.tag1, self.tag2, self.tag3, self.tag4, self.tag5, self.tag6, self.tag7])
+    def add_tags(self, tags, contracts):
+        for contract_instance in contracts:
+            for tag in tags:
+                contract_instance.tags.add(tag)
+                self.refresh_instance(contract_instance)
 
     def refresh_instance(self, instance):
         instance.refresh_from_db()
