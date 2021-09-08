@@ -138,3 +138,10 @@ class EducationProductSerializer(ProductSerializer):
     class Meta:
         model = EducationProduct
         fields = '__all__'
+
+
+class BannerProductGroupImageBulkDeleteSerializer(serializers.Serializer):
+    brand_logos = serializers.ListField()
+    brand_banners = serializers.ListField()
+    product_group_logos = serializers.ListField()
+    product_group_banners = serializers.ListField()

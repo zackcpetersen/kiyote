@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 from analytics.aggregations import AggregationController
 from buyers.models import BuyerContract, OfferContract
+from caps.api.serializers import CapsSerializer
 from contracts.models import Contract
 from leads.api.serializers import LeadSerializer
 from leads.models import Lead
@@ -64,7 +65,7 @@ class ContractParentTotalsSerializer(IdNameSlugTotalsSerializer):
                 traversal = 'offer_contracts__offer__lead'
             elif isinstance(contract, PartnerContract):
                 traversal = 'campaign__lead'
-            if contract.get_descendants():
+            if contract.get_descendant_count():
                 controller = AggregationController(traversal, self.start_date, self.end_date)
                 queryset = contract.get_descendants(include_self=True)
                 return BaseTotalsSerializer(controller.aggregate(queryset)).data
@@ -104,14 +105,14 @@ class AnalyticsBaseSerializer(DateInitSerializer):
     def get_contracts(self, data):
         if hasattr(data, 'contracts'):
             return ContractParentTotalsSerializer(data.contracts, many=True,
-                                             start_date=self.start_date,
-                                             end_date=self.end_date).data
+                                                  start_date=self.start_date,
+                                                  end_date=self.end_date).data
 
     def get_descendants(self, data):
         if hasattr(data, 'descendants'):
             return ContractParentTotalsSerializer(data.descendants, many=True,
-                                             start_date=self.start_date,
-                                             end_date=self.end_date).data
+                                                  start_date=self.start_date,
+                                                  end_date=self.end_date).data
 
 
 class ClientSerializer(AnalyticsBaseSerializer):
@@ -154,6 +155,20 @@ class OfferContractLeadSerializer(AncestorIncludeSelfSerializer):
     client = AnalyticsIdNameSlugSerializer()
     contract = AnalyticsIdNameParentSerializer()
     offer_contract = AnalyticsIdNameSerializer()
+
+
+class CapsClientDataSerializer(ContractParentTotalsSerializer):
+    client_data = serializers.SerializerMethodField()
+    caps = CapsSerializer()
+
+    def get_client_data(self, contract):
+        return AnalyticsIdNameSlugSerializer(contract.client).data
+
+
+class DashboardBaseContractSerializer(DateInitSerializer):
+    totals = BaseTotalsSerializer()
+    clients = IdNameSlugTotalsSerializer(many=True)
+    contracts = CapsClientDataSerializer(many=True)
 
 
 class LeadExportSerializer(serializers.ModelSerializer):
