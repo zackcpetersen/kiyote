@@ -6,3 +6,10 @@ class LeadEmailIsTestException(APIException):
 
     def __init__(self, email):
         self.detail = 'Lead with email: {} is test'.format(email)
+
+
+class SubmissionException(APIException):
+    status_code = 409
+
+    def __init__(self, message):
+        self.detail = str(message)

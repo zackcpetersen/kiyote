@@ -5,6 +5,7 @@ from rest_framework.response import Response
 from accounts.permissions import IsAdmin
 from leads.api import serializers as lead_serializers
 from leads.controllers import LeadCreationController, LeadStageController
+from leads.exceptions import SubmissionException
 from leads.forms import LeadDirectSubmissionForm, LeadSubmitForm
 from leads import models as lead_models
 
@@ -14,10 +15,13 @@ from integrations.controllers.leadhoop.controller import LeadHoopController
 
 class BaseSubmissionView(views.APIView):
     def post(self, lead_controller, *args, **kwargs):
-        stages_controller = LeadStageController(lead=lead_controller.lead, stages=lead_controller.stage_order)
-        successful = stages_controller.execute_stages(False)
-        lead_controller.stage_status['successful'] = successful
-        return Response(status=200, data=lead_controller.stage_status)
+        try:
+            stages_controller = LeadStageController(lead=lead_controller.lead, stages=lead_controller.stage_order)
+            successful = stages_controller.execute_stages(False)
+            lead_controller.stage_status['successful'] = successful
+            return Response(status=200, data=lead_controller.stage_status)
+        except Exception as e:
+            raise SubmissionException(e)
 
 
 class SubmissionView(BaseSubmissionView):
