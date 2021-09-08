@@ -1,6 +1,7 @@
 from rest_framework import mixins
 from rest_framework import views, viewsets
 from rest_framework.response import Response
+from rest_framework.permissions import AllowAny
 
 from accounts.permissions import IsAdmin
 from leads.api import serializers as lead_serializers
@@ -35,6 +36,8 @@ class SubmissionView(BaseSubmissionView):
 
 
 class DirectSubmissionView(BaseSubmissionView):
+    permission_classes = [AllowAny]
+
     def post(self, request, *args, **kwargs):
         form = LeadDirectSubmissionForm(request.data)
         if form.is_valid():
