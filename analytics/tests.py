@@ -1,3 +1,4 @@
+import csv
 import datetime
 import pytz
 import string
@@ -337,6 +338,26 @@ class AnalyticsTests(TenantTestCase):
         invalid_in_resp = [int(id.strip("\'")) for id in lead_search_resp.json()[
             'invalid_ids'].strip("][").split(', ')]
         self.assertEqual(invalid_in_resp, invalid_ids)
+
+    def test_lead_search_csv_endpoint(self):
+        lead_ids = Lead.objects.all()[:3]
+        lead_search_data = {
+            'ids': ','.join([str(lead.pk) for lead in lead_ids]),
+            'csv_download': True
+        }
+        lead_search_csv_response = self.c.get(self.lead_search_url, lead_search_data)
+        self.assertEqual(lead_search_csv_response.headers['Content-Type'], 'text/csv')
+
+        # Converts csv to list of dictionaries
+        csv_content = list(csv.DictReader(lead_search_csv_response.content.decode('utf-8').splitlines(), delimiter=','))
+        for data in csv_content:
+            expected_lead_data = Lead.objects.get(pk=data.get('id'))
+            self.assertEqual(data.get('email'), expected_lead_data.lead_data.get('email'))
+            self.assertEqual(int(data.get('phone')), expected_lead_data.lead_data.get('phone'))
+            self.assertEqual(int(data.get('postal_code')), expected_lead_data.lead_data.get('postal_code'))
+            self.assertEqual(data.get('city'), expected_lead_data.lead_data.get('city'))
+            self.assertEqual(data.get('campaign_code'), expected_lead_data.campaign.code)
+            self.assertEqual(data.get('offer_contract'), expected_lead_data.offer.name)
 
     def test_analytics_user_client_permissions(self):
         """
