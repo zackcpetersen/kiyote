@@ -26,6 +26,8 @@ class InjectedFieldRelatedSerializer(serializers.ModelSerializer):
     def to_representation(self, injected_field):
         if isinstance(injected_field.get_injected_field_type, form_models.CreatedAtInjectedField):
             serializer = CreatedAtInjectedFieldSerializer(injected_field.get_injected_field_type)
+        elif isinstance(injected_field.get_injected_field_type, form_models.LeadDataInjectedField):
+            serializer = LeadDataInjectedFieldSerializer(injected_field.get_injected_field_type)
         else:
             raise serializers.ValidationError('Unexpected subclass type of InjectedField object')
         return serializer.data
