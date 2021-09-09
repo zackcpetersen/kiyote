@@ -472,6 +472,8 @@ class InjectedField(models.Model):
     def get_injected_field_type(self):
         if hasattr(self, 'createdatinjectedfield'):
             return self.createdatinjectedfield
+        elif hasattr(self, 'leaddatainjectedfield'):
+            return self.leaddatainjectedfield
         return None
 
     def process(self, lead):
