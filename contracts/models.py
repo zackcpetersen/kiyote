@@ -1,4 +1,4 @@
-from django.db import models
+from django.db import models, signals
 from mptt.models import MPTTModel, TreeForeignKey
 
 from contracts import constants as contract_constants
@@ -20,6 +20,13 @@ class Vertical(DeletionProtectionMixin, models.Model):
         return self.name
 
 
+class Tag(models.Model):
+    name = models.CharField(max_length=150)
+
+    def __str__(self):
+        return self.name
+
+
 class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
     client = models.ForeignKey('clients.Client', on_delete=models.PROTECT,
                                related_name='%(class)ss')
@@ -29,6 +36,7 @@ class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledSt
                             blank=True, related_name='children')
     vertical = models.ForeignKey(Vertical, on_delete=models.SET_NULL,
                                  blank=True, null=True)
+    tags = models.ManyToManyField('contracts.Tag', blank=True)
 
     def __str__(self):
         return '{} ({})'.format(self.name, self.pk)
@@ -71,7 +79,7 @@ class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledSt
     def inherited_fields(self):
         """
         Returns all inherited fields (including fields on self.form) - if contract is an OfferContract,
-        this automatically grabs it's parent and ancestor fields
+        this automatically grabs its parent and ancestor fields
         """
         contract, class_name = self.get_contract_type()
         ancestors = contract.get_ancestors(include_self=True).prefetch_related('form__fields')
@@ -88,6 +96,15 @@ class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledSt
             form_fields |= self.form.fields.all().order_by(
                 'order').select_related('form__offercontract', 'form__buyercontract')
         return form_fields
+
+    @property
+    def inherited_tags(self):
+        contract, class_name = self.get_contract_type()
+        ancestors = contract.get_ancestors(include_self=True)
+        contract_tags = list(ancestors.values_list('tags__pk', flat=True))
+        if 'Offer' in class_name and self.tags.exists():
+            contract_tags.extend(list(self.tags.values_list('pk', flat=True)))
+        return Tag.objects.filter(pk__in=contract_tags).distinct()
 
 
 class ContractRelation(ContractRelationCapsMixin):

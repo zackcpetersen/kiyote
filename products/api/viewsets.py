@@ -3,6 +3,7 @@ from rest_framework.response import Response
 
 from accounts.permissions import IsAdmin
 from products.api.serializers import *
+from products.forms import BannerProductGroupImageBulkDeleteForm
 from products.models.core_models import *
 from products.models.education_models import *
 from search import constants as search_constants
@@ -110,3 +111,28 @@ class DegreeLevelView(views.APIView):
     def get(self, request):
         data = {val: key for key, val in search_constants.DEGREE_LEVEL}
         return Response(status=200, data=data)
+
+
+class BannerProductGroupImageBulkDeleteView(views.APIView):
+    permission_classes = [IsAdmin]
+
+    def post(self, request):
+        form = BannerProductGroupImageBulkDeleteForm(request.data)
+        if form.is_valid():
+            cleaned_data = form.cleaned_data
+            model_keys = {}
+
+            for key in form.cleaned_data.items():
+                model_keys[key[0]] = list(key[1].values_list('id', flat=True))
+                cleaned_data[key[0]].delete()
+
+            serializer = BannerProductGroupImageBulkDeleteSerializer(
+                {
+                    'brand_logos': model_keys['brand_logos'],
+                    'brand_banners': model_keys['brand_banners'],
+                    'product_group_logos': model_keys['product_group_logos'],
+                    'product_group_banners': model_keys['product_group_banners']
+                }
+            )
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
