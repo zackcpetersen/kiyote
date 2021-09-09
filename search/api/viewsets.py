@@ -186,15 +186,9 @@ class CompleteOfferContent(views.APIView):
     def get(self, request):
         form = CompleteOfferContentForm(data=request.GET)
         if form.is_valid():
-            offer_id = form.cleaned_data.get('offer_id')
-            offer = Offer.objects.select_related(
-                'contract__caps', 'contract__form', 'contract__parent',
-                'product__educationproduct', 'product__product_group__brand',
-                'product__product_group__campus'
-            ).get(pk=offer_id)
-            if offer:
-                serializer = search_serializers.CompleteOfferContentSerializer(offer)
-                return Response(status=200, data=serializer.data)
+            offer = form.cleaned_data.get('offer_id')
+            serializer = search_serializers.CompleteOfferContentSerializer(offer)
+            return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 
 

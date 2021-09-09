@@ -1,6 +1,6 @@
 from django.db import models
 
-from buyers.mixins import ContractSuppressionMixin, ContractGeosMixin
+from buyers.mixins import ContractSuppressionMixin
 from contracts.mixins import ContractDeliveriesMixin, ContractFormMixin
 from contracts.models import Contract
 from integrations.controllers.serializers import SearchStandardizedResultSerializer

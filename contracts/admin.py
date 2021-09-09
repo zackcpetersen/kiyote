@@ -1,10 +1,6 @@
 from django.contrib import admin
 
-from contracts.models import ContractRelation
+from contracts.models import ContractRelation, Tag
 
-
-class ContractsAdmin(admin.ModelAdmin):
-    pass
-
-
-admin.site.register(ContractRelation, ContractsAdmin)
+admin.site.register(ContractRelation, admin.ModelAdmin)
+admin.site.register(Tag, admin.ModelAdmin)
