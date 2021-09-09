@@ -13,6 +13,7 @@ from clients.models import Client
 from contracts import constants as contract_constants
 from contracts.models import Vertical
 from leads.models import Lead
+from neutron.utils import csv_parse_to_dict
 from partners.models import Campaign, PartnerContract
 from products.models.core_models import Brand, Product
 from products.models.education_models import Campus
@@ -349,7 +350,7 @@ class AnalyticsTests(TenantTestCase):
         self.assertEqual(lead_search_csv_response.headers['Content-Type'], 'text/csv')
 
         # Converts csv to list of dictionaries
-        csv_content = list(csv.DictReader(lead_search_csv_response.content.decode('utf-8').splitlines(), delimiter=','))
+        csv_content = csv_parse_to_dict(csv_field=lead_search_csv_response.content)
         for data in csv_content:
             expected_lead_data = Lead.objects.get(pk=data.get('id'))
             self.assertEqual(data.get('email'), expected_lead_data.lead_data.get('email'))

@@ -24,5 +24,6 @@ urlpatterns = [
     path('delete-fields/buyers/', form_views.DeleteBuyerContractFormFields.as_view()),
     path('create-text-fields/buyers/', form_views.CreateBuyerContractFormTextFields.as_view()),
     path('create-option-fields/buyers/', form_views.CreateBuyerContractFormOptionFields.as_view()),
-    path('used-base-fields/', form_views.UsedBaseFieldView.as_view())
+    path('used-base-fields/', form_views.UsedBaseFieldView.as_view()),
+    path('bulk-option-create/', form_views.BulkCreateOptionsView.as_view())
 ]

@@ -5,6 +5,7 @@ from accounts.permissions import IsAdmin
 from forms import forms as form_forms
 from forms.api import serializers as form_serializers
 from forms import models as form_models
+from neutron.utils import csv_parse_to_dict
 
 
 class FormViewSet(viewsets.ModelViewSet):
@@ -226,5 +227,23 @@ class UsedBaseFieldView(views.APIView):
         if form.is_valid():
             serializer = form_serializers.UsedBaseFieldSerializer(
                 form.cleaned_data['used_fields'], many=True)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+
+class BulkCreateOptionsView(views.APIView):
+    permission_classes = [IsAdmin]
+
+    def post(self, request):
+        print(request)
+        form = form_forms.BulkOptionCreateForm(request.POST, request.FILES)
+
+        if form.is_valid():
+            base_field_pk = {'field': form.cleaned_data['base_field']}
+            parsed_csv_list = csv_parse_to_dict(csv_field=form.cleaned_data['csv_file'], extra_fields=base_field_pk,
+                                                is_file=True)
+            bulk_options = [form_models.BaseOption(**option_dict) for option_dict in parsed_csv_list]
+            form_models.BaseOption.objects.bulk_create(bulk_options)
+            serializer = form_serializers.BaseOptionSerializer(parsed_csv_list, many=True)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
