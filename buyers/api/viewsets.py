@@ -308,7 +308,7 @@ class FpiDownloadView(views.APIView):
         posting_url = '{}/api/direct-submit/'.format(Domain.objects.get(is_primary=True).domain)
         rows = [['Post URL', posting_url], [''],
                 ['Please request campaign code from account executive'], [''],
-                ['Required Fields for all submits:', 'email', 'campaign', 'offer_contract']]
+                ['Required Fields for all submits:', 'email', 'campaign', 'offer_contract'], ['']]
         for fields_and_locations in contract_fields:
             for header, items in fields_and_locations.items():
                 if items:
