@@ -146,12 +146,12 @@ class Form(models.Model):
     def get_inherited_fields(self):
         if self.get_contract_type:
             return self.get_contract_type.inherited_fields
-        return self.fields
+        return self.fields.all()
 
     def get_inherited_injected_fields(self):
         if self.get_contract_type:
             return self.get_contract_type.inherited_injected_fields
-        return self.injected_fields
+        return self.injected_fields.all()
 
     def generate_injected_fields(self, lead):
         mapped_data = {}
