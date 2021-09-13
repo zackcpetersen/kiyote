@@ -21,30 +21,33 @@ class LeadIdNameCodeSerializer(LeadIdNameSerializer):
 
 class TransactionRelatedField(serializers.RelatedField):
     def to_representation(self, transaction):
-        if isinstance(transaction.get_type_transaction, lead_models.ChannelTransaction):
-            serializer = ChannelTransactionSerializer(transaction.get_type_transaction)
-        elif isinstance(transaction.get_type_transaction, lead_models.DuplicateTransaction):
-            serializer = DuplicateTransactionSerializer(transaction.get_type_transaction)
-        elif isinstance(transaction.get_type_transaction, lead_models.GeoTransaction):
-            serializer = GeoTransactionSerializer(transaction.get_type_transaction)
-        elif isinstance(transaction.get_type_transaction, lead_models.FormTransaction):
-            serializer = FormTransactionSerializer(transaction.get_type_transaction)
-        elif isinstance(transaction.get_type_transaction, lead_models.CapTransaction):
-            serializer = CapTransactionSerializer(transaction.get_type_transaction)
-        elif isinstance(transaction.get_type_transaction, lead_models.SuppressionTransaction):
-            serializer = SuppressionTransactionSerializer(transaction.get_type_transaction)
-        elif isinstance(transaction.get_type_transaction, lead_models.BuyerGroupTransaction):
-            serializer = BuyerGroupTransactionSerializer(transaction.get_type_transaction)
-        elif isinstance(transaction.get_type_transaction, lead_models.PingBackTransaction):
-            serializer = PingBackTransactionSerializer(transaction.get_type_transaction)
-        elif isinstance(transaction.get_type_transaction, lead_models.DeliveryTransaction):
-            serializer = DeliveryTransactionSerializer(transaction.get_type_transaction)
-        elif isinstance(transaction.get_type_transaction, lead_models.RevenueTransaction):
-            serializer = RevenueTransactionSerializer(transaction.get_type_transaction)
-        elif isinstance(transaction.get_type_transaction, lead_models.TestEmailTransaction):
-            serializer = TestEmailTransactionSerializer(transaction.get_type_transaction)
-        else:
-            raise Exception('Unexpected subclass type of Transaction object')
+        transaction_type = transaction.get_type_transaction
+        transaction_type_name = type(transaction_type).__name__
+        serializer = eval(transaction_type_name + 'Serializer')(transaction_type)
+        # if isinstance(transaction.get_type_transaction, lead_models.ChannelTransaction):
+        #     serializer = ChannelTransactionSerializer(transaction.get_type_transaction)
+        # elif isinstance(transaction.get_type_transaction, lead_models.DuplicateTransaction):
+        #     serializer = DuplicateTransactionSerializer(transaction.get_type_transaction)
+        # elif isinstance(transaction.get_type_transaction, lead_models.GeoTransaction):
+        #     serializer = GeoTransactionSerializer(transaction.get_type_transaction)
+        # elif isinstance(transaction.get_type_transaction, lead_models.FormTransaction):
+        #     serializer = FormTransactionSerializer(transaction.get_type_transaction)
+        # elif isinstance(transaction.get_type_transaction, lead_models.CapTransaction):
+        #     serializer = CapTransactionSerializer(transaction.get_type_transaction)
+        # elif isinstance(transaction.get_type_transaction, lead_models.SuppressionTransaction):
+        #     serializer = SuppressionTransactionSerializer(transaction.get_type_transaction)
+        # elif isinstance(transaction.get_type_transaction, lead_models.BuyerGroupTransaction):
+        #     serializer = BuyerGroupTransactionSerializer(transaction.get_type_transaction)
+        # elif isinstance(transaction.get_type_transaction, lead_models.PingBackTransaction):
+        #     serializer = PingBackTransactionSerializer(transaction.get_type_transaction)
+        # elif isinstance(transaction.get_type_transaction, lead_models.DeliveryTransaction):
+        #     serializer = DeliveryTransactionSerializer(transaction.get_type_transaction)
+        # elif isinstance(transaction.get_type_transaction, lead_models.RevenueTransaction):
+        #     serializer = RevenueTransactionSerializer(transaction.get_type_transaction)
+        # elif isinstance(transaction.get_type_transaction, lead_models.TestEmailTransaction):
+        #     serializer = TestEmailTransactionSerializer(transaction.get_type_transaction)
+        # else:
+        #     raise Exception('Unexpected subclass type of Transaction object')
         return serializer.data
 
 
