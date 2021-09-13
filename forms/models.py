@@ -162,21 +162,21 @@ class Form(models.Model):
 
     def generate(self, data=None):
         django_form = django_forms.Form(data=data)
-        for field in self.get_inherited_fields().all():
+        for field in self.get_inherited_fields():
             generated_field = field.generate()
             django_form.fields[field.get_type_field.base_field.name] = generated_field
         return django_form
 
     def generate_search_form(self, data=None):
         django_form = django_forms.Form(data=data)
-        for field in self.get_inherited_fields().all():
+        for field in self.get_inherited_fields():
             generated_field = field.generate_search_field()
             django_form.fields[field.get_type_field.base_field.name] = generated_field
         return django_form
 
     def generate_scrub_form(self, data=None):
         django_form = django_forms.Form(data=data)
-        for field in self.get_inherited_fields().all():
+        for field in self.get_inherited_fields():
             generated_field = field.generate_scrub_field()
             django_form.fields[field.get_type_field.base_field.name] = generated_field
         return django_form
@@ -190,7 +190,7 @@ class Form(models.Model):
 
     def generate_delivery_data(self, data=None):
         django_form = django_forms.Form()
-        for field in self.get_inherited_fields().all():
+        for field in self.get_inherited_fields():
             field_name = data.get(field.get_type_field.base_field.name)
             if field_name:
                 generated_field = field.generate_delivery_field(field_name)
