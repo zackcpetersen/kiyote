@@ -71,7 +71,7 @@ class AdditionalFormContentRelatedSerializer(serializers.Serializer):
         representation = []
         if hasattr(instance, 'additional_form_content'):
             representation.extend(AdditionalFormContentSerializer(instance.additional_form_content, many=True).data)
-        for field in instance.inherited_fields.all():
+        for field in instance.inherited_fields:
             if isinstance(field.get_type_field, form_models.BooleanField):
                 if field.booleanfield.additional_form_content.exists():
                     representation.extend(AdditionalFormContentDoubleOptInSerializer(
@@ -105,7 +105,7 @@ class FormSerializer(serializers.ModelSerializer):
                   'injected_fields', 'additional_form_content']
 
     def get_inherited_fields(self, form):
-        return FieldRelatedField(form.get_fields().all(), many=True).data
+        return FieldRelatedField(form.get_inherited_fields(), many=True).data
 
     # TODO need to write tests
     def get_additional_form_content(self, form):
@@ -116,7 +116,7 @@ class FormSerializer(serializers.ModelSerializer):
         representation = []
         if hasattr(form, 'additional_form_content'):
             representation.extend(AdditionalFormContentSerializer(form.additional_form_content, many=True).data)
-        for field in form.get_fields().all():
+        for field in form.get_inherited_fields():
             if isinstance(field.get_type_field, form_models.BooleanField):
                 if field.booleanfield.additional_form_content.exists():
                     representation.extend(AdditionalFormContentDoubleOptInSerializer(
