@@ -71,7 +71,7 @@ class AdditionalFormContentRelatedSerializer(serializers.Serializer):
         representation = []
         if hasattr(instance, 'additional_form_content'):
             representation.extend(AdditionalFormContentSerializer(instance.additional_form_content, many=True).data)
-        for field in instance.get_inherited_fields():
+        for field in instance.inherited_fields:
             if isinstance(field.get_type_field, form_models.BooleanField):
                 if field.booleanfield.additional_form_content.exists():
                     representation.extend(AdditionalFormContentDoubleOptInSerializer(

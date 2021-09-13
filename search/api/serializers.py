@@ -295,7 +295,7 @@ class SearchFormRelatedSerializer(serializers.Serializer):
         base_fields = []
         for form in forms:
             if hasattr(form, 'offercontract'):
-                fields = form.offercontract.get_inherited_fields()
+                fields = form.offercontract.inherited_fields
                 for field in fields:
                     base_field = field.get_type_field.base_field.pk
                     if base_field not in base_fields:
