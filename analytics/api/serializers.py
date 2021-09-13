@@ -178,6 +178,17 @@ class LeadExportSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
     email = serializers.SerializerMethodField()
+    first_name = serializers.SerializerMethodField()
+    last_name = serializers.SerializerMethodField()
+    phone = serializers.SerializerMethodField()
+    city = serializers.SerializerMethodField()
+    state = serializers.SerializerMethodField()
+    postal_code = serializers.SerializerMethodField()
+
+    ip_address = serializers.SerializerMethodField()
+    scrub_reason = serializers.SerializerMethodField()
+    is_sold = serializers.SerializerMethodField()
+
     buyer_client = serializers.SerializerMethodField()
     buyer_contract = serializers.SerializerMethodField()
     offer_contract = serializers.SerializerMethodField()
@@ -189,8 +200,38 @@ class LeadExportSerializer(serializers.ModelSerializer):
     campaign = serializers.SerializerMethodField()
     campaign_code = serializers.SerializerMethodField()
 
+    sub_campaign = serializers.SerializerMethodField()
+    sub_campaign2 = serializers.SerializerMethodField()
+
     def get_email(self, lead):
         return lead.lead_data.get('email')
+
+    def get_first_name(self, lead):
+        return lead.lead_data.get('first_name')
+
+    def get_last_name(self, lead):
+        return lead.lead_data.get('last_name')
+
+    def get_phone(self, lead):
+        return lead.lead_data.get('phone')
+
+    def get_city(self, lead):
+        return lead.lead_data.get('city')
+
+    def get_state(self, lead):
+        return lead.lead_data.get('state')
+
+    def get_postal_code(self, lead):
+        return lead.lead_data.get('postal_code')
+
+    def get_ip_address(self, lead):
+        return lead.lead_data.get('ip_address')
+
+    def get_scrub_reason(self, lead):
+        return lead.lead_data.get('scrub_reason')
+
+    def get_is_sold(self, lead):
+        return lead.lead_data.get('is_sold')
 
     def get_buyer_client(self, lead):
         if hasattr(lead, 'buyer_client'):
@@ -227,3 +268,11 @@ class LeadExportSerializer(serializers.ModelSerializer):
     def get_campaign_code(self, lead):
         if hasattr(lead, 'campaign'):
             return lead.campaign.code
+
+    def get_sub_campaign(self, lead):
+        return lead.lead_data.get('sub_campaign')
+
+    def get_sub_campaign2(self, lead):
+        return lead.lead_data.get('sub_campaign2')
+
+

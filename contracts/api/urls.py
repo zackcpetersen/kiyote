@@ -7,6 +7,7 @@ router = routers.DefaultRouter()
 
 router.register(r'contract-relations', contract_views.ContractRelationViewSet)
 router.register(r'verticals', contract_views.VerticalViewSet)
+router.register(r'tags', contract_views.TagViewSet)
 
 urlpatterns = [
     path('caps-calendar/relations/<pk>/',

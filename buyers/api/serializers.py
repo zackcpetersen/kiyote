@@ -3,6 +3,7 @@ from rest_framework import serializers
 from buyers.models import BuyerContract, BuyerGroup, OfferContract, \
     Offer, OfferUrl, Portal
 from caps.api.serializers import CapsSerializer
+from contracts.api.serializers import TagSerializer
 from deliveries.api.serializers import BuyerDeliverySerializer
 from forms.api.serializers import FormSerializer
 
@@ -35,14 +36,15 @@ class OfferContractSerializer(serializers.ModelSerializer):
     offer = serializers.SerializerMethodField(required=False)
     buyer_ancestors = serializers.SerializerMethodField()
     parent_data = serializers.SerializerMethodField()
+    inherited_tags = TagSerializer(many=True, read_only=True)
     offer_urls = serializers.SerializerMethodField()
 
     class Meta:
         model = OfferContract
         fields = ['id', 'name', 'client', 'client_data', 'offer', 'form',
                   'parent_data', 'parent', 'buyer_ancestors', 'caps', 'geo',
-                  'status', 'activate_at', 'offer_data',
-                  'toggle_geo_inheritance', 'offer_urls']
+                  'status', 'activate_at', 'offer_data', 'tags',
+                  'inherited_tags', 'toggle_geo_inheritance', 'offer_urls']
 
     def get_offer(self, offercontract):
         if hasattr(offercontract, 'offer'):
@@ -92,6 +94,7 @@ class BuyerContractSerializer(serializers.ModelSerializer):
     descendant_buyer_groups = BuyerContractGroupSerializer(many=True,
                                                            read_only=True)
     ancestors = serializers.SerializerMethodField()
+    inherited_tags = TagSerializer(read_only=True, many=True)
 
     class Meta:
         model = BuyerContract
@@ -101,7 +104,8 @@ class BuyerContractSerializer(serializers.ModelSerializer):
                   'descendant_buyer_groups', 'revenue_method', 'status',
                   'activate_at', 'id', 'children', 'descendants',
                   'offer_contracts', 'ancestors', 'offer_url_template',
-                  'toggle_geo_inheritance', 'warm_call_transfer']
+                  'toggle_geo_inheritance', 'warm_call_transfer', 'tags',
+                  'inherited_tags']
 
     def get_offer_contracts(self, buyer_contract):
         return OfferContract.objects.filter(

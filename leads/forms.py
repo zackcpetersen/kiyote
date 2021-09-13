@@ -32,6 +32,8 @@ class LeadSubmitForm(forms.Form):
 
     def clean_offer_hash(self):
         offer_hash = self.data.get('offer_hash')
+        if isinstance(offer_hash, int):
+            offer_hash = str(offer_hash)
         parent_search = self.cleaned_data['search_id']
         internal_search = parent_search.internal_searches.filter(
             offer_hashes__icontains=offer_hash)
