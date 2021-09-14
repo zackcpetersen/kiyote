@@ -154,7 +154,7 @@ class IntegrationContractAnalyticsController(AnalyticsBaseController):
             created_at__range=(self.start_date, self.end_date))
 
     def generate_queryset(self):
-        traversal = 'lead_set'
+        traversal = 'lead'
         self.contracts = self.annotations(traversal, self.contracts)
 
 
