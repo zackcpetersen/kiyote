@@ -240,7 +240,7 @@ class RevenueTransaction(Transaction):
 
 class ReasonMapping(DeletionProtectionMixin, models.Model):
     reason = models.ForeignKey('leads.Reason', on_delete=models.PROTECT)
-    delivery = models.ForeignKey('deliveries.BuyerDelivery',
+    delivery = models.ForeignKey('deliveries.Deliveries',
                                  on_delete=models.PROTECT,
                                  blank=True, null=True)
 
