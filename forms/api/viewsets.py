@@ -127,6 +127,13 @@ class CreatedAtInjectedFieldViewSet(viewsets.ModelViewSet):
     serializer_class = form_serializers.CreatedAtInjectedFieldSerializer
 
 
+class LeadDataInjectedFieldViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAdmin]
+
+    queryset = form_models.LeadDataInjectedField.objects.all()
+    serializer_class = form_serializers.LeadDataInjectedFieldSerializer
+
+
 class AdditionalFormContentViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows AdditionalFormContent to be viewed.

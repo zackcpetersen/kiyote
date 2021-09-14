@@ -58,6 +58,12 @@ class CreatedAtInjectedFieldSerializer(InjectedFieldBaseSerializer):
             raise serializers.ValidationError(e)
 
 
+class LeadDataInjectedFieldSerializer(InjectedFieldBaseSerializer):
+    class Meta:
+        model = form_models.LeadDataInjectedField
+        fields = '__all__'
+
+
 class AdditionalFormContentRelatedSerializer(serializers.Serializer):
     def to_representation(self, instance):
         representation = []

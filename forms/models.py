@@ -152,8 +152,7 @@ class Form(models.Model):
         mapped_data = {}
         for field in self.injected_fields.all():
             processed_value = field.get_injected_field_type.process(lead)
-            if processed_value is not None and processed_value != '':
-                mapped_data.update({field.key: processed_value})
+            mapped_data.update({field.key: processed_value})
         return mapped_data
 
     def generate(self, data=None):
@@ -473,6 +472,8 @@ class InjectedField(models.Model):
     def get_injected_field_type(self):
         if hasattr(self, 'createdatinjectedfield'):
             return self.createdatinjectedfield
+        elif hasattr(self, 'leaddatainjectedfield'):
+            return self.leaddatainjectedfield
         return None
 
     def process(self, lead):
@@ -486,6 +487,15 @@ class CreatedAtInjectedField(InjectedField):
 
     def process(self, lead):
         return lead.created_at.strftime(self.format)
+
+
+class LeadDataInjectedField(InjectedField):
+    lead_attribute = models.CharField(max_length=255,
+                                      help_text='Examples: email, ip_address, postal_code, etc.. If the attribute'
+                                                ' does not exist in lead_data, \'None\' will be returned')
+
+    def process(self, lead):
+        return lead.lead_data.get(self.lead_attribute)
 
 
 class AdditionalFormContent(models.Model):
