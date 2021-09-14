@@ -10,11 +10,11 @@ from clients.models import Client
 from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
 from contracts.models import Vertical
-from forms.api.serializers import FormSerializer
+from forms.api.serializers import FormSerializer, HiddenFieldSerializer
 from forms import constants
 from forms.models import BaseOption, BaseOptionField, BaseTextField, \
-    BaseBooleanField, BaseHiddenField, CreatedAtInjectedField, Form, Option, OptionField, \
-    TextField, BooleanField, AdditionalFormContent, AdditionalFormContentDoubleOptIn
+    BaseBooleanField, BaseHiddenField, CreatedAtInjectedField, Field, Form, HiddenField, Option, \
+    OptionField, TextField, BooleanField, AdditionalFormContent, AdditionalFormContentDoubleOptIn
 from forms.api.serializers import CreatedAtInjectedFieldSerializer
 from leads.models import Lead
 from products.models.core_models import Brand, Product, ProductGroup
@@ -61,6 +61,9 @@ class CreateFieldsApiTest(TenantTestCase):
         self.base_hidden_field = BaseHiddenField.objects.create(
             name='hidden field',
             label='hidden-field')
+
+        # urls
+        self.hidden_fields_url = '/api/hidden-fields/'
 
     def test_api_boolean_field_create(self):
         base_boolean_field_clone_response = self.c.post(
@@ -256,6 +259,56 @@ class CreateFieldsApiTest(TenantTestCase):
 
         expected = FormSerializer(test_form).data
         self.assertEqual(form_response.json(), expected)
+
+    def test_base_field_attribute(self):
+        test_form = Form.objects.create()
+        base_hidden_field = BaseHiddenField.objects.create(
+            name="base_hidden_field",
+            label="blank"
+        )
+        base_field_id = base_hidden_field.id
+        hidden_field0 = HiddenField.objects.create(
+            form=test_form,
+            mapping="base_hidden_field",
+            deliver=False,
+            required=False,
+            order=0,
+            base_field=base_hidden_field
+        )
+        hidden_field1 = HiddenField.objects.create(
+            form=test_form,
+            mapping="base_hidden_field",
+            deliver=False,
+            required=False,
+            order=0
+        )
+
+        hidden_field0_serializer = HiddenFieldSerializer(hidden_field0).data
+        hidden_field1_serializer = HiddenFieldSerializer(hidden_field1).data
+
+        hidden_field0_data = {
+            "id": 1,
+            "mapping": "base_hidden_field",
+            "deliver": "false",
+            "required": "false",
+            "form": test_form.id,
+            "base_field": base_field_id
+        }
+
+        hidden_field1_data = {
+            "mapping": "base_hidden_field",
+            "deliver": "false",
+            "required": "false",
+            "form": test_form.id
+        }
+
+        hidden_field0_post_response = self.c.put('{}{}/'.format(self.hidden_fields_url, hidden_field0.id),
+                                                  data=hidden_field0_data, content_type="application/json")
+        hidden_field1_post_response = self.c.put('{}{}/'.format(self.hidden_fields_url, hidden_field1.id),
+                                                  data=hidden_field1_data, content_type="application/json")
+
+        self.assertEqual(hidden_field0_post_response.json(), hidden_field0_serializer)
+        self.assertEqual(hidden_field1_post_response.json(), hidden_field1_serializer)
 
 
 class CreateInjectedFieldApiTest(TenantTestCase):
@@ -489,8 +542,10 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
     def create_form_fields(self, url, label, data):
         response = self.c.post(url, data=data)
         for form in response.json():
-            ordered_fields = sorted(form['fields'], key=lambda x: x['id'])
-            self.assertEqual(ordered_fields[-1]['label'], label)
+            ordered_fields = sorted(list(form['fields']), key=lambda x: x)
+            form = Field.objects.get(id=ordered_fields[-1])
+            attr = getattr(form, 'label')
+            self.assertEqual(attr, label)
 
     def test_used_base_fields(self):
         used_base_field_endpoint = '/api/used-base-fields/'
