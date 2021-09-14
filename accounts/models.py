@@ -5,7 +5,6 @@ import string
 from PIL import Image as PILImage
 from tempfile import NamedTemporaryFile
 
-
 from django.core.files import File
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.db import models
@@ -95,18 +94,20 @@ class UserAvatar(BaseScalingImage):
         related_name='user_avatar'
     )
 
-    def save(self, *args, **kwargs):
+    def resize_image(self):
         if self.image.closed:
             self.image.open()
+        # if image width/height is greater than 500 rescale image
+        resized_image = PILImage.open(self.image)
+        resized_image.thumbnail((500, 500), PILImage.ANTIALIAS)
+        resized_image_name = self.generate_scale_name('resized')
+        _, ext = os.path.splitext(resized_image_name)
+        tmp_file = NamedTemporaryFile(suffix=ext)
+        resized_image.save(tmp_file.name)
+        new_image_file = File(tmp_file, name=resized_image_name)
+        return new_image_file
 
+    def save(self, *args, **kwargs):
         if self.image.height > 500 or self.image.width > 500:
-            #if image width/height is greater than 500 rescale image
-            resized_image = PILImage.open(self.image)
-            resized_image.thumbnail((500, 500), PILImage.ANTIALIAS)
-            resized_image_name = self.generate_scale_name('resized')
-            _, ext = os.path.splitext(resized_image_name)
-            tmp_file = NamedTemporaryFile(suffix=ext)
-            resized_image.save(tmp_file.name)
-            new_image_file = File(tmp_file, name=resized_image_name)
-            self.image = new_image_file
+            self.image = self.resize_image()
         super(UserAvatar, self).save(*args, **kwargs)
