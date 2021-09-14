@@ -140,8 +140,8 @@ class OfferContractStatusSerializer(serializers.ModelSerializer):
 
 class FpiFieldSerializer(serializers.Serializer):
     id = serializers.IntegerField()
-    name = serializers.CharField()
     label = serializers.CharField()
+    mapping = serializers.CharField()
     type = serializers.CharField()
     offer_contract_ids = serializers.ListField()
     options = serializers.ListField(required=False)

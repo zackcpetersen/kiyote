@@ -64,7 +64,8 @@ class UsedBaseFieldForm(forms.Form):
             descendants = buyercontract.get_descendants(include_self=True)
             for contract in descendants:
                 for offer_contract in contract.offer_contracts.all():
-                    fields = [field.get_type_field.base_field.pk for field in offer_contract.form.fields.all() if offer_contract.form]
+                    fields = [field.get_type_field.base_field.pk for field in offer_contract.form.fields.all() if
+                              offer_contract.form]
                     self.append_fields(offer_contract, fields)
         elif hasattr(form, 'offercontract'):
             contracts = form.offercontract.parent.get_ancestors(include_self=True)
@@ -88,3 +89,8 @@ class UsedBaseFieldForm(forms.Form):
                 'contract': contract,
                 'used_fields': fields
             })
+
+
+class BulkOptionCreateForm(forms.Form):
+    base_field = forms.ModelChoiceField(queryset=BaseOptionField.objects.all())
+    csv_file = forms.FileField()

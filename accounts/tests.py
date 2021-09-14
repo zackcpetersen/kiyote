@@ -1,5 +1,11 @@
+import os
+import shutil
+
+from django.conf import settings
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
+from django.test import override_settings
 
 from accounts.api.serializers import UserSerializer
 from accounts.models import User
@@ -9,7 +15,7 @@ from clients.models import Client
 class AccountsTests(TenantTestCase):
     def setUp(self):
         self.client = Client.objects.create(name='Powerlifting Gyms',
-                                                 slug='powerlifting-gym')
+                                            slug='powerlifting-gym')
         self.org_user = User.objects.create_user(email='org-email@gmail.com',
                                                  first_name='test',
                                                  last_name='test',
@@ -21,6 +27,7 @@ class AccountsTests(TenantTestCase):
         self.current_user_url = '/api/current-user/'
         self.user_create_update_url = '/api/users/'
         self.reset_pass_url = '/api/reset-password/'
+        self.user_avatar_url = '/api/user-avatars/'
 
     def test_current_user_endpoint(self):
         get_resp = self.c.get(self.current_user_url)
@@ -39,7 +46,7 @@ class AccountsTests(TenantTestCase):
         self.assertEqual(creation_resp.json()['email'], user.email)
         creds = {'username': data['email'], 'password': data['password']}
         self.assertTrue(self.c.login(**creds))
-    
+
     def test_user_update_endpoint(self):
         data = {'email': 'testing@gmail.com',
                 'first_name': 'Testing',
@@ -90,3 +97,34 @@ class AccountsTests(TenantTestCase):
             data = {}
             request = self.c.post(url, data)
             self.assertEqual(request.status_code, 403)
+
+    @override_settings(MEDIA_ROOT=os.path.join(settings.PROJECT_ROOT,
+                                               "media/test"))
+    @override_settings(MEDIA_URL='/media/test/')
+    def test_user_avatar_upload(self):
+        filepath = os.path.join(settings.PROJECT_ROOT,
+                                'products/test_image.jpg')
+        image_file = open(filepath, 'rb')
+        uploaded_image = SimpleUploadedFile(image_file.name, image_file.read())
+        imagefield_content = {
+            'image': uploaded_image,
+            'height': 600,
+            'width': 600,
+            'total_size': 90000,
+            'alt': 'test-image',
+            'user': self.org_user.id,
+            'scale_name': 'original',
+            'file_name': 'test_image'
+        }
+        user_avatar_upload_response = self.c.post(self.user_avatar_url,
+                                                  imagefield_content)
+        # Was Image uploaded successfully and does User have Image object
+        self.assertEqual(user_avatar_upload_response.status_code, 201)
+        self.assertEqual(user_avatar_upload_response.json().get('id'), self.org_user.user_avatar.id)
+
+
+def tearDownModule():
+    try:
+        shutil.rmtree(os.path.join(settings.PROJECT_ROOT, "media/test"))
+    except OSError:
+        pass

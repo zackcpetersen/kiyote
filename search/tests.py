@@ -7,7 +7,7 @@ from accounts.models import User
 from buyers.models import BuyerContract, Offer, OfferContract, BuyerGroup
 from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
-from contracts.models import ContractRelation, Vertical
+from contracts.models import ContractRelation, Tag, Vertical
 from deliveries.models import BuyerDelivery
 from forms import constants as form_constants
 from forms.models import BaseOptionField, BaseOption, \
@@ -344,14 +344,18 @@ class SearchFullTest(TenantTestCase):
         # create buyer_group
         self.buyer_group = BuyerGroup.objects.create(name='Salt Lake City')
 
-        # create buyer_contract w/ geo/channel/caps/
+        # create tags
+        self.tag1 = Tag.objects.create(name='is_wct')
+        self.tag2 = Tag.objects.create(name='my_tag')
+
+        # create buyer_contract w/ geo/channel/caps/tags
         self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
             client=self.client, name='Keiser University',
             buyer_group=self.buyer_group, vertical=self.vertical)
         self.buyer_contract.geo.locations.add(self.postal_code)
-        self.buyer_contract.geo.save()
         self.buyer_contract.channels.add(self.channel)
+        self.buyer_contract.tags.add(self.tag1)
 
         # create partner_contract w/ campaign. create brand, product_group and
         # aoi/degree_level
@@ -430,6 +434,7 @@ class SearchFullTest(TenantTestCase):
             name=self.product1.name,
             parent=self.buyer_contract,
             offer_data={'product_id': self.product1.pk})
+        self.offer_contract1.tags.add(self.tag2)
         self.offer_contract2 = OfferContract.objects.create(
             client=self.client,
             name=self.product2.name,
@@ -626,7 +631,8 @@ class SearchFullTest(TenantTestCase):
                         'required': self.coffee_text_field.required,
                         'form': self.coffee_text_field.form_id,
                         'base_field': self.coffee_text_field.base_field_id
-                    }]},
+                    }],
+                    'tags': [self.tag1.name, self.tag2.name]},
                 {'id': self.brand2.pk,
                  'name': self.brand2.name,
                  'short_description': self.brand2.short_description,
@@ -661,7 +667,10 @@ class SearchFullTest(TenantTestCase):
                            'offer_id': self.offer5.pk,
                            'offer_hash': self.create_hash(self.offer5)},
                       ]}
-                 ], 'custom_questions': []}
+                 ],
+                 'custom_questions': [],
+                 'tags': [self.tag1.name]
+                 }
             ]
         }
         self.assertEqual(actual, expected)
