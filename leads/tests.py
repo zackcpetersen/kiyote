@@ -21,7 +21,7 @@ from integrations.models import ApiIntegrationContract
 from leads.controllers import LeadCreationController
 from leads import constants as lead_constants
 from leads.forms import LeadDirectSubmissionForm
-from leads.models import DeliveryTransaction, Lead, Reason, RegexPiece, ReasonMapping
+from leads.models import CapTransaction, DeliveryTransaction, Lead, Reason, RegexPiece, ReasonMapping
 from leads.stages import *
 from neutron.test_utils import MockRequest
 from partners.models import Campaign, PartnerContract, PricingTier, PricingTierGroup
@@ -471,3 +471,40 @@ class LeadTests(TenantTestCase):
                      'offer': self.offer_contract.offer.pk}
         self.assertEqual(new_lead.data['submit_data'], lead_data)
         self.assertEqual(controller.stage_order, lead_constants.INTERNAL_STAGE_ORDER)
+
+    # this test makes sure the serializer is returning the lead transaction_set correctly
+    def test_transaction_type_serializer(self):
+        delivery_transaction_lead = Lead.objects.create(
+            campaign=self.campaign, offer=self.offer, data={'email': 'transactiontype@gmail.com'}
+        )
+        delivery_transaction_response = copy.deepcopy(delivery_constants.response)
+        DeliveryTransaction.objects.create(
+            group_uuid=str(uuid.uuid4()),
+            status=lead_constants.TRANSACTION_STATUS_INITIALIZED,
+            lead=delivery_transaction_lead,
+            type='DeliveryTransaction',
+            response=delivery_transaction_response
+        )
+
+        # Check that the serializer has a transaction_set, and the correct keys
+        delivery_response = self.c.get('/api/lead/{}/'.format(delivery_transaction_lead.pk))
+        lead_first_transaction = delivery_response.json().get('transaction_set')[0]
+        self.assertEqual(lead_first_transaction.get('type'), 'DeliveryTransaction')
+        self.assertTrue('response' in lead_first_transaction and 'request' in lead_first_transaction)
+
+        # Check different type of transaction
+
+        cap_transaction_lead = Lead.objects.create(
+            campaign=self.campaign, offer=self.offer, data={'email': 'captransaction@gmail.com'}
+        )
+
+        CapTransaction.objects.create(
+            type='CapTransaction',
+            lead=cap_transaction_lead, status=lead_constants.TRANSACTION_STATUS_INITIALIZED,
+            group_uuid=str(uuid.uuid4()))
+
+        cap_delivery_response = self.c.get('/api/lead/{}/'.format(cap_transaction_lead.pk))
+        cap_first_transaction = cap_delivery_response.json().get('transaction_set')[0]
+        self.assertEqual(cap_first_transaction.get('type'), 'CapTransaction')
+        self.assertTrue('response' in cap_first_transaction)
+        self.assertFalse('request' in cap_first_transaction)
