@@ -303,6 +303,26 @@ class InjectedFieldTests(TenantTestCase):
 
         self.assertEqual(email_dict.get(key), actual.get(key))
 
+    def test_inherited_injected_fields(self):
+        child_buyer = BuyerContract.objects.create(parent=self.buyer_contract,
+                                                   client=self.client,
+                                                   name='Child Buyer',
+                                                   vertical=self.vertical)
+        email_injected_field = form_models.LeadDataInjectedField.objects.create(
+            form=child_buyer.form,
+            key='Email',
+            lead_attribute='email')
+        created_at_injected_field = form_models.CreatedAtInjectedField.objects.create(
+            form=self.buyer_contract.form,
+            key='created_at',
+            format=self.testing_date_format)
+        expected_fields = form_models.InjectedField.objects.filter(
+            pk__in=[email_injected_field.pk, created_at_injected_field.pk])
+
+        actual_fields = child_buyer.form.get_inherited_injected_fields()
+        self.assertEqual(list(expected_fields.values_list('pk', flat=True)),
+                         list(actual_fields.values_list('pk', flat=True)))
+
 
 class DuplicateFieldExceptionTest(TenantTestCase):
     def setUp(self):
