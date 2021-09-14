@@ -242,8 +242,7 @@ class BulkCreateOptionsView(views.APIView):
     permission_classes = [IsAdmin]
 
     def post(self, request):
-        print(request)
-        form = form_forms.BulkOptionCreateForm(request.POST, request.FILES)
+        form = form_forms.BulkOptionCreateForm(data=request.data, files=request.FILES)
 
         if form.is_valid():
             base_field_pk = {'field': form.cleaned_data['base_field']}
