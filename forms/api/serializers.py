@@ -6,6 +6,8 @@ from buyers.models import BuyerContract, OfferContract
 from integrations.models import ApiIntegrationContract
 from forms import models as form_models
 
+from forms.models import Field
+
 
 class FieldRelatedField(serializers.Serializer):
     def to_representation(self, field):
@@ -92,20 +94,37 @@ class AdditionalFormContentDoubleOptInSerializer(serializers.ModelSerializer):
 
 
 class FormSerializer(serializers.ModelSerializer):
-    fields = serializers.SerializerMethodField('get_inherited_fields')
+    # fields = serializers.SerializerMethodField('get_inherited_fields')
     injected_fields = InjectedFieldRelatedSerializer(many=True, read_only=True)
     additional_form_content = serializers.SerializerMethodField()
     buyer_contract = serializers.ReadOnlyField()
     offer_contract = serializers.ReadOnlyField()
     apiintegration_contract = serializers.ReadOnlyField()
+    inherited_forms = serializers.SerializerMethodField()
 
     class Meta:
         model = form_models.Form
         fields = ['id', 'buyer_contract', 'offer_contract', 'apiintegration_contract', 'fields',
-                  'injected_fields', 'additional_form_content']
+                  'injected_fields', 'additional_form_content', 'inherited_forms']
 
-    def get_inherited_fields(self, form):
-        return FieldRelatedField(form.get_inherited_fields(), many=True).data
+    # def get_inherited_fields(self, form):
+    #     return FieldRelatedField(form.get_fields().all(), many=True).data
+
+    def get_inherited_forms(self, form):
+        """TODO get the fields of all ancestor forms"""
+        # this only give us the inherited fields of the one form
+        # we want to get all the ancestor forms
+        # and all their fields
+        contract, class_name = form.get_contract_type()
+        ancestors = contract.get_ancestors(include_self=True)
+
+        fields = Field.objects.none()
+        forms = []
+        for ancestor in ancestors:
+            if ancestor.form:
+                fields |= ancestor.form.fields.all()
+            forms.append(fields)
+        return forms
 
     # TODO need to write tests
     def get_additional_form_content(self, form):
