@@ -1,5 +1,6 @@
 import datetime
 from decimal import Decimal
+from tempfile import TemporaryFile
 
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
@@ -51,6 +52,12 @@ class CreateFieldsApiTest(TenantTestCase):
             label="Base Option 2",
             value="base-option-2",
             order=1)
+        self.base_option_field_secondary = form_models.BaseOptionField.objects.create(
+            name='option-field-2',
+            label='Option Field 2',
+            description='Option Field 2',
+            type=constants.FIELD_TYPE_SELECT
+        )
         self.base_text_field = form_models.BaseTextField.objects.create(
             name='text-field-1',
             label='Text Field 1',
@@ -59,6 +66,9 @@ class CreateFieldsApiTest(TenantTestCase):
         self.base_hidden_field = form_models.BaseHiddenField.objects.create(
             name='hidden field',
             label='hidden-field')
+
+        # Misc
+        self.bulk_option_create_from_csv_url = '/api/bulk-option-create/'
 
     def test_api_boolean_field_create(self):
         base_boolean_field_clone_response = self.c.post(
@@ -254,6 +264,35 @@ class CreateFieldsApiTest(TenantTestCase):
 
         expected = FormSerializer(test_form).data
         self.assertEqual(form_response.json(), expected)
+
+    def test_bulk_option_create_from_csv(self):
+        # Creating a file to send to endpoint
+        temp_csv_file = TemporaryFile()
+        temp_csv_file.write(b'label,value,order\r\noption_one,1,1\r\noption_two,2,2')
+        # This is returning the file "cursor" back to the start
+        temp_csv_file.seek(0)
+        data = {
+            'base_field': self.base_option_field_secondary.pk,
+            'csv_file': temp_csv_file
+        }
+        response = self.c.post(self.bulk_option_create_from_csv_url, data=data)
+        # Deletes the temporary file
+        temp_csv_file.close()
+        expected_data = [
+            {
+                'field': self.base_option_field_secondary.pk,
+                'label': 'option_one',
+                'order': 1,
+                'value': '1'
+            },
+            {
+                'field': self.base_option_field_secondary.pk,
+                'label': 'option_two',
+                'order': 2,
+                'value': '2'
+            }
+        ]
+        self.assertEqual(response.json(), expected_data)
 
 
 class InjectedFieldTests(TenantTestCase):
