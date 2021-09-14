@@ -3,7 +3,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from accounts.api.serializers import UserSerializer, UserAvatarSerializer
-from accounts.permissions import IsAdmin, IsOwnerOrReadOnly
+from accounts.permissions import IsAdmin, IsOwnerOrAdminElseReadOnly
 from neutron.email_controller import EmailController
 from accounts import forms as account_forms
 from accounts.models import User, UserAvatar
@@ -54,7 +54,7 @@ class UserForgotPasswordView(views.APIView):
 
 
 class UserAvatarViewset(viewsets.ModelViewSet):
-    permission_classes = [IsOwnerOrReadOnly]
+    permission_classes = [IsOwnerOrAdminElseReadOnly]
 
     queryset = UserAvatar.objects.all()
     serializer_class = UserAvatarSerializer
