@@ -6,6 +6,9 @@ from leads import models as lead_models
 from search.api.serializers import ParentSearchSerializer
 
 
+# New Transaction Serializers must be same name as model with Serializer after it
+# See TransactionRelatedField
+
 class LeadIdNameSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField(max_length=255)
@@ -21,6 +24,7 @@ class LeadIdNameCodeSerializer(LeadIdNameSerializer):
 
 class TransactionRelatedField(serializers.RelatedField):
     def to_representation(self, transaction):
+        # ex: model Transaction will become TransactionSerializer
         transaction_type = transaction.get_type_transaction
         transaction_type_name = type(transaction_type).__name__
         serializer = eval(transaction_type_name + 'Serializer')(transaction_type)
