@@ -406,8 +406,9 @@ class AnalyticsTests(TenantTestCase):
             self.assertEqual(int(data.get('phone')), expected_lead_data.lead_data.get('phone'))
             self.assertEqual(int(data.get('postal_code')), expected_lead_data.lead_data.get('postal_code'))
             self.assertEqual(data.get('city'), expected_lead_data.lead_data.get('city'))
-            self.assertEqual(data.get('campaign_code'), expected_lead_data.campaign.code)
-            self.assertEqual(data.get('offer_contract'), expected_lead_data.offer.name)
+            self.assertEqual(data.get('campaign_code'),
+                             expected_lead_data.campaign.code if expected_lead_data.campaign else '')
+            self.assertEqual(data.get('offer_contract'), expected_lead_data.offer.name if expected_lead_data.offer else '')
 
     def test_analytics_user_client_permissions(self):
         """
@@ -597,7 +598,18 @@ class AnalyticsTests(TenantTestCase):
         )
         Lead.objects.create(
             api_contract=self.integration_contract,
-            data={'email': 'notha_test@msn.net'}
+            data={
+                'email': 'notha_test@msn.net',
+                'first_name': 'Joh',
+                'last_name': 'Smith',
+                'postal_code': 81402,
+                'address': '1234 S Siena Dr.',
+                'city': 'Ely',
+                'state': 'UT',
+                'phone': randint(1111111111, 9999999999),
+                'year_birth': randint(1978, 2006),
+                'hs_grad_year': randint(1995, 2021)
+            }
         )
 
     def create_leads(self):
