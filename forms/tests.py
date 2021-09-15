@@ -609,10 +609,8 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
     def create_form_fields(self, url, label, data):
         response = self.c.post(url, data=data)
         for form in response.json():
-            ordered_fields = sorted(list(form['fields']), key=lambda x: x)
-            form = form_models.Field.objects.get(id=ordered_fields[-1])
-            attr = getattr(form, 'label')
-            self.assertEqual(attr, label)
+            ordered_fields = sorted(form['fields'], key=lambda x: x['id'])
+            self.assertEqual(ordered_fields[-1]['label'], label)
 
     def test_used_base_fields(self):
         used_base_field_endpoint = '/api/used-base-fields/'
