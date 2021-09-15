@@ -380,6 +380,7 @@ class SearchAPISerializer(serializers.Serializer):
                                 product__offer__in=vendable_offer_list, brand=brand
                             ).distinct().values_list('product__offer__contract__form__pk', flat=True))
                         ).data),
+                        'tags': list(offer.contract.inherited_tags.values_list('name', flat=True))
                     })
             else:
                 # External offers will already be formatted -

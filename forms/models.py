@@ -7,7 +7,6 @@ from forms import exceptions as form_exceptions
 from neutron.mixins import DeletionProtectionMixin, TimestampMixin
 
 
-# Base Fields
 class BaseField(TimestampMixin, DeletionProtectionMixin, models.Model):
     name = models.CharField(
         verbose_name='Form Field Name',
@@ -107,7 +106,6 @@ class BaseHiddenField(BaseField):
         return 'BaseHiddenField: {}'.format(self.name)
 
 
-# Form and Fields
 class Form(models.Model):
     def __str__(self):
         return 'Form: {} ({})'.format(self.pk, self.fields.count())
@@ -143,63 +141,59 @@ class Form(models.Model):
         if hasattr(self, 'apiintegrationcontract'):
             return self.apiintegrationcontract.pk
 
-    def get_fields(self):
+    def get_inherited_fields(self):
         if self.get_contract_type:
             return self.get_contract_type.inherited_fields
-        return self.fields
+        return self.fields.all()
+
+    def get_inherited_injected_fields(self):
+        if self.get_contract_type:
+            return self.get_contract_type.inherited_injected_fields
+        return self.injected_fields.all()
 
     def generate_injected_fields(self, lead):
         mapped_data = {}
-        for field in self.injected_fields.all():
+        for field in self.get_inherited_injected_fields():
             processed_value = field.get_injected_field_type.process(lead)
             mapped_data.update({field.key: processed_value})
         return mapped_data
 
     def generate(self, data=None):
         django_form = django_forms.Form(data=data)
-        for field in self.get_fields().all():
+        for field in self.get_inherited_fields():
             generated_field = field.generate()
             django_form.fields[field.get_type_field.base_field.name] = generated_field
         return django_form
 
     def generate_search_form(self, data=None):
         django_form = django_forms.Form(data=data)
-        for field in self.get_fields().all():
+        for field in self.get_inherited_fields():
             generated_field = field.generate_search_field()
             django_form.fields[field.get_type_field.base_field.name] = generated_field
         return django_form
 
     def generate_scrub_form(self, data=None):
         django_form = django_forms.Form(data=data)
-        for field in self.get_fields().all():
+        for field in self.get_inherited_fields():
             generated_field = field.generate_scrub_field()
             django_form.fields[field.get_type_field.base_field.name] = generated_field
         return django_form
 
     def generate_hidden_fields(self):
         django_form = django_forms.Form()
-        for field in self.get_fields().filter(type='hidden'):
+        for field in self.get_inherited_fields().filter(type='hidden'):
             generated_field = field.generate_delivery_field(field.get_type_field.value)
             django_form.fields[field.mapping] = generated_field
         return django_form
 
     def generate_delivery_data(self, data=None):
         django_form = django_forms.Form()
-        for field in self.get_fields().all():
+        for field in self.get_inherited_fields():
             field_name = data.get(field.mapping)
             if field_name:
                 generated_field = field.generate_delivery_field(field_name)
                 django_form.fields[field.mapping] = generated_field
         return django_form
-
-    def get_injected_fields(self, lead):
-        contract_injected_fields = self.generate_injected_fields(lead)
-
-        offer_injected_fields = {}
-        if hasattr(lead, 'offer'):
-            offer_injected_fields = lead.offer.contract.form.generate_injected_fields(lead)
-
-        return {**contract_injected_fields, **offer_injected_fields}
 
 
 class Field(DeletionProtectionMixin, models.Model):
