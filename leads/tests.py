@@ -179,53 +179,82 @@ class LeadTests(TenantTestCase):
     def test_internal_scrub_test_email_stage(self):
         stage = TestEmailStage()
         success, transaction = stage.process(self.lead.pk, str(uuid.uuid4()))
-        self.lead = transaction.lead
-        self.assertEqual(transaction.status,
+        self.assertEqual(transaction.get('status'),
                          lead_constants.TRANSACTION_STATUS_FAILED)
 
     def test_revenue_stage(self):
         # Test lead revenue, margin, payout with regular and custom pricing
         # tiers in revenue stage
-
-        buyer_contract_url = '/api/buyers/{}/'.format(self.buyer_contract.pk)
-        update_data = self.c.get(buyer_contract_url).json()
-        update_data.update({'rpl': Decimal(20.0)})
-        patch_response = self.c.patch(
-            buyer_contract_url,
-            content_type='application/json',
-            data=update_data
-        )
-        self.assertEqual(patch_response.json().get('rpl'), '20.00')
+        self.buyer_contract.rpl = Decimal(20.0)
+        self.buyer_contract.save()
 
         # RevenueStage requires that the lead be sold to work
         self.lead.sold_at = datetime.now(tz=pytz.UTC)
         self.lead.save()
 
+        # DeliveryTransaction is required for revenue stage to run
+        group_uuid = str(uuid.uuid4())
+        DeliveryTransaction.objects.create(
+            type=lead_constants.TRANSACTION_DELIVERIES,
+            status=lead_constants.TRANSACTION_STATUS_SUCCESS,
+            group_uuid=group_uuid)
+
         rev_stage = RevenueStage()
-        success, transaction = rev_stage.process(self.lead.pk, str(uuid.uuid4()))
-        self.lead = transaction.lead  # need to manually set the lead here or the metrics don't populate
+        success, transaction = rev_stage.process(self.lead.pk, group_uuid)
+        self.lead.refresh_from_db()
 
         self.assertEqual(self.lead.revenue, Decimal(20.0))
         self.assertEqual(self.lead.margin, Decimal(6.5))
         self.assertEqual(self.lead.payout, Decimal(13.5))
 
         # Update contract relation to have custom pricing tier
-        contract_relation_url = "{}{}/".format('/api/contract-relations/',
-                                               self.contract_relation.pk)
-        update_data = self.c.get(contract_relation_url).json()
-        update_data.update({'pricing_tier_group': self.custom_tier_group.pk})
-        patch_response = self.c.patch(contract_relation_url,
-                                      content_type='application/json',
-                                      data=update_data)
-        self.assertEqual(patch_response.json()['pricing_tier_group'],
-                         self.custom_tier_group.pk)
+        self.contract_relation.pricing_tier_group = self.custom_tier_group
+        self.contract_relation.save()
 
-        success, transaction = rev_stage.process(self.lead.pk, str(uuid.uuid4()))
-        self.lead = transaction.lead
+        # DeliveryTransaction is required for revenue stage to run
+        group_uuid = str(uuid.uuid4())
+        DeliveryTransaction.objects.create(
+            type=lead_constants.TRANSACTION_DELIVERIES,
+            status=lead_constants.TRANSACTION_STATUS_SUCCESS,
+            group_uuid=group_uuid)
+
+        success, transaction = rev_stage.process(self.lead.pk, group_uuid)
+        self.lead.refresh_from_db()
 
         self.assertEqual(self.lead.revenue, Decimal(20.0))
         self.assertEqual(self.lead.margin, Decimal(5.0))
         self.assertEqual(self.lead.payout, Decimal(15.0))
+
+        # add descendant buyer contract and assert we use it's RPL
+        desc_buyer = BuyerContract.objects.create(client=self.client,
+                                                  name='Descendant Buyer',
+                                                  vertical=self.vertical,
+                                                  parent=self.buyer_contract,
+                                                  rpl=Decimal(9.98))
+        desc_offer_contract = OfferContract.objects.create(client=self.client,
+                                                           name='Descendant Offer Contract',
+                                                           parent=desc_buyer,
+                                                           offer_data={'product_id': self.product.id})
+        desc_offer = Offer.objects.get(name=desc_offer_contract.name)
+
+        new_lead = Lead.objects.create(
+            campaign=self.campaign, offer=desc_offer, data={
+                'submit_data': {'email': 'test@gmail.com'}},
+            sold_at=datetime.now())
+
+        # DeliveryTransaction is required for revenue stage to run
+        group_uuid = str(uuid.uuid4())
+        DeliveryTransaction.objects.create(
+            type=lead_constants.TRANSACTION_DELIVERIES,
+            status=lead_constants.TRANSACTION_STATUS_SUCCESS,
+            group_uuid=group_uuid)
+
+        success, transaction = rev_stage.process(new_lead.pk, group_uuid)
+        new_lead.refresh_from_db()
+
+        self.assertEqual(float(new_lead.revenue), float(Decimal(9.98)))
+        self.assertEqual(float(new_lead.margin), float(Decimal(7.48)))
+        self.assertEqual(float(new_lead.payout), float(Decimal(2.5)))
 
     def test_transaction_reason_mapping(self):
         # create reason

@@ -129,12 +129,12 @@ class DeliveryTests(TenantTestCase):
         success, revenue_transaction = stage.process(lead.pk, str(uuid.uuid4()))
 
         revenue_method = None
-        for transaction in lead.transaction_set.all():
-            if transaction.deliverytransaction == revenue_transaction:
+        for transaction in lead.transaction_set.filter(type=leads_constants.TRANSACTION_DELIVERIES):
+            if transaction.deliverytransaction.id == revenue_transaction.get('id'):
                 revenue_method = transaction.deliverytransaction
 
         self.assertEqual(success, True)
-        self.assertEqual(revenue_transaction, revenue_method)
+        self.assertEqual(revenue_transaction.get('id'), revenue_method.id)
 
     def test_proton_response_parser(self):
         response_parser = eval('Proton')()

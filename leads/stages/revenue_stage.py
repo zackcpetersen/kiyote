@@ -12,27 +12,29 @@ from neutron.celery import app
 
 class RevenueStage(StageInterface):  # TODO we want to rename this stage
     @staticmethod
-    @app.task(name="RevenueStage")
+    @app.task(name="leads.stages.RevenueStage.process")
     def process(lead_pk, transaction_group_uuid):
         lead = Lead.objects.get(pk=lead_pk)
-
-        transaction = RevenueTransaction(type=TRANSACTION_REVENUE,
-                                         lead=lead,
-                                         status=TRANSACTION_STATUS_INITIALIZED,
-                                         group_uuid=transaction_group_uuid)
-
-        if lead.sold_at:
-            lead.calculate_rev_margin_payout()
-        if lead.revenue:
-            transaction.response = 'Revenue: {} Payout: {} Margin: {}'.format(
-                lead.revenue, lead.payout, lead.margin)
+        # delivery stage must happen before revenue stage
+        if DeliveryTransaction.objects.filter(group_uuid=transaction_group_uuid).exists():
+            transaction = RevenueTransaction(type=TRANSACTION_REVENUE,
+                                             lead=lead,
+                                             status=TRANSACTION_STATUS_INITIALIZED,
+                                             group_uuid=transaction_group_uuid)
+            if lead.sold_at:
+                lead.calculate_rev_margin_payout()
+            if lead.revenue:
+                transaction.response = 'Revenue: {} Payout: {} Margin: {}'.format(
+                    lead.revenue, lead.payout, lead.margin)
+                transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
+                transaction.status = TRANSACTION_STATUS_SUCCESS
+                transaction.save()
+                return True, RevenueTransactionSerializer(transaction).data
+            transaction.response = 'No Revenue Per Lead Set for {}'.format(
+                lead.campaign.contract)
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
-            transaction.status = TRANSACTION_STATUS_SUCCESS
+            transaction.status = TRANSACTION_STATUS_FAILED
             transaction.save()
-            return True, transaction
-        transaction.response = 'No Revenue Per Lead Set for {}'.format(
-            lead.campaign.contract)
-        transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
-        transaction.status = TRANSACTION_STATUS_FAILED
-        transaction.save()
-        return False, RevenueTransactionSerializer(transaction).data
+            return False, RevenueTransactionSerializer(transaction).data
+        contract = lead.offer.contract.parent if lead.offer else lead.api_contract
+        return False, {'revenue': '{} must have deliveries or inherited deliveries to set revenue'.format(contract)}

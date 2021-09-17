@@ -76,6 +76,12 @@ class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledSt
         return self.inherited_status == contract_constants.STATUS_PAUSED
 
     @property
+    def inherited_revenue_method(self):
+        contract, class_name = self.get_contract_type()
+        return contract.get_ancestors(include_self=True, ascending=True).filter(
+            revenue_method__isnull=False).first().revenue_method
+
+    @property
     def inherited_fields(self):
         """
         Returns all inherited fields (including fields on self.form) - if contract is an OfferContract,

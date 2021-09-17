@@ -13,3 +13,10 @@ class SubmissionException(APIException):
 
     def __init__(self, message):
         self.detail = str(message)
+
+
+class RevenuePayoutRequiredException(APIException):
+    status_code = 409
+
+    def __init__(self, lead_pk):
+        self.detail = 'Revenue and payout are required to calculate margin. Lead: {}'.format(lead_pk)
