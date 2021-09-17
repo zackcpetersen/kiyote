@@ -3,6 +3,7 @@ from django.db import models
 from buyers.mixins import ContractSuppressionMixin, ContractGeosMixin
 from contracts.mixins import ContractDeliveriesMixin, ContractFormMixin
 from contracts.models import Contract
+from integrations import constants as integration_constants
 from integrations.controllers.serializers import SearchStandardizedResultSerializer
 from integrations.controllers.leadhoop import constants as leadhoop_constants
 from integrations import mixins as integration_mixins
@@ -161,6 +162,10 @@ class IntegrationSearch(TimestampMixin, models.Model):
     def add_hash_dict(self, *args):
         raise NotImplementedError('Each subclassed IntegrationSearch must have a `add_hash_dict()` method')
 
+    def get_payout(self, offer_hash):
+        payout_str = integration_constants.payout_formatting_string.format(offer_hash)
+        return self.data.get(payout_str)
+
 
 class LeadCurrentIntegrationSearch(IntegrationSearch):
     def standardize_response(self):
@@ -205,6 +210,10 @@ class LeadCurrentIntegrationSearch(IntegrationSearch):
                     offer.get('result_set_identifier'),
                     hidden_custom_questions)
                 results.offer_hashes.update(hash_dict)
+
+                # adding payout to self.data - used in `get_payout()` above
+                self.data[integration_constants.payout_formatting_string.format(
+                    hashed_product)] = str(offer.get('payout'))
 
                 product_controller = response_controllers.SearchEducationProductController(
                     name=offer.get('program'),
@@ -288,6 +297,9 @@ class LeadHoopIntegrationSearch(IntegrationSearch):
                             results.id, offer_controller.id, product.get('id'),
                             product_group_controller.id)
                         results.offer_hashes.update(hash_dict)
+                        # adding payout to self.data - used in `get_payout()` above
+                        self.data[integration_constants.payout_formatting_string.format(
+                            hashed_product)] = str(offer.get('payout'))
                         product_controller = response_controllers.SearchEducationProductController(
                             product_id=product.get('id'),
                             name=product.get('name'),
