@@ -3,7 +3,8 @@ import datetime
 import pytz
 import string
 
-from django.db.models import Q
+from django.db.models import Q, Sum
+from django.db.models.functions.comparison import NullIf
 from random import choices, choice, seed, randint
 
 from accounts.models import User
@@ -85,6 +86,13 @@ class AnalyticsTests(TenantTestCase):
     def test_dashboard_partner_endpoint(self):
         partner_data = {'start_date': self.date_start}
         dashboard_partner_response = self.analytics_endpoint(self.dashboard_partner_url, partner_data).json()
+        descendant_lead_filter = Lead.objects.filter(
+            campaign__contract__in=self.partner_contract.get_descendants(include_self=True))
+        expected_descendant_lead_count = descendant_lead_filter.count()
+        expected_descendant_sold_count = descendant_lead_filter.filter(sold_at__isnull=False).count()
+        expected_descendant_revenue = descendant_lead_filter.filter(revenue__isnull=False).aggregate(Sum('revenue', distinct=True)).get('revenue__sum')
+        expected_descendant_margin = descendant_lead_filter.filter(margin__isnull=False).aggregate(Sum('margin', distinct=True)).get('margin__sum')
+        expected_descendant_payout = descendant_lead_filter.filter(payout__isnull=False).aggregate(Sum('payout', distinct=True)).get('payout__sum')
         expected_partner_contract = {
             'lead_count': 210,
             'sold_count': 210,
@@ -98,13 +106,13 @@ class AnalyticsTests(TenantTestCase):
             'parent': None,
             'campaign_count': 1,
             'descendant_contract_data': {
-                'lead_count': None,
-                'sold_count': None,
-                'revenue': None,
-                'margin': None,
-                'payout': None,
-                'scrub_rate': None,
-                'margin_percent': None,
+                'lead_count': expected_descendant_lead_count,
+                'sold_count': expected_descendant_sold_count,
+                'revenue': round(expected_descendant_revenue),
+                'margin': round(expected_descendant_margin),
+                'payout': round(expected_descendant_payout),
+                'scrub_rate': format((expected_descendant_lead_count - expected_descendant_sold_count) / expected_descendant_lead_count * 100, '.2f'),
+                'margin_percent': format(expected_descendant_margin / expected_descendant_revenue, '.2f'),
             },
             'client_data': {'id': self.partner_client.id, 'name': 'Education Dynamics',
                             'slug': 'education_dynamics'},
@@ -119,30 +127,37 @@ class AnalyticsTests(TenantTestCase):
     def test_dashboard_buyer_endpoint(self):
         buyer_data = {'start_date': self.date_start}
         dashboard_buyer_response = self.analytics_endpoint(self.dashboard_buyer_url, buyer_data).json()
+        descendant_lead_filter = Lead.objects.filter(
+            offer__contract__parent__in=self.buyer_contract.get_descendants(include_self=True))
+        expected_descendant_lead_count = descendant_lead_filter.count()
+        expected_descendant_sold_count = descendant_lead_filter.filter(sold_at__isnull=False).count()
+        expected_descendant_revenue = descendant_lead_filter.filter(revenue__isnull=False).aggregate(Sum('revenue', distinct=True)).get('revenue__sum')
+        expected_descendant_margin = descendant_lead_filter.filter(margin__isnull=False).aggregate(Sum('margin', distinct=True)).get('margin__sum')
+        expected_descendant_payout = descendant_lead_filter.filter(payout__isnull=False).aggregate(Sum('payout', distinct=True)).get('payout__sum')
         expected_buyer_contract = {
-                                      'lead_count': 210,
-                                      'sold_count': 210,
-                                      'revenue': 1085,
-                                      'margin': 810,
-                                      'payout': 75,
-                                      'scrub_rate': '0.00',
-                                      'margin_percent': '0.75',
-                                      'name': 'UEI',
-                                      'id': self.buyer_contract.id,
-                                      'parent': None,
-                                      'offer_contract_count': 1,
-                                      'descendant_contract_data': {
-                                          'lead_count': None,
-                                          'sold_count': None,
-                                          'revenue': None,
-                                          'margin': None,
-                                          'payout': None,
-                                          'scrub_rate': None,
-                                          'margin_percent': None,
-                                      },
-                                      'client_data': {'id': self.buyer_client.id, 'name': 'IEC', 'slug': 'iec'},
-                                      'caps': {'id': self.buyer_contract.caps.id, 'month_caps': [], 'day_caps': []},
-                                  }
+            'lead_count': 210,
+            'sold_count': 210,
+            'revenue': 1085,
+            'margin': 810,
+            'payout': 75,
+            'scrub_rate': '0.00',
+            'margin_percent': '0.75',
+            'name': 'UEI',
+            'id': self.buyer_contract.id,
+            'parent': None,
+            'offer_contract_count': 1,
+            'descendant_contract_data': {
+                'lead_count': expected_descendant_lead_count,
+                'sold_count': expected_descendant_sold_count,
+                'revenue': round(expected_descendant_revenue),
+                'margin': round(expected_descendant_margin),
+                'payout': round(expected_descendant_payout),
+                'scrub_rate': format((expected_descendant_lead_count - expected_descendant_sold_count) / expected_descendant_lead_count * 100, '.2f'),
+                'margin_percent': format(expected_descendant_margin / expected_descendant_revenue, '.2f'),
+            },
+            'client_data': {'id': self.buyer_client.id, 'name': 'IEC', 'slug': 'iec'},
+            'caps': {'id': self.buyer_contract.caps.id, 'month_caps': [], 'day_caps': []},
+        }
         # Check total, client, first contract, and contract length
         self.assertEqual(dashboard_buyer_response.get('totals'), self.expected_dashboard_totals)
         self.assertEqual(dashboard_buyer_response.get('clients')[0]['id'], self.buyer_client.id)

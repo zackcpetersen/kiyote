@@ -168,7 +168,10 @@ class CapsClientDataSerializer(ContractParentTotalsSerializer):
 class DashboardBaseContractSerializer(DateInitSerializer):
     totals = BaseTotalsSerializer()
     clients = IdNameSlugTotalsSerializer(many=True)
-    contracts = CapsClientDataSerializer(many=True)
+    contracts = serializers.SerializerMethodField()
+
+    def get_contracts(self, data):
+        return CapsClientDataSerializer(data.contracts, many=True, start_date=self.start_date, end_date=self.end_date).data
 
 
 class LeadExportSerializer(serializers.ModelSerializer):
@@ -274,5 +277,3 @@ class LeadExportSerializer(serializers.ModelSerializer):
 
     def get_sub_campaign2(self, lead):
         return lead.lead_data.get('sub_campaign2')
-
-
