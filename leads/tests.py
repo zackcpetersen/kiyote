@@ -499,7 +499,8 @@ class LeadTests(TenantTestCase):
                      'email': mock_request_data['email'],
                      'offer': self.offer_contract.offer.pk}
         self.assertEqual(new_lead.data['submit_data'], lead_data)
-        self.assertEqual(controller.stage_order, lead_constants.INTERNAL_STAGE_ORDER)
+        self.assertEqual(controller.synchronous_stage_order, lead_constants.INTERNAL_SYNCHRONOUS_ORDER)
+        self.assertEqual(controller.async_stage_order, lead_constants.INTERNAL_ASYNCHRONOUS_ORDER)
 
     # this test makes sure the serializer is returning the lead transaction_set correctly
     def test_transaction_type_serializer(self):

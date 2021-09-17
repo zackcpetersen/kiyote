@@ -170,7 +170,6 @@ class Transaction(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     completed_at = models.DateTimeField(null=True, blank=True)
     group_uuid = models.CharField(max_length=36, editable=False)
-
     status = models.CharField(
         max_length=40, choices=leads_constants.TRANSACTION_STATUS_CHOICES)
 

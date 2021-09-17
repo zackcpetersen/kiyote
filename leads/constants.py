@@ -39,27 +39,63 @@ TRANSACTION_TYPE_CHOICES = [
     (TRANSACTION_REVENUE, 'RevenueTransaction'),
 ]
 
+# all stages
+BUYER_GROUP = (0, TRANSACTION_BUYER_GROUP, 'Buyer Group Duplicate Check', 'BuyerGroupStage')
+CAPS = (1, TRANSACTION_CAPS, 'Caps Check', 'CapStage')
+CHANNELS = (2, TRANSACTION_CHANNELS, 'Channels Check', 'ChannelStage')
+DELIVERIES = (8, TRANSACTION_DELIVERIES, 'Lead Delivery', 'DeliveryStage')
+DUPES = (3, TRANSACTION_DUPES, 'Duplicates Check', 'DuplicateStage')
+FORMS = (4, TRANSACTION_FORMS, 'Forms Check', 'FormStage')
+GEOS = (5, TRANSACTION_GEOS, 'Geos Check', 'GeoStage')
+PING_BACK = (10, TRANSACTION_PING_BACK, 'Ping Back', 'PingBackStage')
+REVENUE = (9, TRANSACTION_REVENUE, 'Revenue', 'RevenueStage')
+SUPPRESSIONS = (6, TRANSACTION_SUPPRESSIONS, 'Suppressions Check', 'SuppressionStage')
+TEST_EMAIL = (7, TRANSACTION_TEST_EMAIL, 'Test Email Check', 'TestEmailStage')
+
 INTEGRATION_STAGE_ORDER = (
-    (TRANSACTION_CHANNELS, 'Channels Check', 'ChannelStage'),
-    (TRANSACTION_SUPPRESSIONS, 'Suppressions Check', 'SuppressionStage'),
-    (TRANSACTION_DELIVERIES, 'Lead Delivery', 'DeliveryStage'),
-    (TRANSACTION_PING_BACK, 'Ping Back', 'PingBackStage'),
-    (TRANSACTION_REVENUE, 'Revenue', 'RevenueStage')
+    CHANNELS,
+    SUPPRESSIONS,
+    DELIVERIES,
+    PING_BACK,
+    REVENUE
 )
 
-INTERNAL_STAGE_ORDER = (
-    (TRANSACTION_TEST_EMAIL, 'Test Email Check', 'TestEmailStage'),
-    (TRANSACTION_CHANNELS, 'Channels Check', 'ChannelStage'),
-    (TRANSACTION_DUPES, 'Duplicates Check', 'DuplicateStage'),
-    (TRANSACTION_BUYER_GROUP, 'Buyer Group Duplicate Check', 'BuyerGroupStage'),
-    (TRANSACTION_GEOS, 'Geos Check', 'GeoStage'),
-    (TRANSACTION_FORMS, 'Forms Check', 'FormStage'),
-    (TRANSACTION_CAPS, 'Caps Check', 'CapStage'),
-    (TRANSACTION_SUPPRESSIONS, 'Suppressions Check', 'SuppressionStage'),
-    (TRANSACTION_DELIVERIES, 'Lead Delivery', 'DeliveryStage'),
-    (TRANSACTION_PING_BACK, 'Ping Back', 'PingBackStage'),
-    (TRANSACTION_REVENUE, 'Revenue', 'RevenueStage')
+INTEGRATION_SYNCHRONOUS_ORDER = (
+    CHANNELS,
+    SUPPRESSIONS
 )
+
+# Sorting by order (first arg in tuple)
+INTEGRATION_ASYNCHRONOUS_ORDER = sorted(set(INTEGRATION_STAGE_ORDER) - set(INTEGRATION_SYNCHRONOUS_ORDER),
+                                        key=lambda x: x[0])
+
+INTERNAL_STAGE_ORDER = (
+    TEST_EMAIL,
+    CHANNELS,
+    DUPES,
+    BUYER_GROUP,
+    GEOS,
+    FORMS,
+    CAPS,
+    SUPPRESSIONS,
+    DELIVERIES,
+    PING_BACK,
+    REVENUE
+)
+
+INTERNAL_SYNCHRONOUS_ORDER = (
+    CHANNELS,
+    DUPES,
+    BUYER_GROUP,
+    GEOS,
+    FORMS,
+    CAPS,
+    SUPPRESSIONS
+)
+
+# Sorting by first arg in tuple, order
+INTERNAL_ASYNCHRONOUS_ORDER = sorted(set(INTERNAL_STAGE_ORDER) - set(INTERNAL_SYNCHRONOUS_ORDER),
+                                     key=lambda x: x[0])
 
 REGEX_TYPE_INVARIANT = 'Invariant - {}'
 REGEX_TYPE_NUMBER = 'Number - (\d+)'

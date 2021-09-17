@@ -11,7 +11,7 @@ from neutron.celery import app
 
 class CapStage(StageInterface):
     @staticmethod
-    @app.task(name="CapStage")
+    @app.task(name="leads.stages.CapStage.process")
     def process(lead_pk, transaction_group_uuid):
         lead = Lead.objects.get(pk=lead_pk)
         transaction = CapTransaction(
@@ -27,7 +27,7 @@ class CapStage(StageInterface):
             transaction.status = TRANSACTION_STATUS_SUCCESS
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             transaction.save()
-            return True, transaction
+            return True, CapTransactionSerializer(transaction).data
         else:
             transaction.response = str(exceptions)
             print(transaction.response)

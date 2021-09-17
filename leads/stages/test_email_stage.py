@@ -25,7 +25,7 @@ class TestEmailStage(StageInterface):
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             transaction.status = TRANSACTION_STATUS_FAILED
             transaction.save()
-            return False, transaction
+            return False, TestEmailTransactionSerializer(transaction).data
 
         email = lead.lead_data.get('email')
         transaction.response = "Lead with email: {} is not test".format(email)

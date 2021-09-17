@@ -12,7 +12,7 @@ from neutron.celery import app
 
 class BuyerGroupStage(StageInterface):
     @staticmethod
-    @app.task(name="BuyerGroupStage")
+    @app.task(name="leads.stages.GroupStage.process")
     def process(lead_pk, transaction_group_uuid):
         lead = Lead.objects.get(pk=lead_pk)
         transaction = BuyerGroupTransaction(type=TRANSACTION_BUYER_GROUP,
@@ -27,7 +27,7 @@ class BuyerGroupStage(StageInterface):
             transaction.completed_at = datetime.datetime.now()
             transaction.status = TRANSACTION_STATUS_FAILED
             transaction.save()
-            return False, transaction
+            return False, BuyerGroupTransactionSerializer(transaction).data
         else:
             transaction.response = "BuyerGroup dupe not found for {}".format(lead.lead_data.get('email'))
             print(transaction.response)

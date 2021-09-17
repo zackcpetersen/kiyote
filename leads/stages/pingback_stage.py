@@ -11,7 +11,7 @@ from neutron.celery import app
 
 class PingBackStage(StageInterface):
     @staticmethod
-    @app.task(name="PingBackStage")
+    @app.task(name="leads.stages.PingBackStage.process")
     def process(lead_pk, transaction_group_uuid):
         lead = Lead.objects.get(pk=lead_pk)
         transaction = PingBackTransaction(type=TRANSACTION_PING_BACK,
@@ -27,7 +27,7 @@ class PingBackStage(StageInterface):
             transaction.completed_at = datetime.datetime.now()
             transaction.status = TRANSACTION_STATUS_FAILED
             transaction.save()
-            return False, transaction
+            return False, PingBackTransactionSerializer(transaction).data
 
         if ping_back:
             transaction.response = str(response)
@@ -35,7 +35,7 @@ class PingBackStage(StageInterface):
             transaction.completed_at = datetime.datetime.now()
             transaction.status = TRANSACTION_STATUS_SUCCESS
             transaction.save()
-            return True, transaction
+            return True, PingBackTransactionSerializer(transaction).data
         else:
             transaction.response = "No ping back found in partner contracts."
             print(transaction.response)

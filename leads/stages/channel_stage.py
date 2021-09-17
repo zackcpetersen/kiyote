@@ -12,7 +12,7 @@ from neutron.celery import app
 
 class ChannelStage(StageInterface):
     @staticmethod
-    @app.task(name="ChannelStage")
+    @app.task(name="leads.stages.ChannelStage.process")
     def process(lead_pk, transaction_group_uuid):
         lead = Lead.objects.get(pk=lead_pk)
         transaction = ChannelTransaction(
@@ -29,7 +29,7 @@ class ChannelStage(StageInterface):
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             transaction.status = TRANSACTION_STATUS_SUCCESS
             transaction.save()
-            return True, transaction
+            return True, ChannelTransactionSerializer(transaction).data
 
         transaction.response = str(exceptions)
         print(transaction.response)
