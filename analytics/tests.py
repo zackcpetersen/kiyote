@@ -4,7 +4,6 @@ import pytz
 import string
 
 from django.db.models import Q, Sum
-from django.db.models.functions.comparison import NullIf
 from random import choices, choice, seed, randint
 
 from accounts.models import User
