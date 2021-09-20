@@ -71,9 +71,6 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
     priority = models.IntegerField(
         default=buyer_constants.CONTRACT_PRIORITY_DEFAULT,
         choices=buyer_constants.CONTRACT_PRIORITY_CHOICES)
-    locations_hash = models.ForeignKey('locations.LocationSetHash',
-                                       null=True, blank=True,
-                                       on_delete=models.PROTECT)
     warm_call_transfer = models.BooleanField(default=False)
 
     @property
