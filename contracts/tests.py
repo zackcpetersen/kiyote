@@ -6,12 +6,12 @@ from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
-from buyers import constants as buyer_constants
 from buyers.models import BuyerContract, BuyerGroup, Offer, OfferContract
 from integrations.models import ApiIntegrationContract
 from caps.models import MonthCap, DayCap, Caps
 from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
+from contracts import exceptions as contract_exceptions
 from contracts.models import ContractRelation, Tag, Vertical
 from deliveries.models import BuyerDelivery
 from leads.models import Lead
@@ -245,6 +245,9 @@ class ContractTests(TenantTestCase):
         child_buyer.save()
 
         self.assertEqual(child_buyer.inherited_revenue_method, self.delivery_secondary)
+
+        with self.assertRaises(contract_exceptions.InvalidContractTypeException):
+            return self.partner_contract.inherited_revenue_method
 
     def test_contract_relation_caps(self):
         """

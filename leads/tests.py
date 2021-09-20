@@ -17,7 +17,7 @@ from contracts import constants as contract_constants
 from contracts.models import ContractRelation, Vertical
 from deliveries import constants as delivery_constants
 from deliveries.models import BuyerDelivery, IntegrationDelivery
-from integrations.models import ApiIntegrationContract
+from integrations.models import ApiIntegrationContract, LeadHoopIntegrationSearch, LeadHoopApiIntegration
 from leads.controllers import LeadCreationController
 from leads import constants as lead_constants
 from leads.forms import LeadDirectSubmissionForm
@@ -26,6 +26,7 @@ from leads.stages import *
 from neutron.test_utils import MockRequest
 from partners.models import Campaign, PartnerContract, PricingTier, PricingTierGroup
 from products.models.core_models import Brand, Product, ProductGroup
+from search.models import ParentSearch
 
 
 class LeadTests(TenantTestCase):
@@ -139,6 +140,53 @@ class LeadTests(TenantTestCase):
         # Login
         self.c = TenantClient(self.tenant)
         self.c.force_login(self.user)
+
+    def test_get_revenue(self):
+        # Integration contract RPL
+        self.integration_contract.rpl = Decimal(10.0)
+        self.integration_contract.save()
+        lead = Lead.objects.create(api_contract=self.integration_contract, campaign=self.campaign)
+        revenue = lead.get_revenue()
+        self.assertEqual(revenue, self.integration_contract.rpl)
+        self.integration_contract.rpl = Decimal(0.00)
+        self.integration_contract.save()
+
+        # Integration Contract Search Payout
+        parent_search = ParentSearch.objects.create(vertical=self.vertical, campaign=self.campaign)
+        integration = LeadHoopApiIntegration.objects.create(
+            name='fake integration',
+            contract=self.integration_contract,
+            search_url='www.fakesearch.com',
+            submit_url='www.fakesearch.com',
+            api_partner_code='fake',
+            api_username='fake',
+            api_password='fake', )
+        lead.data['offer_hash'] = '1234'
+        lead.data['parent_search'] = {'id': parent_search.id}
+        lead.save()
+
+        payout = '420.69'
+        integration_search = LeadHoopIntegrationSearch.objects.create(
+            integration=integration,
+            parent=parent_search,
+            lead=lead,
+            status_code=200,
+            raw_response='fake response',
+            offer_hashes={'1234': 'bunch O\' fake data'},
+            successful=True,
+            data={'1234_payout': payout})
+
+        revenue = lead.get_revenue()
+        self.assertEqual(revenue, Decimal(payout))
+
+        # Buyer contract RPL
+        self.buyer_contract.rpl = Decimal(12.0)
+        self.buyer_contract.save()
+        revenue = self.lead.get_revenue()
+        self.assertEqual(revenue, self.buyer_contract.rpl)
+
+        self.buyer_contract.rpl = Decimal(0.00)
+        self.buyer_contract.save()
 
     def test_calculate_rev_margin_payout(self):
         # Test before any metrics are set
