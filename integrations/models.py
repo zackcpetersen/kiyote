@@ -169,6 +169,11 @@ class IntegrationSearch(TimestampMixin, models.Model):
     def add_hash_dict(self, *args):
         raise NotImplementedError('Each subclassed IntegrationSearch must have a `add_hash_dict()` method')
 
+    def add_payout(self, hashed_product, payout):
+        self.data[integration_constants.payout_formatting_string.format(
+            hashed_product)] = str(payout)
+        self.save()
+
     def get_payout(self, offer_hash):
         payout_str = integration_constants.payout_formatting_string.format(offer_hash)
         payout = self.data.get(payout_str)
@@ -223,8 +228,7 @@ class LeadCurrentIntegrationSearch(IntegrationSearch):
                 results.offer_hashes.update(hash_dict)
 
                 # adding payout to self.data - used in `get_payout()` above
-                self.data[integration_constants.payout_formatting_string.format(
-                    hashed_product)] = str(offer.get('payout'))
+                self.add_payout(hashed_product, offer.get('payout'))
 
                 product_controller = response_controllers.SearchEducationProductController(
                     name=offer.get('program'),
@@ -309,8 +313,7 @@ class LeadHoopIntegrationSearch(IntegrationSearch):
                             product_group_controller.id)
                         results.offer_hashes.update(hash_dict)
                         # adding payout to self.data - used in `get_payout()` above
-                        self.data[integration_constants.payout_formatting_string.format(
-                            hashed_product)] = str(offer.get('payout'))
+                        self.add_payout(hashed_product, offer.get('payout'))
                         product_controller = response_controllers.SearchEducationProductController(
                             product_id=product.get('id'),
                             name=product.get('name'),
