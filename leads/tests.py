@@ -16,11 +16,12 @@ from clients.models import Client
 from contracts import constants as contract_constants
 from contracts.models import ContractRelation, Vertical
 from deliveries import constants as delivery_constants
-from deliveries.models import BuyerDelivery
+from deliveries.models import BuyerDelivery, IntegrationDelivery
+from integrations.models import ApiIntegrationContract
 from leads.controllers import LeadCreationController
 from leads import constants as lead_constants
 from leads.forms import LeadDirectSubmissionForm
-from leads.models import DeliveryTransaction, Lead, Reason, RegexPiece, ReasonMapping
+from leads.models import CapTransaction, DeliveryTransaction, Lead, Reason, RegexPiece, ReasonMapping
 from leads.stages import *
 from neutron.test_utils import MockRequest
 from partners.models import Campaign, PartnerContract, PricingTier, PricingTierGroup
@@ -37,6 +38,13 @@ class LeadTests(TenantTestCase):
         self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
             client=self.client, name='Utah Gyms', vertical=self.vertical)
+
+        self.integration_contract = ApiIntegrationContract.objects.create(
+            client=self.client,
+            order=1,
+            name='Integration Contract Main',
+            vertical=self.vertical
+        )
 
         # Create Tier J
         self.tier_j = PricingTierGroup.objects.create(name='Tier J')
@@ -116,6 +124,11 @@ class LeadTests(TenantTestCase):
         self.lead = Lead.objects.create(
             campaign=self.campaign, offer=self.offer, data={
                 'submit_data': {'email': 'test@gmail.com'}})
+        self.lead_secondary = Lead.objects.create(
+            campaign=self.campaign, offer=self.offer, data={
+                'submit_data': {'email': 'integration@contract.com'}
+            }
+        )
 
         self.user = User.objects.create_user(email='caps-test@gmail.com',
                                              first_name='zack',
@@ -255,7 +268,7 @@ class LeadTests(TenantTestCase):
             'regex_type': lead_constants.REGEX_VALUE_VARIABLE,
             'regex_pattern': 'this allows for data before the invariant part',
             'order': 1,
-            'reason_mapping': reason_response.json().get('id')
+            'reason_mapping': reason_mapping_response.json().get('id')
         }
         regex_response_1 = self.c.post(regex_url, regex_data)
         self.assertEqual(regex_response_1.status_code, 201)
@@ -264,7 +277,7 @@ class LeadTests(TenantTestCase):
             'regex_type': lead_constants.REGEX_VALUE_INVARIANT,
             'regex_pattern': "'success': True",
             'order': 2,
-            'reason_mapping': reason_response.json().get('id')
+            'reason_mapping': reason_mapping_response.json().get('id')
         }
         regex_response_2 = self.c.post(regex_url, regex_data)
         self.assertEqual(regex_response_2.status_code, 201)
@@ -279,6 +292,52 @@ class LeadTests(TenantTestCase):
 
         reason, match = reason_mapping.get_reason(delivery_transaction.response)
         self.assertEqual(reason.name, reason_response.json().get('name'))
+
+    def test_integration_reason_mapping(self):
+        successful_reason = Reason.objects.create(
+            name='Integration Lead Delivered successfully',
+            description='Integration lead was successful'
+        )
+
+        integration_delivery = IntegrationDelivery.objects.create(
+            type='MockHttpPostDelivery',
+            response_parser='MockResponseParser',
+            target='localhost:8000/api/submit/',
+            integration_contract=self.integration_contract
+        )
+
+        integration_delivery_response = copy.deepcopy(delivery_constants.response)
+        # create delivery transaction
+        delivery_transaction = DeliveryTransaction.objects.create(
+            group_uuid=str(uuid.uuid4()),
+            status=lead_constants.TRANSACTION_STATUS_INITIALIZED,
+            lead=self.lead_secondary,
+            # making fake response for test purposes
+            response=integration_delivery_response
+        )
+
+        reason_mapping = ReasonMapping.objects.create(
+            reason=successful_reason,
+            delivery=integration_delivery
+        )
+
+        mapping_url = '/api/reason-mapping/'
+        reason_pk = reason_mapping.pk
+        mapping_data = {
+            'reason': reason_pk,
+            'delivery': integration_delivery.id
+        }
+        reason_mapping_response = self.c.post(mapping_url, mapping_data)
+        self.assertEqual(reason_mapping_response.status_code, 201)
+
+        RegexPiece.objects.create(regex_type=lead_constants.REGEX_VALUE_INVARIANT,
+                                  regex_pattern='success',
+                                  reason_mapping=reason_mapping,
+                                  order=1)  # 'success'
+
+        reason_mapping.historic_deliveries()
+        self.assertEqual('success', reason_mapping.combined_regex)
+        self.assertTrue(Lead.objects.get(pk=delivery_transaction.lead.pk).reason)
 
     def test_historic_delivery_reason_mapping(self):
         # create leads
@@ -412,3 +471,40 @@ class LeadTests(TenantTestCase):
                      'offer': self.offer_contract.offer.pk}
         self.assertEqual(new_lead.data['submit_data'], lead_data)
         self.assertEqual(controller.stage_order, lead_constants.INTERNAL_STAGE_ORDER)
+
+    # this test makes sure the serializer is returning the lead transaction_set correctly
+    def test_transaction_type_serializer(self):
+        delivery_transaction_lead = Lead.objects.create(
+            campaign=self.campaign, offer=self.offer, data={'email': 'transactiontype@gmail.com'}
+        )
+        delivery_transaction_response = copy.deepcopy(delivery_constants.response)
+        DeliveryTransaction.objects.create(
+            group_uuid=str(uuid.uuid4()),
+            status=lead_constants.TRANSACTION_STATUS_INITIALIZED,
+            lead=delivery_transaction_lead,
+            type='DeliveryTransaction',
+            response=delivery_transaction_response
+        )
+
+        # Check that the serializer has a transaction_set, and the correct keys
+        delivery_response = self.c.get('/api/lead/{}/'.format(delivery_transaction_lead.pk))
+        lead_first_transaction = delivery_response.json().get('transaction_set')[0]
+        self.assertEqual(lead_first_transaction.get('type'), 'DeliveryTransaction')
+        self.assertTrue('response' in lead_first_transaction and 'request' in lead_first_transaction)
+
+        # Check different type of transaction
+
+        cap_transaction_lead = Lead.objects.create(
+            campaign=self.campaign, offer=self.offer, data={'email': 'captransaction@gmail.com'}
+        )
+
+        CapTransaction.objects.create(
+            type='CapTransaction',
+            lead=cap_transaction_lead, status=lead_constants.TRANSACTION_STATUS_INITIALIZED,
+            group_uuid=str(uuid.uuid4()))
+
+        cap_delivery_response = self.c.get('/api/lead/{}/'.format(cap_transaction_lead.pk))
+        cap_first_transaction = cap_delivery_response.json().get('transaction_set')[0]
+        self.assertEqual(cap_first_transaction.get('type'), 'CapTransaction')
+        self.assertTrue('response' in cap_first_transaction)
+        self.assertFalse('request' in cap_first_transaction)

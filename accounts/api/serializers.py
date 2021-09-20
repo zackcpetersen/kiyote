@@ -1,17 +1,25 @@
 from rest_framework import serializers
 
 from accounts import exceptions as account_exceptions
-from accounts.models import User
+from accounts.models import User, UserAvatar
+
+
+class UserAvatarSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = UserAvatar
+        fields = '__all__'
 
 
 class UserSerializer(serializers.ModelSerializer):
     pass_valid = serializers.BooleanField(read_only=True)
     password = serializers.CharField(required=False, write_only=True)
     is_admin = serializers.BooleanField(default=False)
+    user_avatar = UserAvatarSerializer(read_only=True)
 
     class Meta:
         model = User
-        fields = ['id', 'email', 'first_name', 'last_name', 'is_admin', 'client', 'pass_valid', 'password']
+        fields = ['id', 'email', 'first_name', 'last_name', 'is_admin', 'client', 'pass_valid', 'password',
+                  'user_avatar']
 
     def create(self, validated_data):
         return User.objects.create_user(**validated_data)

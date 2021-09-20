@@ -1,3 +1,4 @@
+import csv
 import string
 import random
 from itertools import zip_longest
@@ -25,3 +26,19 @@ def hash_obj(obj):
     if isinstance(hashed, int):
         hashed = abs(hashed)
     return str(hashed)
+
+
+def csv_parse_to_dict(csv_field, extra_fields=None, is_file=False):
+    """
+    For parsing .csv files or csv content into dictionaries
+    """
+    if is_file:
+        csv_parser = csv.DictReader(csv_field.read().decode('utf-8').splitlines(), delimiter=',')
+    else:
+        csv_parser = csv.DictReader(csv_field.decode('utf-8').splitlines(), delimiter=',')
+    if extra_fields:
+        csv_dict_list = list()
+        for row in csv_parser:
+            csv_dict_list.append({**row, **extra_fields})
+        return csv_dict_list
+    return csv_parser
