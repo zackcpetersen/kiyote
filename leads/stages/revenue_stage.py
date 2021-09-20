@@ -15,8 +15,9 @@ class RevenueStage(StageInterface):  # TODO we want to rename this stage
     @app.task(name="leads.stages.RevenueStage.process")
     def process(lead_pk, transaction_group_uuid):
         lead = Lead.objects.get(pk=lead_pk)
-        # delivery stage must happen before revenue stage
-        if DeliveryTransaction.objects.filter(group_uuid=transaction_group_uuid).exists():
+        # Must have successful deliveries for revenue
+        if DeliveryTransaction.objects.filter(group_uuid=transaction_group_uuid,
+                                              status=TRANSACTION_STATUS_SUCCESS).exists():
             transaction = RevenueTransaction(type=TRANSACTION_REVENUE,
                                              lead=lead,
                                              status=TRANSACTION_STATUS_INITIALIZED,
@@ -37,4 +38,4 @@ class RevenueStage(StageInterface):  # TODO we want to rename this stage
             transaction.save()
             return False, RevenueTransactionSerializer(transaction).data
         contract = lead.offer.contract.parent if lead.offer else lead.api_contract
-        return False, {'revenue': '{} must have deliveries or inherited deliveries to set revenue'.format(contract)}
+        return False, {'revenue': '{} must have at least one successful delivery to set revenue'.format(contract)}
