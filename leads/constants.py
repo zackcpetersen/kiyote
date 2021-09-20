@@ -43,14 +43,14 @@ TRANSACTION_TYPE_CHOICES = [
 BUYER_GROUP = (0, TRANSACTION_BUYER_GROUP, 'Buyer Group Duplicate Check', 'BuyerGroupStage')
 CAPS = (1, TRANSACTION_CAPS, 'Caps Check', 'CapStage')
 CHANNELS = (2, TRANSACTION_CHANNELS, 'Channels Check', 'ChannelStage')
-DELIVERIES = (8, TRANSACTION_DELIVERIES, 'Lead Delivery', 'DeliveryStage')
 DUPES = (3, TRANSACTION_DUPES, 'Duplicates Check', 'DuplicateStage')
 FORMS = (4, TRANSACTION_FORMS, 'Forms Check', 'FormStage')
 GEOS = (5, TRANSACTION_GEOS, 'Geos Check', 'GeoStage')
-PING_BACK = (10, TRANSACTION_PING_BACK, 'Ping Back', 'PingBackStage')
-REVENUE = (9, TRANSACTION_REVENUE, 'Revenue', 'RevenueStage')
 SUPPRESSIONS = (6, TRANSACTION_SUPPRESSIONS, 'Suppressions Check', 'SuppressionStage')
 TEST_EMAIL = (7, TRANSACTION_TEST_EMAIL, 'Test Email Check', 'TestEmailStage')
+DELIVERIES = (8, TRANSACTION_DELIVERIES, 'Lead Delivery', 'DeliveryStage')
+REVENUE = (9, TRANSACTION_REVENUE, 'Revenue', 'RevenueStage')
+PING_BACK = (10, TRANSACTION_PING_BACK, 'Ping Back', 'PingBackStage')
 
 INTEGRATION_STAGE_ORDER = (
     CHANNELS,
