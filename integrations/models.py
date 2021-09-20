@@ -131,18 +131,22 @@ class IntegrationSearch(TimestampMixin, models.Model):
     lead = models.OneToOneField('leads.Lead', blank=True, null=True,
                                 related_name='integration_search',
                                 on_delete=models.SET_NULL)
-    converted_params = models.JSONField(default=dict)
+    converted_params = models.JSONField(blank=True, null=True)
     status_code = models.PositiveSmallIntegerField()
     raw_response = models.CharField(max_length=10000)
-    request_body = models.JSONField(default=dict)
-    request_headers = models.JSONField(default=dict)
-    parsed_response = models.JSONField(default=dict)
-    standardized_response = models.JSONField(default=dict)
+    request_body = models.JSONField(blank=True, null=True)
+    request_headers = models.JSONField(blank=True, null=True)
+    parsed_response = models.JSONField(blank=True, null=True)
+    standardized_response = models.JSONField(blank=True, null=True)
     has_results = models.BooleanField(default=False)
     successful = models.BooleanField(default=False)
-    offer_hashes = models.JSONField(default=dict)
-    errors = models.JSONField(default=dict)
-    data = models.JSONField(default=dict)
+    offer_hashes = models.JSONField(blank=True, null=True)
+    errors = models.JSONField(blank=True, null=True)
+    data = models.JSONField(blank=True, null=True)
+
+    # TODO this should probably be abstract
+    # class Meta:
+    #     abstract = True
 
     @property
     def get_search_integration_type(self):
