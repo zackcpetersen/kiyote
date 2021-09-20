@@ -24,7 +24,7 @@ class LeadStageController:
 
         if self.stages:
             # for order, stage_name, stage_description, stage_class_name in self.stages:
-            for order, stage_name, stage_description, stage_class_name in self.async_stages:
+            for order, stage_name, stage_description, stage_class_name in self.stages:
                 stage = eval(stage_class_name)
                 success, transaction = stage.process(self.lead.pk, self.transaction_group_uuid)
                 successful.append(success)
