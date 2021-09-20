@@ -699,12 +699,12 @@ class ContractTests(TenantTestCase):
         self.add_tags((self.tag2, self.tag3), (ground_buyer,))
         self.add_tags((self.tag4, self.tag5), (underground_buyer,))
         self.add_tags((self.tag6, self.tag7), (offer_contract,))
-        self.assertEqual(list(sky_buyer.inherited_tags),[self.tag0, self.tag1])
+        self.assertEqual(list(sky_buyer.inherited_tags), [self.tag0, self.tag1])
         self.assertEqual(list(ground_buyer.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3])
-        self.assertEqual(list(underground_buyer.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3,
-                                            self.tag4, self.tag5])
-        self.assertEqual(list(offer_contract.inherited_tags), [self.tag0, self.tag1,
-                                            self.tag2, self.tag3, self.tag4, self.tag5, self.tag6, self.tag7])
+        self.assertEqual(list(underground_buyer.inherited_tags),
+                         [self.tag0, self.tag1, self.tag2, self.tag3, self.tag4, self.tag5])
+        self.assertEqual(list(offer_contract.inherited_tags),
+                         [self.tag0, self.tag1, self.tag2, self.tag3, self.tag4, self.tag5, self.tag6, self.tag7])
 
     def test_partner_contract_inherited_tags(self):
         sky_partner = PartnerContract.objects.create(
@@ -726,8 +726,8 @@ class ContractTests(TenantTestCase):
         self.add_tags((self.tag4, self.tag5), (underground_partner,))
         self.assertEqual(list(sky_partner.inherited_tags), [self.tag0, self.tag1])
         self.assertEqual(list(ground_partner.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3])
-        self.assertEqual(list(underground_partner.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3,
-                                            self.tag4, self.tag5])
+        self.assertEqual(list(underground_partner.inherited_tags),
+                         [self.tag0, self.tag1, self.tag2, self.tag3, self.tag4, self.tag5])
 
     def test_api_integration_contract_inherited_tags(self):
         sky_api_integration = ApiIntegrationContract.objects.create(
@@ -755,8 +755,8 @@ class ContractTests(TenantTestCase):
         self.add_tags((self.tag4, self.tag5), (underground_api_integration,))
         self.assertEqual(list(sky_api_integration.inherited_tags), [self.tag0, self.tag1])
         self.assertEqual(list(ground_api_integration.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3])
-        self.assertEqual(list(underground_api_integration.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3,
-                                            self.tag4, self.tag5])
+        self.assertEqual(list(underground_api_integration.inherited_tags),
+                         [self.tag0, self.tag1, self.tag2, self.tag3, self.tag4, self.tag5])
 
     def add_tags(self, tags, contracts):
         for contract_instance in contracts:
