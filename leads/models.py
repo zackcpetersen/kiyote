@@ -154,10 +154,11 @@ class Lead(DeletionProtectionMixin, models.Model):
         if self.offer:
             contract_with_relation = self.campaign.contract.get_ancestors(
                 include_self=True, ascending=True).filter(contract_relations__isnull=False).first()
-            relation = contract_with_relation.contract_relations.filter(
-                buyer_contract=self.offer.contract.parent).first()
-            if relation and relation.pricing_tier_group:
-                return relation.pricing_tier_group.get_applicable_tier(self.revenue)
+            if contract_with_relation:
+                relation = contract_with_relation.contract_relations.filter(
+                    buyer_contract=self.offer.contract.parent).first()
+                if relation and relation.pricing_tier_group:
+                    return relation.pricing_tier_group.get_applicable_tier(self.revenue)
         return None
 
     def calculate_rev_margin_payout(self):
