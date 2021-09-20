@@ -142,7 +142,7 @@ class IntegrationSearch(TimestampMixin, models.Model):
     successful = models.BooleanField(default=False)
     offer_hashes = models.JSONField(blank=True, null=True)
     errors = models.JSONField(blank=True, null=True)
-    data = models.JSONField(blank=True, null=True)
+    data = models.JSONField(default=dict)
 
     # TODO this should probably be abstract
     # class Meta:

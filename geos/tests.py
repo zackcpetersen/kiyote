@@ -534,14 +534,8 @@ class GeoApiTest(TenantTestCase):
         })
         invalid_location_codes = set(
             loc.strip() for loc in locations_flat_list.split(','))
-        self.assertEqual(
-            locations_not_in_db_response.json(),
-            {
-                'valid_locations': [],
-                'invalid_locations': list(invalid_location_codes),
-                'inherited_locations': []
-            }
-        )
+        actual = sorted(locations_not_in_db_response.json().get('invalid_locations'))
+        self.assertEqual(actual, sorted(list(invalid_location_codes)))
 
     def test_location_not_found_in_geo(self):
         location1 = Location.objects.create(
