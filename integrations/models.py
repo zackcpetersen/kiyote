@@ -170,7 +170,7 @@ class IntegrationSearch(TimestampMixin, models.Model):
         payout = self.data.get(payout_str)
         try:
             return Decimal(payout)
-        except [TypeError, InvalidOperation]:
+        except (TypeError, InvalidOperation):
             return Decimal(0.00)
 
 
