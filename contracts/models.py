@@ -78,8 +78,11 @@ class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledSt
     @property
     def inherited_revenue_method(self):
         contract, class_name = self.get_contract_type()
-        return contract.get_ancestors(include_self=True, ascending=True).filter(
-            revenue_method__isnull=False).first().revenue_method
+        if class_name in ['BuyerContract', 'ApiIntegrationContract']:
+            return contract.get_ancestors(include_self=True, ascending=True).filter(
+                revenue_method__isnull=False).first().revenue_method
+        msg = 'Only Buyer and Integration Contracts can have a revenue method'
+        raise contract_exceptions.InvalidContractTypeException(msg)
 
     @property
     def inherited_fields(self):

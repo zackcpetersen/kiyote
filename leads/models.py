@@ -108,6 +108,10 @@ class Lead(DeletionProtectionMixin, models.Model):
         return self.offer.product.product_group.campus
 
     def get_revenue(self):
+        """
+        Internal Offer should look for RPL (in self or ancestors)
+        External offer should look for RPL, then try to find an payout in search if RPL doesn't exist
+        """
         if self.offer:
             # internal submit - get RPL
             for contract in self.offer.contract.parent.get_ancestors(
@@ -118,11 +122,17 @@ class Lead(DeletionProtectionMixin, models.Model):
         # external submit - grab from integration_search.data
         parent_search = self.data.get('parent_search')
         offer_hash = self.data.get('offer_hash')
-        if self.api_contract and parent_search and offer_hash:
-            external_searches = ParentSearch.objects.get(
-                pk=parent_search.get('id')).integration_searches.filter(data__icontains=offer_hash)
-            if external_searches.exists():
-                return external_searches.first().get_payout(offer_hash)
+        if self.api_contract:
+            if self.api_contract.rpl:
+                return self.api_contract.rpl
+            if parent_search and offer_hash:
+                external_searches = ParentSearch.objects.get(
+                    pk=parent_search.get('id')).integration_searches.filter(data__icontains=offer_hash)
+                external_search = external_searches.first()
+                if external_search:
+                    return external_search.get_payout(offer_hash)
+
+        return Decimal(0.00)
 
     def calculate_payout(self):
         pricing_tier = self.get_custom_pricing_tier()

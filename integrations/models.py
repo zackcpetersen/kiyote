@@ -1,3 +1,5 @@
+from decimal import Decimal, InvalidOperation
+
 from django.db import models
 
 from buyers.mixins import ContractSuppressionMixin, ContractGeosMixin
@@ -24,6 +26,7 @@ class ApiIntegrationContract(integration_mixins.ApiIntegrationContractCapsMixin,
     order = models.PositiveIntegerField()
     revenue_method = models.ForeignKey('deliveries.IntegrationDelivery', null=True,
                                        blank=True, on_delete=models.SET_NULL)
+    rpl = models.DecimalField(max_digits=20, decimal_places=2, default=0.00)
 
     def is_vendable(self, data, partner_contract):
         channel_allowed, channel_exceptions = self.check_channels(partner_contract)
@@ -164,7 +167,11 @@ class IntegrationSearch(TimestampMixin, models.Model):
 
     def get_payout(self, offer_hash):
         payout_str = integration_constants.payout_formatting_string.format(offer_hash)
-        return self.data.get(payout_str)
+        payout = self.data.get(payout_str)
+        try:
+            return Decimal(payout)
+        except [TypeError, InvalidOperation]:
+            return Decimal(0.00)
 
 
 class LeadCurrentIntegrationSearch(IntegrationSearch):
