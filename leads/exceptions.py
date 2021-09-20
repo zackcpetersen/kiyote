@@ -15,7 +15,7 @@ class SubmissionException(APIException):
         self.detail = str(message)
 
 
-class RevenuePayoutRequiredException(APIException):
+class RevenueRequiredException(APIException):
     status_code = 409
 
     def __init__(self, lead_pk):

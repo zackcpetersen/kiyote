@@ -15,9 +15,9 @@ class Lead(DeletionProtectionMixin, models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     sold_at = models.DateTimeField(null=True)
 
-    margin = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
-    payout = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
-    revenue = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
+    margin = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal(0.0))
+    payout = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal(0.0))
+    revenue = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal(0.0))
 
     data = models.JSONField(default=dict)
 
@@ -146,9 +146,9 @@ class Lead(DeletionProtectionMixin, models.Model):
         return Decimal(0.0)
 
     def calculate_margin(self):
-        if self.revenue and self.payout:
+        if self.revenue:
             return self.revenue - self.payout
-        raise leads_exceptions.RevenuePayoutRequiredException(self.pk)
+        raise leads_exceptions.RevenueRequiredException(self.pk)
 
     def get_custom_pricing_tier(self):
         if self.offer:

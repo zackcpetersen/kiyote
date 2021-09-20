@@ -20,6 +20,7 @@ from deliveries.models import BuyerDelivery, IntegrationDelivery
 from integrations.models import ApiIntegrationContract, LeadHoopIntegrationSearch, LeadHoopApiIntegration
 from leads.controllers import LeadCreationController
 from leads import constants as lead_constants
+from leads import exceptions as lead_exceptions
 from leads.forms import LeadDirectSubmissionForm
 from leads.models import CapTransaction, DeliveryTransaction, Lead, Reason, RegexPiece, ReasonMapping
 from leads.stages import *
@@ -140,6 +141,17 @@ class LeadTests(TenantTestCase):
         # Login
         self.c = TenantClient(self.tenant)
         self.c.force_login(self.user)
+
+    def test_revenue_payout_margin_exception(self):
+        lead = Lead.objects.create()
+        with self.assertRaises(lead_exceptions.RevenueRequiredException):
+            lead.calculate_margin()
+
+        revenue = Decimal(10.00)
+        lead.revenue = revenue
+        lead.margin = lead.calculate_margin()
+        lead.save()
+        self.assertEqual(lead.margin, revenue)
 
     def test_get_revenue(self):
         # Integration contract RPL
