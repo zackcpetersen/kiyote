@@ -40,12 +40,12 @@ TRANSACTION_TYPE_CHOICES = [
 ]
 
 # all stages
-BUYER_GROUP = (0, TRANSACTION_BUYER_GROUP, 'Buyer Group Duplicate Check', 'BuyerGroupStage')
-CAPS = (1, TRANSACTION_CAPS, 'Caps Check', 'CapStage')
+GEOS = (0, TRANSACTION_GEOS, 'Geos Check', 'GeoStage')
+FORMS = (1, TRANSACTION_FORMS, 'Forms Check', 'FormStage')
 CHANNELS = (2, TRANSACTION_CHANNELS, 'Channels Check', 'ChannelStage')
 DUPES = (3, TRANSACTION_DUPES, 'Duplicates Check', 'DuplicateStage')
-FORMS = (4, TRANSACTION_FORMS, 'Forms Check', 'FormStage')
-GEOS = (5, TRANSACTION_GEOS, 'Geos Check', 'GeoStage')
+CAPS = (3, TRANSACTION_CAPS, 'Caps Check', 'CapStage')
+BUYER_GROUP = (5, TRANSACTION_BUYER_GROUP, 'Buyer Group Duplicate Check', 'BuyerGroupStage')
 SUPPRESSIONS = (6, TRANSACTION_SUPPRESSIONS, 'Suppressions Check', 'SuppressionStage')
 TEST_EMAIL = (7, TRANSACTION_TEST_EMAIL, 'Test Email Check', 'TestEmailStage')
 DELIVERIES = (8, TRANSACTION_DELIVERIES, 'Lead Delivery', 'DeliveryStage')
