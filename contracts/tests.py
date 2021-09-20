@@ -6,12 +6,12 @@ from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
-from buyers import constants as buyer_constants
 from buyers.models import BuyerContract, BuyerGroup, Offer, OfferContract
 from integrations.models import ApiIntegrationContract
 from caps.models import MonthCap, DayCap, Caps
 from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
+from contracts import exceptions as contract_exceptions
 from contracts.models import ContractRelation, Tag, Vertical
 from deliveries.models import BuyerDelivery
 from leads.models import Lead
@@ -232,6 +232,22 @@ class ContractTests(TenantTestCase):
         self.copy_integration_suppression_api = '/api/copy-integration-suppressions/'
         self.schedule_buyer_contract_api = '/api/schedule-start/buyers/'
         self.schedule_partner_contract_api = '/api/schedule-start/partners/'
+
+    def test_inherited_revenue_method(self):
+        self.assertEqual(self.buyer_contract.revenue_method, self.delivery_main)
+
+        child_buyer = BuyerContract.objects.create(
+            parent=self.buyer_contract, client=self.client, name='Child buyer', vertical=self.vertical)
+
+        self.assertEqual(child_buyer.inherited_revenue_method, self.delivery_main)
+
+        child_buyer.revenue_method = self.delivery_secondary
+        child_buyer.save()
+
+        self.assertEqual(child_buyer.inherited_revenue_method, self.delivery_secondary)
+
+        with self.assertRaises(contract_exceptions.InvalidContractTypeException):
+            return self.partner_contract.inherited_revenue_method
 
     def test_contract_relation_caps(self):
         """
@@ -686,12 +702,12 @@ class ContractTests(TenantTestCase):
         self.add_tags((self.tag2, self.tag3), (ground_buyer,))
         self.add_tags((self.tag4, self.tag5), (underground_buyer,))
         self.add_tags((self.tag6, self.tag7), (offer_contract,))
-        self.assertEqual(list(sky_buyer.inherited_tags),[self.tag0, self.tag1])
+        self.assertEqual(list(sky_buyer.inherited_tags), [self.tag0, self.tag1])
         self.assertEqual(list(ground_buyer.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3])
-        self.assertEqual(list(underground_buyer.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3,
-                                            self.tag4, self.tag5])
-        self.assertEqual(list(offer_contract.inherited_tags), [self.tag0, self.tag1,
-                                            self.tag2, self.tag3, self.tag4, self.tag5, self.tag6, self.tag7])
+        self.assertEqual(list(underground_buyer.inherited_tags),
+                         [self.tag0, self.tag1, self.tag2, self.tag3, self.tag4, self.tag5])
+        self.assertEqual(list(offer_contract.inherited_tags),
+                         [self.tag0, self.tag1, self.tag2, self.tag3, self.tag4, self.tag5, self.tag6, self.tag7])
 
     def test_partner_contract_inherited_tags(self):
         sky_partner = PartnerContract.objects.create(
@@ -713,8 +729,8 @@ class ContractTests(TenantTestCase):
         self.add_tags((self.tag4, self.tag5), (underground_partner,))
         self.assertEqual(list(sky_partner.inherited_tags), [self.tag0, self.tag1])
         self.assertEqual(list(ground_partner.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3])
-        self.assertEqual(list(underground_partner.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3,
-                                            self.tag4, self.tag5])
+        self.assertEqual(list(underground_partner.inherited_tags),
+                         [self.tag0, self.tag1, self.tag2, self.tag3, self.tag4, self.tag5])
 
     def test_api_integration_contract_inherited_tags(self):
         sky_api_integration = ApiIntegrationContract.objects.create(
@@ -742,8 +758,8 @@ class ContractTests(TenantTestCase):
         self.add_tags((self.tag4, self.tag5), (underground_api_integration,))
         self.assertEqual(list(sky_api_integration.inherited_tags), [self.tag0, self.tag1])
         self.assertEqual(list(ground_api_integration.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3])
-        self.assertEqual(list(underground_api_integration.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3,
-                                            self.tag4, self.tag5])
+        self.assertEqual(list(underground_api_integration.inherited_tags),
+                         [self.tag0, self.tag1, self.tag2, self.tag3, self.tag4, self.tag5])
 
     def add_tags(self, tags, contracts):
         for contract_instance in contracts:

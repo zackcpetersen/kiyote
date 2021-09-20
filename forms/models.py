@@ -7,7 +7,6 @@ from forms import exceptions as form_exceptions
 from neutron.mixins import DeletionProtectionMixin, TimestampMixin
 
 
-# Base Fields
 class BaseField(TimestampMixin, DeletionProtectionMixin, models.Model):
     name = models.CharField(
         verbose_name='Form Field Name',
@@ -107,7 +106,6 @@ class BaseHiddenField(BaseField):
         return 'BaseHiddenField: {}'.format(self.name)
 
 
-# Form and Fields
 class Form(models.Model):
     def __str__(self):
         return 'Form: {} ({})'.format(self.pk, self.fields.count())

@@ -22,7 +22,7 @@ class LeadIdNameCodeSerializer(LeadIdNameSerializer):
     code = serializers.CharField(max_length=255)
 
 
-class TransactionRelatedField(serializers.RelatedField):
+class TransactionRelatedField(serializers.Serializer):
     def to_representation(self, transaction):
         # ex: model Transaction will become TransactionSerializer
         transaction_type = transaction.get_type_transaction

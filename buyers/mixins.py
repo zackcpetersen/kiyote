@@ -411,6 +411,9 @@ class ContractGeosMixin(models.Model):
     geo = models.OneToOneField(Geo, null=True, blank=True,
                                on_delete=models.SET_NULL)
     toggle_geo_inheritance = models.BooleanField(default=True)
+    locations_hash = models.ForeignKey('locations.LocationSetHash',
+                                       null=True, blank=True,
+                                       on_delete=models.PROTECT)
 
     class Meta:
         abstract = True
@@ -424,28 +427,23 @@ class ContractGeosMixin(models.Model):
     @property
     def inherited_locations(self):
         """
-        If self is an OfferContract, this WILL NOT return
-        self.geo.locations - only parent/ancestor locations
-
         Returns queryset of Location objects
         """
         contract, class_name = self.get_contract_type()
-        contracts = contract.get_ancestors(include_self=True).filter(
-            geo__locations__isnull=False).distinct()
-        inherited_locations = Location.objects.none()
-        for contract in contracts:
-            # since buyercontract and offercontract are two separate models which
-            # inherit base contract, need to annotate using specific model names
-            if hasattr(contract, 'buyercontract'):
-                contract_id_reference = 'geo__buyercontract__id'
-                contract_name_reference = 'geo__buyercontract__name'
-            else:
-                contract_id_reference = 'geo__offercontract__id'
-                contract_name_reference = 'geo__offercontract__name'
-            inherited_locations |= contract.geo.locations.annotate(
-                contract_id=models.F(contract_id_reference),
-                contract_name=models.F(contract_name_reference))
-        return inherited_locations
+        if class_name in ['BuyerContract', 'OfferContract']:
+            contracts = contract.get_ancestors(include_self=True).filter(
+                geo__locations__isnull=False).distinct()
+            inherited_locations = Location.objects.none()
+            for contract in contracts:
+                inherited_locations |= contract.geo.locations.annotate(
+                    contract_id=models.F('geo__buyercontract__id'),
+                    contract_name=models.F('geo__buyercontract__name'))
+            if class_name == 'OfferContract':
+                inherited_locations |= self.geo.locations.annotate(
+                    contract_id=models.F('geo__offercontract__id'),
+                    contract_name=models.F('geo__offercontract__name'))
+            return inherited_locations
+        raise Exception('Only Buyer and Offer Contracts can have Geos/Locations')
 
     @property
     def inherited_location_contracts(self):
@@ -545,7 +543,6 @@ class ContractGeosMixin(models.Model):
 
     @staticmethod
     def location_elastic_search(elastic, contract):
-        contract, _ = contract.get_contract_type()
         res = elastic.conn.search(
             filter_path=['hits.hits._source'],
             size=elastic.DEFAULT_ROW_LIMIT,

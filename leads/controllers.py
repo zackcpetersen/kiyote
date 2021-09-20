@@ -5,7 +5,6 @@ from django.http import QueryDict
 from leads.api.serializers import LeadDataSerializer
 from leads import constants as lead_constants
 from leads.models import Lead, LeadRequest
-from neutron.celery import app
 
 # LEAVE IMPORTED STAGES EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
 from integrations.models import LeadCurrentIntegrationSearch
@@ -13,25 +12,31 @@ from leads.stages import *
 
 
 class LeadStageController:
-    def __init__(self, lead, stages):
+    def __init__(self, lead, stages, async_stages):
         self.lead = lead
         self.stages = stages
+        self.async_stages = async_stages
         self.transaction_group_uuid = str(uuid.uuid4())
 
-    def execute_stages(self, task=False):
-        for stage_name, stage_description, stage_class_name in self.stages:
-            stage = eval(stage_class_name)
-            print(stage)
-            success, transaction = stage.process(self.lead.pk, self.transaction_group_uuid)
-            if success:
-                continue
-            else:
-                for stage_name, stage_description, stage_class_name in self.stages:
-                    stage = eval(stage_class_name).process(self.lead.pk, self.transaction_group_uuid)
-        # TODO return if lead was successful or not
+    def execute_stages(self):
+        successful = []
+        failed_transactions = []
 
-    def execute_stage(self, lead, stage, task=False):
-        success, transaction = stage.process(self.lead.pk, self.transaction_group_uuid)
+        if self.stages:
+            # for order, stage_name, stage_description, stage_class_name in self.stages:
+            for order, stage_name, stage_description, stage_class_name in self.async_stages:
+                stage = eval(stage_class_name)
+                success, transaction = stage.process(self.lead.pk, self.transaction_group_uuid)
+                successful.append(success)
+                if not success:
+                    failed_transactions.append(transaction)
+
+        if (all(successful) or successful == []) and self.async_stages:
+            for order, stage_name, stage_description, stage_class_name in self.async_stages:
+                stage = eval(stage_class_name)
+                stage.process(self.lead.pk, self.transaction_group_uuid)
+
+        return all(successful), failed_transactions
 
 
 class LeadCreationController:
@@ -61,7 +66,8 @@ class LeadCreationController:
 
         if self.external_search:
             # Submitting to ApiContract
-            self.stage_order = lead_constants.INTEGRATION_STAGE_ORDER
+            self.synchronous_stage_order = lead_constants.INTEGRATION_SYNCHRONOUS_ORDER
+            self.async_stage_order = lead_constants.INTEGRATION_ASYNCHRONOUS_ORDER
             self.lead.api_contract = self.external_search.integration.contract
             lead_data = form.cleaned_data.get('external_search').offer_hashes.get(
                 form.cleaned_data['offer_hash'])
@@ -71,7 +77,8 @@ class LeadCreationController:
                 self.lead, lead_data, self.external_search)
         else:
             # Submitting to internal offer
-            self.stage_order = lead_constants.INTERNAL_STAGE_ORDER
+            self.synchronous_stage_order = lead_constants.INTERNAL_SYNCHRONOUS_ORDER
+            self.async_stage_order = lead_constants.INTERNAL_ASYNCHRONOUS_ORDER
             self.lead.offer = self.form_data['offer']
             form_data = form.data.dict() if isinstance(form.data, QueryDict) else form.data
             lead_data = {**form_data, **form.custom_clean()}
@@ -79,7 +86,8 @@ class LeadCreationController:
         self.lead.save()
 
         self.stage_status = {'lead_id': self.lead.pk,
-                             'successful': False}
+                             'successful': False,
+                             'transactions': []}
 
     @staticmethod
     def remove_internal_fields(lead_data, form):

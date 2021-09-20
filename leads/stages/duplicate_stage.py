@@ -12,7 +12,7 @@ from neutron.celery import app
 
 class DuplicateStage(StageInterface):
     @staticmethod
-    @app.task(name="DuplicateStage")
+    @app.task(name="leads.stages.DuplicateStage.process")
     def process(lead_pk, transaction_group_uuid):
         lead = Lead.objects.get(pk=lead_pk)
         transaction = DuplicateTransaction(type=TRANSACTION_DUPES,
@@ -33,7 +33,7 @@ class DuplicateStage(StageInterface):
             print(transaction.response)
             transaction.status = TRANSACTION_STATUS_FAILED
             transaction.save()
-            return False, transaction
+            return False, DuplicateTransactionSerializer(transaction).data
         else:
             transaction.response = "Dupe check passed."
             print(transaction.response)

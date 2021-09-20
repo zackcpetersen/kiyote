@@ -12,7 +12,7 @@ from neutron.celery import app
 
 class SuppressionStage(StageInterface):
     @staticmethod
-    @app.task(name="SuppressionStage")
+    @app.task(name="leads.stages.SuppressionStage.process")
     def process(lead_pk, transaction_group_uuid):
         lead = Lead.objects.get(pk=lead_pk)
         transaction = SuppressionTransaction(
@@ -29,7 +29,7 @@ class SuppressionStage(StageInterface):
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             transaction.status = TRANSACTION_STATUS_SUCCESS
             transaction.save()
-            return True, transaction
+            return True, SuppressionTransactionSerializer(transaction).data
         else:
             transaction.response = str(exceptions)
             print(transaction.response)
