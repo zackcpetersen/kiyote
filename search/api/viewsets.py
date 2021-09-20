@@ -64,7 +64,7 @@ class SearchView(views.APIView):
     def find_internal_offers(self, vertical_form):
         vertical_form_data = vertical_form.cleaned_data
         vendable_buyer_contracts = self.find_buyer_contracts(
-            form_data=vertical_form_data)
+            form_data=vertical_form_data).prefetch_related('offer_contracts__offer')
 
         vendable_offer_contracts = self.find_offer_contracts(
             vertical_form_data=vertical_form_data,
