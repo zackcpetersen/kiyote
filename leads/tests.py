@@ -142,6 +142,23 @@ class LeadTests(TenantTestCase):
         self.c = TenantClient(self.tenant)
         self.c.force_login(self.user)
 
+    def test_stage_ordering(self):
+        expected = (
+            lead_constants.GEOS,
+            lead_constants.FORMS,
+            lead_constants.CHANNELS,
+            lead_constants.DUPES,
+            lead_constants.CAPS,
+            lead_constants.BUYER_GROUP,
+            lead_constants.SUPPRESSIONS,
+            lead_constants.TEST_EMAIL,
+            lead_constants.DELIVERIES,
+            lead_constants.REVENUE,
+            lead_constants.PING_BACK
+        )
+
+        self.assertEqual(expected, lead_constants.INTERNAL_STAGE_ORDER)
+
     def test_revenue_payout_margin_exception(self):
         lead = Lead.objects.create()
         with self.assertRaises(lead_exceptions.RevenueRequiredException):

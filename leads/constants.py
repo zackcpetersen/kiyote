@@ -70,26 +70,26 @@ INTEGRATION_ASYNCHRONOUS_ORDER = sorted(set(INTEGRATION_STAGE_ORDER) - set(INTEG
                                         key=lambda x: x[0])
 
 INTERNAL_STAGE_ORDER = (
-    TEST_EMAIL,
-    CHANNELS,
-    DUPES,
-    BUYER_GROUP,
     GEOS,
     FORMS,
+    CHANNELS,
+    DUPES,
     CAPS,
+    BUYER_GROUP,
     SUPPRESSIONS,
+    TEST_EMAIL,
     DELIVERIES,
-    PING_BACK,
-    REVENUE
+    REVENUE,
+    PING_BACK
 )
 
 INTERNAL_SYNCHRONOUS_ORDER = (
-    CHANNELS,
-    DUPES,
-    BUYER_GROUP,
     GEOS,
     FORMS,
+    CHANNELS,
+    DUPES,
     CAPS,
+    BUYER_GROUP,
     SUPPRESSIONS
 )
 
