@@ -233,6 +233,19 @@ class ContractTests(TenantTestCase):
         self.schedule_buyer_contract_api = '/api/schedule-start/buyers/'
         self.schedule_partner_contract_api = '/api/schedule-start/partners/'
 
+    def test_inherited_revenue_method(self):
+        self.assertEqual(self.buyer_contract.revenue_method, self.delivery_main)
+
+        child_buyer = BuyerContract.objects.create(
+            parent=self.buyer_contract, client=self.client, name='Child buyer', vertical=self.vertical)
+
+        self.assertEqual(child_buyer.inherited_revenue_method, self.delivery_main)
+
+        child_buyer.revenue_method = self.delivery_secondary
+        child_buyer.save()
+
+        self.assertEqual(child_buyer.inherited_revenue_method, self.delivery_secondary)
+
     def test_contract_relation_caps(self):
         """
         Test Caps stays same after save
