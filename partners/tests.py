@@ -500,8 +500,8 @@ class PartnerContractTests(TenantTestCase):
                     'vertical': self.partner_contract.vertical, 'channel': self.partner_contract.channel,
                     'pricing_tier_group': self.partner_contract.pricing_tier_group,
                     'inherited_tags': list(self.partner_contract.inherited_tags),
-                    'tags': list(self.partner_contract.tags.all())}
-
+                    'tags': list(self.partner_contract.tags.all()),
+                    'watched_by': []}
 
         self.assertDictEqual(partner_response.json(), expected)
 

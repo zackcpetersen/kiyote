@@ -9,7 +9,7 @@ from buyers.models import BuyerContract
 from caps.controllers import ContractCapsCalendarController
 from caps.models import Caps
 from contracts.api.serializers import CopyContractRelationSerializer, ContractRelationSerializer, \
-    SuppressionUpdateSerializer, VerticalSerializer, TagSerializer
+    SuppressionUpdateSerializer, VerticalSerializer, TagSerializer, WatchedContractsSerializer
 from contracts.forms import BulkUpdateSuppressionsForm, ContractRelationCapsForm, CopyBuyerContractSuppressionForm, \
     CopyPartnerContractSuppressionForm, CopyIntegrationContractSuppressionForm
 from contracts.models import ContractRelation, Vertical, Tag
@@ -150,3 +150,11 @@ class TagViewSet(viewsets.ModelViewSet):
 
     queryset = Tag.objects.all()
     serializer_class = TagSerializer
+
+
+class WatchedContractsViewSet(views.APIView):
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        serializer = WatchedContractsSerializer(request.user)
+        return Response(status=200, data=serializer.data)
