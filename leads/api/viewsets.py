@@ -7,7 +7,7 @@ from accounts.permissions import IsAdmin
 from leads.api import serializers as lead_serializers
 from leads.controllers import LeadCreationController, LeadStageController
 from leads.exceptions import SubmissionException
-from leads.forms import LeadDirectSubmissionForm, LeadSubmitForm
+from leads.forms import LeadDirectSubmissionForm, LeadSubmitForm, RestartStagesForm
 from leads import models as lead_models
 
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
@@ -48,6 +48,22 @@ class DirectSubmissionView(BaseSubmissionView):
             lead_controller = LeadCreationController(form=form, request=request,
                                                      campaign=form.cleaned_data.get('campaign'))
             return super(DirectSubmissionView, self).post(lead_controller=lead_controller)
+        return Response(status=400, data=form.errors)
+
+
+class RestartStagesView(views.APIView):
+    def post(self, request):
+        form = RestartStagesForm(request.data)
+        if form.is_valid():
+            valid_transactions = form.cleaned_data.get('transactions')
+            if valid_transactions:
+                stages = form.cleaned_data.get('stages')
+                stage_controller = LeadStageController(lead=form.cleaned_data['lead'], stages=None,
+                                                       async_stages=stages)
+                stage_controller.execute_stages()
+                return Response(status=200, data={'stages': '{} are now queued'.format(
+                    [stage[3] for stage in stages])})
+            return Response(status=409, data={'stages': 'Successful stages cannot be re-run!'})
         return Response(status=400, data=form.errors)
 
 
