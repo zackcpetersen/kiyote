@@ -23,7 +23,6 @@ class LeadStageController:
         failed_transactions = []
 
         if self.stages:
-            # for order, stage_name, stage_description, stage_class_name in self.stages:
             for order, stage_name, stage_description, stage_class_name in self.stages:
                 stage = eval(stage_class_name)
                 success, transaction = stage.process(self.lead.pk, self.transaction_group_uuid)
@@ -34,7 +33,7 @@ class LeadStageController:
         if (all(successful) or successful == []) and self.async_stages:
             for order, stage_name, stage_description, stage_class_name in self.async_stages:
                 stage = eval(stage_class_name)
-                stage.process.delay(self.lead.pk, self.transaction_group_uuid)
+                stage.process.apply_async((self.lead.pk, self.transaction_group_uuid))
 
         return all(successful), failed_transactions
 
