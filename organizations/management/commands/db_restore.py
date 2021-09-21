@@ -275,12 +275,42 @@ class Command(BaseCommand):
             type=RawJsonHttpPostDelivery.label(), integration_contract=self.integration_contract_degreescout,
             response_parser=LeadCurrentResponseParser)
 
-    def create_leads(self):
+    def create_lead(self, campaign, integration=None, offer_contract=None):
         first_names = ['Alexa', 'Kayden', 'Janiyah', 'Alden', 'Amara', 'Julianna', 'Teresa', 'Mark', 'Cason', 'Phoenix', 'August', 'Jocelynn',]
         last_names = ['Conway', 'Brock', 'Olson', 'Esparza', 'Carson', 'Choi', 'Baird', 'Mason', 'Morris', 'Benitez', 'Cantu', 'Gonzales',]
         states = ['AL', 'AK', 'AS', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FM', 'FL', 'GA', 'GU', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MH', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'MP', 'OH', 'OK', 'OR', 'PW', 'PA', 'PR', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VI', 'VA', 'WA', 'WV', 'WI', 'WY',]
         street_names = ['Cypress Court', '6th Avenue', 'Fawn Court', '5th Avenue', 'Fairview Road', 'Williams Street', 'Briarwood Court', 'Main Street West', 'Summit Avenue', 'Jackson Street', 'Fieldstone Drive', 'Morris Street',]
         cities = ['Ely', 'Altus', 'Seward', 'Pocatello', 'Muskogee', 'El Centro', 'Dothan', 'College Park', 'Saugus', 'Charles Town',]
+        for day in self.date_range(self.start_date, self.end_date):
+            email = ''.join(choices(string.ascii_letters + string.digits, k=10)) + '@gmail.com'
+            revenue = randint(20, 50)
+            payout = randint(10, 15)
+            margin = revenue - payout
+            address = str(randint(100, 9999)) + ' ' + choice(street_names)
+            lead = Lead.objects.create(
+                revenue=revenue,
+                payout=payout,
+                margin=margin,
+                data={
+                    'email': email,
+                    'first_name': choice(first_names),
+                    'last_name': choice(last_names),
+                    'address': address,
+                    'city': choice(cities),
+                    'state': choice(states),
+                    'postal_code': randint(11111, 99999),
+                    'phone': randint(1111111111, 9999999999),
+                    'year_birth': randint(1978, 2006),
+                    'hs_grad_year': randint(1995, 2021)
+                },
+                campaign=campaign,
+                api_contract=integration if integration else None,
+                offer=offer_contract.offer if offer_contract else None,
+                sold_at=day)
+            lead.created_at = day
+            lead.save()
+
+    def create_leads(self):
         for campaign in [self.campaign_contract,
                          self.campaign_child1,
                          self.campaign_child2,
@@ -288,6 +318,10 @@ class Command(BaseCommand):
                          self.campaign_descendant2,
                          self.campaign_deep_descendant1,
                          self.campaign_deep_descendant1b]:
+            for integration in [self.integration_contract_provide,
+                                self.integration_contract_astoria,
+                                self.integration_contract_degreescout]:
+                self.create_lead(campaign, integration=integration)
             for offer_contract in [self.offer_contract_main,
                                    self.offer_contract_child1a,
                                    self.offer_contract_child1b,
@@ -295,33 +329,7 @@ class Command(BaseCommand):
                                    self.offer_contract_descendant1b,
                                    self.offer_contract_descendant2,
                                    self.offer_contract_deep_descendant1]:
-                for day in self.date_range(self.start_date, self.end_date):
-                    email = ''.join(choices(string.ascii_letters + string.digits, k=10)) + '@gmail.com'
-                    revenue = randint(20, 50)
-                    payout = randint(10, 15)
-                    margin = revenue - payout
-                    address = str(randint(100, 9999)) + ' ' + choice(street_names)
-                    lead = Lead.objects.create(
-                        revenue=revenue,
-                        payout=payout,
-                        margin=margin,
-                        data={
-                            'email': email,
-                            'first_name': choice(first_names),
-                            'last_name': choice(last_names),
-                            'address': address,
-                            'city': choice(cities),
-                            'state': choice(states),
-                            'postal_code': randint(11111, 99999),
-                            'phone': randint(1111111111, 9999999999),
-                            'year_birth': randint(1978, 2006),
-                            'hs_grad_year': randint(1995, 2021)
-                        },
-                        campaign=campaign,
-                        offer=offer_contract.offer,
-                        sold_at=day)
-                    lead.created_at = day
-                    lead.save()
+                self.create_lead(campaign, offer_contract=offer_contract)
 
     @staticmethod
     def date_range(start, end):
