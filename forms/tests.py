@@ -1,6 +1,5 @@
 import datetime
 from decimal import Decimal
-import json
 from tempfile import TemporaryFile
 
 from django_tenants.test.cases import TenantTestCase
@@ -18,7 +17,7 @@ from forms import models as form_models
 from forms.api.serializers import CreatedAtInjectedFieldSerializer
 from integrations.models import ApiIntegrationContract
 from leads.models import Lead
-from partners.models import Channel, PartnerContract
+from partners.models import PartnerContract
 from products.models.core_models import Brand, Product, ProductGroup
 
 
@@ -563,7 +562,7 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
         for form in response.json():
             ordered_fields = sorted(form['fields'], key=lambda x: x['id'])
             self.assertEqual(ordered_fields[-1]['label'], label)
-          
+
     def test_used_base_fields(self):
         used_base_field_endpoint = '/api/used-base-fields/'
 
