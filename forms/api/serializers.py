@@ -5,8 +5,7 @@ from rest_framework import serializers
 from buyers.models import BuyerContract, OfferContract
 from integrations.models import ApiIntegrationContract
 from forms import models as form_models
-
-from forms.models import Field
+from buyers.models import BuyerContract, OfferContract
 
 
 class FieldRelatedField(serializers.Serializer):
@@ -93,38 +92,18 @@ class AdditionalFormContentDoubleOptInSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class FormSerializer(serializers.ModelSerializer):
-    # fields = serializers.SerializerMethodField('get_inherited_fields')
+class BaseFormSerializer(serializers.ModelSerializer):
+    fields = FieldRelatedField(many=True)
     injected_fields = InjectedFieldRelatedSerializer(many=True, read_only=True)
     additional_form_content = serializers.SerializerMethodField()
     buyer_contract = serializers.ReadOnlyField()
     offer_contract = serializers.ReadOnlyField()
     apiintegration_contract = serializers.ReadOnlyField()
-    inherited_forms = serializers.SerializerMethodField()
 
     class Meta:
         model = form_models.Form
         fields = ['id', 'buyer_contract', 'offer_contract', 'apiintegration_contract', 'fields',
-                  'injected_fields', 'additional_form_content', 'inherited_forms']
-
-    # def get_inherited_fields(self, form):
-    #     return FieldRelatedField(form.get_fields().all(), many=True).data
-
-    def get_inherited_forms(self, form):
-        """TODO get the fields of all ancestor forms"""
-        # this only give us the inherited fields of the one form
-        # we want to get all the ancestor forms
-        # and all their fields
-        contract, class_name = form.get_contract_type()
-        ancestors = contract.get_ancestors(include_self=True)
-
-        fields = Field.objects.none()
-        forms = []
-        for ancestor in ancestors:
-            if ancestor.form:
-                fields |= ancestor.form.fields.all()
-            forms.append(fields)
-        return forms
+                  'injected_fields', 'additional_form_content']
 
     # TODO need to write tests
     def get_additional_form_content(self, form):
@@ -141,6 +120,34 @@ class FormSerializer(serializers.ModelSerializer):
                     representation.extend(AdditionalFormContentDoubleOptInSerializer(
                         field.booleanfield.additional_form_content, many=True).data)
         return representation
+
+
+class FormSerializer(BaseFormSerializer):
+    inherited_forms = serializers.SerializerMethodField()
+
+    class Meta:
+        model = form_models.Form
+        fields = "__all__"
+
+    def get_inherited_forms(self, form):
+        """TODO get the fields of all ancestor forms"""
+        contract = form.get_contract_type
+
+        if contract:
+            if isinstance(contract, OfferContract):
+                parent_contract = contract.parent
+                ancestors = BuyerContract.objects.get(pk=parent_contract).get_ancestors(include_self=True)
+            else:
+                ancestors = contract.get_ancestors()
+
+            forms = form_models.Form.objects.none()
+
+            # TODO this will call the DB every loop - which is bad for performance
+            #  see if you can find a way to accomplish this with only ONE database call
+            for ancestor in ancestors:
+                forms |= form_models.Form.objects.filter(pk=ancestor.form.id)
+
+            return BaseFormSerializer(forms, many=True).data
 
 
 # Base Field Serializers
