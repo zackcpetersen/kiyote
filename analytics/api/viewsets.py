@@ -41,6 +41,14 @@ class BuyerClientAnalyticsView(AnalyticsBaseAPIView):
         return super(BuyerClientAnalyticsView, self).get(request, form, controller, serializer)
 
 
+class IntegrationClientAnalyticsView(AnalyticsBaseAPIView):
+    def get(self, request, **kwargs):
+        form = analytics_forms.AnalyticsDateForm
+        controller = controllers.IntegrationClientAnalyticsController
+        serializer = serializers.ClientSerializer
+        return super(IntegrationClientAnalyticsView, self).get(request, form, controller, serializer)
+
+
 class PartnerContractAnalyticsView(AnalyticsBaseAPIView):
     def get(self, request, **kwargs):
         form = analytics_forms.ClientAnalyticsForm
@@ -55,6 +63,14 @@ class BuyerContractAnalyticsView(AnalyticsBaseAPIView):
         controller = controllers.BuyerContractAnalyticsController
         serializer = serializers.ContractSerializer
         return super(BuyerContractAnalyticsView, self).get(request, form, controller, serializer)
+
+
+class IntegrationContractAnalyticsView(AnalyticsBaseAPIView):
+    def get(self, request, **kwargs):
+        form = analytics_forms.ClientAnalyticsForm
+        controller = controllers.IntegrationContractAnalyticsController
+        serializer = serializers.ContractSerializer
+        return super(IntegrationContractAnalyticsView, self).get(request, form, controller, serializer)
 
 
 class CampaignAnalyticsView(AnalyticsBaseAPIView):

@@ -217,11 +217,18 @@ class ContractTests(TenantTestCase):
         self.c = TenantClient(self.tenant)
         self.c.force_login(self.user)
 
+        # Set Watched Contracts
+        self.buyer_contract.watched_by.add(self.user)
+        self.offer_contract.watched_by.add(self.user)
+        self.integration_contract.watched_by.add(self.user)
+        self.partner_contract.watched_by.add(self.user)
+
         # Misc
         self.buyer_url = '/api/buyers/'
         self.partner_url = '/api/partners/'
         self.integration_contract_url = '/api/api-integration-contracts/'
         self.contract_relation_url = '/api/contract-relations/'
+        self.watched_contracts_url = '/api/watched-contracts/'
         self.channel_url = '/api/channels/'
         self.caps_calendar_url = '/api/caps-calendar/'
         self.group_api_url = '/api/pricing-tier-groups/'
@@ -760,6 +767,16 @@ class ContractTests(TenantTestCase):
         self.assertEqual(list(ground_api_integration.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3])
         self.assertEqual(list(underground_api_integration.inherited_tags),
                          [self.tag0, self.tag1, self.tag2, self.tag3, self.tag4, self.tag5])
+
+    def test_watched_contracts(self):
+        response = self.c.get(self.watched_contracts_url)
+        expected_response = {
+            'apiintegrationcontracts': [self.integration_contract.id],
+            'offercontracts': [self.offer_contract.id],
+            'buyercontracts': [self.buyer_contract.id],
+            'partnercontracts': [self.partner_contract.id]
+        }
+        self.assertEqual(response.json(), expected_response)
 
     def add_tags(self, tags, contracts):
         for contract_instance in contracts:
