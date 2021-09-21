@@ -275,7 +275,7 @@ class CreateFieldsApiTest(TenantTestCase):
         base_field_id = base_hidden_field.id
         hidden_field0 = form_models.HiddenField.objects.create(
             form=test_form,
-            mapping="base_hidden_field",
+            mapping="has_base_hidden_field",
             deliver=False,
             required=False,
             order=0,
@@ -283,7 +283,7 @@ class CreateFieldsApiTest(TenantTestCase):
         )
         hidden_field1 = form_models.HiddenField.objects.create(
             form=test_form,
-            mapping="base_hidden_field",
+            mapping="doesnt_have_base_hidden_field",
             deliver=False,
             required=False,
             order=0

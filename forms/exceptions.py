@@ -20,9 +20,3 @@ class AdditionalContentFieldRequiredException(APIException):
 
     def __init__(self):
         self.detail = 'You must select a hidden field to embed!'
-
-class BaseFieldRequiredException(APIException):
-    status_code = 409
-
-    def __init__(self, form):
-        self.detail = '{} cannot clone without a base_field.'.format(form)
