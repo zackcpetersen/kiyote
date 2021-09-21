@@ -11,7 +11,7 @@ from clients.models import Client
 from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
 from contracts.models import Vertical
-from forms.api.serializers import FormSerializer
+from forms.api.serializers import FormSerializer, HiddenFieldSerializer
 from forms import constants
 from forms import models as form_models
 from forms.api.serializers import CreatedAtInjectedFieldSerializer
@@ -69,6 +69,7 @@ class CreateFieldsApiTest(TenantTestCase):
 
         # Misc
         self.bulk_option_create_from_csv_url = '/api/bulk-option-create/'
+        self.hidden_fields_url = '/api/hidden-fields/'
 
     def test_api_boolean_field_create(self):
         base_boolean_field_clone_response = self.c.post(
@@ -264,6 +265,56 @@ class CreateFieldsApiTest(TenantTestCase):
 
         expected = FormSerializer(test_form).data
         self.assertEqual(form_response.json(), expected)
+
+    def test_base_field_attribute(self):
+        test_form = form_models.Form.objects.create()
+        base_hidden_field = form_models.BaseHiddenField.objects.create(
+            name="base_hidden_field",
+            label="blank"
+        )
+        base_field_id = base_hidden_field.id
+        hidden_field0 = form_models.HiddenField.objects.create(
+            form=test_form,
+            mapping="has_base_hidden_field",
+            deliver=False,
+            required=False,
+            order=0,
+            base_field=base_hidden_field
+        )
+        hidden_field1 = form_models.HiddenField.objects.create(
+            form=test_form,
+            mapping="doesnt_have_base_hidden_field",
+            deliver=False,
+            required=False,
+            order=0
+        )
+
+        hidden_field0_serializer = HiddenFieldSerializer(hidden_field0).data
+        hidden_field1_serializer = HiddenFieldSerializer(hidden_field1).data
+
+        hidden_field0_data = {
+            "id": 1,
+            "mapping": "base_hidden_field",
+            "deliver": "false",
+            "required": "false",
+            "form": test_form.id,
+            "base_field": base_field_id
+        }
+
+        hidden_field1_data = {
+            "mapping": "base_hidden_field",
+            "deliver": "false",
+            "required": "false",
+            "form": test_form.id
+        }
+
+        hidden_field0_post_response = self.c.put('{}{}/'.format(self.hidden_fields_url, hidden_field0.id),
+                                                  data=hidden_field0_data, content_type="application/json")
+        hidden_field1_post_response = self.c.put('{}{}/'.format(self.hidden_fields_url, hidden_field1.id),
+                                                  data=hidden_field1_data, content_type="application/json")
+
+        self.assertEqual(hidden_field0_post_response.json(), hidden_field0_serializer)
+        self.assertEqual(hidden_field1_post_response.json(), hidden_field1_serializer)
 
     def test_bulk_option_create_from_csv(self):
         # Creating a file to send to endpoint
