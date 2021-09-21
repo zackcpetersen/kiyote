@@ -293,8 +293,8 @@ class CreateFieldsApiTest(TenantTestCase):
         hidden_field1_serializer = HiddenFieldSerializer(hidden_field1).data
 
         hidden_field0_data = {
-            "id": 1,
-            "mapping": "base_hidden_field",
+            "id": hidden_field0.id,
+            "mapping": "has_base_hidden_field",
             "deliver": "false",
             "required": "false",
             "form": test_form.id,
@@ -302,7 +302,7 @@ class CreateFieldsApiTest(TenantTestCase):
         }
 
         hidden_field1_data = {
-            "mapping": "base_hidden_field",
+            "mapping": "doesnt_have_base_hidden_field",
             "deliver": "false",
             "required": "false",
             "form": test_form.id
