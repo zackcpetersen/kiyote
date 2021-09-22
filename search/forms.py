@@ -3,9 +3,8 @@ import copy
 from django import forms
 from django.core.validators import RegexValidator
 
-from buyers.models import Offer
+from buyers.models import Offer, OfferContract
 from contracts.models import Vertical
-from forms.models import BaseField
 from locations import constants as location_constants
 from locations.models import Location
 from partners.models import Campaign
@@ -122,3 +121,7 @@ class CompleteOfferContentForm(forms.Form):
         'contract__caps', 'contract__form', 'contract__parent',
         'product__educationproduct', 'product__product_group__brand',
         'product__product_group__campus'))
+
+
+class EducationOfferWhyForm(SearchEducationForm):
+    offer_contracts = forms.ModelMultipleChoiceField(queryset=OfferContract.objects.all(), required=False)

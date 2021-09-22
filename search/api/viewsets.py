@@ -10,7 +10,7 @@ from integrations.controllers.search_aggregator import SearchAggregator
 from integrations import constants as integration_constants
 from integrations.models import ApiIntegrationContract, IntegrationSearch
 from search.api import serializers as search_serializers
-from search.forms import SearchForm, CompleteOfferContentForm
+from search.forms import CompleteOfferContentForm, EducationOfferWhyForm, SearchForm
 from search.models import InternalSearch, ParentSearch
 
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
@@ -23,7 +23,7 @@ class SearchView(views.APIView):
     def get(self, request):
         form = SearchForm(data=request.GET)
         if form.is_valid():
-            vertical_form = self.get_vertical_search_form(form)
+            vertical_form = self.get_vertical_form(form, contract_constants.VERTICAL_SEARCH_FORMS)
             if vertical_form.is_valid():
                 parent_search = self.create_parent_search(vertical_form)
                 internal_offers = self.find_internal_offers(vertical_form)
@@ -41,8 +41,8 @@ class SearchView(views.APIView):
         return Response(status=400, data=form.errors)
 
     @staticmethod
-    def get_vertical_search_form(form):
-        vertical_form_name = contract_constants.VERTICAL_SEARCH_FORMS.get(form.cleaned_data['vertical'].name)
+    def get_vertical_form(form, vertical_forms):
+        vertical_form_name = vertical_forms.get(form.cleaned_data['vertical'].name)
         vertical_form = eval(vertical_form_name)(data=form.data)
         return vertical_form
 
@@ -204,3 +204,15 @@ class InternalSearchViewSet(viewsets.ReadOnlyModelViewSet):
 
     queryset = InternalSearch.objects.all()
     serializer_class = search_serializers.InternalSearchSerializer
+
+
+class OfferWhyView(SearchView):
+    def get(self, request):
+        form = SearchForm(request.GET)
+        if form.is_valid():
+            vertical_offer_why_form = self.get_vertical_form(form, contract_constants.VERTICAL_OFFER_WHY_FORMS)
+            if vertical_offer_why_form.is_valid():
+                # TODO update vendability checks to return exceptions and return those here
+                return Response(status=200, data={})
+            return Response(status=400, data=vertical_offer_why_form.errors)
+        return Response(status=400, data=form.errors)
