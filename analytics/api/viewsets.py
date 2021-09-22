@@ -98,6 +98,8 @@ class LeadAnalyticsView(AnalyticsBaseAPIView):
                 serializer = serializers.CampaignLeadSerializerizer
             if form.cleaned_data.get('offer_contract'):
                 serializer = serializers.OfferContractLeadSerializer
+            if form.cleaned_data.get('integration_contract'):
+                serializer = serializers.IntegrationContractLeadSerializer
             form = analytics_forms.LeadAnalyticsForm
             return super(LeadAnalyticsView, self).get(request, form, controller, serializer)
         return Response(status=400, data=form.errors)

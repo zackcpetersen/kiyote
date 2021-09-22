@@ -157,6 +157,11 @@ class OfferContractLeadSerializer(AncestorIncludeSelfSerializer):
     offer_contract = AnalyticsIdNameSerializer()
 
 
+class IntegrationContractLeadSerializer(AncestorIncludeSelfSerializer):
+    client = AnalyticsIdNameSlugSerializer()
+    contract = AnalyticsIdNameSerializer()
+
+
 class CapsClientDataSerializer(ContractParentTotalsSerializer):
     client_data = serializers.SerializerMethodField()
     caps = CapsSerializer()
