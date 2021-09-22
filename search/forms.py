@@ -14,7 +14,7 @@ from search import constants as search_constants
 
 class SearchForm(forms.Form):
     email = forms.EmailField(max_length=255)
-    campaign = forms.ModelChoiceField(queryset=Campaign.objects.all(),
+    campaign = forms.ModelChoiceField(queryset=Campaign.objects.all().select_related('contract'),
                                       to_field_name='code')
     vertical = forms.ModelChoiceField(queryset=Vertical.objects.all(), to_field_name='name')
     exclude_sister_brands_by_offer_id = forms.ModelMultipleChoiceField(
