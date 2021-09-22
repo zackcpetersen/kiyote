@@ -7,6 +7,7 @@ from django import forms as django_forms
 
 from celery.result import AsyncResult
 
+from deliveries.models import Deliveries
 from leads import constants as leads_constants
 from leads import exceptions as leads_exceptions
 
@@ -232,6 +233,8 @@ class PingBackTransaction(Transaction):
 class DeliveryTransaction(Transaction):
     request = models.JSONField(null=True, blank=True)
     response = models.JSONField(null=True, blank=True)
+    delivery = models.ForeignKey(Deliveries, on_delete=models.SET_NULL, blank=True, null=True)
+    message = models.CharField(max_length=2054, blank=True, null=True)
 
 
 class RevenueTransaction(Transaction):

@@ -1,6 +1,8 @@
 from django import forms
 
 from buyers.models import Offer, OfferContract
+from deliveries import models as deliveries_models
+from leads import models as lead_models
 from partners.models import Campaign
 from search.models import ParentSearch
 
@@ -60,3 +62,11 @@ class LeadSubmitForm(forms.Form):
             custom_clean_data['external_search'] = self.cleaned_data.get('external_search').id
 
         return custom_clean_data
+
+class DeliveryReasonMappingForm(forms.Form):
+    reason = forms.ModelChoiceField(lead_models.Reason.objects.all())
+    delivery = forms.ModelChoiceField()
+
+    # is this where I create RegexPieces?
+
+    # return serialized ReasonMapping

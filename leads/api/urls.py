@@ -10,6 +10,7 @@ router.register(r'buyer-group-transactions', leads_views.BuyerGroupTransactionVi
 router.register(r'cap-transactions', leads_views.CapTransactionViewset)
 router.register(r'channel-transactions', leads_views.ChannelTransactionViewset)
 router.register(r'delivery-transactions', leads_views.DeliveryTransactionViewset)
+router.register(r'delivery-transactions-reason-mapping', leads_views.DeliveryTransactionReasonMappingViewset)
 router.register(r'duplicate-transactions', leads_views.DuplicateTransactionViewset)
 router.register(r'form-transactions', leads_views.FormTransactionViewset)
 router.register(r'geo-transactions', leads_views.GeoTransactionViewset)

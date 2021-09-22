@@ -9,3 +9,7 @@ class Sparkroom(BaseXMLResponseParser):
 
     def is_successful(self, parsed):
         return parsed.get('RESULT') == buyer_constants.SPARKROOM_SUCCESS_VALUE
+
+    @staticmethod
+    def get_message(parsed_response):
+        return parsed_response.get('MESSAGE')

@@ -75,6 +75,13 @@ class ReasonMappingViewSet(viewsets.ModelViewSet):
     queryset = lead_models.ReasonMapping.objects.all()
     serializer_class = lead_serializers.ReasonMappingSerializer
 
+# this one
+class DeliveryTransactionReasonMappingViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAdmin]
+
+    queryset = lead_models.ReasonMapping.objects.all()
+    serializer_class = lead_serializers.DeliveryReasonMappingSerializer
+
 
 class TransactionViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAdmin]
