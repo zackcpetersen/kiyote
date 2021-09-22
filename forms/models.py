@@ -143,10 +143,6 @@ class Form(models.Model):
         if hasattr(self, 'apiintegrationcontract'):
             return self.apiintegrationcontract.pk
 
-    @property
-    def get_fields(self):
-        return self.fields.all()
-
     def get_inherited_fields(self):
         if self.get_contract_type:
             return self.get_contract_type.inherited_fields

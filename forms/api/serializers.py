@@ -93,7 +93,7 @@ class AdditionalFormContentDoubleOptInSerializer(serializers.ModelSerializer):
 
 
 class BaseFormSerializer(serializers.ModelSerializer):
-    fields = FieldRelatedField(many=True)
+    fields = FieldRelatedField(many=True, read_only=True)
     injected_fields = InjectedFieldRelatedSerializer(many=True, read_only=True)
     additional_form_content = serializers.SerializerMethodField()
     buyer_contract = serializers.ReadOnlyField()
@@ -130,7 +130,6 @@ class FormSerializer(BaseFormSerializer):
         fields = "__all__"
 
     def get_inherited_forms(self, form):
-        """TODO get the fields of all ancestor forms"""
         contract = form.get_contract_type
 
         if contract:
@@ -142,8 +141,6 @@ class FormSerializer(BaseFormSerializer):
 
             forms = form_models.Form.objects.none()
 
-            # TODO this will call the DB every loop - which is bad for performance
-            #  see if you can find a way to accomplish this with only ONE database call
             for ancestor in ancestors:
                 forms |= form_models.Form.objects.filter(pk=ancestor.form.id)
 
