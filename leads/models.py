@@ -16,7 +16,7 @@ from neutron.mixins import DeletionProtectionMixin
 class Lead(DeletionProtectionMixin, models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    sold_at = models.DateTimeField(null=True)
+    sold_at = models.DateTimeField(blank=True, null=True)
 
     margin = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
     payout = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
@@ -25,11 +25,11 @@ class Lead(DeletionProtectionMixin, models.Model):
     data = models.JSONField(default=dict)
 
     campaign = models.ForeignKey(
-        'partners.Campaign', default=None, blank=True, null=True,
+        'partners.Campaign', blank=True, null=True,
         on_delete=models.PROTECT)
 
     offer = models.ForeignKey(
-        'buyers.Offer', null=True, blank=True, on_delete=models.PROTECT)
+        'buyers.Offer', blank=True, null=True, on_delete=models.PROTECT)
 
     api_contract = models.ForeignKey(
         'integrations.ApiIntegrationContract',
@@ -84,37 +84,45 @@ class Lead(DeletionProtectionMixin, models.Model):
     # With larger querysets, select_related is very helpful for these properties
     @property
     def buyer_client(self):
-        return self.offer.contract.parent.client
+        if self.offer:
+            return self.offer.contract.parent.client
 
     @property
     def buyer_contract(self):
-        return self.offer.contract.parent
+        if self.offer:
+            return self.offer.contract.parent
 
     @property
     def offer_contract(self):
-        return self.offer.contract
+        if self.offer:
+            return self.offer.contract
 
     @property
     def brand(self):
-        return self.offer.product.product_group.brand
+        if self.offer:
+            return self.offer.product.product_group.brand
 
     @property
     def partner_client(self):
-        return self.campaign.contract.client
+        if self.campaign:
+            return self.campaign.contract.client
 
     @property
     def partner_contract(self):
-        return self.campaign.contract
+        if self.campaign:
+            return self.campaign.contract
 
     @property
     def campus(self):
-        return self.offer.product.product_group.campus
+        if self.offer:
+            return self.offer.product.product_group.campus
 
     def get_revenue(self):
-        for contract in self.offer.contract.parent.get_ancestors(
-                include_self=True, ascending=True):
-            if contract.rpl:
-                return contract.rpl
+        if self.offer:
+            for contract in self.offer.contract.parent.get_ancestors(
+                    include_self=True, ascending=True):
+                if contract.rpl:
+                    return contract.rpl
 
     def calculate_payout(self):
         pricing_tier = self.get_custom_pricing_tier()

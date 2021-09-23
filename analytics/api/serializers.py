@@ -237,39 +237,39 @@ class LeadExportSerializer(serializers.ModelSerializer):
         return lead.lead_data.get('is_sold')
 
     def get_buyer_client(self, lead):
-        if hasattr(lead, 'buyer_client'):
+        if lead.buyer_client:
             return lead.buyer_client.name
 
     def get_buyer_contract(self, lead):
-        if hasattr(lead, 'buyer_contract'):
+        if lead.buyer_contract:
             return lead.buyer_contract.name
 
     def get_offer_contract(self, lead):
-        if hasattr(lead, 'offer_contract'):
+        if lead.offer_contract:
             return lead.offer_contract.name
 
     def get_brand(self, lead):
-        if hasattr(lead, 'brand'):
+        if lead.brand:
             return lead.brand.name
 
     def get_partner_client(self, lead):
-        if hasattr(lead, 'partner_client'):
+        if lead.partner_client:
             return lead.partner_client.name
 
     def get_partner_contract(self, lead):
-        if hasattr(lead, 'partner_contract'):
+        if lead.partner_contract:
             return lead.partner_contract.name
 
     def get_campus(self, lead):
-        if hasattr(lead, 'campus'):
+        if lead.campus:
             return lead.campus.name
 
     def get_campaign(self, lead):
-        if hasattr(lead, 'campaign'):
+        if lead.campaign:
             return lead.campaign.name
 
     def get_campaign_code(self, lead):
-        if hasattr(lead, 'campaign'):
+        if lead.campaign:
             return lead.campaign.code
 
     def get_sub_campaign(self, lead):
