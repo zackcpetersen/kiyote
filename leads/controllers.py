@@ -1,5 +1,6 @@
 import uuid
 
+from celery import chain
 from django.http import QueryDict
 
 from leads.api.serializers import LeadDataSerializer
@@ -31,9 +32,21 @@ class LeadStageController:
                     failed_transactions.append(transaction)
 
         if (all(successful) or successful == []) and self.async_stages:
-            for order, stage_name, stage_description, stage_class_name in self.async_stages:
-                stage = eval(stage_class_name)
-                stage.process.apply_async((self.lead.pk, self.transaction_group_uuid))
+            """
+            Can ignore warning `Expected type 'Signature', got 'list' instead`
+            IDE raises here - a list instead of a Signature is the only way I
+            know of to do this based on variable async_stages
+
+            This chains each async stage in celery so that they run in
+            order and one only runs after the previous was successful
+
+            To debug through stage code, use the code block above and
+            pass stages you'd like to debug through to self.stages
+            """
+            chain([eval(stage[3]).process.si(
+                lead_pk=self.lead.pk,
+                transaction_group_uuid=self.transaction_group_uuid)
+                for stage in self.async_stages]).apply_async()
 
         return all(successful), failed_transactions
 
