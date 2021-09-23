@@ -196,15 +196,17 @@ class ReasonSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class ReasonMappingSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = lead_models.ReasonMapping
-        fields = '__all__'
-
-
 class RegexPieceSerializer(serializers.ModelSerializer):
     class Meta:
         model = lead_models.RegexPiece
+        fields = '__all__'
+
+
+class ReasonMappingSerializer(serializers.ModelSerializer):
+    regex_pieces = RegexPieceSerializer(many=True)
+
+    class Meta:
+        model = lead_models.ReasonMapping
         fields = '__all__'
 
 

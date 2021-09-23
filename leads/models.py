@@ -291,7 +291,7 @@ class Reason(DeletionProtectionMixin, models.Model):
 class RegexPiece(models.Model):
     regex_type = models.CharField(choices=leads_constants.REGEX_GENERATOR_VALUES, max_length=255)
     regex_pattern = models.CharField(max_length=255)
-    reason_mapping = models.ForeignKey('leads.ReasonMapping', on_delete=models.PROTECT)
+    reason_mapping = models.ForeignKey('leads.ReasonMapping', on_delete=models.PROTECT, related_name="regex_pieces")
     order = models.IntegerField()
 
     class Meta:

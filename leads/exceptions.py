@@ -6,3 +6,10 @@ class LeadEmailIsTestException(APIException):
 
     def __init__(self, email):
         self.detail = 'Lead with email: {} is test'.format(email)
+
+
+class RegexPieceIntegrityError(APIException):
+    status_code = 409
+
+    def __init__(self, error):
+        self.detail = error

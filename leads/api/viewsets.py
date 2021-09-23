@@ -1,3 +1,4 @@
+from django.db import IntegrityError
 from rest_framework import mixins
 from rest_framework import views, viewsets
 from rest_framework.response import Response
@@ -5,7 +6,8 @@ from rest_framework.response import Response
 from accounts.permissions import IsAdmin
 from leads.api import serializers as lead_serializers
 from leads.controllers import LeadCreationController, LeadStageController
-from leads.forms import LeadDirectSubmissionForm, LeadSubmitForm
+from leads.exceptions import RegexPieceIntegrityError
+from leads.forms import CustomReasonMappingForm, LeadDirectSubmissionForm, LeadSubmitForm
 from leads import models as lead_models
 
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
@@ -75,13 +77,30 @@ class ReasonMappingViewSet(viewsets.ModelViewSet):
     queryset = lead_models.ReasonMapping.objects.all()
     serializer_class = lead_serializers.ReasonMappingSerializer
 
-# this one
-class DeliveryTransactionReasonMappingViewSet(viewsets.ModelViewSet):
+
+class CustomReasonMappingView(views.APIView):
     permission_classes = [IsAdmin]
 
-    queryset = lead_models.ReasonMapping.objects.all()
-    serializer_class = lead_serializers.DeliveryReasonMappingSerializer
+    def post(self, request):
+        form = CustomReasonMappingForm(data=request.data)
+        if form.is_valid():
+            reason = form.cleaned_data.get('reason')
+            delivery = form.cleaned_data.get('delivery')
+            reason_mapping = lead_models.ReasonMapping.objects.create(reason=reason,
+                                                                      delivery=delivery)
+            bulk_create_regex_pieces = form.cleaned_data.get('regex_pieces')
 
+            for regex_piece in bulk_create_regex_pieces:
+                regex_piece.reason_mapping = reason_mapping
+
+            try:
+                created = lead_models.RegexPiece.objects.bulk_create(bulk_create_regex_pieces)
+            except IntegrityError as e:
+                raise RegexPieceIntegrityError(str(e))
+
+            serializer = lead_serializers.ReasonMappingSerializer(reason_mapping)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
 
 class TransactionViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAdmin]

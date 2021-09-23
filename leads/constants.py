@@ -59,10 +59,10 @@ INTERNAL_STAGE_ORDER = (
     (TRANSACTION_REVENUE, 'Revenue', 'RevenueStage')
 )
 
-REGEX_TYPE_INVARIANT = 'Invariant - {}'
-REGEX_TYPE_NUMBER = 'Number - (\d+)'
-REGEX_TYPE_NUMBER_FIXED = 'Number_fixed - (\d{{{}}})'
-REGEX_TYPE_VARIABLE = 'Variable - (.+)'
+REGEX_TYPE_INVARIANT = 'invariant'
+REGEX_TYPE_NUMBER = 'number'
+REGEX_TYPE_NUMBER_FIXED = 'number_fixed'
+REGEX_TYPE_VARIABLE = 'variable'
 
 REGEX_VALUE_INVARIANT = '{}'
 REGEX_VALUE_NUMBER = '(\d+)'
