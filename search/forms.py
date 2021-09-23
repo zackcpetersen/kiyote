@@ -3,7 +3,8 @@ import copy
 from django import forms
 from django.core.validators import RegexValidator
 
-from buyers.models import Offer, OfferContract
+from buyers.models import BuyerContract, Offer, OfferContract
+from contracts import constants as contract_constants
 from contracts.models import Vertical
 from locations import constants as location_constants
 from locations.models import Location
@@ -125,3 +126,17 @@ class CompleteOfferContentForm(forms.Form):
 
 class EducationOfferWhyForm(SearchEducationForm):
     offer_contracts = forms.ModelMultipleChoiceField(queryset=OfferContract.objects.all(), required=False)
+
+    def clean_offer_contracts(self):
+        offer_contracts = self.cleaned_data.get('offer_contracts')
+        if offer_contracts:
+            buyer_contracts = BuyerContract.objects.filter(
+                offer_contracts__in=offer_contracts,
+                status=contract_constants.STATUS_ACTIVE)
+            active_contracts = [contract.inherited_status for contract in buyer_contracts
+                                if contract.inherited_status == contract_constants.STATUS_ACTIVE]
+
+            if not active_contracts:
+                self.add_error('offer_contracts', 'Make sure offer contracts are active before testing OfferWhy!')
+
+        return offer_contracts

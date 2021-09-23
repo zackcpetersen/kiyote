@@ -26,7 +26,11 @@ class SearchView(views.APIView):
             vertical_form = self.get_vertical_form(form, contract_constants.VERTICAL_SEARCH_FORMS)
             if vertical_form.is_valid():
                 parent_search = self.create_parent_search(vertical_form)
-                internal_offers = self.find_internal_offers(vertical_form)
+                # Get Top Level Buyer_Contracts that are active
+                parent_buyer_contracts = BuyerContract.objects.filter(
+                    parent__isnull=True, status=contract_constants.STATUS_ACTIVE)
+                internal_offers, exceptions = self.find_internal_offers(vertical_form, parent_buyer_contracts)
+                # TODO add api exceptions too
                 api_offers = self.find_api_offers(vertical_form, parent_search)
                 results = copy.deepcopy(integration_constants.API_STANDARDIZED_RESPONSE_TEMPLATE)
                 results['id'] = parent_search.pk
@@ -61,29 +65,28 @@ class SearchView(views.APIView):
                                       response=serializer.internal_offers,
                                       offer_hashes=serializer.offer_hashes)
 
-    def find_internal_offers(self, vertical_form):
+    def find_internal_offers(self, vertical_form, parent_buyer_contracts):
         vertical_form_data = vertical_form.cleaned_data
-
-        # Get Top Level Buyer_Contracts that are active
-        parent_buyer_contracts = BuyerContract.objects.filter(parent__isnull=True,
-                                                              status=contract_constants.STATUS_ACTIVE)
-
         # From the buyer_contract and all it's descendants check if it can be vendable
         possible_vendable_buyer_contracts = self.find_possible_vendable_buyer_contracts(
             buyer_contracts=parent_buyer_contracts, vertical=vertical_form_data['vertical'])
 
         # Check if possible_vendable_buyer_contracts are vendable
         # If they are check it's offer_contracts and return offer_contracts that are vendable
-        vendable_offer_contracts = self.find_vendable_offer_contracts(
+        vendable_offer_contracts, buyer_exceptions, offer_contract_exceptions = self.find_vendable_offer_contracts(
             form_data=vertical_form_data, buyer_contracts=possible_vendable_buyer_contracts,
             postal_code=vertical_form_data['postal_code'], partner_contract=vertical_form_data['campaign'].contract)
 
         # Find Vendable Offers from those vendable_offer_contracts
-        vendable_offers = self.find_offers(
+        vendable_offers, product_exceptions = self.find_offers(
             vertical_form_data=vertical_form_data,
             offer_contracts=vendable_offer_contracts)
 
-        return vendable_offers
+        exceptions = {'buyer_contract': buyer_exceptions,
+                      'offer_contract': offer_contract_exceptions,
+                      'product': product_exceptions}
+
+        return vendable_offers, exceptions
 
     @staticmethod
     def find_possible_vendable_buyer_contracts(buyer_contracts, vertical):
@@ -111,29 +114,39 @@ class SearchView(views.APIView):
     @staticmethod
     def find_vendable_offer_contracts(form_data, buyer_contracts, postal_code, partner_contract):
         vendable_offer_contract_pks = []
+        buyer_contract_exceptions = []
+        offer_contract_exceptions = []
         # Checks if buyer_contract is vendable, if it is check if it's offer_contracts are vendable
         for buyer_contract in buyer_contracts:
-            is_buyer_contract_vendable, exceptions = buyer_contract.is_vendable(
+            is_buyer_contract_vendable, buyer_contract_exception = buyer_contract.is_vendable(
                 form_data, postal_code, partner_contract)
             if is_buyer_contract_vendable:
                 for offer_contract in buyer_contract.offer_contracts.all():
-                    is_offer_contract_vendable, exceptions = offer_contract.is_vendable(
+                    is_offer_contract_vendable, offer_contract_exception = offer_contract.is_vendable(
                         form_data, postal_code,
                         partner_contract)
                     if is_offer_contract_vendable:
                         vendable_offer_contract_pks.append(offer_contract.pk)
+                    else:
+                        offer_contract_exceptions.append(offer_contract_exception)
+            else:
+                buyer_contract_exceptions.append(buyer_contract_exception)
 
-        return OfferContract.objects.filter(pk__in=vendable_offer_contract_pks)
+        return OfferContract.objects.filter(
+            pk__in=vendable_offer_contract_pks), buyer_contract_exceptions, offer_contract_exceptions
 
     @staticmethod
     def find_offers(vertical_form_data, offer_contracts):
         vendable_offer_pks = []
+        product_exceptions = []
         relevant_offers = Offer.objects.filter(contract__pk__in=offer_contracts.values_list('pk')).select_related('product')
         for offer in relevant_offers:
-            is_vendable, exceptions = offer.product.is_vendable(vertical_form_data)
+            is_vendable, product_exception = offer.product.is_vendable(vertical_form_data)
             if is_vendable:
                 vendable_offer_pks.append(offer.pk)
-        return Offer.objects.filter(pk__in=vendable_offer_pks)
+            else:
+                product_exceptions.append(product_exception)
+        return Offer.objects.filter(pk__in=vendable_offer_pks), product_exceptions
 
     def find_api_offers(self, vertical_form, parent_search):
         active_integration_contracts = ApiIntegrationContract.objects.filter(
@@ -217,12 +230,40 @@ class InternalSearchViewSet(viewsets.ReadOnlyModelViewSet):
 
 
 class OfferWhyView(SearchView):
+    permission_classes = [IsAdmin]
+
     def get(self, request):
         form = SearchForm(request.GET)
         if form.is_valid():
             vertical_offer_why_form = self.get_vertical_form(form, contract_constants.VERTICAL_OFFER_WHY_FORMS)
             if vertical_offer_why_form.is_valid():
-                # TODO update vendability checks to return exceptions and return those here
-                return Response(status=200, data={})
+                # If specific offer_contracts are passed, only check those. Else start at the top and check everything
+                check_offer_contracts = vertical_offer_why_form.cleaned_data.get('offer_contracts')
+                if check_offer_contracts:
+                    buyer_contracts = BuyerContract.objects.filter(
+                        offer_contracts__in=check_offer_contracts,
+                        status=contract_constants.STATUS_ACTIVE)
+                else:
+                    buyer_contracts = BuyerContract.objects.filter(
+                        parent__isnull=True, status=contract_constants.STATUS_ACTIVE)
+
+                internal_offers, exceptions = self.find_internal_offers(vertical_offer_why_form, buyer_contracts)
+                serialized_exceptions = self.serialize_exceptions(exceptions)
+                data = {'valid_offers': internal_offers,
+                        'invalid_offer_reasons': serialized_exceptions}
+                return Response(status=200, data=data)
             return Response(status=400, data=vertical_offer_why_form.errors)
         return Response(status=400, data=form.errors)
+
+    def serialize_exceptions(self, exceptions):
+        # Recursive method to serialize exceptions
+        if isinstance(exceptions, list):
+            return [self.serialize_exceptions(x) for x in exceptions]
+        elif isinstance(exceptions, dict):
+            return {self.serialize_exceptions(key): self.serialize_exceptions(val) for key, val in exceptions.items()}
+        elif isinstance(exceptions, int) and not isinstance(exceptions, bool):
+            return exceptions
+        elif isinstance(exceptions, BaseException):
+            return '{}: {}'.format(exceptions.__class__.__name__, str(exceptions))
+        else:
+            return str(exceptions)
