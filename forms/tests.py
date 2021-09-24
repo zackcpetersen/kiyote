@@ -452,14 +452,15 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
                                              password='test',
                                              is_admin=True)
 
-        self.buyer_contract = BuyerContract.objects.create(
+        # Create Contracts
+        self.buyer_contract1 = BuyerContract.objects.create(
             client=self.client,
             name='Parent',
             vertical=self.vertical
         )
         self.partner_contract = PartnerContract.objects.create(client=self.client, name="Parent", status="active")
-        self.apiintegration_contract = ApiIntegrationContract.objects.create(client=self.client, order=0,
-                                                                        name="Parent", vertical=self.vertical)
+        self.apiintegration_contract = ApiIntegrationContract.objects.create(client=self.client, order=0, name="Parent",
+                                                                             vertical=self.vertical)
 
         # Login
         self.c = TenantClient(self.tenant)
@@ -597,8 +598,6 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
                          sorted(expected_used_fields))
 
     def test_inherited_form_fields(self):
-        # Create Contracts
-
         buyer_contract = BuyerContract.objects.create(client=self.client, name="Has Inherited", vertical=self.vertical,
                                                        parent=BuyerContract.objects.first())
         partner_contract = PartnerContract.objects.create(client=self.client, name="Has Inherited",
@@ -638,7 +637,7 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
             "id": buyer_contract.id,
             "injected_fields": [],
             "additional_form_content": [],
-            "buyer_contract": buyer_contract.parent.id,
+            "buyer_contract": 3,
             "offer_contract": None,
             "apiintegration_contract": None,
             "inherited_forms": []
@@ -650,13 +649,13 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
             "buyer_contract": None,
             "offer_contract": None,
             "apiintegration_contract": None,
-            "inherited_forms": [{'id': 10,
-                                'buyer_contract': None,
-                                'offer_contract': None,
-                                'apiintegration_contract': None,
-                                'injected_fields': [],
-                                'fields':[],
-                                'additional_form_content': [],
+            "inherited_forms": [{'id': partner_contract.parent.form.id,
+                                 'buyer_contract': None,
+                                 'offer_contract': None,
+                                 'apiintegration_contract': None,
+                                 'injected_fields': [],
+                                 'fields': [],
+                                 'additional_form_content': [],
                                  }]
         }
         # partner_data = json.JSONDecoder(object_pairs_hook=OrderedDict).decode(partner_form_json)
@@ -667,13 +666,13 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
             "buyer_contract": "null",
             "offer_contract": "null",
             "apiintegration_contract": "null",
-            "inherited_forms": [{'id':11,
+            "inherited_forms": [{'id': apiintegration_contract.parent.form.id,
                                  'buyer_contract': None,
                                  'offer_contract': None,
-                                 'apiintegration_contract':1,
+                                 'apiintegration_contract': apiintegration_contract.parent.id,
                                  'fields': [],
-                                 'injected_fields':[],
-                                 'additional_form_content':[]}]
+                                 'injected_fields': [],
+                                 'additional_form_content': []}]
         }
         offer_form_json = {
             "id": offer_contract.id,
@@ -682,15 +681,15 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
             "buyer_contract": "null",
             "offer_contract": "null",
             "apiintegration_contract": "null",
-            "inherited_forms": [{'id': 6,
-                                 'buyer_contract': 3,
+            "inherited_forms": [{'id': offer_contract.parent.form.id,
+                                 'buyer_contract': offer_contract.parent.id,
                                  'offer_contract': None,
                                  'apiintegration_contract': None,
                                  'fields': [],
                                  'injected_fields': [],
                                  'additional_form_content': []},
-                                {'id': 12,
-                                 'buyer_contract': 6,
+                                {'id': offer_contract.parent.parent.form.id,
+                                 'buyer_contract': offer_contract.parent.parent.id,
                                  'offer_contract': None,
                                  'apiintegration_contract': None,
                                  'fields': [],

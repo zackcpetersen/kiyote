@@ -134,15 +134,11 @@ class FormSerializer(BaseFormSerializer):
 
         if contract:
             if isinstance(contract, OfferContract):
-                parent_contract = contract.parent
-                ancestors = BuyerContract.objects.get(pk=parent_contract).get_ancestors(include_self=True)
+                ancestors = contract.parent.get_ancestors(include_self=True)
             else:
                 ancestors = contract.get_ancestors()
 
-            forms = form_models.Form.objects.none()
-
-            for ancestor in ancestors:
-                forms |= form_models.Form.objects.filter(pk=ancestor.form.id)
+            forms = form_models.Form.objects.filter(pk__in=ancestors.values_list("form__pk", flat=True))
 
             return BaseFormSerializer(forms, many=True).data
 
