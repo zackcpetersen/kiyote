@@ -204,7 +204,7 @@ class ContractSuppressionMixin:
                 is_vendable, exceptions_list = self.is_suppressed(
                     partner_contract, False)
                 vendability.append(is_vendable)
-                exceptions.append(exceptions_list)
+                exceptions.extend(exceptions_list)
 
                 self.check_suppressions_ancestors(partner_contract, self.parent,
                                                   vendability, exceptions)
@@ -565,7 +565,7 @@ class BuyerContractChannelMixin(models.Model):
                         in self.get_ancestors(ascending=True, include_self=True)]
             for is_vendable, exception in the_ansc:
                 vendability.append(is_vendable)
-                exceptions.append(exception)
+                exceptions.extend(exception)
             return any(vendability), exceptions
 
         if self.channels.filter(partnercontract=partner_contract).exists():
