@@ -78,6 +78,7 @@ class ReasonMappingViewSet(viewsets.ModelViewSet):
     serializer_class = lead_serializers.ReasonMappingSerializer
 
 
+# reasonmappingregexpiecesview
 class CustomReasonMappingView(views.APIView):
     permission_classes = [IsAdmin]
 

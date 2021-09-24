@@ -508,3 +508,10 @@ class LeadTests(TenantTestCase):
         self.assertEqual(cap_first_transaction.get('type'), 'CapTransaction')
         self.assertTrue('response' in cap_first_transaction)
         self.assertFalse('request' in cap_first_transaction)
+
+    def test_custom_reason_mapping_endpoint(self):
+        # TODO: self.c.post() to your new endpoint with same data as you sent to postman
+        #  assert that the response returned is equal to what you see in postman - without hardcoded values
+        #  use ReasonMapping.objects.last() or similar to get dynamic values for expected response
+        
+        pass
