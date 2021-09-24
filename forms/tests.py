@@ -611,7 +611,7 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
         buyer_form_data = FormSerializer(buyer_contract.form)
         partner_form_data = FormSerializer(partner_contract.form)
         apiintegration_form_data = FormSerializer(apiintegration_contract.form)
-        offer_form_data = FormSerializer(offer_contract.form)
+        offer_form_data = FormSerializer(offer_contract.parent.form)
 
         buyer_forms = buyer_form_data.data.get('inherited_forms')
         buyer_inherited_forms = []
