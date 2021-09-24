@@ -217,12 +217,6 @@ class ContractTests(TenantTestCase):
         self.c = TenantClient(self.tenant)
         self.c.force_login(self.user)
 
-        # Set Watched Contracts
-        self.buyer_contract.watched_by.add(self.user)
-        self.offer_contract.watched_by.add(self.user)
-        self.integration_contract.watched_by.add(self.user)
-        self.partner_contract.watched_by.add(self.user)
-
         # Misc
         self.buyer_url = '/api/buyers/'
         self.partner_url = '/api/partners/'
@@ -693,12 +687,13 @@ class ContractTests(TenantTestCase):
         self.add_tags((self.tag2, self.tag3), (ground_buyer,))
         self.add_tags((self.tag4, self.tag5), (underground_buyer,))
         self.add_tags((self.tag6, self.tag7), (offer_contract,))
-        self.assertEqual(list(sky_buyer.inherited_tags),[self.tag0, self.tag1])
+        self.assertEqual(list(sky_buyer.inherited_tags), [self.tag0, self.tag1])
         self.assertEqual(list(ground_buyer.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3])
         self.assertEqual(list(underground_buyer.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3,
-                                            self.tag4, self.tag5])
+                                                                  self.tag4, self.tag5])
         self.assertEqual(list(offer_contract.inherited_tags), [self.tag0, self.tag1,
-                                            self.tag2, self.tag3, self.tag4, self.tag5, self.tag6, self.tag7])
+                                                               self.tag2, self.tag3, self.tag4, self.tag5, self.tag6,
+                                                               self.tag7])
 
     def test_partner_contract_inherited_tags(self):
         sky_partner = PartnerContract.objects.create(
@@ -721,7 +716,7 @@ class ContractTests(TenantTestCase):
         self.assertEqual(list(sky_partner.inherited_tags), [self.tag0, self.tag1])
         self.assertEqual(list(ground_partner.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3])
         self.assertEqual(list(underground_partner.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3,
-                                            self.tag4, self.tag5])
+                                                                    self.tag4, self.tag5])
 
     def test_api_integration_contract_inherited_tags(self):
         sky_api_integration = ApiIntegrationContract.objects.create(
@@ -744,23 +739,44 @@ class ContractTests(TenantTestCase):
             order=1,
             vertical=self.vertical
         )
-        self.add_tags((self.tag0, self.tag1),(sky_api_integration,))
+        self.add_tags((self.tag0, self.tag1), (sky_api_integration,))
         self.add_tags((self.tag2, self.tag3), (ground_api_integration,))
         self.add_tags((self.tag4, self.tag5), (underground_api_integration,))
         self.assertEqual(list(sky_api_integration.inherited_tags), [self.tag0, self.tag1])
         self.assertEqual(list(ground_api_integration.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3])
         self.assertEqual(list(underground_api_integration.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3,
-                                            self.tag4, self.tag5])
+                                                                            self.tag4, self.tag5])
 
     def test_watched_contracts(self):
-        response = self.c.get(self.watched_contracts_url)
-        expected_response = {
-            'apiintegrationcontracts': [self.integration_contract.id],
-            'offercontracts': [self.offer_contract.id],
-            'buyercontracts': [self.buyer_contract.id],
-            'partnercontracts': [self.partner_contract.id]
+        # Check Post
+        watched_contracts_data = {
+            "partnercontracts": [self.partner_contract.id],
+            "buyercontracts": [self.buyer_contract.id],
+            "offercontracts": [self.offer_contract.id],
+            "apiintegrationcontracts": [self.integration_contract.id]
         }
-        self.assertEqual(response.json(), expected_response)
+
+        post_response = self.c.post(self.watched_contracts_url, data=watched_contracts_data)
+
+        self.assertEqual(watched_contracts_data, post_response.json())
+
+        # Check Get
+        response = self.c.get(self.watched_contracts_url)
+        self.assertEqual(response.json(), watched_contracts_data)
+
+        # Check Delete
+        remove_contracts_data = {
+            "partnercontracts": [self.partner_contract.id],
+        }
+        delete_response = self.c.delete(self.watched_contracts_url, data=remove_contracts_data, content_type='application/json')
+        expected_delete_response = {
+            "partnercontracts": [],
+            "buyercontracts": [self.buyer_contract.id],
+            "offercontracts": [self.offer_contract.id],
+            "apiintegrationcontracts": [self.integration_contract.id]
+        }
+        self.assertEqual(delete_response.json(), expected_delete_response)
+
 
     def add_tags(self, tags, contracts):
         for contract_instance in contracts:
