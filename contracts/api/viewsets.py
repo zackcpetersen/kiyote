@@ -170,7 +170,7 @@ class WatchedContractsViewSet(views.APIView):
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 
-    def delete(self, request):
+    def put(self, request):
         form = WatchedContractsForm(request.data)
         if form.is_valid():
             request.user.partnercontracts.remove(*form.cleaned_data['partnercontracts'])
