@@ -784,14 +784,16 @@ class ContractTests(TenantTestCase):
         remove_contracts_data = {
             "partnercontracts": [self.partner_contract.id],
         }
-        delete_response = self.c.delete(self.watched_contracts_url, data=remove_contracts_data, content_type='application/json')
-        expected_delete_response = {
+        put_response = self.c.put(self.watched_contracts_url,
+                                     data=remove_contracts_data,
+                                     content_type='application/json')
+        expected_put_response = {
             "partnercontracts": [],
             "buyercontracts": [self.buyer_contract.id],
             "offercontracts": [self.offer_contract.id],
             "apiintegrationcontracts": [self.integration_contract.id]
         }
-        self.assertEqual(delete_response.json(), expected_delete_response)
+        self.assertEqual(put_response.json(), expected_put_response)
 
 
     def add_tags(self, tags, contracts):
