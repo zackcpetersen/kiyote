@@ -3,6 +3,7 @@ from django.db.models import Q
 from django.db.models.signals import pre_save, post_save
 from django.dispatch import receiver
 
+from contracts.mixins import ContractFormMixin
 from contracts.models import Contract
 from neutron import utils as neutron_utils
 from neutron.mixins import DeletionProtectionMixin, TimestampMixin
@@ -70,6 +71,7 @@ class Channel(DeletionProtectionMixin, models.Model):
 class PartnerContract(PartnerContractCapsMixin,
                       PartnerContractSuppressionMixin,
                       PartnerContractPingBackMixin,
+                      ContractFormMixin,
                       Contract):
     channel = models.ForeignKey('partners.Channel', on_delete=models.PROTECT,
                                 null=True, blank=True)
