@@ -9,9 +9,9 @@ from buyers.models import BuyerContract
 from caps.controllers import ContractCapsCalendarController
 from caps.models import Caps
 from contracts.api.serializers import CopyContractRelationSerializer, ContractRelationSerializer, \
-    SuppressionUpdateSerializer, VerticalSerializer, TagSerializer
+    SuppressionUpdateSerializer, VerticalSerializer, TagSerializer, WatchedContractsSerializer
 from contracts.forms import BulkUpdateSuppressionsForm, ContractRelationCapsForm, CopyBuyerContractSuppressionForm, \
-    CopyPartnerContractSuppressionForm, CopyIntegrationContractSuppressionForm
+    CopyPartnerContractSuppressionForm, CopyIntegrationContractSuppressionForm, WatchedContractsForm
 from contracts.models import ContractRelation, Vertical, Tag
 from integrations.models import ApiIntegrationContract
 from partners.models import PartnerContract
@@ -150,3 +150,33 @@ class TagViewSet(viewsets.ModelViewSet):
 
     queryset = Tag.objects.all()
     serializer_class = TagSerializer
+
+
+class WatchedContractsViewSet(views.APIView):
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        serializer = WatchedContractsSerializer(request.user)
+        return Response(status=200, data=serializer.data)
+
+    def post(self, request):
+        form = WatchedContractsForm(request.data)
+        if form.is_valid():
+            request.user.partnercontracts.add(*form.cleaned_data['partnercontracts'])
+            request.user.buyercontracts.add(*form.cleaned_data['buyercontracts'])
+            request.user.apiintegrationcontracts.add(*form.cleaned_data['apiintegrationcontracts'])
+            request.user.offercontracts.add(*form.cleaned_data['offercontracts'])
+            serializer = WatchedContractsSerializer(request.user)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+    def put(self, request):
+        form = WatchedContractsForm(request.data)
+        if form.is_valid():
+            request.user.partnercontracts.remove(*form.cleaned_data['partnercontracts'])
+            request.user.buyercontracts.remove(*form.cleaned_data['buyercontracts'])
+            request.user.apiintegrationcontracts.remove(*form.cleaned_data['apiintegrationcontracts'])
+            request.user.offercontracts.remove(*form.cleaned_data['offercontracts'])
+            serializer = WatchedContractsSerializer(request.user)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
