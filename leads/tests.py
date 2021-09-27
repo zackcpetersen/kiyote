@@ -514,7 +514,77 @@ class LeadTests(TenantTestCase):
         #  assert that the response returned is equal to what you see in postman - without hardcoded values
         #  use ReasonMapping.objects.last() or similar to get dynamic values for expected response
 
-        expected_json = {
-            
+        # swap hardcoded id's with ReasonMapping.objects.last().id/ or get('attribute')
+        correct_json = {
+                "reason": 1,
+                "delivery": 1,
+                "regex": [
+                    {
+                        "regex_type": "{}",
+                        "regex_pattern": "django",
+                        "order":0
+                    },
+                    {
+                        "regex_type": "{}",
+                        "regex_pattern": "pies",
+                        "order":1
+                    }
+                ]
+            }
+
+        correct_json_response = {
+            {
+                "id": 2,
+                "regex_pieces": [
+                    {
+                        "id": 3,
+                        "regex_type": "{}",
+                        "regex_pattern": "django",
+                        "order": 0,
+                        "reason_mapping": 2
+                    },
+                    {
+                        "id": 4,
+                        "regex_type": "{}",
+                        "regex_pattern": "pies",
+                        "order": 1,
+                        "reason_mapping": 2
+                    }
+                ],
+                "reason": 1,
+                "delivery": 1
+            }
         }
-        pass
+
+        type_missing_json = {
+                "reason": 1,
+                "delivery": 1,
+                "regex": [
+                    {
+                        "regex_type": "",
+                        "regex_pattern": "django",
+                        "order":0
+                    },
+                    {
+                        "regex_type": "{}",
+                        "regex_pattern": "pies",
+                        "order":1
+                    }
+                ]
+            }
+
+        type_missing_json_response = {
+                "regex": [
+                    "regex_type",
+                    "This field is required."
+                ]
+            }
+
+        pattern_missing_response = {
+                "regex": [
+                    "regex_pattern",
+                    "This field is required."
+                ]
+            }
+
+        # one more for same order and type
