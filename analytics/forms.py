@@ -61,7 +61,8 @@ class LeadAnalyticsForm(AnalyticsDateForm):
                 'Must pass one of the following: {}'.format(
                     ['campaign', 'offer_contract', 'integration_contract']))
             self.add_error('campaign', msg)
-        if campaign and offer_contract and integration_contract:
+        if (campaign and offer_contract) or (campaign and integration_contract) or (
+                offer_contract and integration_contract):
             msg = forms.ValidationError(
                 'Must only pass ONE of the following: {}'.format(
                     ['campaign', 'offer_contract', 'integration_contract']))
