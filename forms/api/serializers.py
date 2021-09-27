@@ -206,8 +206,8 @@ class OptionPostSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         return form_models.Option.clone_base_option(validated_data.get('field'),
-                                        validated_data.get('order'),
-                                        validated_data.get('base_option'))
+                                                    validated_data.get('order'),
+                                                    validated_data.get('base_option'))
 
 
 class OptionFieldSerializer(serializers.ModelSerializer):
@@ -222,8 +222,8 @@ class OptionFieldSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         return form_models.OptionField.clone_base_field(validated_data.get('form'),
-                                            validated_data.get('order'),
-                                            validated_data.get('base_field'))
+                                                        validated_data.get('order'),
+                                                        validated_data.get('base_field'))
 
 
 class BooleanFieldSerializer(serializers.ModelSerializer):
@@ -247,12 +247,19 @@ class HiddenFieldSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = form_models.HiddenField
-        fields = '__all__'
+        exclude = ['label', 'order']
 
     def create(self, validated_data):
-        return form_models.HiddenField.clone_base_field(validated_data.get('form'),
-                                                        validated_data.get('order'),
-                                                        validated_data.get('base_field'))
+        order = validated_data.get('order') if validated_data.get('order') else 0
+        if validated_data.get('base_field'):
+            return form_models.HiddenField.clone_base_field(form=validated_data.get('form'),
+                                                            order=order,
+                                                            base_field=validated_data.get('base_field'))
+        return form_models.HiddenField.objects.create(form=validated_data.get('form'),
+                                                      mapping=validated_data.get('mapping'),
+                                                      deliver=validated_data.get('deliver'),
+                                                      required=validated_data.get('required'),
+                                                      order=order)
 
 
 class ContractParentIdNameSerializer(serializers.Serializer):
