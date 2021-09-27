@@ -601,10 +601,10 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
         buyer_contract = BuyerContract.objects.create(client=self.client, name="Has Inherited", vertical=self.vertical,
                                                        parent=BuyerContract.objects.first())
         partner_contract = PartnerContract.objects.create(client=self.client, name="Has Inherited",
-                                                           parent=PartnerContract.objects.get(pk=1))
+                                                           parent=PartnerContract.objects.first())
         apiintegration_contract = ApiIntegrationContract.objects.create(client=self.client, order=0,
                                                                          name="Has Inherited", vertical=self.vertical,
-                                                                         parent=ApiIntegrationContract.objects.get(pk=1))
+                                                                         parent=ApiIntegrationContract.objects.first())
         offer_contract = OfferContract.objects.create(client=self.client, name="Has Inherited", status="active",
                                                        offer_data={"product_id":self.product.id}, parent=buyer_contract)
 
@@ -630,6 +630,7 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
 
         offer_forms = offer_form_data.data.get('inherited_forms')
         offer_inherited_forms = []
+        offer_inherited_forms.append(offer_form_data.data)
         for form in offer_forms:
             offer_inherited_forms.append(dict(form))
 
@@ -637,7 +638,7 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
             "id": buyer_contract.id,
             "injected_fields": [],
             "additional_form_content": [],
-            "buyer_contract": 3,
+            "buyer_contract": None,
             "offer_contract": None,
             "apiintegration_contract": None,
             "inherited_forms": []
@@ -687,14 +688,8 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
                                  'apiintegration_contract': None,
                                  'fields': [],
                                  'injected_fields': [],
-                                 'additional_form_content': []},
-                                {'id': offer_contract.parent.parent.form.id,
-                                 'buyer_contract': offer_contract.parent.parent.id,
-                                 'offer_contract': None,
-                                 'apiintegration_contract': None,
-                                 'fields': [],
-                                 'injected_fields': [],
-                                 'additional_form_content': []}]
+                                 'additional_form_content': [],
+                                 'inherited_forms':[]}]
         }
 
         self.assertEqual(buyer_inherited_forms, buyer_form_json['inherited_forms'])
