@@ -164,9 +164,7 @@ class SearchView(views.APIView):
         vendable_integration_contracts = ApiIntegrationContract.objects.filter(pk__in=vendable_integration_contract_pks)
         results = vendable_integration_contracts
         if parent_search:
-            aggregator = SearchAggregator(vendable_integration_contracts, vertical_form.data.dict())
-            aggregator.thread_search()
-            results = self.save_api_results(aggregator, parent_search)
+            results = self.search_api_results(parent_search, vendable_integration_contracts, vertical_form)
         return results, vendability_exceptions
 
     def search_api_results(self, parent_search, vendable_contracts, vertical_form):
