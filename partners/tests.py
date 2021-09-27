@@ -503,7 +503,6 @@ class PartnerContractTests(TenantTestCase):
                     'tags': list(self.partner_contract.tags.all()),
                     'watched_by': []}
 
-
         self.assertDictEqual(partner_response.json(), expected)
 
     def create_leads(self):
