@@ -3,6 +3,7 @@ from rest_framework import serializers
 from buyers.models import Offer
 from forms.api.serializers import FormSerializer, FieldRelatedField
 from forms.models import Form
+from leads.forms import LeadDirectSubmissionForm
 from integrations.api.serializers import IntegrationSearchSerializer
 from neutron.utils import hash_obj
 from products.api.serializers import BrandBannerSerializer, \
@@ -129,9 +130,30 @@ class CompleteOfferContentSerializer(serializers.Serializer):
         return SearchOfferContentSerializer(offer).data
 
     @staticmethod
+    def add_required_offer_fields(serialized_form_data):
+        lead_direct_submission_keys = LeadDirectSubmissionForm.base_fields
+
+        for field in serialized_form_data['fields']:
+            if field['mapping'] in lead_direct_submission_keys:
+                del lead_direct_submission_keys[field['mapping']]
+
+        default_fields_needed = [{
+            "mapping": field,
+            "label": field,
+            "order": 0,
+            "required": True
+        } for field in [*lead_direct_submission_keys.keys()]]
+        serialized_form_data['fields'].extend(default_fields_needed)
+        return serialized_form_data
+
+    @staticmethod
     def get_offer_form(offer):
         offer_form = offer.contract.form
-        return FormSerializer(offer_form).data
+        serialized_form_data = FormSerializer(offer_form).data
+        serialized_form_with_required = CompleteOfferContentSerializer.add_required_offer_fields(serialized_form_data)
+
+
+        return serialized_form_with_required
 
     # TODO: want to revisit this as offer_meta currently hardcoded
     @staticmethod
