@@ -201,7 +201,7 @@ class OfferContractAnalyticsController(AnalyticsBaseController):
 
 
 class LeadAnalyticsController(AnalyticsBaseController):
-    def __init__(self, campaign, offer_contract, *args, **kwargs):
+    def __init__(self, campaign, offer_contract, integration_contract, *args, **kwargs):
         super(LeadAnalyticsController, self).__init__(*args, **kwargs)
 
         if campaign:
@@ -215,6 +215,11 @@ class LeadAnalyticsController(AnalyticsBaseController):
             self.contract = offer_contract.parent
             self.client = self.contract.client
             self.leads = self.leads.filter(offer__contract=offer_contract)
+
+        if integration_contract:
+            self.contract = integration_contract
+            self.client = integration_contract.client
+            self.leads = self.leads.filter(api_contract=integration_contract)
 
     def generate_queryset(self):
         lead_count = NullIf(Count('pk', output_field=IntegerField()), 0)
