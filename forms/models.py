@@ -197,7 +197,6 @@ class Form(models.Model):
 
 
 class Field(DeletionProtectionMixin, models.Model):
-
     form = models.ForeignKey(Form, on_delete=models.CASCADE,
                              related_name='fields')
     label = models.CharField(max_length=1020, null=True, blank=True)

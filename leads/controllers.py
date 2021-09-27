@@ -42,6 +42,7 @@ class LeadStageController:
 
             To debug through stage code, use the code block above and
             pass stages you'd like to debug through to self.stages
+            https://docs.celeryproject.org/en/stable/userguide/canvas.html#chains
             """
             chain([eval(stage[3]).process.si(
                 lead_pk=self.lead.pk,

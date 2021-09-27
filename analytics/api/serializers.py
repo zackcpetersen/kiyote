@@ -81,6 +81,9 @@ class AnalyticsLeadSerializer(LeadSerializer):
     offer_contract = AnalyticsIdNameSerializer(required=False)
     brand = AnalyticsIdNameSerializer(required=False)
 
+    integration_client = AnalyticsIdNameSlugSerializer(required=False)
+    integration_contract = AnalyticsIdNameSerializer(required=False)
+
     partner_client = AnalyticsIdNameSlugSerializer(required=False)
     partner_contract = AnalyticsIdNameSerializer(required=False)
     campus = AnalyticsIdNameSerializer(required=False)
@@ -155,6 +158,11 @@ class OfferContractLeadSerializer(AncestorIncludeSelfSerializer):
     client = AnalyticsIdNameSlugSerializer()
     contract = AnalyticsIdNameParentSerializer()
     offer_contract = AnalyticsIdNameSerializer()
+
+
+class IntegrationContractLeadSerializer(AncestorIncludeSelfSerializer):
+    client = AnalyticsIdNameSlugSerializer()
+    contract = AnalyticsIdNameSerializer()
 
 
 class CapsClientDataSerializer(ContractParentTotalsSerializer):
