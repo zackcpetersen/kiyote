@@ -80,6 +80,16 @@ class Lead(DeletionProtectionMixin, models.Model):
 
     # With larger querysets, select_related is very helpful for these properties
     @property
+    def integration_client(self):
+        if self.api_contract:
+            return self.api_contract.client
+
+    @property
+    def integration_contract(self):
+        if self.api_contract:
+            return self.api_contract
+
+    @property
     def buyer_client(self):
         if self.offer:
             return self.offer.contract.parent.client

@@ -110,6 +110,8 @@ class TestEmailTransactionSerializer(serializers.ModelSerializer):
 
 
 class LeadSerializer(serializers.ModelSerializer):
+    integration_client_data = serializers.SerializerMethodField()
+    integration_contract_data = serializers.SerializerMethodField()
     buyer_client_data = serializers.SerializerMethodField()
     buyer_contract_data = serializers.SerializerMethodField()
     offer_contract_data = serializers.SerializerMethodField()
@@ -123,6 +125,14 @@ class LeadSerializer(serializers.ModelSerializer):
     class Meta:
         model = lead_models.Lead
         fields = '__all__'
+
+    def get_integration_client_data(self, lead):
+        if hasattr(lead, 'integration_client'):
+            return LeadIdNameSlugSerializer(lead.integration_client).data
+
+    def get_integration_contract_data(self, lead):
+        if hasattr(lead, 'integration_contract'):
+            return LeadIdNameSerializer(lead.integration_contract).data
 
     def get_buyer_client_data(self, lead):
         if hasattr(lead, 'buyer_client'):

@@ -81,6 +81,9 @@ class AnalyticsLeadSerializer(LeadSerializer):
     offer_contract = AnalyticsIdNameSerializer(required=False)
     brand = AnalyticsIdNameSerializer(required=False)
 
+    integration_client = AnalyticsIdNameSlugSerializer(required=False)
+    integration_contract = AnalyticsIdNameSerializer(required=False)
+
     partner_client = AnalyticsIdNameSlugSerializer(required=False)
     partner_contract = AnalyticsIdNameSerializer(required=False)
     campus = AnalyticsIdNameSerializer(required=False)
@@ -157,6 +160,11 @@ class OfferContractLeadSerializer(AncestorIncludeSelfSerializer):
     offer_contract = AnalyticsIdNameSerializer()
 
 
+class IntegrationContractLeadSerializer(AncestorIncludeSelfSerializer):
+    client = AnalyticsIdNameSlugSerializer()
+    contract = AnalyticsIdNameSerializer()
+
+
 class CapsClientDataSerializer(ContractParentTotalsSerializer):
     client_data = serializers.SerializerMethodField()
     caps = CapsSerializer()
@@ -168,7 +176,10 @@ class CapsClientDataSerializer(ContractParentTotalsSerializer):
 class DashboardBaseContractSerializer(DateInitSerializer):
     totals = BaseTotalsSerializer()
     clients = IdNameSlugTotalsSerializer(many=True)
-    contracts = CapsClientDataSerializer(many=True)
+    contracts = serializers.SerializerMethodField()
+
+    def get_contracts(self, data):
+        return CapsClientDataSerializer(data.contracts, many=True, start_date=self.start_date, end_date=self.end_date).data
 
 
 class LeadExportSerializer(serializers.ModelSerializer):
@@ -274,5 +285,3 @@ class LeadExportSerializer(serializers.ModelSerializer):
 
     def get_sub_campaign2(self, lead):
         return lead.lead_data.get('sub_campaign2')
-
-
