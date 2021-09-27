@@ -556,6 +556,10 @@ class ContractGeosMixin(models.Model):
 class BuyerContractChannelMixin(models.Model):
     channels = models.ManyToManyField('partners.Channel', blank=True)
 
+    # TODO: This will need to be added before v1 (see BuyerContract)
+    # class Meta:
+    #     abstract = True
+
     def check_channels(self, partner_contract, check_ancestors=True):
         if check_ancestors:
             vendability = []

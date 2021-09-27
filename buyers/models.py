@@ -3,6 +3,8 @@ from datetime import datetime, timedelta
 from django.db import models
 from django.db.models.signals import pre_save, post_save
 from django.dispatch import receiver
+# This will need to be removed before v1 (see BuyerContract)
+from mptt.managers import TreeManager
 from mptt.models import TreeForeignKey
 
 from buyers import constants as buyer_constants
@@ -72,6 +74,9 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
         default=buyer_constants.CONTRACT_PRIORITY_DEFAULT,
         choices=buyer_constants.CONTRACT_PRIORITY_CHOICES)
     warm_call_transfer = models.BooleanField(default=False)
+
+    # TODO: This will need to be removed before v1 (see BuyerContractChannelMixin)
+    objects = TreeManager()
 
     @property
     def ancestor_buyer_group(self):
