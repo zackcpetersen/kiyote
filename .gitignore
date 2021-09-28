@@ -147,3 +147,9 @@ media/
 # local
 .coveragerc
 .DS_Store
+
+#*/migrations/*
+Pipfile.lock
+Pipfile
+integrations/death_to_leadhoop.py
+organizations/management/commands/local_locs.py
