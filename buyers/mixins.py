@@ -18,6 +18,7 @@ from geos.exceptions import GeoLocationNotFoundException
 from geos.models import Geo
 from leads.models import Lead
 from locations.models import Location
+from partners.models import Channel
 
 
 def check_buyer_contract_dupe(instance, field_type):
@@ -554,25 +555,22 @@ class ContractGeosMixin(models.Model):
 
 
 class BuyerContractChannelMixin(models.Model):
-    channels = models.ManyToManyField('partners.Channel', blank=True)
+    channels = models.ManyToManyField(Channel, blank=True)
 
     # TODO: This will need to be added before v1 (see BuyerContract)
+    #  also - IntegrationChannelMixin and this one can probably be combined -
+    #  integrations won't have ancestors but it doesn't really matter, functionality should work the same
     # class Meta:
     #     abstract = True
 
-    def check_channels(self, partner_contract, check_ancestors=True):
-        if check_ancestors:
-            vendability = []
-            exceptions = []
+    @property
+    def inherited_channels(self):
+        inherited_channel_pks = self.get_ancestors(include_self=True).filter(
+            channels__isnull=False).values_list('channels__pk', flat=True)
+        return Channel.objects.filter(pk__in=inherited_channel_pks)
 
-            the_ansc = [ancestor.check_channels(partner_contract, False) for ancestor
-                        in self.get_ancestors(ascending=True, include_self=True)]
-            for is_vendable, exception in the_ansc:
-                vendability.append(is_vendable)
-                exceptions.extend(exception)
-            return any(vendability), exceptions
-
-        if self.channels.filter(partnercontract=partner_contract).exists():
+    def check_channels(self, partner_contract):
+        if self.inherited_channels.filter(partnercontract=partner_contract).exists():
             return True, []
         return False, [buyer_exceptions.BuyerChannelRestrictedException(
             partner_contract, self)]
