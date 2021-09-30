@@ -5,6 +5,7 @@ from rest_framework import serializers
 from buyers.models import BuyerContract, OfferContract
 from integrations.models import ApiIntegrationContract
 from forms import models as form_models
+from buyers.models import BuyerContract, OfferContract
 
 
 class FieldRelatedField(serializers.Serializer):
@@ -91,8 +92,8 @@ class AdditionalFormContentDoubleOptInSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class FormSerializer(serializers.ModelSerializer):
-    fields = serializers.SerializerMethodField('get_inherited_fields')
+class BaseFormSerializer(serializers.ModelSerializer):
+    fields = FieldRelatedField(many=True, read_only=True)
     injected_fields = InjectedFieldRelatedSerializer(many=True, read_only=True)
     additional_form_content = serializers.SerializerMethodField()
     buyer_contract = serializers.ReadOnlyField()
@@ -103,9 +104,6 @@ class FormSerializer(serializers.ModelSerializer):
         model = form_models.Form
         fields = ['id', 'buyer_contract', 'offer_contract', 'apiintegration_contract', 'fields',
                   'injected_fields', 'additional_form_content']
-
-    def get_inherited_fields(self, form):
-        return FieldRelatedField(form.get_inherited_fields(), many=True).data
 
     # TODO need to write tests
     def get_additional_form_content(self, form):
@@ -122,6 +120,27 @@ class FormSerializer(serializers.ModelSerializer):
                     representation.extend(AdditionalFormContentDoubleOptInSerializer(
                         field.booleanfield.additional_form_content, many=True).data)
         return representation
+
+
+class FormSerializer(BaseFormSerializer):
+    inherited_forms = serializers.SerializerMethodField()
+
+    class Meta:
+        model = form_models.Form
+        fields = "__all__"
+
+    def get_inherited_forms(self, form):
+        contract = form.get_contract_type
+
+        if contract:
+            if isinstance(contract, OfferContract):
+                ancestors = contract.parent.get_ancestors(include_self=True)
+            else:
+                ancestors = contract.get_ancestors()
+
+            forms = form_models.Form.objects.filter(pk__in=ancestors.values_list("form__pk", flat=True))
+
+            return BaseFormSerializer(forms, many=True).data
 
 
 # Base Field Serializers
