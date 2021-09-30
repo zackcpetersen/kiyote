@@ -270,9 +270,9 @@ class ReasonMapping(DeletionProtectionMixin, models.Model):
 
     @property
     def combined_regex(self):
-        if self.regexpiece_set.exists():
+        if self.regex_pieces.exists():
             regex_builder = ''
-            for piece in self.regexpiece_set.all().order_by('order'):
+            for piece in self.regex_pieces.all().order_by('order'):
                 escaped_value = re.escape(piece.regex_pattern)
                 regex_builder += piece.regex_type.format(escaped_value)
             return regex_builder

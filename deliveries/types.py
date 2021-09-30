@@ -86,3 +86,4 @@ class MockHttpPostDelivery(BaseDelivery):
         self.parsed_response = response_parser.parse(self.response)
         self.success = response_parser.is_successful(self.parsed_response)
         return self
+

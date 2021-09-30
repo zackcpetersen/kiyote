@@ -28,5 +28,6 @@ router.register(r'transactions', leads_views.TransactionViewSet)
 urlpatterns = [
     path('submit/', leads_views.SubmissionView.as_view()),
     path('direct-submit/', leads_views.DirectSubmissionView.as_view()),
-    path('custom-reason-mapping/', leads_views.CustomReasonMappingView.as_view())
+    path('custom-reason-mapping/', leads_views.ReasonMappingRegexPieceView.as_view())
 ]
+

@@ -7,7 +7,7 @@ from accounts.permissions import IsAdmin
 from leads.api import serializers as lead_serializers
 from leads.controllers import LeadCreationController, LeadStageController
 from leads.exceptions import RegexPieceIntegrityError
-from leads.forms import CustomReasonMappingForm, LeadDirectSubmissionForm, LeadSubmitForm
+from leads.forms import ReasonMappingRegexPieceForm, LeadDirectSubmissionForm, LeadSubmitForm
 from leads import models as lead_models
 
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
@@ -78,12 +78,11 @@ class ReasonMappingViewSet(viewsets.ModelViewSet):
     serializer_class = lead_serializers.ReasonMappingSerializer
 
 
-# reasonmappingregexpiecesview
-class CustomReasonMappingView(views.APIView):
+class ReasonMappingRegexPieceView(views.APIView):
     permission_classes = [IsAdmin]
 
     def post(self, request):
-        form = CustomReasonMappingForm(data=request.data)
+        form = ReasonMappingRegexPieceForm(data=request.data)
         if form.is_valid():
             reason = form.cleaned_data.get('reason')
             delivery = form.cleaned_data.get('delivery')
@@ -102,6 +101,7 @@ class CustomReasonMappingView(views.APIView):
             serializer = lead_serializers.ReasonMappingSerializer(reason_mapping)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
+
 
 class TransactionViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAdmin]
@@ -197,3 +197,4 @@ class TestLeadTransactionViewset(viewsets.ReadOnlyModelViewSet):
 
     queryset = lead_models.TestEmailTransaction.objects.all()
     serializer_class = lead_serializers.TestEmailTransactionSerializer
+

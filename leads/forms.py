@@ -64,10 +64,10 @@ class LeadSubmitForm(forms.Form):
 
         return custom_clean_data
 
-class CustomReasonMappingForm(forms.Form):
+class ReasonMappingRegexPieceForm(forms.Form):
     reason = forms.ModelChoiceField(queryset=lead_models.Reason.objects.all())
     delivery = forms.ModelChoiceField(queryset=lead_models.Deliveries.objects.all())
-    regex = forms.CharField(max_length=None)
+    regex = forms.JSONField()
 
     def clean(self):
         regex_pieces = self.data.get('regex')
@@ -102,3 +102,4 @@ class RegexPieceForm(forms.ModelForm):
     class Meta:
         model = lead_models.RegexPiece
         fields = "__all__"
+        

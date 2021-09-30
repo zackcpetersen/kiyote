@@ -26,7 +26,7 @@ class DeliveryStage(StageInterface):
                 type=TRANSACTION_DELIVERIES, lead=lead,
                 status=TRANSACTION_STATUS_INITIALIZED,
                 group_uuid=transaction_group_uuid,
-                delivery=delivery)
+                delivery=delivery.delivery)
 
             transaction.response = delivery.parsed_response
             transaction.request = delivery.request

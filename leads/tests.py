@@ -21,7 +21,7 @@ from integrations.models import ApiIntegrationContract
 from leads.controllers import LeadCreationController
 from leads import constants as lead_constants
 from leads.forms import LeadDirectSubmissionForm
-from leads.models import CapTransaction, DeliveryTransaction, Lead, Reason, RegexPiece, ReasonMapping
+from leads.models import CapTransaction, Deliveries, DeliveryTransaction, Lead, Reason, RegexPiece, ReasonMapping
 from leads.stages import *
 from neutron.test_utils import MockRequest
 from partners.models import Campaign, PartnerContract, PricingTier, PricingTierGroup
@@ -510,55 +510,36 @@ class LeadTests(TenantTestCase):
         self.assertFalse('request' in cap_first_transaction)
 
     def test_custom_reason_mapping_endpoint(self):
-        # TODO: self.c.post() to your new endpoint with same data as you sent to postman
-        #  assert that the response returned is equal to what you see in postman - without hardcoded values
-        #  use ReasonMapping.objects.last() or similar to get dynamic values for expected response
+        reason = Reason.objects.create()
+        delivery = BuyerDelivery.objects.create(
+            type='MockHttpPostDelivery',
+            response_parser='MockResponseParser',
+            target='localhost:8000/api/submit/',
+            buyer_contract=self.buyer_contract
+        )
 
-        # swap hardcoded id's with ReasonMapping.objects.last().id/ or get('attribute')
+        custom_reason_mapping_url = '/api/custom-reason-mapping/'
+
         correct_json = {
-                "reason": 1,
-                "delivery": 1,
+                "reason": Reason.objects.last().id,
+                "delivery": BuyerDelivery.objects.last().id,
                 "regex": [
                     {
                         "regex_type": "{}",
                         "regex_pattern": "django",
-                        "order":0
+                        "order": 0
                     },
                     {
                         "regex_type": "{}",
                         "regex_pattern": "pies",
-                        "order":1
+                        "order": 1
                     }
                 ]
             }
 
-        correct_json_response = {
-            {
-                "id": 2,
-                "regex_pieces": [
-                    {
-                        "id": 3,
-                        "regex_type": "{}",
-                        "regex_pattern": "django",
-                        "order": 0,
-                        "reason_mapping": 2
-                    },
-                    {
-                        "id": 4,
-                        "regex_type": "{}",
-                        "regex_pattern": "pies",
-                        "order": 1,
-                        "reason_mapping": 2
-                    }
-                ],
-                "reason": 1,
-                "delivery": 1
-            }
-        }
-
         type_missing_json = {
-                "reason": 1,
-                "delivery": 1,
+                "reason": Reason.objects.last().id,
+                "delivery": BuyerDelivery.objects.last().id,
                 "regex": [
                     {
                         "regex_type": "",
@@ -573,18 +554,64 @@ class LeadTests(TenantTestCase):
                 ]
             }
 
+        pattern_missing_json = {
+                "reason": Reason.objects.last().id,
+                "delivery": BuyerDelivery.objects.last().id,
+                "regex": [
+                    {
+                        "regex_type": "{}",
+                        "order":0
+                    },
+                    {
+                        "regex_type": "{}",
+                        "regex_pattern": "pies",
+                        "order":1
+                    }
+                ]
+            }
+
+        correct_response = self.c.post(custom_reason_mapping_url, correct_json, content_type='application/json')
+        type_missing_response = self.c.post(custom_reason_mapping_url, type_missing_json, content_type='application/json')
+        pattern_missing_response = self.c.post(custom_reason_mapping_url, pattern_missing_json, content_type='application/json')
+
+        mapping = RegexPiece.objects.filter(reason_mapping=ReasonMapping.objects.last())
+
+        correct_json_response = {
+            "id": mapping[0].reason_mapping.id,
+            "regex_pieces": [
+                {
+                    "id": mapping[0].id,
+                    "regex_type": "{}",
+                    "regex_pattern": "django",
+                    "order": mapping[0].order,
+                    "reason_mapping": mapping[0].reason_mapping.id
+                },
+                {
+                    "id": mapping[1].id,
+                    "regex_type": "{}",
+                    "regex_pattern": "pies",
+                    "order": mapping[1].order,
+                    "reason_mapping": mapping[1].reason_mapping.id
+                }
+            ],
+            "reason": ReasonMapping.objects.last().id,
+            "delivery": BuyerDelivery.objects.last().id
+        }
+
         type_missing_json_response = {
-                "regex": [
-                    "regex_type",
-                    "This field is required."
-                ]
-            }
+            "regex": [
+                "regex_type",
+                "This field is required."
+            ]
+        }
 
-        pattern_missing_response = {
-                "regex": [
-                    "regex_pattern",
-                    "This field is required."
-                ]
-            }
+        pattern_missing_json_response = {
+            "regex": [
+                "regex_pattern",
+                "This field is required."
+            ]
+        }
 
-        # one more for same order and type
+        self.assertEqual(correct_response.json(), correct_json_response)
+        self.assertEqual(type_missing_response.json(), type_missing_json_response)
+        self.assertEqual(pattern_missing_response.json(), pattern_missing_json_response)

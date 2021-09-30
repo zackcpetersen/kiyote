@@ -213,7 +213,7 @@ class RegexPieceSerializer(serializers.ModelSerializer):
 
 
 class ReasonMappingSerializer(serializers.ModelSerializer):
-    regex_pieces = RegexPieceSerializer(many=True)
+    regex_pieces = RegexPieceSerializer(many=True, required=False)
 
     class Meta:
         model = lead_models.ReasonMapping
