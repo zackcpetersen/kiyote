@@ -11,11 +11,13 @@ from clients.models import Client
 from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
 from contracts.models import Vertical
-from forms.api.serializers import FormSerializer
+from forms.api.serializers import FormSerializer, HiddenFieldSerializer
 from forms import constants
 from forms import models as form_models
 from forms.api.serializers import CreatedAtInjectedFieldSerializer
+from integrations.models import ApiIntegrationContract
 from leads.models import Lead
+from partners.models import PartnerContract
 from products.models.core_models import Brand, Product, ProductGroup
 
 
@@ -69,6 +71,7 @@ class CreateFieldsApiTest(TenantTestCase):
 
         # Misc
         self.bulk_option_create_from_csv_url = '/api/bulk-option-create/'
+        self.hidden_fields_url = '/api/hidden-fields/'
 
     def test_api_boolean_field_create(self):
         base_boolean_field_clone_response = self.c.post(
@@ -265,6 +268,56 @@ class CreateFieldsApiTest(TenantTestCase):
         expected = FormSerializer(test_form).data
         self.assertEqual(form_response.json(), expected)
 
+    def test_base_field_attribute(self):
+        test_form = form_models.Form.objects.create()
+        base_hidden_field = form_models.BaseHiddenField.objects.create(
+            name="base_hidden_field",
+            label="blank"
+        )
+        base_field_id = base_hidden_field.id
+        hidden_field0 = form_models.HiddenField.objects.create(
+            form=test_form,
+            mapping="has_base_hidden_field",
+            deliver=False,
+            required=False,
+            order=0,
+            base_field=base_hidden_field
+        )
+        hidden_field1 = form_models.HiddenField.objects.create(
+            form=test_form,
+            mapping="doesnt_have_base_hidden_field",
+            deliver=False,
+            required=False,
+            order=0
+        )
+
+        hidden_field0_serializer = HiddenFieldSerializer(hidden_field0).data
+        hidden_field1_serializer = HiddenFieldSerializer(hidden_field1).data
+
+        hidden_field0_data = {
+            "id": hidden_field0.id,
+            "mapping": "has_base_hidden_field",
+            "deliver": "false",
+            "required": "false",
+            "form": test_form.id,
+            "base_field": base_field_id
+        }
+
+        hidden_field1_data = {
+            "mapping": "doesnt_have_base_hidden_field",
+            "deliver": "false",
+            "required": "false",
+            "form": test_form.id
+        }
+
+        hidden_field0_post_response = self.c.put('{}{}/'.format(self.hidden_fields_url, hidden_field0.id),
+                                                  data=hidden_field0_data, content_type="application/json")
+        hidden_field1_post_response = self.c.put('{}{}/'.format(self.hidden_fields_url, hidden_field1.id),
+                                                  data=hidden_field1_data, content_type="application/json")
+
+        self.assertEqual(hidden_field0_post_response.json(), hidden_field0_serializer)
+        self.assertEqual(hidden_field1_post_response.json(), hidden_field1_serializer)
+
     def test_bulk_option_create_from_csv(self):
         # Creating a file to send to endpoint
         temp_csv_file = TemporaryFile()
@@ -450,6 +503,16 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
                                              password='test',
                                              is_admin=True)
 
+        # Create Contracts
+        self.buyer_contract1 = BuyerContract.objects.create(
+            client=self.client,
+            name='Parent',
+            vertical=self.vertical
+        )
+        self.partner_contract = PartnerContract.objects.create(client=self.client, name="Parent", status="active")
+        self.apiintegration_contract = ApiIntegrationContract.objects.create(client=self.client, order=0, name="Parent",
+                                                                             vertical=self.vertical)
+
         # Login
         self.c = TenantClient(self.tenant)
         self.c.force_login(self.user)
@@ -463,7 +526,7 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
     def test_buyer_contract_form_field_add_delete(self):
         # Assert no form fields exist
         buyer_contract_response = self.c.get('{}{}/'.format(self.buyer_url, self.buyer_contract.pk))
-        self.assertFalse(buyer_contract_response.json()['form']['fields'])
+        self.assertFalse(buyer_contract_response.json().get('form').get('fields'))
 
         # Create base form fields
         self.base_text_first_name = form_models.BaseTextField.objects.create(
@@ -584,3 +647,103 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
         self.assertEqual(response.json()[0].get('offer_contract'), expected_offercontract_data)
         self.assertEqual(sorted(response.json()[1].get('used_fields')),
                          sorted(expected_used_fields))
+
+    def test_inherited_form_fields(self):
+        buyer_contract = BuyerContract.objects.create(client=self.client, name="Has Inherited", vertical=self.vertical,
+                                                       parent=BuyerContract.objects.first())
+        partner_contract = PartnerContract.objects.create(client=self.client, name="Has Inherited",
+                                                           parent=PartnerContract.objects.first())
+        apiintegration_contract = ApiIntegrationContract.objects.create(client=self.client, order=0,
+                                                                         name="Has Inherited", vertical=self.vertical,
+                                                                         parent=ApiIntegrationContract.objects.first())
+        offer_contract = OfferContract.objects.create(client=self.client, name="Has Inherited", status="active",
+                                                       offer_data={"product_id":self.product.id}, parent=buyer_contract)
+
+        buyer_form_data = FormSerializer(buyer_contract.form)
+        partner_form_data = FormSerializer(partner_contract.form)
+        apiintegration_form_data = FormSerializer(apiintegration_contract.form)
+        offer_form_data = FormSerializer(offer_contract.parent.form)
+
+        buyer_forms = buyer_form_data.data.get('inherited_forms')
+        buyer_inherited_forms = []
+        for form in buyer_forms:
+            buyer_inherited_forms.append(dict(form))
+
+        partner_forms = partner_form_data.data.get('inherited_forms')
+        partner_inherited_forms = []
+        for form in partner_forms:
+            partner_inherited_forms.append(dict(form))
+
+        apiintegration_forms = apiintegration_form_data.data.get('inherited_forms')
+        apiintegration_inherited_forms = []
+        for form in apiintegration_forms:
+            apiintegration_inherited_forms.append(dict(form))
+
+        offer_forms = offer_form_data.data.get('inherited_forms')
+        offer_inherited_forms = []
+        offer_inherited_forms.append(offer_form_data.data)
+        for form in offer_forms:
+            offer_inherited_forms.append(dict(form))
+
+        buyer_form_json = {
+            "id": buyer_contract.id,
+            "injected_fields": [],
+            "additional_form_content": [],
+            "buyer_contract": None,
+            "offer_contract": None,
+            "apiintegration_contract": None,
+            "inherited_forms": []
+        }
+        partner_form_json = {
+            "id": partner_contract.id,
+            "injected_fields": [],
+            "additional_form_content": [],
+            "buyer_contract": None,
+            "offer_contract": None,
+            "apiintegration_contract": None,
+            "inherited_forms": [{'id': partner_contract.parent.form.id,
+                                 'buyer_contract': None,
+                                 'offer_contract': None,
+                                 'apiintegration_contract': None,
+                                 'injected_fields': [],
+                                 'fields': [],
+                                 'additional_form_content': [],
+                                 }]
+        }
+        # partner_data = json.JSONDecoder(object_pairs_hook=OrderedDict).decode(partner_form_json)
+        apiintegration_form_json = {
+            "id": apiintegration_contract.id,
+            "injected_fields": [],
+            "additional_form_content": [],
+            "buyer_contract": "null",
+            "offer_contract": "null",
+            "apiintegration_contract": "null",
+            "inherited_forms": [{'id': apiintegration_contract.parent.form.id,
+                                 'buyer_contract': None,
+                                 'offer_contract': None,
+                                 'apiintegration_contract': apiintegration_contract.parent.id,
+                                 'fields': [],
+                                 'injected_fields': [],
+                                 'additional_form_content': []}]
+        }
+        offer_form_json = {
+            "id": offer_contract.id,
+            "injected_fields": [],
+            "additional_form_content": [],
+            "buyer_contract": "null",
+            "offer_contract": "null",
+            "apiintegration_contract": "null",
+            "inherited_forms": [{'id': offer_contract.parent.form.id,
+                                 'buyer_contract': offer_contract.parent.id,
+                                 'offer_contract': None,
+                                 'apiintegration_contract': None,
+                                 'fields': [],
+                                 'injected_fields': [],
+                                 'additional_form_content': [],
+                                 'inherited_forms':[]}]
+        }
+
+        self.assertEqual(buyer_inherited_forms, buyer_form_json['inherited_forms'])
+        self.assertEqual(partner_inherited_forms, partner_form_json['inherited_forms'])
+        self.assertEqual(apiintegration_inherited_forms, apiintegration_form_json['inherited_forms'])
+        self.assertEqual(offer_inherited_forms, offer_form_json['inherited_forms'])

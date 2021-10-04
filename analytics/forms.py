@@ -5,6 +5,7 @@ from django import forms
 
 from analytics import exceptions as analytics_exceptions
 from buyers.models import BuyerContract, OfferContract
+from integrations.models import ApiIntegrationContract
 from clients.models import Client
 from leads.models import Lead
 from partners.models import Campaign, PartnerContract
@@ -47,20 +48,24 @@ class LeadAnalyticsForm(AnalyticsDateForm):
                                       required=False)
     offer_contract = forms.ModelChoiceField(queryset=OfferContract.objects.all(),
                                             required=False)
+    integration_contract = forms.ModelChoiceField(queryset=ApiIntegrationContract.objects.all(),
+                                                  required=False)
 
     def clean(self):
         super(LeadAnalyticsForm, self).clean()
         campaign = self.cleaned_data.get('campaign')
         offer_contract = self.cleaned_data.get('offer_contract')
-        if not campaign and not offer_contract:
+        integration_contract = self.cleaned_data.get('integration_contract')
+        if not campaign and not offer_contract and not integration_contract:
             msg = forms.ValidationError(
                 'Must pass one of the following: {}'.format(
-                    ['campaign', 'offer_contract']))
+                    ['campaign', 'offer_contract', 'integration_contract']))
             self.add_error('campaign', msg)
-        if campaign and offer_contract:
+        if (campaign and offer_contract) or (campaign and integration_contract) or (
+                offer_contract and integration_contract):
             msg = forms.ValidationError(
                 'Must only pass ONE of the following: {}'.format(
-                    ['campaign', 'offer_contract']))
+                    ['campaign', 'offer_contract', 'integration_contract']))
             self.add_error('campaign', msg)
 
 

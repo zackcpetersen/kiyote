@@ -824,3 +824,9 @@ class SearchCompleteOfferContentTest(TenantTestCase):
         expected = CompleteOfferContentSerializer(self.offer).data
         self.assertEqual(
             complete_offer_content_response.json(), expected)
+        # Test that default fields are there (offer_contract, email, campaign')
+        mappings = [field['mapping'] for field in complete_offer_content_response.json()['offer_form']['fields']]
+        required_fields = ['email', 'offer_contract', 'campaign']
+        self.assertTrue(all(required_field in mappings for required_field in required_fields))
+
+

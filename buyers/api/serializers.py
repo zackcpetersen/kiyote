@@ -41,10 +41,7 @@ class OfferContractSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = OfferContract
-        fields = ['id', 'name', 'client', 'client_data', 'offer', 'form',
-                  'parent_data', 'parent', 'buyer_ancestors', 'caps', 'geo',
-                  'status', 'activate_at', 'offer_data', 'tags',
-                  'inherited_tags', 'toggle_geo_inheritance', 'offer_urls']
+        exclude = ['lft', 'rght', 'tree_id', 'level']
 
     def get_offer(self, offercontract):
         if hasattr(offercontract, 'offer'):
@@ -98,14 +95,7 @@ class BuyerContractSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = BuyerContract
-        fields = ['name', 'rpl', 'client', 'client_data', 'form', 'parent',
-                  'caps', 'geo', 'deliveries', 'channels', 'vertical',
-                  'buyer_group', 'ancestor_buyer_group',
-                  'descendant_buyer_groups', 'revenue_method', 'status',
-                  'activate_at', 'id', 'children', 'descendants',
-                  'offer_contracts', 'ancestors', 'offer_url_template',
-                  'toggle_geo_inheritance', 'warm_call_transfer', 'tags',
-                  'inherited_tags']
+        exclude = ['lft', 'rght', 'tree_id', 'level']
 
     def get_offer_contracts(self, buyer_contract):
         return OfferContract.objects.filter(

@@ -21,6 +21,7 @@ from products.models.core_models import Brand, Product, ProductGroup
 
 class PartnerContractTests(TenantTestCase):
     def setUp(self):
+        self.maxDiff = None
         # Create Clients
         self.client = ClientModel.objects.create(
             name='Regular Client', slug='regular')
@@ -500,8 +501,9 @@ class PartnerContractTests(TenantTestCase):
                     'vertical': self.partner_contract.vertical, 'channel': self.partner_contract.channel,
                     'pricing_tier_group': self.partner_contract.pricing_tier_group,
                     'inherited_tags': list(self.partner_contract.inherited_tags),
-                    'tags': list(self.partner_contract.tags.all())}
-
+                    'tags': list(self.partner_contract.tags.all()),
+                    'watched_by': [],
+                    'form': self.partner_contract.form.pk}
 
         self.assertDictEqual(partner_response.json(), expected)
 

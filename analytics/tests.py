@@ -3,7 +3,7 @@ import datetime
 import pytz
 import string
 
-from django.db.models import Q
+from django.db.models import Q, Sum
 from random import choices, choice, seed, randint
 
 from accounts.models import User
@@ -12,6 +12,7 @@ from buyers.models import BuyerContract, OfferContract
 from clients.models import Client
 from contracts import constants as contract_constants
 from contracts.models import Vertical
+from integrations.models import ApiIntegrationContract
 from leads.models import Lead
 from neutron.utils import csv_parse_to_dict
 from partners.models import Campaign, PartnerContract
@@ -46,6 +47,7 @@ class AnalyticsTests(TenantTestCase):
 
         self.create_partner()
         self.create_buyer()
+        self.create_integration()
         self.create_leads()
 
         # Create User
@@ -61,8 +63,12 @@ class AnalyticsTests(TenantTestCase):
 
         self.partner_client_url = '/api/analytics/partner-clients/'
         self.buyer_client_url = '/api/analytics/buyer-clients/'
+        self.integration_client_url = '/api/analytics/integration-clients/'
+
         self.partner_contract_url = '/api/analytics/partner-contracts/'
         self.buyer_contract_url = '/api/analytics/buyer-contracts/'
+        self.integration_contract_url = '/api/analytics/integration-contracts/'
+
         self.campaign_url = '/api/analytics/campaigns/'
         self.offer_contract_url = '/api/analytics/offer-contracts/'
         self.leads_url = '/api/analytics/leads/'
@@ -85,6 +91,13 @@ class AnalyticsTests(TenantTestCase):
     def test_dashboard_partner_endpoint(self):
         partner_data = {'start_date': self.date_start}
         dashboard_partner_response = self.analytics_endpoint(self.dashboard_partner_url, partner_data).json()
+        descendant_lead_filter = Lead.objects.filter(
+            campaign__contract__in=self.partner_contract.get_descendants(include_self=True))
+        expected_descendant_lead_count = descendant_lead_filter.count()
+        expected_descendant_sold_count = descendant_lead_filter.filter(sold_at__isnull=False).count()
+        expected_descendant_revenue = descendant_lead_filter.filter(revenue__isnull=False).aggregate(Sum('revenue', distinct=True)).get('revenue__sum')
+        expected_descendant_margin = descendant_lead_filter.filter(margin__isnull=False).aggregate(Sum('margin', distinct=True)).get('margin__sum')
+        expected_descendant_payout = descendant_lead_filter.filter(payout__isnull=False).aggregate(Sum('payout', distinct=True)).get('payout__sum')
         expected_partner_contract = {
             'lead_count': 210,
             'sold_count': 210,
@@ -98,13 +111,13 @@ class AnalyticsTests(TenantTestCase):
             'parent': None,
             'campaign_count': 1,
             'descendant_contract_data': {
-                'lead_count': None,
-                'sold_count': None,
-                'revenue': None,
-                'margin': None,
-                'payout': None,
-                'scrub_rate': None,
-                'margin_percent': None,
+                'lead_count': expected_descendant_lead_count,
+                'sold_count': expected_descendant_sold_count,
+                'revenue': round(expected_descendant_revenue),
+                'margin': round(expected_descendant_margin),
+                'payout': round(expected_descendant_payout),
+                'scrub_rate': format((expected_descendant_lead_count - expected_descendant_sold_count) / expected_descendant_lead_count * 100, '.2f'),
+                'margin_percent': format(expected_descendant_margin / expected_descendant_revenue, '.2f'),
             },
             'client_data': {'id': self.partner_client.id, 'name': 'Education Dynamics',
                             'slug': 'education_dynamics'},
@@ -119,30 +132,37 @@ class AnalyticsTests(TenantTestCase):
     def test_dashboard_buyer_endpoint(self):
         buyer_data = {'start_date': self.date_start}
         dashboard_buyer_response = self.analytics_endpoint(self.dashboard_buyer_url, buyer_data).json()
+        descendant_lead_filter = Lead.objects.filter(
+            offer__contract__parent__in=self.buyer_contract.get_descendants(include_self=True))
+        expected_descendant_lead_count = descendant_lead_filter.count()
+        expected_descendant_sold_count = descendant_lead_filter.filter(sold_at__isnull=False).count()
+        expected_descendant_revenue = descendant_lead_filter.filter(revenue__isnull=False).aggregate(Sum('revenue', distinct=True)).get('revenue__sum')
+        expected_descendant_margin = descendant_lead_filter.filter(margin__isnull=False).aggregate(Sum('margin', distinct=True)).get('margin__sum')
+        expected_descendant_payout = descendant_lead_filter.filter(payout__isnull=False).aggregate(Sum('payout', distinct=True)).get('payout__sum')
         expected_buyer_contract = {
-                                      'lead_count': 210,
-                                      'sold_count': 210,
-                                      'revenue': 1085,
-                                      'margin': 810,
-                                      'payout': 75,
-                                      'scrub_rate': '0.00',
-                                      'margin_percent': '0.75',
-                                      'name': 'UEI',
-                                      'id': self.buyer_contract.id,
-                                      'parent': None,
-                                      'offer_contract_count': 1,
-                                      'descendant_contract_data': {
-                                          'lead_count': None,
-                                          'sold_count': None,
-                                          'revenue': None,
-                                          'margin': None,
-                                          'payout': None,
-                                          'scrub_rate': None,
-                                          'margin_percent': None,
-                                      },
-                                      'client_data': {'id': self.buyer_client.id, 'name': 'IEC', 'slug': 'iec'},
-                                      'caps': {'id': self.buyer_contract.caps.id, 'month_caps': [], 'day_caps': []},
-                                  }
+            'lead_count': 210,
+            'sold_count': 210,
+            'revenue': 1085,
+            'margin': 810,
+            'payout': 75,
+            'scrub_rate': '0.00',
+            'margin_percent': '0.75',
+            'name': 'UEI',
+            'id': self.buyer_contract.id,
+            'parent': None,
+            'offer_contract_count': 1,
+            'descendant_contract_data': {
+                'lead_count': expected_descendant_lead_count,
+                'sold_count': expected_descendant_sold_count,
+                'revenue': round(expected_descendant_revenue),
+                'margin': round(expected_descendant_margin),
+                'payout': round(expected_descendant_payout),
+                'scrub_rate': format((expected_descendant_lead_count - expected_descendant_sold_count) / expected_descendant_lead_count * 100, '.2f'),
+                'margin_percent': format(expected_descendant_margin / expected_descendant_revenue, '.2f'),
+            },
+            'client_data': {'id': self.buyer_client.id, 'name': 'IEC', 'slug': 'iec'},
+            'caps': {'id': self.buyer_contract.caps.id, 'month_caps': [], 'day_caps': []},
+        }
         # Check total, client, first contract, and contract length
         self.assertEqual(dashboard_buyer_response.get('totals'), self.expected_dashboard_totals)
         self.assertEqual(dashboard_buyer_response.get('clients')[0]['id'], self.buyer_client.id)
@@ -153,14 +173,24 @@ class AnalyticsTests(TenantTestCase):
         integration_data = {'start_date': self.date_start}
         dashboard_integration_response = self.analytics_endpoint(self.dashboard_integration_url, integration_data)
         expected_dashboard_integration_response = {'totals': {
-            'lead_count': None,
+            'lead_count': 1,
             'sold_count': None,
             'revenue': None,
             'margin': None,
             'payout': None,
             'scrub_rate': None,
             'margin_percent': None,
-        }, 'clients': [], 'contracts': []}
+        }, 'clients': [
+            {'lead_count': 1, 'sold_count': None, 'revenue': None, 'margin': None, 'payout': None, 'scrub_rate': None,
+             'margin_percent': None, 'name': 'ApiContract', 'id': self.integration_client.id, 'slug': 'api'}
+        ], 'contracts': [
+            {'lead_count': 1, 'sold_count': None, 'revenue': None, 'margin': None, 'payout': None, 'scrub_rate': None,
+             'margin_percent': None, 'name': 'Integration Contract Main', 'id': self.integration_contract.id,
+             'parent': None,
+             'descendant_contract_data': None,
+             'client_data': {'id': self.integration_client.id, 'name': 'ApiContract', 'slug': 'api'},
+             'caps': {'id': self.integration_contract.caps.id, 'month_caps': [], 'day_caps': []}}
+        ]}
         self.assertEqual(dashboard_integration_response.json(), expected_dashboard_integration_response)
 
     def test_partner_client_endpoint(self):
@@ -184,6 +214,18 @@ class AnalyticsTests(TenantTestCase):
         self.assertEqual(buyer_contract_response.json()['totals']['lead_count'], lead_count)
         self.assertEqual(buyer_contract_response.json()['totals']['sold_count'], sold_count)
         self.assertEqual(buyer_contract_response.json()['clients'][0]['id'], self.buyer_client.id)
+
+    def test_integration_client_endpoint(self):
+        integration_client_data = {'start_date': self.date_start}
+        integration_contract_response = self.analytics_endpoint(self.integration_client_url,
+                                                                integration_client_data).json()
+
+        traversal = 'api_contract__client'
+        lead_count, sold_count = self.lead_counts(traversal, self.integration_client)
+
+        self.assertEqual(integration_contract_response['totals']['lead_count'], lead_count)
+        self.assertEqual(integration_contract_response['totals']['sold_count'], sold_count)
+        self.assertEqual(integration_contract_response['clients'][0]['id'], self.integration_client.id)
 
     def test_partner_contract_endpoint(self):
         partner_data = {'start_date': self.date_start, 'client': self.partner_client.id}
@@ -226,6 +268,28 @@ class AnalyticsTests(TenantTestCase):
         for contract in buyer_contract_response.json()['contracts']:
             lead_count = contract['lead_count']
             leads = Lead.objects.filter(offer__contract__parent=contract['id']).count()
+            leads = leads if leads else None
+            self.assertEqual(lead_count, leads)
+
+    def test_integration_contract_endpoint(self):
+        integration_data = {'start_date': self.date_start, 'client': self.integration_client.id}
+        integration_response = self.analytics_endpoint(self.integration_contract_url, integration_data).json()
+
+        traversal = 'api_contract__client'
+        lead_count, sold_count = self.lead_counts(traversal, self.integration_client)
+
+        self.assertEqual(integration_response['totals']['lead_count'], lead_count)
+        self.assertEqual(integration_response['totals']['sold_count'], sold_count)
+
+        client_data = analytics_serializers.AnalyticsIdNameSlugSerializer(self.integration_client).data
+        self.assertEqual(integration_response['client'], client_data)
+
+        contracts_count = ApiIntegrationContract.objects.filter(client=self.integration_client).count()
+        self.assertEqual(len(integration_response['contracts']), contracts_count)
+
+        for contract in integration_response['contracts']:
+            lead_count = contract['lead_count']
+            leads = Lead.objects.filter(api_contract=contract['id']).count()
             leads = leads if leads else None
             self.assertEqual(lead_count, leads)
 
@@ -357,8 +421,9 @@ class AnalyticsTests(TenantTestCase):
             self.assertEqual(int(data.get('phone')), expected_lead_data.lead_data.get('phone'))
             self.assertEqual(int(data.get('postal_code')), expected_lead_data.lead_data.get('postal_code'))
             self.assertEqual(data.get('city'), expected_lead_data.lead_data.get('city'))
-            self.assertEqual(data.get('campaign_code'), expected_lead_data.campaign.code)
-            self.assertEqual(data.get('offer_contract'), expected_lead_data.offer.name)
+            self.assertEqual(data.get('campaign_code'),
+                             expected_lead_data.campaign.code if expected_lead_data.campaign else '')
+            self.assertEqual(data.get('offer_contract'), expected_lead_data.offer.name if expected_lead_data.offer else '')
 
     def test_analytics_user_client_permissions(self):
         """
@@ -398,8 +463,9 @@ class AnalyticsTests(TenantTestCase):
         q_filter = Q(**{traversal: comparison})
         leads = Lead.objects.filter(q_filter)
 
-        lead_count = leads.count()
-        sold_count = leads.filter(sold_at__isnull=False).count()
+        lead_count = leads.count() if leads.count() else None
+        sold_count = leads.filter(sold_at__isnull=False).count() if leads.filter(
+            sold_at__isnull=False).count() else None
 
         return lead_count, sold_count
 
@@ -536,6 +602,30 @@ class AnalyticsTests(TenantTestCase):
         self.offer_contract_deep_descendant1 = OfferContract.objects.create(
             client=self.buyer_client, name='Doctorate in Medical Assistanting', status='active',
             offer_data={'product_id': self.product_main.pk}, parent=self.buyer_contract_deep_descendant1)
+
+    def create_integration(self):
+        self.integration_client = Client.objects.create(name='ApiContract', slug='api')
+        self.integration_contract = ApiIntegrationContract.objects.create(
+            client=self.integration_client,
+            order=1,
+            name='Integration Contract Main',
+            vertical=self.vertical
+        )
+        Lead.objects.create(
+            api_contract=self.integration_contract,
+            data={
+                'email': 'notha_test@msn.net',
+                'first_name': 'Joh',
+                'last_name': 'Smith',
+                'postal_code': 81402,
+                'address': '1234 S Siena Dr.',
+                'city': 'Ely',
+                'state': 'UT',
+                'phone': randint(1111111111, 9999999999),
+                'year_birth': randint(1978, 2006),
+                'hs_grad_year': randint(1995, 2021)
+            }
+        )
 
     def create_leads(self):
         first_names = ['Alexa', 'Kayden', 'Janiyah', 'Alden', 'Amara', 'Julianna', 'Teresa', 'Mark', 'Cason',

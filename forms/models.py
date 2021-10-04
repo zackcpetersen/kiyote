@@ -199,7 +199,6 @@ class Form(models.Model):
 
 
 class Field(DeletionProtectionMixin, models.Model):
-
     form = models.ForeignKey(Form, on_delete=models.CASCADE,
                              related_name='fields')
     label = models.CharField(max_length=1020, null=True, blank=True)
@@ -427,7 +426,7 @@ class BooleanField(Field):
 
 
 class HiddenField(Field):
-    base_field = models.ForeignKey(BaseHiddenField, on_delete=models.PROTECT)
+    base_field = models.ForeignKey(BaseHiddenField, on_delete=models.PROTECT, blank=True, null=True)
     value = models.CharField(max_length=2048, blank=True, null=True)
 
     @classmethod
