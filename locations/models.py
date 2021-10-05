@@ -46,7 +46,7 @@ class Location(MPTTModel):
         This function takes into account duplicate codes for both `location`
         and 'ancestors` (duplicate zips and cities are a problem)
         """
-        check_locations = cls.objects.get(code=location, parent__code__in=ancestors)
+        check_locations = cls.objects.filter(code=location, parent__code__in=ancestors).first()
         check_ancestors = list(check_locations.get_ancestors().values_list('code', flat=True))
         valid_locations = [ancestor for ancestor in ancestors if ancestor in check_ancestors]
         if len(valid_locations) == len(ancestors):
