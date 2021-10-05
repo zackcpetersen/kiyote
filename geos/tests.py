@@ -297,12 +297,12 @@ class GeoVendabilityTests(TenantTestCase):
             world=self.earth)
 
         buyer_contract2 = BuyerContract.objects.create(
-            name='BuyerContract2', client=self.client1, parent=None, vertical=self.vertical,
-            status=contract_constants.STATUS_ACTIVE)
+            name='BuyerContract2', client=self.client1, parent=None,
+            vertical=self.vertical, status=contract_constants.STATUS_ACTIVE)
         buyer_contract2.channels.add(self.channel)
         buyer_contract3 = BuyerContract.objects.create(
-            name='BuyerContract3', client=self.client1, parent=buyer_contract2, vertical=self.vertical,
-            status=contract_constants.STATUS_ACTIVE)
+            name='BuyerContract3', client=self.client1, parent=buyer_contract2,
+            vertical=self.vertical, status=contract_constants.STATUS_ACTIVE)
         buyer_contract3.channels.add(self.channel)
         buyer_contract3.geo.locations.add(location3)
 
