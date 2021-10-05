@@ -64,7 +64,7 @@ class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledSt
         contract, class_name = self.get_contract_type()
         inherited = contract.get_ancestors(include_self=True).exclude(
             status=self.status).exclude(status=contract_constants.STATUS_ACTIVE)
-        if inherited:
+        if inherited.exists():
             return inherited.first().status
         return self.status
 
