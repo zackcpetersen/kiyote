@@ -12,4 +12,5 @@ omit =
   *constants.py*
 
 [report]
+    precision = 2
     skip_empty = True
