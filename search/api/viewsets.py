@@ -127,8 +127,7 @@ class SearchView(views.APIView):
         vendable_offer_pks = []
         product_exceptions = []
         relevant_offers = Offer.objects.filter(contract__pk__in=offer_contracts.values_list('pk')).select_related(
-            'product').prefetch_related(
-            'product__product_group', 'product__educationproduct')
+            'product').prefetch_related('product__product_group', 'product__educationproduct')
         for offer in relevant_offers:
             is_vendable, product_exception = offer.product.is_vendable(vertical_form_data)
             if is_vendable:
