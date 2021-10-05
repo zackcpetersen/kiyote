@@ -84,10 +84,10 @@ class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledSt
         """
         contract, class_name = self.get_contract_type()
         ancestors = contract.get_ancestors(include_self=True).prefetch_related('form__fields')
-        form_field_pks = []
-        for ancestor in ancestors:
-            if ancestor.form.fields.exists():
-                form_field_pks.append(ancestor.form.fields.values_list('pk', flat=True))
+        form_field_pks = ancestors.filter(form__fields__isnull=False).values_list('form__fields__pk', flat=True)
+        # for ancestor in ancestors:
+        #     if ancestor.form.fields.exists():
+        #         form_field_pks.append(ancestor.form.fields.values_list('pk', flat=True))
         inherited_fields = Field.objects.filter(pk__in=form_field_pks)
         if 'Buyer' in class_name:
             inherited_fields = inherited_fields.order_by('form__buyercontract__level', 'order')

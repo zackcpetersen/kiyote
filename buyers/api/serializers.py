@@ -98,6 +98,7 @@ class BuyerContractSerializer(serializers.ModelSerializer):
         exclude = ['lft', 'rght', 'tree_id', 'level']
 
     def get_offer_contracts(self, buyer_contract):
+        # TODO how can you get all offer contracts from the param `buyer_contract`?
         return OfferContract.objects.filter(
             parent=buyer_contract
         ).values_list('pk', flat=True)
