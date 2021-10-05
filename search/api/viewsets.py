@@ -67,13 +67,14 @@ class SearchView(views.APIView):
         # Get Top Level Buyer_Contracts that are active
         parent_buyer_contracts = BuyerContract.objects.filter(parent__isnull=True,
                                                               status=contract_constants.STATUS_ACTIVE)
-
-        # From the buyer_contract and all it's descendants check if it can be vendable
-        all_possible_descendants = BuyerContract.objects.get_queryset_descendants(parent_buyer_contracts, include_self=True)
+        # Get all descendants from top level BuyerContracts
+        all_possible_descendants = BuyerContract.objects.get_queryset_descendants(parent_buyer_contracts,
+                                                                                  include_self=True)
         filtered_possible_descendant = all_possible_descendants.filter(
             offer_contracts__isnull=False, status=contract_constants.STATUS_ACTIVE,
             vertical=vertical_form_data['vertical']).distinct()
-        related_addition = filtered_possible_descendant.select_related(
+        # Prefetch for optimization
+        prefetch_descendants = filtered_possible_descendant.select_related(
             'caps', 'geo', 'form').prefetch_related('form__fields',
                                                     'geo__locations', 'caps__daycap_set', 'caps__monthcap_set',
                                                     'offer_contracts__form__fields', 'offer_contracts__offer',
@@ -84,7 +85,7 @@ class SearchView(views.APIView):
         # Check if possible_vendable_buyer_contracts are vendable
         # If they are check it's offer_contracts and return offer_contracts that are vendable
         vendable_offer_contracts = self.find_vendable_offer_contracts(
-            form_data=vertical_form_data, buyer_contracts=related_addition,
+            form_data=vertical_form_data, buyer_contracts=prefetch_descendants,
             postal_code=vertical_form_data['postal_code'], partner_contract=vertical_form_data['campaign'].contract)
 
         # Find Vendable Offers from those vendable_offer_contracts
@@ -116,7 +117,7 @@ class SearchView(views.APIView):
         vendable_offer_pks = []
         relevant_offers = Offer.objects.filter(contract__pk__in=offer_contracts.values_list('pk')).select_related(
             'product').prefetch_related(
-            'product__product_group')
+            'product__product_group', 'product__educationproduct')
         for offer in relevant_offers:
             is_vendable, exceptions = offer.product.is_vendable(vertical_form_data)
             if is_vendable:
