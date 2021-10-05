@@ -146,7 +146,7 @@ class GeoVendabilityTests(TenantTestCase):
 
         self.area_of_interest = search_constants.AREAS_OF_INTEREST[0][0]
         self.degree_level = search_constants.DEGREE_LEVEL[0][0]
-        
+
         self.search_data = {
             'email': user.email,
             'campaign': self.campaign1.code,
@@ -202,7 +202,7 @@ class GeoVendabilityTests(TenantTestCase):
 
         bc1 = BuyerContract.objects.create(
             name='BuyerContract1', client=self.client1,
-            parent=None, vertical=self.vertical)
+            parent=None, vertical=self.vertical, status=contract_constants.STATUS_ACTIVE)
 
         bc1.channels.add(self.channel)
         bc1.geo.locations.add(salt_lake_zip)
@@ -239,7 +239,7 @@ class GeoVendabilityTests(TenantTestCase):
             '/api/search/', data=data)
 
         offers = {'id': base_geo_vendability_response.json().get('id'),
-                   'offers': [offer]}
+                  'offers': [offer]}
 
         expected = SearchAPISerializer(offers).data
         self.assertEqual(
@@ -252,10 +252,12 @@ class GeoVendabilityTests(TenantTestCase):
             world=self.earth)
 
         bc2 = BuyerContract.objects.create(
-            name='BuyerContract2', client=self.client1, parent=None, vertical=self.vertical)
+            name='BuyerContract2', client=self.client1, parent=None, vertical=self.vertical,
+            status=contract_constants.STATUS_ACTIVE)
         bc2.channels.add(self.channel)
         bc3 = BuyerContract.objects.create(
-            name='BuyerContract3', client=self.client1, parent=bc2, vertical=self.vertical)
+            name='BuyerContract3', client=self.client1, parent=bc2, vertical=self.vertical,
+            status=contract_constants.STATUS_ACTIVE)
         bc3.channels.add(self.channel)
         bc3.geo.locations.add(location3)
 
@@ -283,7 +285,6 @@ class GeoVendabilityTests(TenantTestCase):
         offer = Offer.objects.get(name=offer_contract.name)
         data = copy.deepcopy(self.search_data)
         data['postal_code'] = location3.code
-
 
         nested_contract_geo_vendability_response = self.c.get(
             '/api/search/', data=data)
@@ -462,8 +463,8 @@ class GeoApiTest(TenantTestCase):
                                            client=self.client1,
                                            parent=None, vertical=self.vertical)
         locations_flat_list = '{},{},{}'.format(self.location1.code,
-                                             self.location3.code,
-                                             self.location4.code)
+                                                self.location3.code,
+                                                self.location4.code)
         city_not_allowed_response = self.c.post(self.add_locations_api, {
             'geos': [bc1.geo.pk, ],
             'locations': locations_flat_list
@@ -482,7 +483,7 @@ class GeoApiTest(TenantTestCase):
         bc1 = BuyerContract.objects.create(name='BuyerContract1',
                                            client=self.client1,
                                            parent=None, vertical=self.vertical)
-        locations_flat_list = '999,1000'
+        locations_flat_list = '1000,999'
         locations_not_in_db_response = self.c.post(self.add_locations_api, {
             'geos': [bc1.geo.pk, ],
             'locations': locations_flat_list
