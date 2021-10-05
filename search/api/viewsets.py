@@ -66,14 +66,25 @@ class SearchView(views.APIView):
 
     def find_internal_offers(self, vertical_form, parent_buyer_contracts):
         vertical_form_data = vertical_form.cleaned_data
-        # From the buyer_contract and all it's descendants check if it can be vendable
-        possible_vendable_buyer_contracts = self.find_possible_vendable_buyer_contracts(
-            buyer_contracts=parent_buyer_contracts, vertical=vertical_form_data['vertical'])
+        # Get all descendants from top level BuyerContracts
+        all_possible_descendants = BuyerContract.objects.get_queryset_descendants(
+            parent_buyer_contracts, include_self=True)
+        filtered_possible_descendant = all_possible_descendants.filter(
+            offer_contracts__isnull=False, status=contract_constants.STATUS_ACTIVE,
+            vertical=vertical_form_data['vertical']).distinct()
+        # Prefetch for optimization
+        prefetch_descendants = filtered_possible_descendant.select_related(
+            'caps', 'geo', 'form').prefetch_related('form__fields',
+                                                    'geo__locations', 'caps__daycap_set', 'caps__monthcap_set',
+                                                    'offer_contracts__form__fields', 'offer_contracts__offer',
+                                                    'offer_contracts__geo__locations',
+                                                    'offer_contracts__caps__daycap_set',
+                                                    'offer_contracts__caps__monthcap_set')
 
         # Check if possible_vendable_buyer_contracts are vendable
         # If they are check it's offer_contracts and return offer_contracts that are vendable
         vendable_offer_contracts, buyer_exceptions, offer_contract_exceptions = self.find_vendable_offer_contracts(
-            form_data=vertical_form_data, buyer_contracts=possible_vendable_buyer_contracts,
+            form_data=vertical_form_data, buyer_contracts=prefetch_descendants,
             postal_code=vertical_form_data['postal_code'], partner_contract=vertical_form_data['campaign'].contract)
 
         # Find Vendable Offers from those vendable_offer_contracts
@@ -85,29 +96,6 @@ class SearchView(views.APIView):
                       'offer_contract': offer_contract_exceptions,
                       'product': product_exceptions}
         return vendable_offers, exceptions
-
-    @staticmethod
-    def find_possible_vendable_buyer_contracts(buyer_contracts, vertical):
-        # Get a list of pks of all possible buyer_contracts
-        possible_vendable_contracts = []
-        for buyer_contract in buyer_contracts:
-            # Check if buyer_contract has descendants, if not just add buyer_contract id to possible_vendable_contracts
-            if buyer_contract.get_descendant_count():
-                possible_vendable_contracts.extend(
-                    list(buyer_contract.get_descendants(include_self=True).filter(
-                        offer_contracts__isnull=False,
-                        status=contract_constants.STATUS_ACTIVE).values_list('pk', flat=True)))
-            else:
-                possible_vendable_contracts.append(buyer_contract.id)
-
-        return BuyerContract.objects.filter(
-            pk__in=possible_vendable_contracts, vertical=vertical).select_related(
-            'caps', 'geo', 'form').prefetch_related(
-            'form__fields',
-            'geo__locations', 'caps__daycap_set', 'caps__monthcap_set',
-            'offer_contracts__form__fields', 'offer_contracts__offer',
-            'offer_contracts__geo__locations', 'offer_contracts__caps__daycap_set',
-            'offer_contracts__caps__monthcap_set')
 
     @staticmethod
     def find_vendable_offer_contracts(form_data, buyer_contracts, postal_code, partner_contract):
@@ -138,9 +126,7 @@ class SearchView(views.APIView):
         vendable_offer_pks = []
         product_exceptions = []
         relevant_offers = Offer.objects.filter(contract__pk__in=offer_contracts.values_list('pk')).select_related(
-            'product').prefetch_related(
-            'product__product_group')
-
+            'product').prefetch_related('product__product_group', 'product__educationproduct')
         for offer in relevant_offers:
             is_vendable, product_exception = offer.product.is_vendable(vertical_form_data)
             if is_vendable:
