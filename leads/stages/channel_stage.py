@@ -12,25 +12,24 @@ from neutron.celery import app
 
 class ChannelStage(StageInterface):
     @staticmethod
-    @app.task(name="ChannelStage")
+    @app.task(name="leads.stages.ChannelStage.process")
     def process(lead_pk, transaction_group_uuid):
         lead = Lead.objects.get(pk=lead_pk)
         transaction = ChannelTransaction(
             type=TRANSACTION_CHANNELS,
             lead=lead, status=TRANSACTION_STATUS_INITIALIZED,
             group_uuid=transaction_group_uuid)
-        buyer_contract = lead.offer.contract.parent
+        contract = lead.offer.contract.parent if lead.offer else lead.api_contract
         partner_contract = lead.campaign.contract
-        allowed, exceptions = buyer_contract.check_channels(partner_contract)
-        allowed = True #Remove
+        allowed, exceptions = contract.check_channels(partner_contract)
         if allowed:
             transaction.response = "Channels Allowed with {}, {}".format(
-                buyer_contract, partner_contract)
+                contract, partner_contract)
             print(transaction.response)
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             transaction.status = TRANSACTION_STATUS_SUCCESS
             transaction.save()
-            return True, transaction
+            return True, ChannelTransactionSerializer(transaction).data
 
         transaction.response = str(exceptions)
         print(transaction.response)

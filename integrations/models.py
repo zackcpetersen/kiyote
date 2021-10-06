@@ -1,8 +1,11 @@
+from decimal import Decimal, InvalidOperation
+
 from django.db import models
 
 from buyers.mixins import ContractSuppressionMixin, ContractGeosMixin
 from contracts.mixins import ContractDeliveriesMixin, ContractFormMixin
 from contracts.models import Contract
+from integrations import constants as integration_constants
 from integrations.controllers.serializers import SearchStandardizedResultSerializer
 from integrations.controllers.leadhoop import constants as leadhoop_constants
 from integrations import mixins as integration_mixins
@@ -19,11 +22,11 @@ class ApiIntegrationContract(integration_mixins.ApiIntegrationContractCapsMixin,
                              integration_mixins.ApiIntegrationContractChannelMixin,
                              integration_mixins.ApiIntegrationFormValidMixin,
                              ContractDeliveriesMixin, ContractFormMixin,
-                             ContractSuppressionMixin, ContractGeosMixin,
-                             Contract):
+                             ContractSuppressionMixin, Contract):
     order = models.PositiveIntegerField()
     revenue_method = models.ForeignKey('deliveries.IntegrationDelivery', null=True,
                                        blank=True, on_delete=models.SET_NULL)
+    rpl = models.DecimalField(max_digits=20, decimal_places=2, default=0.00)
 
     def is_vendable(self, data, partner_contract):
         channel_allowed, channel_exceptions = self.check_channels(partner_contract)
@@ -128,18 +131,22 @@ class IntegrationSearch(TimestampMixin, models.Model):
     lead = models.OneToOneField('leads.Lead', blank=True, null=True,
                                 related_name='integration_search',
                                 on_delete=models.SET_NULL)
-    converted_params = models.JSONField(default=dict)
+    converted_params = models.JSONField(blank=True, null=True)
     status_code = models.PositiveSmallIntegerField()
     raw_response = models.CharField(max_length=10000)
-    request_body = models.JSONField(default=dict)
-    request_headers = models.JSONField(default=dict)
-    parsed_response = models.JSONField(default=dict)
-    standardized_response = models.JSONField(default=dict)
+    request_body = models.JSONField(blank=True, null=True)
+    request_headers = models.JSONField(blank=True, null=True)
+    parsed_response = models.JSONField(blank=True, null=True)
+    standardized_response = models.JSONField(blank=True, null=True)
     has_results = models.BooleanField(default=False)
     successful = models.BooleanField(default=False)
-    offer_hashes = models.JSONField(default=dict)
-    errors = models.JSONField(default=dict)
+    offer_hashes = models.JSONField(blank=True, null=True)
+    errors = models.JSONField(blank=True, null=True)
     data = models.JSONField(default=dict)
+
+    # TODO this should probably be abstract
+    # class Meta:
+    #     abstract = True
 
     @property
     def get_search_integration_type(self):
@@ -161,6 +168,19 @@ class IntegrationSearch(TimestampMixin, models.Model):
 
     def add_hash_dict(self, *args):
         raise NotImplementedError('Each subclassed IntegrationSearch must have a `add_hash_dict()` method')
+
+    def add_payout(self, hashed_product, payout):
+        self.data[integration_constants.PAYOUT_FORMATTING_STRING.format(
+            hashed_product)] = str(payout)
+        self.save()
+
+    def get_payout(self, offer_hash):
+        payout_str = integration_constants.PAYOUT_FORMATTING_STRING.format(offer_hash)
+        payout = self.data.get(payout_str)
+        try:
+            return Decimal(payout)
+        except (TypeError, InvalidOperation):
+            return Decimal(0.00)
 
 
 class LeadCurrentIntegrationSearch(IntegrationSearch):
@@ -206,6 +226,9 @@ class LeadCurrentIntegrationSearch(IntegrationSearch):
                     offer.get('result_set_identifier'),
                     hidden_custom_questions)
                 results.offer_hashes.update(hash_dict)
+
+                # adding payout to self.data - used in `get_payout()` above
+                self.add_payout(hashed_product, offer.get('payout'))
 
                 product_controller = response_controllers.SearchEducationProductController(
                     name=offer.get('program'),
@@ -289,6 +312,8 @@ class LeadHoopIntegrationSearch(IntegrationSearch):
                             results.id, offer_controller.id, product.get('id'),
                             product_group_controller.id)
                         results.offer_hashes.update(hash_dict)
+                        # adding payout to self.data - used in `get_payout()` above
+                        self.add_payout(hashed_product, offer.get('payout'))
                         product_controller = response_controllers.SearchEducationProductController(
                             product_id=product.get('id'),
                             name=product.get('name'),
