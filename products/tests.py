@@ -147,7 +147,7 @@ class BrandApiTests(TenantTestCase):
 
         self.assertEqual(
             add_brand_logo_response.json(),
-            {'id': BrandLogo.objects.filter(brand=brand.pk)[0].id, 'created_at': '2020-04-22T12:00:01Z',
+            {'id': brand.logos.first().id, 'created_at': '2020-04-22T12:00:01Z',
              'updated_at': '2020-04-22T12:00:01Z',
              'image': 'http://tenant.test.com/media/test/products_brandlogo/test_image.jpg',
              'height': 300, 'width': 300, 'total_size': 90000,
