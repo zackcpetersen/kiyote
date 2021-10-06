@@ -1,0 +1,16 @@
+[run]
+branch = True
+
+omit =
+  *migrations*
+  *settings*
+  *management*
+  manage.py
+  celery.py
+  *apps.py*
+  *admin.py*
+  *constants.py*
+
+[report]
+    precision = 2
+    skip_empty = True
