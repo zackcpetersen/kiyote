@@ -15,9 +15,9 @@ class Lead(DeletionProtectionMixin, models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     sold_at = models.DateTimeField(blank=True, null=True)
 
-    margin = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal(0.0))
-    payout = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal(0.0))
-    revenue = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal(0.0))
+    margin = models.DecimalField(max_digits=20, decimal_places=2, blank=True, null=True)
+    payout = models.DecimalField(max_digits=20, decimal_places=2, blank=True, null=True)
+    revenue = models.DecimalField(max_digits=20, decimal_places=2, blank=True, null=True)
 
     data = models.JSONField(default=dict)
 

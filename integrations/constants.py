@@ -3,4 +3,4 @@ API_STANDARDIZED_RESPONSE_TEMPLATE = {
     'offers': []
 }
 
-payout_formatting_string = '{}_payout'
+PAYOUT_FORMATTING_STRING = '{}_payout'
