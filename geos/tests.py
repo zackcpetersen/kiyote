@@ -211,7 +211,8 @@ class GeoVendabilityTests(TenantTestCase):
             'start_date': 'less_than_1_month',
             'how_likely_to_enroll': 'very_likely',
             'area_of_interest': self.area_of_interest,
-            'degree_level': self.degree_level
+            'degree_level': self.degree_level,
+            'ip_address': '127.0.0.1'
         }
 
     def test_failed_geo_vendability(self):
@@ -297,12 +298,12 @@ class GeoVendabilityTests(TenantTestCase):
             world=self.earth)
 
         buyer_contract2 = BuyerContract.objects.create(
-            name='BuyerContract2', client=self.client1, parent=None, vertical=self.vertical,
-            status=contract_constants.STATUS_ACTIVE)
+            name='BuyerContract2', client=self.client1, parent=None,
+            vertical=self.vertical, status=contract_constants.STATUS_ACTIVE)
         buyer_contract2.channels.add(self.channel)
         buyer_contract3 = BuyerContract.objects.create(
-            name='BuyerContract3', client=self.client1, parent=buyer_contract2, vertical=self.vertical,
-            status=contract_constants.STATUS_ACTIVE)
+            name='BuyerContract3', client=self.client1, parent=buyer_contract2,
+            vertical=self.vertical, status=contract_constants.STATUS_ACTIVE)
         buyer_contract3.channels.add(self.channel)
         buyer_contract3.geo.locations.add(location3)
 

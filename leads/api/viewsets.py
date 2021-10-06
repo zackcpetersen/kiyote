@@ -58,8 +58,8 @@ class RestartStagesView(views.APIView):
             valid_transactions = form.cleaned_data.get('transactions')
             if valid_transactions:
                 stages = form.cleaned_data.get('stages')
-                stage_controller = LeadStageController(lead=form.cleaned_data['lead'], stages=None,
-                                                       async_stages=stages)
+                stage_controller = LeadStageController(lead=form.cleaned_data['lead'],
+                                                       stages=None, async_stages=stages)
                 stage_controller.execute_stages()
                 return Response(status=200, data={'stages': '{} are now queued'.format(
                     [stage[3] for stage in stages])})
