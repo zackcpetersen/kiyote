@@ -130,7 +130,8 @@ class SearchAPITest(TenantTestCase):
             'start_date': 'less_than_1_month',
             'how_likely_to_enroll': 'very_likely',
             'area_of_interest': search_constants.AREAS_OF_INTEREST[8][0],
-            'degree_level': search_constants.DEGREE_LEVEL[0][0]
+            'degree_level': search_constants.DEGREE_LEVEL[0][0],
+            'ip_address': '127.0.0.1'
         }
         non_suppressed_response = self.c.get('/api/search/', data)
 
@@ -247,7 +248,8 @@ class SearchFilteringTests(TenantTestCase):
             'start_date': 'less_than_1_month',
             'how_likely_to_enroll': 'very_likely',
             'area_of_interest': self.area_of_interest,
-            'degree_level': self.degree_level
+            'degree_level': self.degree_level,
+            'ip_address': '127.0.0.1'
         }
 
         self.c = TenantClient(self.tenant)
@@ -507,7 +509,8 @@ class SearchFullTest(TenantTestCase):
             'start_date': 'less_than_1_month',
             'how_likely_to_enroll': 'very_likely',
             'area_of_interest': self.area_of_interest,
-            'degree_level': self.degree_level
+            'degree_level': self.degree_level,
+            'ip_address': '127.0.0.1'
         }
         self.c = TenantClient(self.tenant)
         self.c.force_login(self.user)
