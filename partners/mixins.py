@@ -185,17 +185,19 @@ class PartnerContractCapsMixin(models.Model):
 
 
 class PartnerContractPingBackMixin(models.Model):
-    ping_back_url = models.URLField(null=True, blank=True, default=None)
+    ping_back_url = models.URLField(
+        null=True, blank=True,
+        help_text='Fields available: [LEAD_ID, CAMPAIGN, '
+                  'STATUS, PAYOUT, SUB_CAMPAIGN, SUB_CAMPAIGN_2]')
 
     class Meta:
         abstract = True
 
-    def ping_back(self, lead, check_ancestors=False):
+    def ping_back(self, lead):
         ping_back_data = {
             'LEAD_ID': lead.pk,
             'CAMPAIGN': lead.campaign.code,
-            # TODO `lead has no attribute status`
-            'STATUS': lead.status,
+            'STATUS': 'successful' if lead.sold_at else 'failed',
             'PAYOUT': lead.payout,
             'SUB_CAMPAIGN': lead.lead_data.get('sub_campaign'),
             'SUB_CAMPAIGN_2': lead.lead_data.get('sub_campaign_2')

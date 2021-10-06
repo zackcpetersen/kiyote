@@ -17,15 +17,17 @@ from contracts import constants as contract_constants
 from contracts.models import ContractRelation, Vertical
 from deliveries import constants as delivery_constants
 from deliveries.models import BuyerDelivery, IntegrationDelivery
-from integrations.models import ApiIntegrationContract
+from integrations.models import ApiIntegrationContract, LeadHoopIntegrationSearch, LeadHoopApiIntegration
 from leads.controllers import LeadCreationController
 from leads import constants as lead_constants
+from leads import exceptions as lead_exceptions
 from leads.forms import LeadDirectSubmissionForm
 from leads.models import CapTransaction, DeliveryTransaction, Lead, Reason, RegexPiece, ReasonMapping
 from leads.stages import *
 from neutron.test_utils import MockRequest
 from partners.models import Campaign, PartnerContract, PricingTier, PricingTierGroup
 from products.models.core_models import Brand, Product, ProductGroup
+from search.models import ParentSearch
 
 
 class LeadTests(TenantTestCase):
@@ -140,6 +142,81 @@ class LeadTests(TenantTestCase):
         self.c = TenantClient(self.tenant)
         self.c.force_login(self.user)
 
+    def test_stage_ordering(self):
+        expected = (
+            lead_constants.GEOS,
+            lead_constants.FORMS,
+            lead_constants.CHANNELS,
+            lead_constants.DUPES,
+            lead_constants.CAPS,
+            lead_constants.BUYER_GROUP,
+            lead_constants.SUPPRESSIONS,
+            lead_constants.TEST_EMAIL,
+            lead_constants.DELIVERIES,
+            lead_constants.REVENUE,
+            lead_constants.PING_BACK
+        )
+
+        self.assertEqual(expected, lead_constants.INTERNAL_STAGE_ORDER)
+
+    def test_revenue_payout_margin_exception(self):
+        lead = Lead.objects.create()
+        with self.assertRaises(lead_exceptions.RevenueRequiredException):
+            lead.calculate_margin()
+
+        revenue = Decimal(10.00)
+        lead.revenue = revenue
+        lead.margin = lead.calculate_margin()
+        lead.save()
+        self.assertEqual(lead.margin, revenue)
+
+    def test_get_revenue(self):
+        # Integration contract RPL
+        self.integration_contract.rpl = Decimal(10.0)
+        self.integration_contract.save()
+        lead = Lead.objects.create(api_contract=self.integration_contract, campaign=self.campaign)
+        revenue = lead.get_revenue()
+        self.assertEqual(revenue, self.integration_contract.rpl)
+        self.integration_contract.rpl = Decimal(0.00)
+        self.integration_contract.save()
+
+        # Integration Contract Search Payout
+        parent_search = ParentSearch.objects.create(vertical=self.vertical, campaign=self.campaign)
+        integration = LeadHoopApiIntegration.objects.create(
+            name='fake integration',
+            contract=self.integration_contract,
+            search_url='www.fakesearch.com',
+            submit_url='www.fakesearch.com',
+            api_partner_code='fake',
+            api_username='fake',
+            api_password='fake', )
+        lead.data['offer_hash'] = '1234'
+        lead.data['parent_search'] = {'id': parent_search.id}
+        lead.save()
+
+        payout = '420.69'
+        integration_search = LeadHoopIntegrationSearch.objects.create(
+            integration=integration,
+            parent=parent_search,
+            lead=lead,
+            status_code=200,
+            raw_response='fake response',
+            offer_hashes={'1234': 'bunch O\' fake data'},
+            successful=True,
+            data={'1234_payout': payout})
+
+        revenue = lead.get_revenue()
+        self.assertEqual(revenue, Decimal(payout))
+
+        # Buyer contract RPL
+        self.buyer_contract.rpl = Decimal(12.0)
+        self.buyer_contract.save()
+        revenue = self.lead.get_revenue()
+        self.assertEqual(revenue, self.buyer_contract.rpl)
+
+        self.buyer_contract.rpl = Decimal(0.00)
+        self.buyer_contract.save()
+
     def test_calculate_rev_margin_payout(self):
         # Test before any metrics are set
         self.assertEqual(self.lead.revenue, Decimal(0.0))
@@ -179,53 +256,82 @@ class LeadTests(TenantTestCase):
     def test_internal_scrub_test_email_stage(self):
         stage = TestEmailStage()
         success, transaction = stage.process(self.lead.pk, str(uuid.uuid4()))
-        self.lead = transaction.lead
-        self.assertEqual(transaction.status,
+        self.assertEqual(transaction.get('status'),
                          lead_constants.TRANSACTION_STATUS_FAILED)
 
     def test_revenue_stage(self):
         # Test lead revenue, margin, payout with regular and custom pricing
         # tiers in revenue stage
-
-        buyer_contract_url = '/api/buyers/{}/'.format(self.buyer_contract.pk)
-        update_data = self.c.get(buyer_contract_url).json()
-        update_data.update({'rpl': Decimal(20.0)})
-        patch_response = self.c.patch(
-            buyer_contract_url,
-            content_type='application/json',
-            data=update_data
-        )
-        self.assertEqual(patch_response.json().get('rpl'), '20.00')
+        self.buyer_contract.rpl = Decimal(20.0)
+        self.buyer_contract.save()
 
         # RevenueStage requires that the lead be sold to work
         self.lead.sold_at = datetime.now(tz=pytz.UTC)
         self.lead.save()
 
+        # DeliveryTransaction is required for revenue stage to run
+        group_uuid = str(uuid.uuid4())
+        DeliveryTransaction.objects.create(
+            type=lead_constants.TRANSACTION_DELIVERIES,
+            status=lead_constants.TRANSACTION_STATUS_SUCCESS,
+            group_uuid=group_uuid)
+
         rev_stage = RevenueStage()
-        success, transaction = rev_stage.process(self.lead.pk, str(uuid.uuid4()))
-        self.lead = transaction.lead  # need to manually set the lead here or the metrics don't populate
+        success, transaction = rev_stage.process(self.lead.pk, group_uuid)
+        self.lead.refresh_from_db()
 
         self.assertEqual(self.lead.revenue, Decimal(20.0))
         self.assertEqual(self.lead.margin, Decimal(6.5))
         self.assertEqual(self.lead.payout, Decimal(13.5))
 
         # Update contract relation to have custom pricing tier
-        contract_relation_url = "{}{}/".format('/api/contract-relations/',
-                                               self.contract_relation.pk)
-        update_data = self.c.get(contract_relation_url).json()
-        update_data.update({'pricing_tier_group': self.custom_tier_group.pk})
-        patch_response = self.c.patch(contract_relation_url,
-                                      content_type='application/json',
-                                      data=update_data)
-        self.assertEqual(patch_response.json()['pricing_tier_group'],
-                         self.custom_tier_group.pk)
+        self.contract_relation.pricing_tier_group = self.custom_tier_group
+        self.contract_relation.save()
 
-        success, transaction = rev_stage.process(self.lead.pk, str(uuid.uuid4()))
-        self.lead = transaction.lead
+        # DeliveryTransaction is required for revenue stage to run
+        group_uuid = str(uuid.uuid4())
+        DeliveryTransaction.objects.create(
+            type=lead_constants.TRANSACTION_DELIVERIES,
+            status=lead_constants.TRANSACTION_STATUS_SUCCESS,
+            group_uuid=group_uuid)
+
+        success, transaction = rev_stage.process(self.lead.pk, group_uuid)
+        self.lead.refresh_from_db()
 
         self.assertEqual(self.lead.revenue, Decimal(20.0))
         self.assertEqual(self.lead.margin, Decimal(5.0))
         self.assertEqual(self.lead.payout, Decimal(15.0))
+
+        # add descendant buyer contract and assert we use it's RPL
+        desc_buyer = BuyerContract.objects.create(client=self.client,
+                                                  name='Descendant Buyer',
+                                                  vertical=self.vertical,
+                                                  parent=self.buyer_contract,
+                                                  rpl=Decimal(9.98))
+        desc_offer_contract = OfferContract.objects.create(client=self.client,
+                                                           name='Descendant Offer Contract',
+                                                           parent=desc_buyer,
+                                                           offer_data={'product_id': self.product.id})
+        desc_offer = Offer.objects.get(name=desc_offer_contract.name)
+
+        new_lead = Lead.objects.create(
+            campaign=self.campaign, offer=desc_offer, data={
+                'submit_data': {'email': 'test@gmail.com'}},
+            sold_at=datetime.now())
+
+        # DeliveryTransaction is required for revenue stage to run
+        group_uuid = str(uuid.uuid4())
+        DeliveryTransaction.objects.create(
+            type=lead_constants.TRANSACTION_DELIVERIES,
+            status=lead_constants.TRANSACTION_STATUS_SUCCESS,
+            group_uuid=group_uuid)
+
+        success, transaction = rev_stage.process(new_lead.pk, group_uuid)
+        new_lead.refresh_from_db()
+
+        self.assertEqual(float(new_lead.revenue), float(Decimal(9.98)))
+        self.assertEqual(float(new_lead.margin), float(Decimal(7.48)))
+        self.assertEqual(float(new_lead.payout), float(Decimal(2.5)))
 
     def test_transaction_reason_mapping(self):
         # create reason
@@ -470,7 +576,8 @@ class LeadTests(TenantTestCase):
                      'email': mock_request_data['email'],
                      'offer': self.offer_contract.offer.pk}
         self.assertEqual(new_lead.data['submit_data'], lead_data)
-        self.assertEqual(controller.stage_order, lead_constants.INTERNAL_STAGE_ORDER)
+        self.assertEqual(controller.synchronous_stage_order, lead_constants.INTERNAL_SYNCHRONOUS_ORDER)
+        self.assertEqual(controller.async_stage_order, lead_constants.INTERNAL_ASYNCHRONOUS_ORDER)
 
     # this test makes sure the serializer is returning the lead transaction_set correctly
     def test_transaction_type_serializer(self):

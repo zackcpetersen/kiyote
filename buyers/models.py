@@ -73,9 +73,6 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
     priority = models.IntegerField(
         default=buyer_constants.CONTRACT_PRIORITY_DEFAULT,
         choices=buyer_constants.CONTRACT_PRIORITY_CHOICES)
-    locations_hash = models.ForeignKey('locations.LocationSetHash',
-                                       null=True, blank=True,
-                                       on_delete=models.PROTECT)
     warm_call_transfer = models.BooleanField(default=False)
 
     # TODO: This will need to be removed before v1 (see BuyerContractChannelMixin)
@@ -156,17 +153,17 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
     def check_leads_in_buyer_group(self, email):
         #  returns queryset of leads matching a given email in the last x days
         #  in the BuyerGroup that BuyerContract belongs to
-        parent_bg_contract = self.get_buyer_group_ancestor_contract
-        if parent_bg_contract and parent_bg_contract.buyer_group:
+        parent_buyergroup_contract = self.get_buyer_group_ancestor_contract
+        if parent_buyergroup_contract and parent_buyergroup_contract.buyer_group:
             matching_leads = Lead.objects.filter(
-                data__email=email,
+                data__lead_data__email=email,
                 sold_at__gte=datetime.now(tz=pytz.UTC) - timedelta(
                     days=buyer_constants.BUYER_GROUP_DAYS),
                 offer__contract__parent__in=self.buyer_group.buyercontract_set.exclude(
                     pk=self.pk).get_descendants(include_self=True))
             if matching_leads:
                 return True, [BuyerGroupDuplicateLeadException(
-                    parent_bg_contract.buyer_group, self, email, matching_leads)]
+                    parent_buyergroup_contract.buyer_group, self, email, matching_leads)]
             return False, []
         return False, []
 

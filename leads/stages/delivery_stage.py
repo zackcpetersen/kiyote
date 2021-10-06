@@ -13,14 +13,15 @@ from neutron.celery import app
 
 class DeliveryStage(StageInterface):
     @staticmethod
-    @app.task(name="DeliveryStage")
+    @app.task(name="leads.stages.DeliveryStage.process")
     def process(lead_pk, transaction_group_uuid):
         lead = Lead.objects.get(pk=lead_pk)
         contract = lead.get_revenue_method_contract()
         submitting_contract = contract if isinstance(contract, ApiIntegrationContract) else lead.offer.contract
         deliveries = lead.get_deliveries(submitting_contract=submitting_contract, delivery_contract=contract, lead=lead)
-        processed = []
+        delivery_transaction_pks = []
         revenue_transaction = None
+
         for delivery in deliveries:
             transaction = DeliveryTransaction.objects.create(
                 type=TRANSACTION_DELIVERIES, lead=lead,
@@ -32,30 +33,26 @@ class DeliveryStage(StageInterface):
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
 
             if delivery.success:
-                if contract.revenue_method == delivery.delivery:
+                if contract.inherited_revenue_method == delivery.delivery:
                     lead.sold_at = datetime.datetime.now(tz=pytz.UTC)
                     lead.save()
                     revenue_transaction = transaction
                 transaction.status = TRANSACTION_STATUS_SUCCESS
                 transaction.save()
-                processed.append(transaction)
+                delivery_transaction_pks.append(transaction.pk)
             else:
                 transaction.status = TRANSACTION_STATUS_FAILED
                 transaction.save()
-                processed.append(transaction)
+                delivery_transaction_pks.append(transaction.pk)
 
-        # TODO update buyer contract revenue method to first found delivery if rev method doesn't exist
-        #  should be able to remove this code after
-        if processed:
-            successful_transaction = processed[0]
-            for transaction in processed:
-                if transaction == revenue_transaction:
-                    successful_transaction = transaction
-                    break
-                if transaction.status == TRANSACTION_STATUS_SUCCESS:
-                    successful_transaction = transaction
-            success = True if successful_transaction.status == \
-                              TRANSACTION_STATUS_SUCCESS else False
-            return success, successful_transaction
-        else:
-            return False, None
+        delivery_transactions = DeliveryTransaction.objects.filter(pk__in=delivery_transaction_pks)
+        if delivery_transactions.exists():
+            successful_deliveries = delivery_transactions.filter(status=TRANSACTION_STATUS_SUCCESS)
+            successful_transaction = delivery_transactions.first()
+            if revenue_transaction:
+                successful_transaction = revenue_transaction
+            elif successful_deliveries.exists():
+                successful_transaction = successful_deliveries.first()
+            success = True if successful_transaction.status == TRANSACTION_STATUS_SUCCESS else False
+            return success, DeliveryTransactionSerializer(successful_transaction).data
+        return False, {'deliveries': 'No deliveries found for this contract or it\'s ancestors'}

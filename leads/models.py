@@ -1,16 +1,13 @@
 from decimal import Decimal
 import re
-import celery
 
 from django.db import models
 from django import forms as django_forms
 
-from celery.result import AsyncResult
-
 from leads import constants as leads_constants
 from leads import exceptions as leads_exceptions
-
 from neutron.mixins import DeletionProtectionMixin
+from search.models import ParentSearch
 
 
 class Lead(DeletionProtectionMixin, models.Model):
@@ -18,9 +15,9 @@ class Lead(DeletionProtectionMixin, models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     sold_at = models.DateTimeField(blank=True, null=True)
 
-    margin = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
-    payout = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
-    revenue = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
+    margin = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal(0.0))
+    payout = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal(0.0))
+    revenue = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal(0.0))
 
     data = models.JSONField(default=dict)
 
@@ -128,31 +125,57 @@ class Lead(DeletionProtectionMixin, models.Model):
             return self.offer.product.product_group.campus
 
     def get_revenue(self):
+        """
+        Internal Offer should look for RPL (in self or ancestors)
+        External offer should look for RPL, then try to find an payout in search if RPL doesn't exist
+        """
         if self.offer:
+            # internal submit - get RPL
             for contract in self.offer.contract.parent.get_ancestors(
                     include_self=True, ascending=True):
                 if contract.rpl:
                     return contract.rpl
 
+        # external submit - grab from integration_search.data
+        parent_search = self.data.get('parent_search')
+        offer_hash = self.data.get('offer_hash')
+        if self.api_contract:
+            if self.api_contract.rpl:
+                return self.api_contract.rpl
+            if parent_search and offer_hash:
+                external_searches = ParentSearch.objects.get(
+                    pk=parent_search.get('id')).integration_searches.filter(data__icontains=offer_hash)
+                external_search = external_searches.first()
+                if external_search:
+                    return external_search.get_payout(offer_hash)
+
+        return Decimal(0.00)
+
     def calculate_payout(self):
         pricing_tier = self.get_custom_pricing_tier()
         if pricing_tier:
             return pricing_tier.payout
-        elif self.campaign.contract.pricing_tier_group:
-            tier = self.campaign.contract.pricing_tier_group.get_applicable_tier(self.revenue)
+        pricing_tier_ancestor = self.campaign.contract.get_ancestors(
+            include_self=True, ascending=True).filter(pricing_tier_group__isnull=False).first()
+        if pricing_tier_ancestor:
+            tier = pricing_tier_ancestor.pricing_tier_group.get_applicable_tier(self.revenue)
             return tier.payout
         return Decimal(0.0)
 
     def calculate_margin(self):
-        return self.revenue - self.payout
+        if self.revenue:
+            return self.revenue - self.payout
+        raise leads_exceptions.RevenueRequiredException(self.pk)
 
     def get_custom_pricing_tier(self):
-        relation_manager = self.campaign.contract.contract_relations
-        if relation_manager.filter(buyer_contract=self.offer.contract.parent):
-            contract_relation = relation_manager.get(buyer_contract=self.offer.contract.parent)
-            if contract_relation.pricing_tier_group:
-                return contract_relation.pricing_tier_group.get_applicable_tier(self.revenue)
-            return None
+        if self.offer:
+            contract_with_relation = self.campaign.contract.get_ancestors(
+                include_self=True, ascending=True).filter(contract_relations__isnull=False).first()
+            if contract_with_relation:
+                relation = contract_with_relation.contract_relations.filter(
+                    buyer_contract=self.offer.contract.parent).first()
+                if relation and relation.pricing_tier_group:
+                    return relation.pricing_tier_group.get_applicable_tier(self.revenue)
         return None
 
     def calculate_rev_margin_payout(self):
@@ -175,7 +198,6 @@ class Transaction(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     completed_at = models.DateTimeField(null=True, blank=True)
     group_uuid = models.CharField(max_length=36, editable=False)
-
     status = models.CharField(
         max_length=40, choices=leads_constants.TRANSACTION_STATUS_CHOICES)
 

@@ -14,14 +14,18 @@ from contracts.models import Vertical
 from deliveries.models import IntegrationDelivery
 from deliveries.types import HttpPostDelivery, RawJsonHttpPostDelivery
 from integrations.controllers.leadhoop import constants as leadhoop_constants
+from integrations.controllers.leadhoop.example_search_response import astoria_search_response
 from integrations import models as integration_models
 from integrations.response_parsers.leadcurrent_response_parser import LeadCurrentResponseParser
 from integrations.response_parsers.leadhoop_response_parser import LeadHoopResponseParser
+from leads.api.serializers import LeadDataSerializer
+from leads.forms import LeadSubmitForm
 from leads.models import Lead
 from partners.models import Campaign, Channel, PartnerContract
 from products.models.core_models import Brand
 from products.models.education_models import Campus, EducationProduct
 from search import constants as search_constants
+from search.models import ParentSearch
 
 
 class Command(BaseCommand):
@@ -44,6 +48,7 @@ class Command(BaseCommand):
                 self.create_partner()
                 self.create_buyer()
                 self.create_api_integrations()
+                self.create_searches()
                 self.lead_creation()
 
                 self.stdout.write(self.style.SUCCESS(
@@ -274,6 +279,47 @@ class Command(BaseCommand):
         self.degreescout_delivery = IntegrationDelivery.objects.create(
             type=RawJsonHttpPostDelivery.label(), integration_contract=self.integration_contract_degreescout,
             response_parser=LeadCurrentResponseParser)
+
+    def create_searches(self):
+        parent_search_data = {'email': 'myfakeemail@gmail.com', 'campaign': self.api_campaign.code, 'vertical': self.education_vertical.name, 'leadidtoken': '5CEB86DD-954A-96AC-FC57-47813E9DC426', 'ip_address': '173.165.135.98', 'postal_code': '84102', 'city': 'salt lake city', 'state': 'ut', 'first_name': 'zack', 'last_name': 'petersen', 'phone': '4894046968', 'address': '123 tall st.', 'education_level': 'associates', 'is_registered_nurse': False, 'is_cna': False, 'hs_grad_year': '2014', 'high_school_gpa': None, 'birthdate': '09/08/1995', 'gender': 'M', 'military_status': False, 'learning_location_preference': 'both', 'citizenship': False, 'start_date': 'less_than_1_month', 'how_likely_to_enroll': 'very_likely', 'xxTrustedFormToken': '', 'xxTrustedFormCertUrl': '', 'optin_leadid': '5B0C4D5A-BA87-92F7-ED10-BD3E01972188', 'area_of_interest': '9', 'degree_level': 'associates', 'signup_url': 'http://degreeconnector.com/co.html', 'referrer_url': 'collegeoverview.com'}
+        self.parent_search = ParentSearch.objects.create(
+            vertical=self.education_vertical,
+            campaign=self.api_campaign,
+            search_params=parent_search_data)
+
+        converted_params = {'lead[email]': 'jakslddasdd@gmail.com', 'subid': 'AC-DV0BWXX0NS', 'lead[ip]': '173.165.135.98', 'lead_address[zip]': '84102', 'lead_address[city]': 'salt lake city', 'lead_address[state]': 'ut', 'lead[firstname]': 'zack', 'lead[lastname]': 'petersen', 'lead[phone1]': '4894046968', 'lead_address[address]': '123 tall st.', 'lead_education[education_level_id]': '7', 'lead_background[rn_license]': 87, 'lead_education[grad_year]': '2014', 'lead[dob]': '1995-09-08', 'lead[age]': 26, 'lead[gender]': 'M', 'lead_background[military_type]': None, 'lead_education[school_type]': '3', 'lead_background[us_citizen]': None, 'lead_education[start_date]': '48', 'lead_education[level_interest]': '47', 'lead[service_trusted_form]': '', 'lead[service_leadid]': '5B0C4D5A-BA87-92F7-ED10-BD3E01972188', 'lead_education[area_of_studies][]': '6', 'lead[signup_url]': 'http://degreeconnector.com/co.html', 'test': True, 'partner_code': 'Kvq1piITHvLRokf7VaJbYw'}
+        parsed_request_body = {'lead[email]': ['jakslddasdd@gmail.com'], 'subid': ['AC-DV0BWXX0NS'], 'lead[ip]': ['173.165.135.98'], 'lead_address[zip]': ['84102'], 'lead_address[city]': ['salt lake city'], 'lead_address[state]': ['ut'], 'lead[firstname]': ['zack'], 'lead[lastname]': ['petersen'], 'lead[phone1]': ['4894046968'], 'lead_address[address]': ['123 tall st.'], 'lead_education[education_level_id]': ['7'], 'lead_background[rn_license]': ['87'], 'lead_education[grad_year]': ['2014'], 'lead[dob]': ['1995-09-08'], 'lead[age]': ['26'], 'lead[gender]': ['M'], 'lead_education[school_type]': ['3'], 'lead_education[start_date]': ['48'], 'lead_education[level_interest]': ['47'], 'lead[service_leadid]': ['5B0C4D5A-BA87-92F7-ED10-BD3E01972188'], 'lead_education[area_of_studies][]': ['6'], 'lead[signup_url]': ['http://degreeconnector.com/co.html'], 'test': ['True'], 'partner_code': ['Kvq1piITHvLRokf7VaJbYw']}
+        request_headers = {'User-Agent': 'python-requests/2.26.0', 'Accept-Encoding': 'gzip, deflate', 'Accept': '*/*', 'Connection': 'keep-alive', 'Authorization': 'Basic TmludGVyYWN0aXZlOkU2QjEzOWRmeVh5ZQ==', 'Content-Length': '826', 'Content-Type': 'application/x-www-form-urlencoded'}
+
+        self.leadhoop_integration_search1 = integration_models.LeadHoopIntegrationSearch.objects.create(
+            integration=self.api_integration_astoria,
+            parent=self.parent_search,
+            converted_params=converted_params,
+            status_code=200,
+            raw_response='{"errors":{"partner_code":["Proactive Timeout"]}}',
+            request_body=parsed_request_body,
+            request_headers=request_headers,
+            parsed_response=astoria_search_response,
+            has_results=True,
+            successful=True,
+            errors=[],
+            data={})
+        self.leadhoop_integration_search1.standardize_response()
+
+        # doing a bunch of this manually so we have something to work with after a db restore
+        first_hash, *remaining = self.leadhoop_integration_search1.offer_hashes
+        form = LeadSubmitForm(
+            {'search_id': self.parent_search.pk,
+             'offer_hash': first_hash})
+        form_valid = form.is_valid()
+        print('form_valid', form_valid)
+        lead_data = LeadDataSerializer({**form.cleaned_data, 'lead_data': form.data}).data
+        lead = Lead.objects.create(
+            api_contract=self.integration_contract_astoria,
+            sold_at=datetime.datetime.now(tz=pytz.UTC),
+            campaign=self.api_campaign,
+            data=lead_data)
+        print('lead pk', lead.pk)
 
     def lead_creation(self):
         for campaign in [self.campaign_contract,

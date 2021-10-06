@@ -16,7 +16,7 @@ def auto_add_integration_delivery_target(sender, instance, **kwargs):
 
 
 def set_revenue_method(contract, delivery):
-    if not contract.revenue_method:
+    if not contract.get_ancestors(include_self=True).filter(revenue_method__isnull=False).exists():
         contract.revenue_method = delivery
         contract.save()
 
