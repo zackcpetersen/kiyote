@@ -21,7 +21,7 @@ class SearchForm(forms.Form):
         queryset=Offer.objects.all(), required=False)
     # todo leadidtoken may be required - see note on SearchEducationForm
     leadidtoken = forms.CharField(max_length=255, required=False)
-    ip_address = forms.CharField(max_length=39, required=False)
+    ip_address = forms.CharField(max_length=39)
     postal_code = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(
         scope=location_constants.SCOPE_POSTAL_CODE), to_field_name='code')
     city = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(
