@@ -15,8 +15,9 @@ from contracts import exceptions as contract_exceptions
 from contracts.models import ContractRelation, Tag, Vertical
 from deliveries.models import BuyerDelivery
 from leads.models import Lead
+from neutron.exceptions import ProtectedObjectDeleteException
 from partners.models import Campaign, PartnerContract, PricingTierGroup, \
-    PricingTier
+    PricingTier, Channel
 from products.models.core_models import Brand, Product, ProductGroup
 
 
@@ -785,8 +786,8 @@ class ContractTests(TenantTestCase):
             "partnercontracts": [self.partner_contract.id],
         }
         put_response = self.c.put(self.watched_contracts_url,
-                                     data=remove_contracts_data,
-                                     content_type='application/json')
+                                  data=remove_contracts_data,
+                                  content_type='application/json')
         expected_put_response = {
             "partnercontracts": [],
             "buyercontracts": [self.buyer_contract.id],
@@ -795,6 +796,15 @@ class ContractTests(TenantTestCase):
         }
         self.assertEqual(put_response.json(), expected_put_response)
 
+    def test_protected_object_exception(self):
+        partner_contract_channel = Channel.objects.create(name='Specific Partner Channel')
+        PartnerContract.objects.create(
+            client=self.client,
+            name='I am n3rdn1nja try and delete me',
+            channel=partner_contract_channel
+        )
+        with self.assertRaises(ProtectedObjectDeleteException):
+            partner_contract_channel.delete()
 
     def add_tags(self, tags, contracts):
         for contract_instance in contracts:
