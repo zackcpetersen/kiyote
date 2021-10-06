@@ -21,7 +21,7 @@ from integrations.models import ApiIntegrationContract
 from leads.controllers import LeadCreationController
 from leads import constants as lead_constants
 from leads.forms import LeadDirectSubmissionForm
-from leads.models import CapTransaction, Deliveries, DeliveryTransaction, Lead, Reason, RegexPiece, ReasonMapping
+from leads.models import CapTransaction, DeliveryTransaction, Lead, Reason, RegexPiece, ReasonMapping
 from leads.stages import *
 from neutron.test_utils import MockRequest
 from partners.models import Campaign, PartnerContract, PricingTier, PricingTierGroup
@@ -509,7 +509,7 @@ class LeadTests(TenantTestCase):
         self.assertTrue('response' in cap_first_transaction)
         self.assertFalse('request' in cap_first_transaction)
 
-    def test_custom_reason_mapping_endpoint(self):
+    def test_reason_mapping_regex_piece_endpoint(self):
         reason = Reason.objects.create()
         delivery = BuyerDelivery.objects.create(
             type='MockHttpPostDelivery',
@@ -518,7 +518,7 @@ class LeadTests(TenantTestCase):
             buyer_contract=self.buyer_contract
         )
 
-        custom_reason_mapping_url = '/api/custom-reason-mapping/'
+        custom_reason_mapping_url = '/api/reason-mapping-regex-piece/'
 
         correct_json = {
                 "reason": Reason.objects.last().id,
@@ -594,8 +594,8 @@ class LeadTests(TenantTestCase):
                     "reason_mapping": mapping[1].reason_mapping.id
                 }
             ],
-            "reason": ReasonMapping.objects.last().id,
-            "delivery": BuyerDelivery.objects.last().id
+            "reason": ReasonMapping.objects.last().reason.id,
+            "delivery": ReasonMapping.objects.last().delivery.id
         }
 
         type_missing_json_response = {
@@ -615,3 +615,24 @@ class LeadTests(TenantTestCase):
         self.assertEqual(correct_response.json(), correct_json_response)
         self.assertEqual(type_missing_response.json(), type_missing_json_response)
         self.assertEqual(pattern_missing_response.json(), pattern_missing_json_response)
+
+        order_type_not_unique_json = {
+            "reason": Reason.objects.last().id,
+            "delivery": BuyerDelivery.objects.last().id,
+            "regex": [
+                {
+                    "regex_type": "{}",
+                    "regex_pattern": "django",
+                    "order": 0
+                },
+                {
+                    "regex_type": "{}",
+                    "regex_pattern": "pies",
+                    "order": 0
+                }
+            ]
+        }
+
+        order_type_not_unique_response = self.c.post(custom_reason_mapping_url, order_type_not_unique_json,
+                                                     content_type='application/json')
+        self.assertEqual(order_type_not_unique_response.status_code, 409)

@@ -231,9 +231,4 @@ class LeadDataSerializer(serializers.Serializer):
         parent_search = lead_data.get('search_id')
         if parent_search:
             return ParentSearchSerializer(parent_search).data
-
-# this does the same thing as ReasonMappingSerializer
-class DeliveryReasonMappingSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = lead_models.ReasonMapping
-        fields = "__all__"
+        
