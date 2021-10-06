@@ -27,6 +27,7 @@ class AccountsTests(TenantTestCase):
         self.current_user_url = '/api/current-user/'
         self.user_create_update_url = '/api/users/'
         self.reset_pass_url = '/api/reset-password/'
+        self.forgot_pass_url = '/api/forgot-password/'
         self.user_avatar_url = '/api/user-avatars/'
 
     def test_current_user_endpoint(self):
@@ -46,6 +47,14 @@ class AccountsTests(TenantTestCase):
         self.assertEqual(creation_resp.json()['email'], user.email)
         creds = {'username': data['email'], 'password': data['password']}
         self.assertTrue(self.c.login(**creds))
+
+        incorrect_data = {'email': 'n3rdn1nja@gmail.com',
+                          'first_name': 'Zach',
+                          'last_name': 'Peterson',
+                          'password': 'ninjaswagbruh',
+                          'is_admin': False}
+        incorrect_response = self.c.post(self.user_create_update_url, incorrect_data)
+        self.assertEqual(incorrect_response.json(), {'detail': 'Client is required for non-admin users'})
 
     def test_user_update_endpoint(self):
         data = {'email': 'testing@gmail.com',
@@ -71,11 +80,18 @@ class AccountsTests(TenantTestCase):
         self.assertEqual(should_fail_resp.json(), api_error)
 
     def test_reset_password_endpoint(self):
+        incorrect_data = {'new_password': 'n3rdn1nja123', 'confirm_password': 'n3rdn1nja321'}
+        incorrect_request = self.c.post(self.reset_pass_url, incorrect_data)
+        self.assertEqual(incorrect_request.json(), {'confirm_password': ['Both passwords must match!']})
         data = {'new_password': 'suhsuhdude', 'confirm_password': 'suhsuhdude'}
-        self.c.force_login(self.org_user)
         resp = self.c.post(self.reset_pass_url, data)
         exp_resp = {'password': 'Password Successfully Changed'}
         self.assertEqual(resp.json(), exp_resp)
+
+    def test_forgot_password_endpoint(self):
+        data = {'email': 'n3rdn1nja@gmail.com'}
+        response = self.c.post(self.forgot_pass_url, data)
+        self.assertEqual(response.json(), {'email': ['{} is not associated to an account!'.format(data['email'])]})
 
     def test_non_admin_user_access(self):
         data = {'email': 'testing@gmail.com',
@@ -103,7 +119,7 @@ class AccountsTests(TenantTestCase):
     @override_settings(MEDIA_URL='/media/test/')
     def test_user_avatar_upload(self):
         filepath = os.path.join(settings.PROJECT_ROOT,
-                                'products/test_image.jpg')
+                                'accounts/test_600_by_600.jpg')
         image_file = open(filepath, 'rb')
         uploaded_image = SimpleUploadedFile(image_file.name, image_file.read())
         imagefield_content = {
@@ -111,7 +127,7 @@ class AccountsTests(TenantTestCase):
             'height': 600,
             'width': 600,
             'total_size': 90000,
-            'alt': 'test-image',
+            'alt': 'test_600_by_600',
             'user': self.org_user.id,
             'scale_name': 'original',
             'file_name': 'test_image'
@@ -121,6 +137,28 @@ class AccountsTests(TenantTestCase):
         # Was Image uploaded successfully and does User have Image object
         self.assertEqual(user_avatar_upload_response.status_code, 201)
         self.assertEqual(user_avatar_upload_response.json().get('id'), self.org_user.user_avatar.id)
+
+        # Test that some non can't upload avatar to that user
+        non_admin_user = User.objects.create_user(email='nerdninja@gmail.com',
+                                                  first_name='Not',
+                                                  last_name='Admin',
+                                                  password='not-admin',
+                                                  is_admin=False,
+                                                  client=self.client
+                                                  )
+        self.c.force_login(non_admin_user)
+        non_upload_response = self.c.patch('{}{}/'.format(self.user_avatar_url, self.org_user.user_avatar.id),
+                                           imagefield_content)
+        self.assertEqual(non_upload_response.status_code, 403)
+
+        # Now test on the correct user to make sure permission works correctly
+        self.c.force_login(self.org_user)
+        patch_data = {
+            'alt': 'new name'
+        }
+        correct_permission_response = self.c.patch('{}{}/'.format(self.user_avatar_url, self.org_user.user_avatar.id),
+                                                   patch_data, content_type="application/json")
+        self.assertEqual(correct_permission_response.json()['alt'], patch_data['alt'])
 
 
 def tearDownModule():
