@@ -92,10 +92,14 @@ class BuyerContractSerializer(serializers.ModelSerializer):
                                                            read_only=True)
     ancestors = serializers.SerializerMethodField()
     inherited_tags = TagSerializer(read_only=True, many=True)
+    inherited_channels = serializers.SerializerMethodField()
 
     class Meta:
         model = BuyerContract
         exclude = ['lft', 'rght', 'tree_id', 'level']
+
+    def get_inherited_channels(self, buyer_contract):
+        return buyer_contract.inherited_channels.values_list('pk', flat=True)
 
     def get_offer_contracts(self, buyer_contract):
         # TODO how can you get all offer contracts from the param `buyer_contract`?
