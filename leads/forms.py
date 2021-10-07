@@ -1,6 +1,9 @@
 from django import forms
+from django.forms.utils import ErrorDict
 
 from buyers.models import Offer, OfferContract
+from deliveries import models as deliveries_models
+from leads import models as lead_models
 from partners.models import Campaign
 from search.models import ParentSearch
 
@@ -60,3 +63,44 @@ class LeadSubmitForm(forms.Form):
             custom_clean_data['external_search'] = self.cleaned_data.get('external_search').id
 
         return custom_clean_data
+
+class ReasonMappingRegexPieceForm(forms.Form):
+    reason = forms.ModelChoiceField(queryset=lead_models.Reason.objects.all())
+    delivery = forms.ModelChoiceField(queryset=lead_models.Deliveries.objects.all())
+    regex = forms.JSONField()
+
+    def clean(self):
+        regex_pieces = self.data.get('regex')
+        bulk_create_pieces = []
+        form_errors = []
+        for regex_piece in regex_pieces:
+            if isinstance(regex_piece, dict):
+                regex_form = RegexPieceForm(regex_piece)
+                if regex_form.is_valid():
+                    bulk_create_pieces.append(lead_models.RegexPiece(regex_type=regex_piece['regex_type'],
+                                                                     regex_pattern=regex_piece['regex_pattern'],
+                                                                     order=regex_piece['order']))
+                else:
+                    form_errors.append(self.format_form_errors(regex_form.errors))
+            else:
+                self.add_error('regex', 'regex_pieces must be a list of dictionaries')
+        if form_errors:
+            self.add_error('regex', form_errors)
+
+        if not self.errors:
+            self.cleaned_data['regex_pieces'] = bulk_create_pieces
+
+    @staticmethod
+    def format_form_errors(errors):
+        if errors and isinstance(errors, ErrorDict):
+            return [[key, val] for key, val in errors.items()]
+
+
+class RegexPieceForm(forms.ModelForm):
+    reason_mapping = forms.ModelChoiceField(queryset=lead_models.ReasonMapping.objects.all(), required=False)
+
+    class Meta:
+        model = lead_models.RegexPiece
+        fields = "__all__"
+
+        

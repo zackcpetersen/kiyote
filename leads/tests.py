@@ -615,3 +615,131 @@ class LeadTests(TenantTestCase):
         self.assertEqual(cap_first_transaction.get('type'), 'CapTransaction')
         self.assertTrue('response' in cap_first_transaction)
         self.assertFalse('request' in cap_first_transaction)
+
+    def test_reason_mapping_regex_piece_endpoint(self):
+        reason = Reason.objects.create()
+        delivery = BuyerDelivery.objects.create(
+            type='MockHttpPostDelivery',
+            response_parser='MockResponseParser',
+            target='localhost:8000/api/submit/',
+            buyer_contract=self.buyer_contract
+        )
+
+        custom_reason_mapping_url = '/api/reason-mapping-regex-piece/'
+
+        correct_json = {
+                "reason": Reason.objects.last().id,
+                "delivery": BuyerDelivery.objects.last().id,
+                "regex": [
+                    {
+                        "regex_type": "{}",
+                        "regex_pattern": "django",
+                        "order": 0
+                    },
+                    {
+                        "regex_type": "{}",
+                        "regex_pattern": "pies",
+                        "order": 1
+                    }
+                ]
+            }
+
+        type_missing_json = {
+                "reason": Reason.objects.last().id,
+                "delivery": BuyerDelivery.objects.last().id,
+                "regex": [
+                    {
+                        "regex_type": "",
+                        "regex_pattern": "django",
+                        "order":0
+                    },
+                    {
+                        "regex_type": "{}",
+                        "regex_pattern": "pies",
+                        "order":1
+                    }
+                ]
+            }
+
+        pattern_missing_json = {
+                "reason": Reason.objects.last().id,
+                "delivery": BuyerDelivery.objects.last().id,
+                "regex": [
+                    {
+                        "regex_type": "{}",
+                        "order":0
+                    },
+                    {
+                        "regex_type": "{}",
+                        "regex_pattern": "pies",
+                        "order":1
+                    }
+                ]
+            }
+
+        correct_response = self.c.post(custom_reason_mapping_url, correct_json, content_type='application/json')
+        type_missing_response = self.c.post(custom_reason_mapping_url, type_missing_json, content_type='application/json')
+        pattern_missing_response = self.c.post(custom_reason_mapping_url, pattern_missing_json, content_type='application/json')
+
+        mapping = RegexPiece.objects.filter(reason_mapping=ReasonMapping.objects.last())
+
+        correct_json_response = {
+            "id": mapping[0].reason_mapping.id,
+            "regex_pieces": [
+                {
+                    "id": mapping[0].id,
+                    "regex_type": "{}",
+                    "regex_pattern": "django",
+                    "order": mapping[0].order,
+                    "reason_mapping": mapping[0].reason_mapping.id
+                },
+                {
+                    "id": mapping[1].id,
+                    "regex_type": "{}",
+                    "regex_pattern": "pies",
+                    "order": mapping[1].order,
+                    "reason_mapping": mapping[1].reason_mapping.id
+                }
+            ],
+            "reason": ReasonMapping.objects.last().reason.id,
+            "delivery": ReasonMapping.objects.last().delivery.id
+        }
+
+        type_missing_json_response = {
+            "regex": [
+                "regex_type",
+                "This field is required."
+            ]
+        }
+
+        pattern_missing_json_response = {
+            "regex": [
+                "regex_pattern",
+                "This field is required."
+            ]
+        }
+
+        self.assertEqual(correct_response.json(), correct_json_response)
+        self.assertEqual(type_missing_response.json(), type_missing_json_response)
+        self.assertEqual(pattern_missing_response.json(), pattern_missing_json_response)
+
+        order_type_not_unique_json = {
+            "reason": Reason.objects.last().id,
+            "delivery": BuyerDelivery.objects.last().id,
+            "regex": [
+                {
+                    "regex_type": "{}",
+                    "regex_pattern": "django",
+                    "order": 0
+                },
+                {
+                    "regex_type": "{}",
+                    "regex_pattern": "pies",
+                    "order": 0
+                }
+            ]
+        }
+
+        order_type_not_unique_response = self.c.post(custom_reason_mapping_url, order_type_not_unique_json,
+                                                     content_type='application/json')
+        self.assertEqual(order_type_not_unique_response.status_code, 409)
