@@ -19,6 +19,9 @@ class BaseSubmissionView(views.APIView):
         lead_controller.stage_status['successful'] = successful
         return Response(status=200, data=lead_controller.stage_status)
 
+    def delete(self, request):
+        print(request)
+
 
 class SubmissionView(BaseSubmissionView):
     def post(self, request, *args, **kwargs):
