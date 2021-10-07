@@ -231,4 +231,3 @@ class LeadDataSerializer(serializers.Serializer):
         parent_search = lead_data.get('search_id')
         if parent_search:
             return ParentSearchSerializer(parent_search).data
-        
