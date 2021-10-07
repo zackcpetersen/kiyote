@@ -20,3 +20,10 @@ class AdditionalContentFieldRequiredException(APIException):
 
     def __init__(self):
         self.detail = 'You must select a hidden field to embed!'
+
+
+class FieldDoesNotExistException(APIException):
+    status_code = 409
+
+    def __init__(self, value):
+        self.detail = '{} is not a valid option'.format(value)

@@ -2,12 +2,13 @@ from django.db import IntegrityError
 from rest_framework import mixins
 from rest_framework import views, viewsets
 from rest_framework.response import Response
+from rest_framework.permissions import AllowAny
 
 from accounts.permissions import IsAdmin
 from leads.api import serializers as lead_serializers
 from leads.controllers import LeadCreationController, LeadStageController
-from leads.exceptions import RegexPieceIntegrityError
-from leads.forms import ReasonMappingRegexPieceForm, LeadDirectSubmissionForm, LeadSubmitForm
+from leads.exceptions import RegexPieceIntegrityError, SubmissionException
+from leads.forms import LeadDirectSubmissionForm, LeadSubmitForm, ReasonMappingRegexPieceForm
 from leads import models as lead_models
 
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
@@ -16,10 +17,17 @@ from integrations.controllers.leadhoop.controller import LeadHoopController
 
 class BaseSubmissionView(views.APIView):
     def post(self, lead_controller, *args, **kwargs):
-        stages_controller = LeadStageController(lead=lead_controller.lead, stages=lead_controller.stage_order)
-        successful = stages_controller.execute_stages(False)
-        lead_controller.stage_status['successful'] = successful
-        return Response(status=200, data=lead_controller.stage_status)
+        try:
+            stages_controller = LeadStageController(
+                lead=lead_controller.lead,
+                stages=lead_controller.synchronous_stage_order,
+                async_stages=lead_controller.async_stage_order)
+            successful, transactions = stages_controller.execute_stages()
+            lead_controller.stage_status['successful'] = successful
+            lead_controller.stage_status['transactions'] = transactions
+            return Response(status=200, data=lead_controller.stage_status)
+        except Exception as e:
+            raise SubmissionException(e)
 
 
 class SubmissionView(BaseSubmissionView):
@@ -33,6 +41,8 @@ class SubmissionView(BaseSubmissionView):
 
 
 class DirectSubmissionView(BaseSubmissionView):
+    permission_classes = [AllowAny]
+
     def post(self, request, *args, **kwargs):
         form = LeadDirectSubmissionForm(request.data)
         if form.is_valid():

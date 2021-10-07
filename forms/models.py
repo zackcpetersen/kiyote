@@ -7,7 +7,6 @@ from forms import exceptions as form_exceptions
 from neutron.mixins import DeletionProtectionMixin, TimestampMixin
 
 
-# Base Fields
 class BaseField(TimestampMixin, DeletionProtectionMixin, models.Model):
     name = models.CharField(
         verbose_name='Form Field Name',
@@ -107,7 +106,6 @@ class BaseHiddenField(BaseField):
         return 'BaseHiddenField: {}'.format(self.name)
 
 
-# Form and Fields
 class Form(models.Model):
     def __str__(self):
         return 'Form: {} ({})'.format(self.pk, self.fields.count())
@@ -191,7 +189,7 @@ class Form(models.Model):
     def generate_delivery_data(self, data=None):
         django_form = django_forms.Form()
         for field in self.get_inherited_fields():
-            field_name = data.get(field.get_type_field.base_field.name)
+            field_name = data.get(field.mapping)
             if field_name:
                 generated_field = field.generate_delivery_field(field_name)
                 django_form.fields[field.mapping] = generated_field
@@ -332,7 +330,10 @@ class OptionField(Field):
         return self.generate(options=self.options.filter(scrub=False), required=False)
 
     def generate_delivery_field(self, value):
-        value_mapping = self.options.get(base_option__value=value)
+        try:
+            value_mapping = self.options.get(mapping=value)
+        except models.ObjectDoesNotExist:
+            raise form_exceptions.FieldDoesNotExistException(value)
         return django_forms.CharField(initial=value_mapping.mapping,
                                       required=self.required)
 

@@ -6,17 +6,18 @@ from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
-from buyers import constants as buyer_constants
 from buyers.models import BuyerContract, BuyerGroup, Offer, OfferContract
 from integrations.models import ApiIntegrationContract
 from caps.models import MonthCap, DayCap, Caps
 from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
+from contracts import exceptions as contract_exceptions
 from contracts.models import ContractRelation, Tag, Vertical
 from deliveries.models import BuyerDelivery
 from leads.models import Lead
+from neutron.exceptions import ProtectedObjectDeleteException
 from partners.models import Campaign, PartnerContract, PricingTierGroup, \
-    PricingTier
+    PricingTier, Channel
 from products.models.core_models import Brand, Product, ProductGroup
 
 
@@ -233,6 +234,22 @@ class ContractTests(TenantTestCase):
         self.copy_integration_suppression_api = '/api/copy-integration-suppressions/'
         self.schedule_buyer_contract_api = '/api/schedule-start/buyers/'
         self.schedule_partner_contract_api = '/api/schedule-start/partners/'
+
+    def test_inherited_revenue_method(self):
+        self.assertEqual(self.buyer_contract.revenue_method, self.delivery_main)
+
+        child_buyer = BuyerContract.objects.create(
+            parent=self.buyer_contract, client=self.client, name='Child buyer', vertical=self.vertical)
+
+        self.assertEqual(child_buyer.inherited_revenue_method, self.delivery_main)
+
+        child_buyer.revenue_method = self.delivery_secondary
+        child_buyer.save()
+
+        self.assertEqual(child_buyer.inherited_revenue_method, self.delivery_secondary)
+
+        with self.assertRaises(contract_exceptions.InvalidContractTypeException):
+            return self.partner_contract.inherited_revenue_method
 
     def test_contract_relation_caps(self):
         """
@@ -769,8 +786,8 @@ class ContractTests(TenantTestCase):
             "partnercontracts": [self.partner_contract.id],
         }
         put_response = self.c.put(self.watched_contracts_url,
-                                     data=remove_contracts_data,
-                                     content_type='application/json')
+                                  data=remove_contracts_data,
+                                  content_type='application/json')
         expected_put_response = {
             "partnercontracts": [],
             "buyercontracts": [self.buyer_contract.id],
@@ -779,6 +796,15 @@ class ContractTests(TenantTestCase):
         }
         self.assertEqual(put_response.json(), expected_put_response)
 
+    def test_protected_object_exception(self):
+        partner_contract_channel = Channel.objects.create(name='Specific Partner Channel')
+        PartnerContract.objects.create(
+            client=self.client,
+            name='I am n3rdn1nja try and delete me',
+            channel=partner_contract_channel
+        )
+        with self.assertRaises(ProtectedObjectDeleteException):
+            partner_contract_channel.delete()
 
     def add_tags(self, tags, contracts):
         for contract_instance in contracts:

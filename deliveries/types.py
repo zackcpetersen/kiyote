@@ -64,7 +64,6 @@ class HttpPostDelivery(BaseDelivery):
         return self
     
     def parse_response(self):
-        self.request = self.parse_request()
         response_parser = eval(self.response_parser)()
         self.parsed_response = response_parser.parse(self.response)
         self.success = response_parser.is_successful(self.parsed_response)
