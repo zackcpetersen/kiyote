@@ -173,12 +173,12 @@ class IntegrationSearch(TimestampMixin, models.Model):
         raise NotImplementedError('Each subclassed IntegrationSearch must have a `add_hash_dict()` method')
 
     def add_payout(self, hashed_product, payout):
-        self.data[integration_constants.payout_formatting_string.format(
+        self.data[integration_constants.PAYOUT_FORMATTING_STRING.format(
             hashed_product)] = str(payout)
         self.save()
 
     def get_payout(self, offer_hash):
-        payout_str = integration_constants.payout_formatting_string.format(offer_hash)
+        payout_str = integration_constants.PAYOUT_FORMATTING_STRING.format(offer_hash)
         payout = self.data.get(payout_str)
         try:
             return Decimal(payout)
