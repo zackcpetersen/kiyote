@@ -18,7 +18,7 @@ from contracts.models import ContractRelation, Vertical
 from deliveries import constants as delivery_constants
 from deliveries.models import BuyerDelivery, IntegrationDelivery
 from integrations.models import ApiIntegrationContract, LeadHoopIntegrationSearch, LeadHoopApiIntegration
-from leads.controllers import LeadCreationController
+from leads.controllers import LeadCreationController, LeadStageController
 from leads import constants as lead_constants
 from leads import exceptions as lead_exceptions
 from leads.forms import LeadDirectSubmissionForm
@@ -141,6 +141,22 @@ class LeadTests(TenantTestCase):
         # Login
         self.c = TenantClient(self.tenant)
         self.c.force_login(self.user)
+
+        self.restart_stages_endpoint = '/api/restart-stages/'
+
+    def test_restart_stages(self):
+        stage_controller = LeadStageController(
+            self.lead, stages=lead_constants.INTERNAL_STAGE_ORDER, async_stages=None)
+        successful, transactions = stage_controller.execute_stages()
+
+        transaction_pks = self.lead.transaction_set.values_list('pk', flat=True)
+
+        data = {'lead': self.lead.pk, 'transactions': list(transaction_pks)}
+        restart_stage_response = self.c.post(self.restart_stages_endpoint, data)
+
+        expected_data = {'stages': '{} are now queued'.format(['ChannelStage', 'TestEmailStage'])}
+
+        self.assertEqual(restart_stage_response.json(), expected_data)
 
     def test_stage_ordering(self):
         expected = (
