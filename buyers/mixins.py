@@ -454,7 +454,9 @@ class ContractGeosMixin(models.Model):
         return inherited_location_contracts
 
     def has_location(self, location, check_ancestors=True, lead_stage=False):
+        location = location.code if isinstance(location, Location) else location
         if settings.USE_ELASTIC:
+            return self.check_geo_elastic_ancestors(location, self)
             return self.has_location_elastic(location,
                                              check_ancestors=check_ancestors,
                                              lead_stage=lead_stage)
@@ -487,34 +489,6 @@ class ContractGeosMixin(models.Model):
 
         return False, [GeoLocationNotFoundException(self, location)]
 
-    def has_location_elastic(self, location, check_ancestors=True,
-                             lead_stage=False):
-        elastic = ElasticSearchWrapper()
-
-        if check_ancestors:
-            vendability = []
-            exceptions = []
-
-            if lead_stage:
-                loc_list = self.location_elastic_search(elastic, self)
-                if not self.geo or location.code in loc_list:
-                    vendability.append(True)
-                else:
-                    vendability.append(False)
-                    exceptions.append(GeoLocationNotFoundException(self, location))
-
-                self.check_geo_elastic_ancestors(location, elastic, self.parent,
-                                                 vendability, exceptions)
-                return any(vendability), exceptions
-            else:
-                self.check_geo_elastic_ancestors(location, elastic, self,
-                                                 vendability, exceptions)
-                loc_list = self.location_elastic_search(elastic, self)
-                if not self.geo or location.code in loc_list:
-                    return any(vendability), exceptions
-
-        return False, [GeoLocationNotFoundException(self, location)]
-
     @staticmethod
     def check_geo_database_ancestors(location, contract, vendability, exceptions):
         ancestors = contract.get_ancestors(ascending=True, include_self=True)
@@ -527,20 +501,22 @@ class ContractGeosMixin(models.Model):
                 exceptions.append(GeoLocationNotFoundException(ancestor,
                                                                location))
 
-    @staticmethod
-    def check_geo_elastic_ancestors(location, elastic, contract, vendability,
-                                exceptions):
-        ancestors = contract.get_ancestors(ascending=True,
-                                           include_self=True)
+    def check_geo_elastic_ancestors(self, location):
+        elastic = ElasticSearchWrapper()
+        vendability = []
+        exceptions = []
+
+        ancestors = self.get_ancestors(ascending=True, include_self=True)
         for ancestor in ancestors:
-            loc_list = contract.location_elastic_search(elastic, ancestor)
-            # TODO I think these conditionals may be backward - if not geo or code in loc_list, shouldn't we return False?
-            if not ancestor.geo or location.code in loc_list:
+            loc_list = self.location_elastic_search(elastic, ancestor)
+            if location in loc_list or not ancestor.geo.locations.exists():
                 vendability.append(True)
             else:
                 vendability.append(False)
                 exceptions.append(GeoLocationNotFoundException(
                     ancestor, location))
+
+        return any(vendability), exceptions
 
     @staticmethod
     def location_elastic_search(elastic, contract):
@@ -549,7 +525,7 @@ class ContractGeosMixin(models.Model):
             size=elastic.DEFAULT_ROW_LIMIT,
             index=geos_constants.ES_GEOS_INDEX,
             q=['hash_id:{}'.format(contract.locations_hash_id)])
-        if res.get('hits') and res['hits'].get('hits'):
+        if res.get('hits', {}).get('hits'):
             return [doc['_source']['code'] for doc in res['hits']['hits']]
         return {}
 
