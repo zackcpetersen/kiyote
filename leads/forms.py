@@ -64,6 +64,7 @@ class LeadSubmitForm(forms.Form):
 
         return custom_clean_data
 
+
 class ReasonMappingRegexPieceForm(forms.Form):
     reason = forms.ModelChoiceField(queryset=lead_models.Reason.objects.all())
     delivery = forms.ModelChoiceField(queryset=lead_models.Deliveries.objects.all())
@@ -103,4 +104,6 @@ class RegexPieceForm(forms.ModelForm):
         model = lead_models.RegexPiece
         fields = "__all__"
 
-        
+
+class LookupByPhoneForm(forms.Form):
+    phone = forms.CharField(max_length=12, min_length=7, required=True)

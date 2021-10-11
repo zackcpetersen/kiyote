@@ -8,7 +8,7 @@ from accounts.permissions import IsAdmin
 from leads.api import serializers as lead_serializers
 from leads.controllers import LeadCreationController, LeadStageController
 from leads.exceptions import RegexPieceIntegrityError, SubmissionException
-from leads.forms import LeadDirectSubmissionForm, LeadSubmitForm, ReasonMappingRegexPieceForm
+from leads.forms import LeadDirectSubmissionForm, LeadSubmitForm, ReasonMappingRegexPieceForm, LookupByPhoneForm
 from leads import models as lead_models
 
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
@@ -69,7 +69,7 @@ class LeadRetrieveUpdateViewSet(viewsets.GenericViewSet,
 
 class ReasonViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdmin]
-    
+
     queryset = lead_models.Reason.objects.all()
     serializer_class = lead_serializers.ReasonSerializer
 
@@ -109,6 +109,20 @@ class ReasonMappingRegexPieceView(views.APIView):
                 raise RegexPieceIntegrityError(str(e))
 
             serializer = lead_serializers.ReasonMappingSerializer(reason_mapping)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+
+class LookupByPhone(views.APIView):
+    # TODO: Should add a new user type
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        form = LookupByPhoneForm(request.GET)
+        if form.is_valid():
+            phone_number = int(form.cleaned_data['phone'])
+            lead = lead_models.Lead.objects.filter(data__lead_data__phone=phone_number).order_by('created_at').last()
+            serializer = lead_serializers.LookUpByPhoneSerializer(lead)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 
