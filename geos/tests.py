@@ -1,5 +1,6 @@
 import copy
 import os
+import time
 
 from datetime import datetime
 from django.conf import settings
@@ -475,14 +476,14 @@ class GeoApiTest(TenantTestCase):
                 'inherited_locations': []
             }
         )
-        self.assertFalse(buyer_contract2.toggle_geo_inheritance)
+        self.assertFalse(buyer_contract2.inherit_geos)
 
         reactivate_geo_inheritance_response = self.c.post(
             self.add_locations_api,
             {
                 'geos': [buyer_contract2.geo.pk, ],
                 'locations': [],
-                'toggle_geo_inheritance': True
+                'inherit_geos': True
             }
         )
 
@@ -679,7 +680,7 @@ class GeoApiTest(TenantTestCase):
         fail_csv_upload_locations_response = self.c.post(
             self.add_locations_api, {'geos': [buyer_contract2.geo.pk, ],
                                      'csv_file': csv_file,
-                                     'toggle_geo_inheritance': True})
+                                     'inherit_geos': True})
         inherited_location_texas = buyer_contract2.inherited_locations.get(
             code=location3.code)
 
@@ -919,6 +920,10 @@ class GeoElasticTests(TenantTestCase):
             name='84101', code='84101',
             scope=location_constants.SCOPE_POSTAL_CODE,
             parent=self.location3, world=self.earth)
+        self.location5 = Location.objects.create(
+            name='84105', code='84105',
+            scope=location_constants.SCOPE_POSTAL_CODE,
+            parent=self.location3, world=self.earth)
 
         self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract1 = BuyerContract.objects.create(
@@ -946,14 +951,29 @@ class GeoElasticTests(TenantTestCase):
         for segment in chunk(buyer_contracts, 125):
             es_docs = self.elastic.reindex_contracts(segment)
 
+        time.sleep(3)
         document_location_codes = {"code": self.location4.code}
         self.check_elastic(document_location_codes, es_docs, self.buyer_contract1, self.location4.code)
 
         for segment in chunk([self.offer_contract], 125):
             es_docs = self.elastic.reindex_contracts(segment)
 
+        time.sleep(3)
         document_location_codes = {"code": self.location4.code}
         self.check_elastic(document_location_codes, es_docs, self.offer_contract, self.location4.code)
+
+        child_buyer = BuyerContract.objects.create(client=self.client1, parent=self.buyer_contract1,
+                                                   name='Child Buyer', vertical=self.vertical)
+
+        child_buyer.geo.locations.add(self.location5)
+        for segment in chunk([child_buyer], 125):
+            es_docs = self.elastic.reindex_contracts(segment)
+
+        time.sleep(3)
+        document_location_codes = [{'code': self.location5.code}, {'code': self.location4.code}]
+        actual = set(sorted([doc.get('_source').get('code') for doc in es_docs]))
+        expected = set(sorted([doc.get('code') for doc in document_location_codes]))
+        self.assertEqual(actual, expected)
 
     def check_elastic(self, document_location_codes, es_docs, contract, location):
         try:

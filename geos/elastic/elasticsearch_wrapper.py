@@ -99,8 +99,28 @@ class ElasticSearchWrapper(object):
         except Exception:
             pass
 
+    @staticmethod
+    def get_locations(contract):
+        """
+        Returns inherited locations if `inherit_geos` is True
+        Returns parent locations if contract is an OfferContract - even if inherit is False
+        """
+        locations_qs = Location.objects.none()
+        starting_contract, class_name = contract.get_contract_type()
+        offer_contract = True if class_name == 'OfferContract' else False
+
+        if contract.inherit_geos:
+            ancestor_locations = starting_contract.get_ancestors(include_self=True).filter(
+                geo__locations__isnull=False).values_list('geo__locations__pk', flat=True)
+            locations_qs |= Location.objects.filter(pk__in=ancestor_locations)
+        locations_qs |= contract.geo.locations.all()
+        if offer_contract:
+            locations_qs |= contract.parent.geo.locations.all()
+
+        return locations_qs
+
     def reindex_contract(self, contract):
-        locations_qs = contract.geo.locations.all()
+        locations_qs = self.get_locations(contract)
 
         if not locations_qs.exists():
             # Remove hash and continue if there is no recruitment area

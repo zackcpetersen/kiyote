@@ -2,13 +2,12 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Count, QuerySet
 from django.db.models.functions import TruncDay, TruncMonth
-from django.db.models.signals import post_save, pre_save
+from django.db.models.signals import m2m_changed, post_save, pre_save
 from django.dispatch import receiver
 
 from buyers import exceptions as buyer_exceptions
 from caps.mixins import ContractCapsMixin
 from caps.models import Caps
-from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
 from deliveries.types import HttpPostDelivery, MockHttpPostDelivery
 from forms.models import BooleanField, Form, OptionField, TextField
@@ -19,6 +18,12 @@ from geos.models import Geo
 from leads.models import Lead
 from locations.models import Location
 from partners.models import Channel
+
+
+def update_elastic_geos(sender, instance, **kwargs):
+    contract = instance.buyercontract if hasattr(instance, 'buyercontract') else instance.offercontract
+    elastic = ElasticSearchWrapper()
+    elastic.reindex_contracts([contract])
 
 
 def check_buyer_contract_dupe(instance, field_type):
@@ -115,6 +120,7 @@ pre_save.connect(check_contract_family_locations, sender=Geo)
 pre_save.connect(check_buyer_contract_family_channels, sender='buyers.BuyerContract')
 pre_save.connect(check_ancestor_buyer_group, sender='buyers.BuyerContract')
 post_save.connect(remove_descendant_buyer_groups, sender='buyers.BuyerContract')
+m2m_changed.connect(update_elastic_geos, sender=Geo.locations.through)
 
 
 class BuyerContractFormMixin(models.Model):
@@ -411,7 +417,7 @@ class BuyerContractCapsMixin(models.Model, ContractCapsMixin):
 class ContractGeosMixin(models.Model):
     geo = models.OneToOneField(Geo, null=True, blank=True,
                                on_delete=models.SET_NULL)
-    toggle_geo_inheritance = models.BooleanField(default=True)
+    inherit_geos = models.BooleanField(default=True)
     locations_hash = models.ForeignKey('locations.LocationSetHash',
                                        null=True, blank=True,
                                        on_delete=models.PROTECT)
