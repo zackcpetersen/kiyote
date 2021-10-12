@@ -464,10 +464,7 @@ class ContractGeosMixin(models.Model):
     def has_location(self, location, check_ancestors=True, lead_stage=False):
         location = location.code if isinstance(location, Location) else location
         if settings.USE_ELASTIC:
-            return self.check_geo_elastic_ancestors(location, self)
-            return self.has_location_elastic(location,
-                                             check_ancestors=check_ancestors,
-                                             lead_stage=lead_stage)
+            return self.check_geo_elastic_ancestors(location)
         return self.has_location_database(location,
                                           check_ancestors=check_ancestors,
                                           lead_stage=lead_stage)
