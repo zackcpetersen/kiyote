@@ -1,6 +1,7 @@
-from django.db import models, signals
+from django.db import models
 from mptt.models import MPTTModel, TreeForeignKey
 
+from caps.mixins import ContractCapsMixin
 from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
 from contracts.mixins import ContractRelationCapsMixin, ScheduledStartMixin, StatusMixin
@@ -27,7 +28,7 @@ class Tag(models.Model):
         return self.name
 
 
-class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledStartMixin, MPTTModel):
+class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledStartMixin, ContractCapsMixin, MPTTModel):
     client = models.ForeignKey('clients.Client', on_delete=models.PROTECT,
                                related_name='%(class)ss')
     name = models.CharField(max_length=100, db_index=True)

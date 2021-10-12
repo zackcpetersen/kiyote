@@ -11,8 +11,7 @@ from buyers import constants as buyer_constants
 from buyers.exceptions import BuyerGroupDuplicateLeadException, OfferDataRequiredException, \
     ValidProductRequiredException
 from buyers.mixins import BuyerContractChannelMixin, BuyerContractFormMixin, \
-    BuyerContractCapsMixin, ContractSuppressionMixin, ContractGeosMixin, \
-    OfferContractCapsMixin, SisterBrandMixin, \
+    ContractSuppressionMixin, ContractGeosMixin, SisterBrandMixin, \
     MinimumRplMixin
 from contracts.mixins import ContractDeliveriesMixin
 from contracts.models import Contract
@@ -62,8 +61,7 @@ class BuyerGroup(TimestampMixin, DeletionProtectionMixin, models.Model):
 
 
 class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
-                    BuyerContractFormMixin, BuyerContractCapsMixin,
-                    ContractSuppressionMixin, ContractGeosMixin,
+                    BuyerContractFormMixin, ContractSuppressionMixin, ContractGeosMixin,
                     SisterBrandMixin, MinimumRplMixin, Contract):
     buyer_group = models.ForeignKey(BuyerGroup, null=True,
                                     blank=True, on_delete=models.PROTECT)
@@ -113,8 +111,7 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
     def is_vendable(self, data, postal_code, partner_contract):
         is_suppressed, suppression_exceptions = self.is_suppressed(
             partner_contract, check_ancestors=False)
-        buyer_contract_is_capped, buyer_contract_caps_exceptions = self.is_capped(
-            check_ancestors=False)
+        buyer_contract_is_capped, buyer_contract_caps_exceptions = self.is_capped()
         contract_relation_is_capped, contract_relation_caps_exceptions = self.get_contract_relation_caps(
             partner_contract)
         is_sister_brand, sister_brand_exceptions = self.is_sister_brand(data)
@@ -168,8 +165,7 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
         return False, []
 
 
-class OfferContract(BuyerContractFormMixin, OfferContractCapsMixin,
-                    ContractSuppressionMixin, ContractGeosMixin,
+class OfferContract(BuyerContractFormMixin, ContractSuppressionMixin, ContractGeosMixin,
                     SisterBrandMixin, Contract):
     parent = TreeForeignKey(BuyerContract,
                             on_delete=models.CASCADE,
@@ -186,8 +182,7 @@ class OfferContract(BuyerContractFormMixin, OfferContractCapsMixin,
     def is_vendable(self, data, postal_code, partner_contract):
         is_suppressed, suppression_exceptions = self.is_suppressed(
             partner_contract, check_ancestors=False)
-        is_capped, caps_exceptions = self.is_capped(
-            check_ancestors=False)
+        is_capped, caps_exceptions = self.is_capped()
         is_sister_brand, sister_brand_exceptions = self.is_sister_brand(data)
         is_form_valid, forms_exceptions = self.search_form_is_valid(
             data, check_ancestors=False)

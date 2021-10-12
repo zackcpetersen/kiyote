@@ -19,7 +19,7 @@ class CapStage(StageInterface):
             lead=lead, status=TRANSACTION_STATUS_INITIALIZED,
             group_uuid=transaction_group_uuid)
         contract = lead.offer.contract if lead.offer else lead.api_contract
-        is_capped, exceptions = contract.is_capped(check_ancestors=True)
+        is_capped, exceptions = contract.is_capped()
         if not is_capped:
             transaction.response = "{} {} and ancestors are not Capped".format(
                 contract.__class__.__name__, contract.pk)

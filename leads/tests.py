@@ -333,7 +333,7 @@ class LeadTests(TenantTestCase):
         new_lead = Lead.objects.create(
             campaign=self.campaign, offer=desc_offer, data={
                 'submit_data': {'email': 'test@gmail.com'}},
-            sold_at=datetime.now())
+            sold_at=datetime.now(tz=pytz.UTC))
 
         # DeliveryTransaction is required for revenue stage to run
         group_uuid = str(uuid.uuid4())

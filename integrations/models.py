@@ -2,7 +2,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.db import models
 
-from buyers.mixins import ContractSuppressionMixin, ContractGeosMixin
+from buyers.mixins import ContractSuppressionMixin
 from contracts.mixins import ContractDeliveriesMixin, ContractFormMixin
 from contracts.models import Contract
 from integrations import constants as integration_constants
@@ -18,8 +18,7 @@ from integrations.controllers.leadcurrent.controller import LeadCurrentControlle
 from integrations.controllers.leadhoop.controller import LeadHoopController
 
 
-class ApiIntegrationContract(integration_mixins.ApiIntegrationContractCapsMixin,
-                             integration_mixins.ApiIntegrationContractChannelMixin,
+class ApiIntegrationContract(integration_mixins.ApiIntegrationContractChannelMixin,
                              integration_mixins.ApiIntegrationFormValidMixin,
                              ContractDeliveriesMixin, ContractFormMixin,
                              ContractSuppressionMixin, Contract):
@@ -32,8 +31,7 @@ class ApiIntegrationContract(integration_mixins.ApiIntegrationContractCapsMixin,
         channel_allowed, channel_exceptions = self.check_channels(partner_contract)
         is_suppressed, suppression_exceptions = self.is_suppressed(
             partner_contract, check_ancestors=False)
-        is_capped, caps_exceptions = self.is_capped(
-            check_ancestors=False)
+        is_capped, caps_exceptions = self.is_capped()
         form_valid, form_exceptions = self.integration_form_is_valid(data)
 
         vendability = all([channel_allowed,
@@ -41,9 +39,9 @@ class ApiIntegrationContract(integration_mixins.ApiIntegrationContractCapsMixin,
                            not is_suppressed,
                            not is_capped])
         exceptions = channel_exceptions + \
-            form_exceptions + \
-            suppression_exceptions + \
-            caps_exceptions
+                     form_exceptions + \
+                     suppression_exceptions + \
+                     caps_exceptions
         return vendability, exceptions
 
 
