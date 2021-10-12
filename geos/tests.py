@@ -965,11 +965,11 @@ class GeoElasticTests(TenantTestCase):
         child_buyer = BuyerContract.objects.create(client=self.client1, parent=self.buyer_contract1,
                                                    name='Child Buyer', vertical=self.vertical)
 
-        time.sleep(10)
         child_buyer.geo.locations.add(self.location5)
         for segment in chunk([child_buyer], 125):
             es_docs = self.elastic.reindex_contracts(segment)
 
+        time.sleep(10)
         document_location_codes = [{'code': self.location5.code}, {'code': self.location4.code}]
         actual = [doc.get('_source').get('code') for doc in es_docs]
         expected = [doc.get('code') for doc in document_location_codes]
