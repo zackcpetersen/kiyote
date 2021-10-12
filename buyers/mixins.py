@@ -439,20 +439,17 @@ class ContractGeosMixin(models.Model):
         Returns queryset of Location objects
         """
         contract, class_name = self.get_contract_type()
-        if class_name in ['BuyerContract', 'OfferContract']:
-            contracts = contract.get_ancestors(include_self=True).filter(
-                geo__locations__isnull=False).distinct()
-            inherited_locations = Location.objects.none()
-            for contract in contracts:
-                inherited_locations |= contract.geo.locations.annotate(
-                    contract_id=models.F('geo__buyercontract__id'),
-                    contract_name=models.F('geo__buyercontract__name'))
-            if class_name == 'OfferContract':
-                inherited_locations |= self.geo.locations.annotate(
-                    contract_id=models.F('geo__offercontract__id'),
-                    contract_name=models.F('geo__offercontract__name'))
-            return inherited_locations
-        raise Exception('Only Buyer and Offer Contracts can have Geos/Locations')
+        location_pks = contract.get_ancestors(include_self=True).filter(
+            geo__locations__isnull=False).values_list('geo__locations__pk', flat=True)
+        inherited_locations = Location.objects.filter(pk__in=location_pks).annotate(
+                contract_id=models.F('geo__buyercontract__id'),
+                contract_name=models.F('geo__buyercontract__name'))
+
+        if class_name == 'OfferContract':
+            inherited_locations |= self.geo.locations.annotate(
+                contract_id=models.F('geo__offercontract__id'),
+                contract_name=models.F('geo__offercontract__name'))
+        return inherited_locations
 
     @property
     def inherited_location_contracts(self):
@@ -465,33 +462,12 @@ class ContractGeosMixin(models.Model):
         location = location.code if isinstance(location, Location) else location
         if settings.USE_ELASTIC:
             return self.check_geo_elastic_ancestors(location)
-        return self.has_location_database(location,
-                                          check_ancestors=check_ancestors,
-                                          lead_stage=lead_stage)
+        return self.has_location_database(location)
 
-    def has_location_database(self, location, check_ancestors=True,
-                              lead_stage=False):
-        vendability = []
-        exceptions = []
-        if check_ancestors:
-            if lead_stage:
-                if not self.geo or self.geo.check_location(location).exists():
-                    vendability.append(True)
-                else:
-                    vendability.append(False)
-                    exceptions.append(GeoLocationNotFoundException(self, location))
-
-                self.check_geo_database_ancestors(
-                    location, self.parent, vendability, exceptions)
-                return any(vendability), exceptions
-            else:
-                self.check_geo_database_ancestors(
-                    location, self, vendability, exceptions)
-                return any(vendability), exceptions
-
-        if not self.geo or self.geo.check_location(location).exists():
+    def has_location_database(self, location):
+        location_exists = self.inherited_locations.filter(code=location).exists()
+        if location_exists:
             return True, []
-
         return False, [GeoLocationNotFoundException(self, location)]
 
     @staticmethod
