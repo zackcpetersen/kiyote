@@ -951,14 +951,12 @@ class GeoElasticTests(TenantTestCase):
         for segment in chunk(buyer_contracts, 125):
             es_docs = self.elastic.reindex_contracts(segment)
 
-        time.sleep(3)
         document_location_codes = {"code": self.location4.code}
         self.check_elastic(document_location_codes, es_docs, self.buyer_contract1, self.location4.code)
 
         for segment in chunk([self.offer_contract], 125):
             es_docs = self.elastic.reindex_contracts(segment)
 
-        time.sleep(3)
         document_location_codes = {"code": self.location4.code}
         self.check_elastic(document_location_codes, es_docs, self.offer_contract, self.location4.code)
 
@@ -969,11 +967,12 @@ class GeoElasticTests(TenantTestCase):
         for segment in chunk([child_buyer], 125):
             es_docs = self.elastic.reindex_contracts(segment)
 
-        time.sleep(3)
         document_location_codes = [{'code': self.location5.code}, {'code': self.location4.code}]
-        actual = set(sorted([doc.get('_source').get('code') for doc in es_docs]))
-        expected = set(sorted([doc.get('code') for doc in document_location_codes]))
-        self.assertEqual(actual, expected)
+        actual = [doc.get('_source').get('code') for doc in es_docs]
+        expected = [doc.get('code') for doc in document_location_codes]
+        for location in expected:
+            contains = location in actual
+            self.assertTrue(contains)
 
     def check_elastic(self, document_location_codes, es_docs, contract, location):
         try:
