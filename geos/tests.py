@@ -951,21 +951,21 @@ class GeoElasticTests(TenantTestCase):
         for segment in chunk(buyer_contracts, 125):
             es_docs = self.elastic.reindex_contracts(segment)
 
-        time.sleep(5)
+        time.sleep(10)
         document_location_codes = {"code": self.location4.code}
         self.check_elastic(document_location_codes, es_docs, self.buyer_contract1, self.location4.code)
 
         for segment in chunk([self.offer_contract], 125):
             es_docs = self.elastic.reindex_contracts(segment)
 
-        time.sleep(5)
+        time.sleep(10)
         document_location_codes = {"code": self.location4.code}
         self.check_elastic(document_location_codes, es_docs, self.offer_contract, self.location4.code)
 
         child_buyer = BuyerContract.objects.create(client=self.client1, parent=self.buyer_contract1,
                                                    name='Child Buyer', vertical=self.vertical)
 
-        time.sleep(5)
+        time.sleep(10)
         child_buyer.geo.locations.add(self.location5)
         for segment in chunk([child_buyer], 125):
             es_docs = self.elastic.reindex_contracts(segment)
