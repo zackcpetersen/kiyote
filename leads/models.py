@@ -4,6 +4,9 @@ import re
 from django.db import models
 from django import forms as django_forms
 
+from celery.result import AsyncResult
+
+from deliveries.models import Deliveries
 from leads import constants as leads_constants
 from leads import exceptions as leads_exceptions
 from neutron.mixins import DeletionProtectionMixin
@@ -272,6 +275,8 @@ class PingBackTransaction(Transaction):
 class DeliveryTransaction(Transaction):
     request = models.JSONField(null=True, blank=True)
     response = models.JSONField(null=True, blank=True)
+    delivery = models.ForeignKey(Deliveries, on_delete=models.SET_NULL, blank=True, null=True)
+    message = models.CharField(max_length=2054, blank=True, null=True)
 
 
 class RevenueTransaction(Transaction):
@@ -289,9 +294,9 @@ class ReasonMapping(DeletionProtectionMixin, models.Model):
 
     @property
     def combined_regex(self):
-        if self.regexpiece_set.exists():
+        if self.regex_pieces.exists():
             regex_builder = ''
-            for piece in self.regexpiece_set.all().order_by('order'):
+            for piece in self.regex_pieces.all().order_by('order'):
                 escaped_value = re.escape(piece.regex_pattern)
                 regex_builder += piece.regex_type.format(escaped_value)
             return regex_builder
@@ -328,7 +333,7 @@ class Reason(DeletionProtectionMixin, models.Model):
 class RegexPiece(models.Model):
     regex_type = models.CharField(choices=leads_constants.REGEX_GENERATOR_VALUES, max_length=255)
     regex_pattern = models.CharField(max_length=255)
-    reason_mapping = models.ForeignKey('leads.ReasonMapping', on_delete=models.PROTECT)
+    reason_mapping = models.ForeignKey('leads.ReasonMapping', on_delete=models.PROTECT, related_name="regex_pieces")
     order = models.IntegerField()
 
     class Meta:

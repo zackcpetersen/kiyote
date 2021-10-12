@@ -24,6 +24,10 @@ class BaseResponseParser:
         except json.JSONDecodeError:
             return response.text
 
+    @staticmethod
+    def get_message(parsed_response):
+        raise NotImplementedError("The subclass must override this method.")
+
 
 class BaseXMLResponseParser(BaseResponseParser):
     def parse(self, response):
