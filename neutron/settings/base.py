@@ -208,6 +208,7 @@ CELERY_TASK_SERIALIZER = 'json'
 CELERY_TIMEZONE = 'America/Denver'
 
 CELERY_TASK_ROUTES = {
+    'geos.tasks.update_elastic_cache': {'queue': 'submits'},
     'leads.stages.TestEmailStage.process': {'queue': 'submits'},
     'leads.stages.CapStage.process': {'queue': 'submits'},
     'leads.stages.ChannelStage.process': {'queue': 'submits'},

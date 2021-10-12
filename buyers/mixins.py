@@ -15,15 +15,17 @@ from geos import constants as geos_constants
 from geos.elastic.elasticsearch_wrapper import ElasticSearchWrapper
 from geos.exceptions import GeoLocationNotFoundException
 from geos.models import Geo
+from geos.tasks import update_elastic_cache
 from leads.models import Lead
 from locations.models import Location
 from partners.models import Channel
 
 
-def update_elastic_geos(sender, instance, **kwargs):
-    contract = instance.buyercontract if hasattr(instance, 'buyercontract') else instance.offercontract
-    elastic = ElasticSearchWrapper()
-    elastic.reindex_contracts([contract])
+def update_elastic_geos(instance, **kwargs):
+    geo = instance
+    # TODO can't get .delay to work because the ELASTIC_SEARCH_URL isn't connecting properly from celery
+    # update_elastic_cache.delay(geo.pk)
+    update_elastic_cache(geo.pk)
 
 
 def check_buyer_contract_dupe(instance, field_type):
