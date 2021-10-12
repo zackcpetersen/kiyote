@@ -2,7 +2,7 @@ from django import forms
 from django.forms.utils import ErrorDict
 
 from buyers.models import Offer, OfferContract
-from deliveries import models as deliveries_models
+from leads import constants as lead_constants
 from leads import models as lead_models
 from partners.models import Campaign
 from search.models import ParentSearch
@@ -64,6 +64,24 @@ class LeadSubmitForm(forms.Form):
 
         return custom_clean_data
 
+
+class RestartStagesForm(forms.Form):
+    lead = forms.ModelChoiceField(queryset=lead_models.Lead.objects.all())
+    transactions = forms.ModelMultipleChoiceField(queryset=lead_models.Transaction.objects.all())
+
+    def clean_transactions(self):
+        stages_to_run = []
+        valid_transactions = self.cleaned_data.get('transactions').filter(
+                status__in=[lead_constants.TRANSACTION_STATUS_FAILED, lead_constants.TRANSACTION_STATUS_SKIPPED])
+        for transaction in valid_transactions:
+            for stage in lead_constants.INTERNAL_STAGE_ORDER:
+                if transaction.type in stage:
+                    stages_to_run.append(stage)
+
+        self.cleaned_data['stages'] = sorted(stages_to_run, key=lambda x: x[0])
+        return valid_transactions
+
+
 class ReasonMappingRegexPieceForm(forms.Form):
     reason = forms.ModelChoiceField(queryset=lead_models.Reason.objects.all())
     delivery = forms.ModelChoiceField(queryset=lead_models.Deliveries.objects.all())
@@ -102,5 +120,3 @@ class RegexPieceForm(forms.ModelForm):
     class Meta:
         model = lead_models.RegexPiece
         fields = "__all__"
-
-        
