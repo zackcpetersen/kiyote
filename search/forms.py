@@ -3,9 +3,9 @@ import copy
 from django import forms
 from django.core.validators import RegexValidator
 
-from buyers.models import Offer
+from buyers.models import BuyerContract, Offer, OfferContract
+from contracts import constants as contract_constants
 from contracts.models import Vertical
-from forms.models import BaseField
 from locations import constants as location_constants
 from locations.models import Location
 from partners.models import Campaign
@@ -21,7 +21,7 @@ class SearchForm(forms.Form):
         queryset=Offer.objects.all(), required=False)
     # todo leadidtoken may be required - see note on SearchEducationForm
     leadidtoken = forms.CharField(max_length=255, required=False)
-    ip_address = forms.CharField(max_length=39, required=False)
+    ip_address = forms.CharField(max_length=39)
     postal_code = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(
         scope=location_constants.SCOPE_POSTAL_CODE), to_field_name='code')
     city = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(
@@ -121,3 +121,21 @@ class CompleteOfferContentForm(forms.Form):
         'contract__caps', 'contract__form', 'contract__parent',
         'product__educationproduct', 'product__product_group__brand',
         'product__product_group__campus'))
+
+
+class EducationOfferWhyForm(SearchEducationForm):
+    offer_contracts = forms.ModelMultipleChoiceField(queryset=OfferContract.objects.all(), required=False)
+
+    def clean_offer_contracts(self):
+        offer_contracts = self.cleaned_data.get('offer_contracts')
+        if offer_contracts:
+            buyer_contracts = BuyerContract.objects.filter(
+                offer_contracts__in=offer_contracts,
+                status=contract_constants.STATUS_ACTIVE)
+            active_contracts = [contract.inherited_status for contract in buyer_contracts
+                                if contract.inherited_status == contract_constants.STATUS_ACTIVE]
+
+            if not active_contracts:
+                self.add_error('offer_contracts', 'Make sure offer contracts are active before testing OfferWhy!')
+
+        return offer_contracts

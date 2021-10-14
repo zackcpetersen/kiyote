@@ -211,7 +211,8 @@ class GeoVendabilityTests(TenantTestCase):
             'start_date': 'less_than_1_month',
             'how_likely_to_enroll': 'very_likely',
             'area_of_interest': self.area_of_interest,
-            'degree_level': self.degree_level
+            'degree_level': self.degree_level,
+            'ip_address': '127.0.0.1'
         }
 
     def test_failed_geo_vendability(self):
