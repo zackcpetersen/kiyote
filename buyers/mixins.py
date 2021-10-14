@@ -15,17 +15,18 @@ from geos import constants as geos_constants
 from geos.elastic.elasticsearch_wrapper import ElasticSearchWrapper
 from geos.exceptions import GeoLocationNotFoundException
 from geos.models import Geo
-from geos.tasks import update_elastic_cache
+# from geos.tasks import update_elastic_cache
 from leads.models import Lead
 from locations.models import Location
 from partners.models import Channel
 
 
-def update_elastic_geos(instance, **kwargs):
-    geo = instance
-    # TODO can't get .delay to work because the ELASTIC_SEARCH_URL isn't connecting properly from celery
-    # update_elastic_cache.delay(geo.pk)
-    update_elastic_cache(geo.pk)
+# TODO come back to this when we fix elastic
+# def update_elastic_geos(instance, **kwargs):
+#     geo = instance
+#     # TODO can't get .delay to work because the ELASTIC_SEARCH_URL isn't connecting properly from celery
+#     # update_elastic_cache.delay(geo.pk)
+#     update_elastic_cache(geo.pk)
 
 
 def check_buyer_contract_dupe(instance, field_type):
@@ -122,7 +123,8 @@ pre_save.connect(check_contract_family_locations, sender=Geo)
 pre_save.connect(check_buyer_contract_family_channels, sender='buyers.BuyerContract')
 pre_save.connect(check_ancestor_buyer_group, sender='buyers.BuyerContract')
 post_save.connect(remove_descendant_buyer_groups, sender='buyers.BuyerContract')
-m2m_changed.connect(update_elastic_geos, sender=Geo.locations.through)
+# TODO come back to this when we fix elastic
+# m2m_changed.connect(update_elastic_geos, sender=Geo.locations.through)
 
 
 class BuyerContractFormMixin(models.Model):
