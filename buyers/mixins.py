@@ -468,7 +468,7 @@ class ContractGeosMixin(models.Model):
 
     def has_location_database(self, location):
         location_exists = self.inherited_locations.filter(code=location).exists()
-        if location_exists:
+        if location_exists or not self.inherited_locations.exists():
             return True, []
         return False, [GeoLocationNotFoundException(self, location)]
 
