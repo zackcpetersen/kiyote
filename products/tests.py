@@ -97,13 +97,14 @@ class BrandApiTests(TenantTestCase):
         }
 
         brand_create_response = self.c.post('/api/brands/', brand_data)
+        brand = Brand.objects.last()
 
         self.assertEqual(
             brand_create_response.json(),
             {
-                "id": brand_create_response.json().get('id'),
-                "name": "Test Brand",
-                "short_description": "This is a test of the brand creation",
+                "id": brand.id,
+                "name": brand.name,
+                "short_description": brand.short_description,
                 "created_at": "2020-04-22T12:00:01Z",
                 "updated_at": "2020-04-22T12:00:01Z",
                 "alias": "TB",
@@ -146,7 +147,7 @@ class BrandApiTests(TenantTestCase):
 
         self.assertEqual(
             add_brand_logo_response.json(),
-            {'id': add_brand_logo_response.json().get('id'), 'created_at': '2020-04-22T12:00:01Z',
+            {'id': brand.logos.first().id, 'created_at': '2020-04-22T12:00:01Z',
              'updated_at': '2020-04-22T12:00:01Z',
              'image': 'http://tenant.test.com/media/test/products_brandlogo/test_image.jpg',
              'height': 300, 'width': 300, 'total_size': 90000,
@@ -201,7 +202,7 @@ class CampusApiTests(TenantTestCase):
         self.assertEqual(
             campus_create_response.json(),
             {
-                "id": 1,
+                "id": Campus.objects.last().id,
                 "name": "Test Campus",
                 "short_description": "This is a test of the campus creation",
                 'brand': self.brand.id,
@@ -258,7 +259,7 @@ class CampusApiTests(TenantTestCase):
 
         self.assertEqual(
             add_campus_logo_response.json(),
-            {'id': 1, 'created_at': '2020-04-22T12:00:01Z',
+            {'id': ProductGroupLogo.objects.first().id, 'created_at': '2020-04-22T12:00:01Z',
              'updated_at': '2020-04-22T12:00:01Z',
              'image': 'http://tenant.test.com/media/test/products_productgrouplogo/test_image.jpg',
              'height': 300, 'width': 300, 'total_size': 90000,
@@ -301,16 +302,17 @@ class ProductApiTests(TenantTestCase):
         }
 
         product_create_response = self.c.post('/api/products/', product_data)
+        last_product = Product.objects.last()
 
         self.assertEqual(
             product_create_response.json(),
             {
-                "id": 1,
+                "id": last_product.id,
                 "name": "Test Product",
                 "short_description": "This is a test of the product creation",
                 "created_at": "2020-04-22T12:00:01Z",
                 "updated_at": "2020-04-22T12:00:01Z",
-                "product_group": 1,
+                "product_group": last_product.product_group.id,
                 'clients': [],
                 'offer_contracts': [],
                 'campus_data': None,
@@ -357,12 +359,13 @@ class EducationProductApiTests(TenantTestCase):
 
         education_product_create_response = self.c.post(
             '/api/education-products/', education_product_data)
+        last_product = EducationProduct.objects.last()
 
         self.assertEqual(
             education_product_create_response.json(),
             {
-                "product_group": 1,
-                "id": 1,
+                "product_group": last_product.product_group.id,
+                "id": last_product.id,
                 "degree_level": self.degree_level,
                 "area_of_interest": self.area_of_interest,
                 "name": "Test Education Product",
