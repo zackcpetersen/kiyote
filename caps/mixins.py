@@ -20,7 +20,7 @@ class ContractCapsMixin:
                 is_vendable, exceptions_list = self.is_capped(
                     check_ancestors=False, date=date)
                 vendability.append(is_vendable)
-                exceptions.append(exceptions_list)
+                exceptions.extend(exceptions_list)
 
                 self.check_ancestors(self.parent, vendability, exceptions, date)
                 return any(vendability), exceptions

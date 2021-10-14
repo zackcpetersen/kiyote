@@ -109,9 +109,7 @@ class SearchAPITest(TenantTestCase):
         self.c = TenantClient(self.tenant)
         self.c.force_login(self.user)
 
-    def test_search_api_suppressions(self):
-        """Test SearchAPI For ContractSuppressionMixin.is_suppressed"""
-        data = {
+        self.search_data = {
             'email': self.user.email,
             'campaign': self.campaign.code,
             'vertical': contract_constants.VERTICAL_EDUCATION,
@@ -133,7 +131,10 @@ class SearchAPITest(TenantTestCase):
             'degree_level': search_constants.DEGREE_LEVEL[0][0],
             'ip_address': '127.0.0.1'
         }
-        non_suppressed_response = self.c.get('/api/search/', data)
+
+    def test_search_api_suppressions(self):
+        """Test SearchAPI For ContractSuppressionMixin.is_suppressed"""
+        non_suppressed_response = self.c.get('/api/search/', self.search_data)
 
         # Assert that non suppressed offers return correct response
         offers = {'id': non_suppressed_response.json().get('id'),
@@ -154,10 +155,44 @@ class SearchAPITest(TenantTestCase):
             contract_relation_api, content_type='application/json', data=patch_data)
 
         # Search again
-        suppressed_response = self.c.get('/api/search/', data)
+        suppressed_response = self.c.get('/api/search/', self.search_data)
 
         # Assert that suppressed response doesn't return anything
         self.assertFalse(suppressed_response.json()['offers'])
+
+    def test_offer_why(self):
+        # Adding new location so location validation passes but geos will not
+        Location.objects.create(
+            name='84102', code='84102', parent=self.city,
+            scope=location_constants.SCOPE_POSTAL_CODE, world=self.world)
+
+        offer_why_endpoint = '/api/search/offer-why/'
+        data = copy.deepcopy(self.search_data)
+
+        # Updating search data with new postal NOT included in self.buyer_contract geos
+        data['postal_code'] = '84102'
+        offer_why_response = self.c.get(offer_why_endpoint, data)
+        expected = {'buyer_contract': [['GeoLocationNotFoundException: Location 84102 not found in Utah Gyms (1)']],
+                    'offer_contract': [], 'product': []}
+        self.assertEqual((offer_why_response.json().get('internal_exceptions')), expected)
+
+        # Create new buyer contract that should throw channel exception - only looking at this contract specifically
+        channel_invalid_contract = BuyerContract.objects.create(
+            client=self.client, name='Channel Invalid', vertical=self.vertical,
+            status=contract_constants.STATUS_ACTIVE)
+
+        channel_invalid_offer_contract = OfferContract.objects.create(
+            client=self.client, name='Channel invalid offer contract',
+            parent=channel_invalid_contract,
+            offer_data={'product_id': self.product.id})
+
+        data['offer_contracts'] = [channel_invalid_contract.id]
+
+        offer_why_response = self.c.get(offer_why_endpoint, data)
+        expected = {'buyer_contract': [
+            ['BuyerChannelRestrictedException: Meatheads of Utah (1) - Channel Invalid (2)']],
+            'offer_contract': [], 'product': []}
+        self.assertEqual(offer_why_response.json().get('internal_exceptions'), expected)
 
 
 class SearchFilteringTests(TenantTestCase):
