@@ -1,6 +1,7 @@
 import datetime
 import pytz
 
+from leads.api.serializers import FormTransactionSerializer
 from leads.constants import TRANSACTION_STATUS_SUCCESS, \
     TRANSACTION_STATUS_FAILED, TRANSACTION_STATUS_INITIALIZED, \
     TRANSACTION_STATUS_SKIPPED, TRANSACTION_FORMS
@@ -11,7 +12,7 @@ from neutron.celery import app
 
 class FormStage(StageInterface):
     @staticmethod
-    @app.task(name="FormStage")
+    @app.task(name="leads.stages.FormStage.process")
     def process(lead_pk, transaction_group_uuid):
         lead = Lead.objects.get(pk=lead_pk)
         transaction = FormTransaction(type=TRANSACTION_FORMS,
@@ -26,11 +27,11 @@ class FormStage(StageInterface):
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             transaction.status = TRANSACTION_STATUS_SUCCESS
             transaction.save()
-            return True, transaction
+            return True, FormTransactionSerializer(transaction).data
         else:
             transaction.response = str(exceptions)
             print(transaction.response)
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             transaction.status = TRANSACTION_STATUS_FAILED
             transaction.save()
-            return False, transaction
+            return False, FormTransactionSerializer(transaction).data

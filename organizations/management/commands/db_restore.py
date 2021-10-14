@@ -15,14 +15,18 @@ from contracts.models import Vertical
 from deliveries.models import IntegrationDelivery
 from deliveries.types import HttpPostDelivery, RawJsonHttpPostDelivery
 from integrations.controllers.leadhoop import constants as leadhoop_constants
+from integrations.controllers.leadhoop.example_search_response import astoria_search_response
 from integrations import models as integration_models
 from integrations.response_parsers.leadcurrent_response_parser import LeadCurrentResponseParser
 from integrations.response_parsers.leadhoop_response_parser import LeadHoopResponseParser
+from leads.api.serializers import LeadDataSerializer
+from leads.forms import LeadSubmitForm
 from leads.models import Lead
 from partners.models import Campaign, Channel, PartnerContract
 from products.models.core_models import Brand
 from products.models.education_models import Campus, EducationProduct
 from search import constants as search_constants
+from search.models import ParentSearch
 
 
 class Command(BaseCommand):
@@ -46,7 +50,8 @@ class Command(BaseCommand):
                 self.create_buyer()
                 self.create_api_integrations()
                 self.create_billing()
-                self.create_leads()
+                self.create_searches()
+                self.lead_creation()
 
                 self.stdout.write(self.style.SUCCESS(
                     'Successfully repopulated database for local environment'))
@@ -297,12 +302,48 @@ class Command(BaseCommand):
             client_id='B5A3E0172BA7467BB588F973D8BC32FF',
             client_secret='VQPg1R5z4zUeWCQbVBMRDrjGZtcrCarNxsDYiUv3gItQ-tPf')
 
-    def create_leads(self):
-        first_names = ['Alexa', 'Kayden', 'Janiyah', 'Alden', 'Amara', 'Julianna', 'Teresa', 'Mark', 'Cason', 'Phoenix', 'August', 'Jocelynn',]
-        last_names = ['Conway', 'Brock', 'Olson', 'Esparza', 'Carson', 'Choi', 'Baird', 'Mason', 'Morris', 'Benitez', 'Cantu', 'Gonzales',]
-        states = ['AL', 'AK', 'AS', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FM', 'FL', 'GA', 'GU', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MH', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'MP', 'OH', 'OK', 'OR', 'PW', 'PA', 'PR', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VI', 'VA', 'WA', 'WV', 'WI', 'WY',]
-        street_names = ['Cypress Court', '6th Avenue', 'Fawn Court', '5th Avenue', 'Fairview Road', 'Williams Street', 'Briarwood Court', 'Main Street West', 'Summit Avenue', 'Jackson Street', 'Fieldstone Drive', 'Morris Street',]
-        cities = ['Ely', 'Altus', 'Seward', 'Pocatello', 'Muskogee', 'El Centro', 'Dothan', 'College Park', 'Saugus', 'Charles Town',]
+    def create_searches(self):
+        parent_search_data = {'email': 'myfakeemail@gmail.com', 'campaign': self.api_campaign.code, 'vertical': self.education_vertical.name, 'leadidtoken': '5CEB86DD-954A-96AC-FC57-47813E9DC426', 'ip_address': '173.165.135.98', 'postal_code': '84102', 'city': 'salt lake city', 'state': 'ut', 'first_name': 'zack', 'last_name': 'petersen', 'phone': '4894046968', 'address': '123 tall st.', 'education_level': 'associates', 'is_registered_nurse': False, 'is_cna': False, 'hs_grad_year': '2014', 'high_school_gpa': None, 'birthdate': '09/08/1995', 'gender': 'M', 'military_status': False, 'learning_location_preference': 'both', 'citizenship': False, 'start_date': 'less_than_1_month', 'how_likely_to_enroll': 'very_likely', 'xxTrustedFormToken': '', 'xxTrustedFormCertUrl': '', 'optin_leadid': '5B0C4D5A-BA87-92F7-ED10-BD3E01972188', 'area_of_interest': '9', 'degree_level': 'associates', 'signup_url': 'http://degreeconnector.com/co.html', 'referrer_url': 'collegeoverview.com'}
+        self.parent_search = ParentSearch.objects.create(
+            vertical=self.education_vertical,
+            campaign=self.api_campaign,
+            search_params=parent_search_data)
+
+        converted_params = {'lead[email]': 'jakslddasdd@gmail.com', 'subid': 'AC-DV0BWXX0NS', 'lead[ip]': '173.165.135.98', 'lead_address[zip]': '84102', 'lead_address[city]': 'salt lake city', 'lead_address[state]': 'ut', 'lead[firstname]': 'zack', 'lead[lastname]': 'petersen', 'lead[phone1]': '4894046968', 'lead_address[address]': '123 tall st.', 'lead_education[education_level_id]': '7', 'lead_background[rn_license]': 87, 'lead_education[grad_year]': '2014', 'lead[dob]': '1995-09-08', 'lead[age]': 26, 'lead[gender]': 'M', 'lead_background[military_type]': None, 'lead_education[school_type]': '3', 'lead_background[us_citizen]': None, 'lead_education[start_date]': '48', 'lead_education[level_interest]': '47', 'lead[service_trusted_form]': '', 'lead[service_leadid]': '5B0C4D5A-BA87-92F7-ED10-BD3E01972188', 'lead_education[area_of_studies][]': '6', 'lead[signup_url]': 'http://degreeconnector.com/co.html', 'test': True, 'partner_code': 'Kvq1piITHvLRokf7VaJbYw'}
+        parsed_request_body = {'lead[email]': ['jakslddasdd@gmail.com'], 'subid': ['AC-DV0BWXX0NS'], 'lead[ip]': ['173.165.135.98'], 'lead_address[zip]': ['84102'], 'lead_address[city]': ['salt lake city'], 'lead_address[state]': ['ut'], 'lead[firstname]': ['zack'], 'lead[lastname]': ['petersen'], 'lead[phone1]': ['4894046968'], 'lead_address[address]': ['123 tall st.'], 'lead_education[education_level_id]': ['7'], 'lead_background[rn_license]': ['87'], 'lead_education[grad_year]': ['2014'], 'lead[dob]': ['1995-09-08'], 'lead[age]': ['26'], 'lead[gender]': ['M'], 'lead_education[school_type]': ['3'], 'lead_education[start_date]': ['48'], 'lead_education[level_interest]': ['47'], 'lead[service_leadid]': ['5B0C4D5A-BA87-92F7-ED10-BD3E01972188'], 'lead_education[area_of_studies][]': ['6'], 'lead[signup_url]': ['http://degreeconnector.com/co.html'], 'test': ['True'], 'partner_code': ['Kvq1piITHvLRokf7VaJbYw']}
+        request_headers = {'User-Agent': 'python-requests/2.26.0', 'Accept-Encoding': 'gzip, deflate', 'Accept': '*/*', 'Connection': 'keep-alive', 'Authorization': 'Basic TmludGVyYWN0aXZlOkU2QjEzOWRmeVh5ZQ==', 'Content-Length': '826', 'Content-Type': 'application/x-www-form-urlencoded'}
+
+        self.leadhoop_integration_search1 = integration_models.LeadHoopIntegrationSearch.objects.create(
+            integration=self.api_integration_astoria,
+            parent=self.parent_search,
+            converted_params=converted_params,
+            status_code=200,
+            raw_response='{"errors":{"partner_code":["Proactive Timeout"]}}',
+            request_body=parsed_request_body,
+            request_headers=request_headers,
+            parsed_response=astoria_search_response,
+            has_results=True,
+            successful=True,
+            errors=[],
+            data={})
+        self.leadhoop_integration_search1.standardize_response()
+
+        # doing a bunch of this manually so we have something to work with after a db restore
+        first_hash, *remaining = self.leadhoop_integration_search1.offer_hashes
+        form = LeadSubmitForm(
+            {'search_id': self.parent_search.pk,
+             'offer_hash': first_hash})
+        form_valid = form.is_valid()
+        print('form_valid', form_valid)
+        lead_data = LeadDataSerializer({**form.cleaned_data, 'lead_data': form.data}).data
+        lead = Lead.objects.create(
+            api_contract=self.integration_contract_astoria,
+            sold_at=datetime.datetime.now(tz=pytz.UTC),
+            campaign=self.api_campaign,
+            data=lead_data)
+        print('lead pk', lead.pk)
+
+    def lead_creation(self):
         for campaign in [self.campaign_contract,
                          self.campaign_child1,
                          self.campaign_child2,
@@ -310,6 +351,10 @@ class Command(BaseCommand):
                          self.campaign_descendant2,
                          self.campaign_deep_descendant1,
                          self.campaign_deep_descendant1b]:
+            for integration in [self.integration_contract_provide,
+                                self.integration_contract_astoria,
+                                self.integration_contract_degreescout]:
+                self.create_leads(campaign, integration=integration)
             for offer_contract in [self.offer_contract_main,
                                    self.offer_contract_child1a,
                                    self.offer_contract_child1b,
@@ -317,33 +362,42 @@ class Command(BaseCommand):
                                    self.offer_contract_descendant1b,
                                    self.offer_contract_descendant2,
                                    self.offer_contract_deep_descendant1]:
-                for day in self.date_range(self.start_date, self.end_date):
-                    email = ''.join(choices(string.ascii_letters + string.digits, k=10)) + '@gmail.com'
-                    revenue = randint(20, 50)
-                    payout = randint(10, 15)
-                    margin = revenue - payout
-                    address = str(randint(100, 9999)) + ' ' + choice(street_names)
-                    lead = Lead.objects.create(
-                        revenue=revenue,
-                        payout=payout,
-                        margin=margin,
-                        data={
-                            'email': email,
-                            'first_name': choice(first_names),
-                            'last_name': choice(last_names),
-                            'address': address,
-                            'city': choice(cities),
-                            'state': choice(states),
-                            'postal_code': randint(11111, 99999),
-                            'phone': randint(1111111111, 9999999999),
-                            'year_birth': randint(1978, 2006),
-                            'hs_grad_year': randint(1995, 2021)
-                        },
-                        campaign=campaign,
-                        offer=offer_contract.offer,
-                        sold_at=day)
-                    lead.created_at = day
-                    lead.save()
+                self.create_leads(campaign, offer_contract=offer_contract)
+
+    def create_leads(self, campaign, integration=None, offer_contract=None):
+        first_names = ['Alexa', 'Kayden', 'Janiyah', 'Alden', 'Amara', 'Julianna', 'Teresa', 'Mark', 'Cason', 'Phoenix', 'August', 'Jocelynn',]
+        last_names = ['Conway', 'Brock', 'Olson', 'Esparza', 'Carson', 'Choi', 'Baird', 'Mason', 'Morris', 'Benitez', 'Cantu', 'Gonzales',]
+        states = ['AL', 'AK', 'AS', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FM', 'FL', 'GA', 'GU', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MH', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'MP', 'OH', 'OK', 'OR', 'PW', 'PA', 'PR', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VI', 'VA', 'WA', 'WV', 'WI', 'WY',]
+        street_names = ['Cypress Court', '6th Avenue', 'Fawn Court', '5th Avenue', 'Fairview Road', 'Williams Street', 'Briarwood Court', 'Main Street West', 'Summit Avenue', 'Jackson Street', 'Fieldstone Drive', 'Morris Street',]
+        cities = ['Ely', 'Altus', 'Seward', 'Pocatello', 'Muskogee', 'El Centro', 'Dothan', 'College Park', 'Saugus', 'Charles Town',]
+        for day in self.date_range(self.start_date, self.end_date):
+            email = ''.join(choices(string.ascii_letters + string.digits, k=10)) + '@gmail.com'
+            revenue = randint(20, 50)
+            payout = randint(10, 15)
+            margin = revenue - payout
+            address = str(randint(100, 9999)) + ' ' + choice(street_names)
+            lead = Lead.objects.create(
+                revenue=revenue,
+                payout=payout,
+                margin=margin,
+                data={'lead_data': {
+                        'email': email,
+                        'first_name': choice(first_names),
+                        'last_name': choice(last_names),
+                        'address': address,
+                        'city': choice(cities),
+                        'state': choice(states),
+                        'postal_code': randint(11111, 99999),
+                        'phone': randint(1111111111, 9999999999),
+                        'year_birth': randint(1978, 2006),
+                        'hs_grad_year': randint(1995, 2021)
+                }},
+                campaign=campaign,
+                api_contract=integration if integration else None,
+                offer=offer_contract.offer if offer_contract else None,
+                sold_at=day)
+            lead.created_at = day
+            lead.save()
 
     @staticmethod
     def date_range(start, end):

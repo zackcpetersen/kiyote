@@ -19,10 +19,12 @@ router.register(r'options', form_views.OptionViewSet)
 router.register(r'additional-form-content', form_views.AdditionalFormContentViewSet)
 router.register(r'additional-form-content-double-opt-in', form_views.AdditionalFormContentDoubleOptInViewSet)
 router.register(r'injected-fields/created-at', form_views.CreatedAtInjectedFieldViewSet)
+router.register(r'injected-fields/lead-data', form_views.LeadDataInjectedFieldViewSet)
 
 urlpatterns = [
     path('delete-fields/buyers/', form_views.DeleteBuyerContractFormFields.as_view()),
     path('create-text-fields/buyers/', form_views.CreateBuyerContractFormTextFields.as_view()),
     path('create-option-fields/buyers/', form_views.CreateBuyerContractFormOptionFields.as_view()),
-    path('used-base-fields/', form_views.UsedBaseFieldView.as_view())
+    path('used-base-fields/', form_views.UsedBaseFieldView.as_view()),
+    path('bulk-option-create/', form_views.BulkCreateOptionsView.as_view())
 ]

@@ -1,21 +1,71 @@
+from django.db import IntegrityError
 from rest_framework import mixins
 from rest_framework import views, viewsets
 from rest_framework.response import Response
+from rest_framework.permissions import AllowAny
 
 from accounts.permissions import IsAdmin
-from leads.api.serializers import LeadPageSerializer, ReasonSerializer, RegexPieceSerializer, ReasonMappingSerializer, \
-    TransactionSerializer, LeadSerializer, ChannelTransactionSerializer, DuplicateTransactionSerializer, \
-    GeoTransactionSerializer, FormTransactionSerializer, CapTransactionSerializer, SuppressionTransactionSerializer, \
-    BuyerGroupTransactionSerializer, PingBackTransactionSerializer, DeliveryTransactionSerializer, \
-    RevenueTransactionSerializer
+from leads.api import serializers as lead_serializers
 from leads.controllers import LeadCreationController, LeadStageController
-from leads.forms import LeadSubmitForm
-from leads.models import Lead, Reason, RegexPiece, ReasonMapping, Transaction, ChannelTransaction,\
-    DuplicateTransaction, GeoTransaction, FormTransaction, CapTransaction, SuppressionTransaction,\
-    BuyerGroupTransaction, PingBackTransaction, DeliveryTransaction, RevenueTransaction
+from leads.exceptions import RegexPieceIntegrityError, SubmissionException
+from leads.forms import LeadDirectSubmissionForm, LeadSubmitForm, ReasonMappingRegexPieceForm, RestartStagesForm
+from leads import models as lead_models
 
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
 from integrations.controllers.leadhoop.controller import LeadHoopController
+
+
+class BaseSubmissionView(views.APIView):
+    def post(self, lead_controller, *args, **kwargs):
+        try:
+            stages_controller = LeadStageController(
+                lead=lead_controller.lead,
+                stages=lead_controller.synchronous_stage_order,
+                async_stages=lead_controller.async_stage_order)
+            successful, transactions = stages_controller.execute_stages()
+            lead_controller.stage_status['successful'] = successful
+            lead_controller.stage_status['transactions'] = transactions
+            return Response(status=200, data=lead_controller.stage_status)
+        except Exception as e:
+            raise SubmissionException(e)
+
+
+class SubmissionView(BaseSubmissionView):
+    def post(self, request, *args, **kwargs):
+        form = LeadSubmitForm(request.data)
+        if form.is_valid():
+            parent_search = form.cleaned_data['search_id']
+            lead_controller = LeadCreationController(form=form, request=request, parent_search=parent_search)
+            return super(SubmissionView, self).post(lead_controller=lead_controller)
+        return Response(status=400, data=form.errors)
+
+
+class DirectSubmissionView(BaseSubmissionView):
+    permission_classes = [AllowAny]
+
+    def post(self, request, *args, **kwargs):
+        form = LeadDirectSubmissionForm(request.data)
+        if form.is_valid():
+            lead_controller = LeadCreationController(form=form, request=request,
+                                                     campaign=form.cleaned_data.get('campaign'))
+            return super(DirectSubmissionView, self).post(lead_controller=lead_controller)
+        return Response(status=400, data=form.errors)
+
+
+class RestartStagesView(views.APIView):
+    def post(self, request):
+        form = RestartStagesForm(request.data)
+        if form.is_valid():
+            valid_transactions = form.cleaned_data.get('transactions')
+            if valid_transactions:
+                stages = form.cleaned_data.get('stages')
+                stage_controller = LeadStageController(lead=form.cleaned_data['lead'],
+                                                       stages=None, async_stages=stages)
+                stage_controller.execute_stages()
+                return Response(status=200, data={'stages': '{} are now queued'.format(
+                    [stage[3] for stage in stages])})
+            return Response(status=409, data={'stages': 'Successful stages cannot be re-run!'})
+        return Response(status=400, data=form.errors)
 
 
 class LeadRetrieveUpdateViewSet(viewsets.GenericViewSet,
@@ -23,134 +73,154 @@ class LeadRetrieveUpdateViewSet(viewsets.GenericViewSet,
                                 mixins.UpdateModelMixin):
     permission_classes = [IsAdmin]
 
-    queryset = Lead.objects.all().select_related(
+    queryset = lead_models.Lead.objects.all().select_related(
         'campaign__contract__client',
         'campaign__contract__pricing_tier_group',
         'campaign__contract__channel',
         'offer__product__product_group__brand',
         'offer__product__product_group__campus',
         'offer__contract__parent__client')
-    serializer_class = LeadPageSerializer
-
-
-class SubmissionView(views.APIView):
-    def post(self, request):
-        form = LeadSubmitForm(request.data)
-        if form.is_valid():
-            parent_search = form.cleaned_data['search_id']
-            lead_controller = LeadCreationController(parent_search, form, request)
-            stages_controller = LeadStageController(lead=lead_controller.lead, stages=lead_controller.stage_order)
-            successful = stages_controller.execute_stages(False)
-            lead_controller.stage_status['successful'] = successful
-            return Response(status=200, data=lead_controller.stage_status)
-        return Response(status=400, data=form.errors)
+    serializer_class = lead_serializers.LeadPageSerializer
 
 
 class ReasonViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdmin]
     
-    queryset = Reason.objects.all()
-    serializer_class = ReasonSerializer
+    queryset = lead_models.Reason.objects.all()
+    serializer_class = lead_serializers.ReasonSerializer
 
 
 class RegexPieceViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdmin]
 
-    queryset = RegexPiece.objects.all()
-    serializer_class = RegexPieceSerializer
+    queryset = lead_models.RegexPiece.objects.all()
+    serializer_class = lead_serializers.RegexPieceSerializer
 
 
 class ReasonMappingViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdmin]
 
-    queryset = ReasonMapping.objects.all()
-    serializer_class = ReasonMappingSerializer
+    queryset = lead_models.ReasonMapping.objects.all()
+    serializer_class = lead_serializers.ReasonMappingSerializer
 
 
-class TransactionViewSet(viewsets.ModelViewSet):
+class ReasonMappingRegexPieceView(views.APIView):
     permission_classes = [IsAdmin]
 
-    queryset = Transaction.objects.all()
-    serializer_class = TransactionSerializer
+    def post(self, request):
+        form = ReasonMappingRegexPieceForm(data=request.data)
+        if form.is_valid():
+            reason = form.cleaned_data.get('reason')
+            delivery = form.cleaned_data.get('delivery')
+            reason_mapping = lead_models.ReasonMapping.objects.create(reason=reason,
+                                                                      delivery=delivery)
+            bulk_create_regex_pieces = form.cleaned_data.get('regex_pieces')
+
+            for regex_piece in bulk_create_regex_pieces:
+                regex_piece.reason_mapping = reason_mapping
+
+            try:
+                created = lead_models.RegexPiece.objects.bulk_create(bulk_create_regex_pieces)
+            except IntegrityError as e:
+                raise RegexPieceIntegrityError(str(e))
+
+            serializer = lead_serializers.ReasonMappingSerializer(reason_mapping)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+
+class TransactionViewSet(viewsets.ReadOnlyModelViewSet):
+    permission_classes = [IsAdmin]
+
+    queryset = lead_models.Transaction.objects.all()
+    serializer_class = lead_serializers.TransactionSerializer
 
     def list(self, request, *args, **kwargs):
-        queryset = Transaction.objects.filter(group_uuid=request.GET.get('group_uuid'))
-        serializer = TransactionSerializer(queryset, many=True)
+        queryset = lead_models.Transaction.objects.filter(group_uuid=request.GET.get('group_uuid'))
+        serializer = lead_serializers.TransactionSerializer(queryset, many=True)
         return Response(serializer.data)
 
 
-class ChannelTransactionViewset(viewsets.ModelViewSet):
+class ChannelTransactionViewset(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAdmin]
 
-    queryset = ChannelTransaction.objects.all()
-    serializer_class = ChannelTransactionSerializer
+    queryset = lead_models.ChannelTransaction.objects.all()
+    serializer_class = lead_serializers.ChannelTransactionSerializer
 
 
-class DuplicateTransactionViewset(viewsets.ModelViewSet):
+class DuplicateTransactionViewset(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAdmin]
 
-    queryset = DuplicateTransaction.objects.all()
-    serializer_class = DuplicateTransactionSerializer
+    queryset = lead_models.DuplicateTransaction.objects.all()
+    serializer_class = lead_serializers.DuplicateTransactionSerializer
 
 
-class GeoTransactionViewset(viewsets.ModelViewSet):
+class GeoTransactionViewset(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAdmin]
 
-    queryset = GeoTransaction.objects.all()
-    serializer_class = GeoTransactionSerializer
+    queryset = lead_models.GeoTransaction.objects.all()
+    serializer_class = lead_serializers.GeoTransactionSerializer
 
 
-class FormTransactionViewset(viewsets.ModelViewSet):
+class FormTransactionViewset(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAdmin]
 
-    queryset = FormTransaction.objects.all()
-    serializer_class = FormTransactionSerializer
+    queryset = lead_models.FormTransaction.objects.all()
+    serializer_class = lead_serializers.FormTransactionSerializer
 
 
-class CapTransactionViewset(viewsets.ModelViewSet):
+class CapTransactionViewset(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAdmin]
 
-    queryset = CapTransaction.objects.all()
-    serializer_class = CapTransactionSerializer
+    queryset = lead_models.CapTransaction.objects.all()
+    serializer_class = lead_serializers.CapTransactionSerializer
 
 
-class SuppressionTransactionViewset(viewsets.ModelViewSet):
+class SuppressionTransactionViewset(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAdmin]
 
-    queryset = SuppressionTransaction.objects.all()
-    serializer_class = SuppressionTransactionSerializer
+    queryset = lead_models.SuppressionTransaction.objects.all()
+    serializer_class = lead_serializers.SuppressionTransactionSerializer
 
 
-class BuyerGroupTransactionViewset(viewsets.ModelViewSet):
+class BuyerGroupTransactionViewset(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAdmin]
 
-    queryset = BuyerGroupTransaction.objects.all()
-    serializer_class = BuyerGroupTransactionSerializer
+    queryset = lead_models.BuyerGroupTransaction.objects.all()
+    serializer_class = lead_serializers.BuyerGroupTransactionSerializer
 
 
-class PingBackTransactionViewset(viewsets.ModelViewSet):
+class PingBackTransactionViewset(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAdmin]
 
-    queryset = PingBackTransaction.objects.all()
-    serializer_class = PingBackTransactionSerializer
+    queryset = lead_models.PingBackTransaction.objects.all()
+    serializer_class = lead_serializers.PingBackTransactionSerializer
 
 
-class DeliveryTransactionViewset(viewsets.ModelViewSet):
+class DeliveryTransactionViewset(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAdmin]
 
-    queryset = DeliveryTransaction.objects.all()
-    serializer_class = DeliveryTransactionSerializer
+    queryset = lead_models.DeliveryTransaction.objects.all()
+    serializer_class = lead_serializers.DeliveryTransactionSerializer
 
 
-class RevenueTransactionViewset(viewsets.ModelViewSet):
+class RevenueTransactionViewset(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAdmin]
 
-    queryset = RevenueTransaction.objects.all()
-    serializer_class = RevenueTransactionSerializer
+    queryset = lead_models.RevenueTransaction.objects.all()
+    serializer_class = lead_serializers.RevenueTransactionSerializer
 
 
-class LeadViewSet(viewsets.ModelViewSet):
+class LeadViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAdmin]
 
-    queryset = Lead.objects.all()
-    serializer_class = LeadSerializer
+    queryset = lead_models.Lead.objects.all()
+    serializer_class = lead_serializers.LeadSerializer
+
+
+class TestLeadTransactionViewset(viewsets.ReadOnlyModelViewSet):
+    permission_classes = [IsAdmin]
+
+    queryset = lead_models.TestEmailTransaction.objects.all()
+    serializer_class = lead_serializers.TestEmailTransactionSerializer
+

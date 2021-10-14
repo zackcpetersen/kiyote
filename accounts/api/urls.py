@@ -13,3 +13,4 @@ urlpatterns = [
 ]
 
 router.register(r'users', account_views.UserViewSet)
+router.register(r'user-avatars', account_views.UserAvatarViewset)

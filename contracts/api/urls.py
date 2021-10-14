@@ -7,6 +7,7 @@ router = routers.DefaultRouter()
 
 router.register(r'contract-relations', contract_views.ContractRelationViewSet)
 router.register(r'verticals', contract_views.VerticalViewSet)
+router.register(r'tags', contract_views.TagViewSet)
 
 urlpatterns = [
     path('caps-calendar/relations/<pk>/',
@@ -18,5 +19,7 @@ urlpatterns = [
     path('copy-partner-suppressions/',
          contract_views.CopyPartnerContractSuppressions.as_view()),
     path('copy-integration-suppressions/',
-         contract_views.CopyIntegrationContractSuppressions.as_view())
+         contract_views.CopyIntegrationContractSuppressions.as_view()),
+    path('watched-contracts/',
+         contract_views.WatchedContractsViewSet.as_view())
 ]

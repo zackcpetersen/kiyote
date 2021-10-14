@@ -18,6 +18,7 @@ from geos.exceptions import GeoLocationNotFoundException
 from geos.models import Geo
 from leads.models import Lead
 from locations.models import Location
+from partners.models import Channel
 
 
 def check_buyer_contract_dupe(instance, field_type):
@@ -411,6 +412,9 @@ class ContractGeosMixin(models.Model):
     geo = models.OneToOneField(Geo, null=True, blank=True,
                                on_delete=models.SET_NULL)
     toggle_geo_inheritance = models.BooleanField(default=True)
+    locations_hash = models.ForeignKey('locations.LocationSetHash',
+                                       null=True, blank=True,
+                                       on_delete=models.PROTECT)
 
     class Meta:
         abstract = True
@@ -424,28 +428,23 @@ class ContractGeosMixin(models.Model):
     @property
     def inherited_locations(self):
         """
-        If self is an OfferContract, this WILL NOT return
-        self.geo.locations - only parent/ancestor locations
-
         Returns queryset of Location objects
         """
         contract, class_name = self.get_contract_type()
-        contracts = contract.get_ancestors(include_self=True).filter(
-            geo__locations__isnull=False).distinct()
-        inherited_locations = Location.objects.none()
-        for contract in contracts:
-            # since buyercontract and offercontract are two separate models which
-            # inherit base contract, need to annotate using specific model names
-            if hasattr(contract, 'buyercontract'):
-                contract_id_reference = 'geo__buyercontract__id'
-                contract_name_reference = 'geo__buyercontract__name'
-            else:
-                contract_id_reference = 'geo__offercontract__id'
-                contract_name_reference = 'geo__offercontract__name'
-            inherited_locations |= contract.geo.locations.annotate(
-                contract_id=models.F(contract_id_reference),
-                contract_name=models.F(contract_name_reference))
-        return inherited_locations
+        if class_name in ['BuyerContract', 'OfferContract']:
+            contracts = contract.get_ancestors(include_self=True).filter(
+                geo__locations__isnull=False).distinct()
+            inherited_locations = Location.objects.none()
+            for contract in contracts:
+                inherited_locations |= contract.geo.locations.annotate(
+                    contract_id=models.F('geo__buyercontract__id'),
+                    contract_name=models.F('geo__buyercontract__name'))
+            if class_name == 'OfferContract':
+                inherited_locations |= self.geo.locations.annotate(
+                    contract_id=models.F('geo__offercontract__id'),
+                    contract_name=models.F('geo__offercontract__name'))
+            return inherited_locations
+        raise Exception('Only Buyer and Offer Contracts can have Geos/Locations')
 
     @property
     def inherited_location_contracts(self):
@@ -459,10 +458,9 @@ class ContractGeosMixin(models.Model):
             return self.has_location_elastic(location,
                                              check_ancestors=check_ancestors,
                                              lead_stage=lead_stage)
-        else:
-            return self.has_location_database(location,
-                                              check_ancestors=check_ancestors,
-                                              lead_stage=lead_stage)
+        return self.has_location_database(location,
+                                          check_ancestors=check_ancestors,
+                                          lead_stage=lead_stage)
 
     def has_location_database(self, location, check_ancestors=True,
                               lead_stage=False):
@@ -536,6 +534,7 @@ class ContractGeosMixin(models.Model):
                                            include_self=True)
         for ancestor in ancestors:
             loc_list = contract.location_elastic_search(elastic, ancestor)
+            # TODO I think these conditionals may be backward - if not geo or code in loc_list, shouldn't we return False?
             if not ancestor.geo or location.code in loc_list:
                 vendability.append(True)
             else:
@@ -550,26 +549,28 @@ class ContractGeosMixin(models.Model):
             size=elastic.DEFAULT_ROW_LIMIT,
             index=geos_constants.ES_GEOS_INDEX,
             q=['hash_id:{}'.format(contract.locations_hash_id)])
-        loc_list = [doc['_source']['code'] for doc in res['hits']['hits']]
-        return loc_list
+        if res.get('hits') and res['hits'].get('hits'):
+            return [doc['_source']['code'] for doc in res['hits']['hits']]
+        return {}
 
 
 class BuyerContractChannelMixin(models.Model):
-    channels = models.ManyToManyField('partners.Channel', blank=True)
+    channels = models.ManyToManyField(Channel, blank=True)
 
-    def check_channels(self, partner_contract, check_ancestors=True):
-        if check_ancestors:
-            vendability = []
-            exceptions = []
+    # TODO: This will need to be added before v1 (see BuyerContract)
+    #  also - IntegrationChannelMixin and this one can probably be combined -
+    #  integrations won't have ancestors but it doesn't really matter, functionality should work the same
+    # class Meta:
+    #     abstract = True
 
-            the_ansc = [ancestor.check_channels(partner_contract, False) for ancestor
-                        in self.get_ancestors(ascending=True, include_self=True)]
-            for is_vendable, exception in the_ansc:
-                vendability.append(is_vendable)
-                exceptions.append(exception)
-            return any(vendability), exceptions
+    @property
+    def inherited_channels(self):
+        inherited_channel_pks = self.get_ancestors(include_self=True).filter(
+            channels__isnull=False).values_list('channels__pk', flat=True)
+        return Channel.objects.filter(pk__in=inherited_channel_pks)
 
-        if self.channels.filter(partnercontract=partner_contract).exists():
+    def check_channels(self, partner_contract):
+        if self.inherited_channels.filter(partnercontract=partner_contract).exists():
             return True, []
         return False, [buyer_exceptions.BuyerChannelRestrictedException(
             partner_contract, self)]

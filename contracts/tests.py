@@ -11,11 +11,13 @@ from integrations.models import ApiIntegrationContract
 from caps.models import MonthCap, DayCap, Caps
 from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
-from contracts.models import ContractRelation, Vertical
+from contracts import exceptions as contract_exceptions
+from contracts.models import ContractRelation, Tag, Vertical
 from deliveries.models import BuyerDelivery
 from leads.models import Lead
+from neutron.exceptions import ProtectedObjectDeleteException
 from partners.models import Campaign, PartnerContract, PricingTierGroup, \
-    PricingTier
+    PricingTier, Channel
 from products.models.core_models import Brand, Product, ProductGroup
 
 
@@ -98,6 +100,16 @@ class ContractTests(TenantTestCase):
             name='Integration Contract Secondary',
             vertical=self.vertical
         )
+
+        # Create tags
+        self.tag0 = Tag.objects.create(name="clouds")
+        self.tag1 = Tag.objects.create(name="stars")
+        self.tag2 = Tag.objects.create(name="trees")
+        self.tag3 = Tag.objects.create(name="flowers")
+        self.tag4 = Tag.objects.create(name="earthworms")
+        self.tag5 = Tag.objects.create(name="lava")
+        self.tag6 = Tag.objects.create(name="java")
+        self.tag7 = Tag.objects.create(name="python")
 
         # Create Contract Relations
         self.contract_relation = ContractRelation.objects.create(
@@ -209,7 +221,9 @@ class ContractTests(TenantTestCase):
         # Misc
         self.buyer_url = '/api/buyers/'
         self.partner_url = '/api/partners/'
+        self.integration_contract_url = '/api/api-integration-contracts/'
         self.contract_relation_url = '/api/contract-relations/'
+        self.watched_contracts_url = '/api/watched-contracts/'
         self.channel_url = '/api/channels/'
         self.caps_calendar_url = '/api/caps-calendar/'
         self.group_api_url = '/api/pricing-tier-groups/'
@@ -220,6 +234,22 @@ class ContractTests(TenantTestCase):
         self.copy_integration_suppression_api = '/api/copy-integration-suppressions/'
         self.schedule_buyer_contract_api = '/api/schedule-start/buyers/'
         self.schedule_partner_contract_api = '/api/schedule-start/partners/'
+
+    def test_inherited_revenue_method(self):
+        self.assertEqual(self.buyer_contract.revenue_method, self.delivery_main)
+
+        child_buyer = BuyerContract.objects.create(
+            parent=self.buyer_contract, client=self.client, name='Child buyer', vertical=self.vertical)
+
+        self.assertEqual(child_buyer.inherited_revenue_method, self.delivery_main)
+
+        child_buyer.revenue_method = self.delivery_secondary
+        child_buyer.save()
+
+        self.assertEqual(child_buyer.inherited_revenue_method, self.delivery_secondary)
+
+        with self.assertRaises(contract_exceptions.InvalidContractTypeException):
+            return self.partner_contract.inherited_revenue_method
 
     def test_contract_relation_caps(self):
         """
@@ -633,6 +663,158 @@ class ContractTests(TenantTestCase):
 
         response = self.c.post(self.schedule_buyer_contract_api, data=post_data)
         self.assertEqual(response.json()['start'], ['Start date must be in the future!'])
+
+    def test_contract_tags(self):
+        post_data = {
+            "tags": [self.tag0.pk, self.tag1.pk, self.tag2.pk, self.tag3.pk]
+        }
+        buyer_endpoint = '{}{}/'.format(self.buyer_url, self.buyer_contract.pk)
+        partner_endpoint = '{}{}/'.format(self.partner_url, self.partner_contract.pk)
+        integration_endpoint = '{}{}/'.format(self.integration_contract_url, self.integration_contract.pk)
+
+        for endpoint in [buyer_endpoint, partner_endpoint, integration_endpoint]:
+            response = self.c.patch(endpoint, content_type="application/json", data=post_data)
+            self.assertEqual(post_data.get("tags"), response.json().get("tags"))
+
+    def test_buyer_contract_inherited_tags(self):
+        sky_buyer = BuyerContract.objects.create(
+            client=self.client,
+            name='sky',
+            buyer_group=self.buyer_group,
+            rpl=10,
+            vertical=self.vertical)
+        ground_buyer = BuyerContract.objects.create(
+            client=self.client,
+            name='ground',
+            rpl=10,
+            vertical=self.vertical,
+            parent=sky_buyer)
+        underground_buyer = BuyerContract.objects.create(
+            client=self.client,
+            name='underground',
+            rpl=30,
+            vertical=self.vertical,
+            parent=ground_buyer)
+        offer_contract = OfferContract.objects.create(
+            client=self.client,
+            name='offer',
+            parent=underground_buyer,
+            offer_data={'product_id': self.product.id}
+        )
+        self.add_tags((self.tag0, self.tag1), (sky_buyer,))
+        self.add_tags((self.tag2, self.tag3), (ground_buyer,))
+        self.add_tags((self.tag4, self.tag5), (underground_buyer,))
+        self.add_tags((self.tag6, self.tag7), (offer_contract,))
+        self.assertEqual(list(sky_buyer.inherited_tags), [self.tag0, self.tag1])
+        self.assertEqual(list(ground_buyer.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3])
+        self.assertEqual(list(underground_buyer.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3,
+                                                                  self.tag4, self.tag5])
+        self.assertEqual(list(offer_contract.inherited_tags), [self.tag0, self.tag1,
+                                                               self.tag2, self.tag3, self.tag4, self.tag5, self.tag6,
+                                                               self.tag7])
+
+    def test_partner_contract_inherited_tags(self):
+        sky_partner = PartnerContract.objects.create(
+            client=self.client,
+            name="sky"
+        )
+        ground_partner = PartnerContract.objects.create(
+            client=self.client,
+            name="ground",
+            parent=sky_partner
+        )
+        underground_partner = PartnerContract.objects.create(
+            client=self.client,
+            name="underground",
+            parent=ground_partner
+        )
+        self.add_tags((self.tag0, self.tag1), (sky_partner,))
+        self.add_tags((self.tag2, self.tag3), (ground_partner,))
+        self.add_tags((self.tag4, self.tag5), (underground_partner,))
+        self.assertEqual(list(sky_partner.inherited_tags), [self.tag0, self.tag1])
+        self.assertEqual(list(ground_partner.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3])
+        self.assertEqual(list(underground_partner.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3,
+                                                                    self.tag4, self.tag5])
+
+    def test_api_integration_contract_inherited_tags(self):
+        sky_api_integration = ApiIntegrationContract.objects.create(
+            client=self.client,
+            name="sky",
+            order=1,
+            vertical=self.vertical
+        )
+        ground_api_integration = ApiIntegrationContract.objects.create(
+            client=self.client,
+            name="ground",
+            parent=sky_api_integration,
+            order=1,
+            vertical=self.vertical
+        )
+        underground_api_integration = ApiIntegrationContract.objects.create(
+            client=self.client,
+            name="underground",
+            parent=ground_api_integration,
+            order=1,
+            vertical=self.vertical
+        )
+        self.add_tags((self.tag0, self.tag1), (sky_api_integration,))
+        self.add_tags((self.tag2, self.tag3), (ground_api_integration,))
+        self.add_tags((self.tag4, self.tag5), (underground_api_integration,))
+        self.assertEqual(list(sky_api_integration.inherited_tags), [self.tag0, self.tag1])
+        self.assertEqual(list(ground_api_integration.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3])
+        self.assertEqual(list(underground_api_integration.inherited_tags), [self.tag0, self.tag1, self.tag2, self.tag3,
+                                                                            self.tag4, self.tag5])
+
+    def test_watched_contracts(self):
+        # Check Post
+        watched_contracts_data = {
+            "partnercontracts": [self.partner_contract.id],
+            "buyercontracts": [self.buyer_contract.id],
+            "offercontracts": [self.offer_contract.id],
+            "apiintegrationcontracts": [self.integration_contract.id]
+        }
+
+        post_response = self.c.post(self.watched_contracts_url, data=watched_contracts_data)
+
+        self.assertEqual(watched_contracts_data, post_response.json())
+
+        # Check Get
+        response = self.c.get(self.watched_contracts_url)
+        self.assertEqual(response.json(), watched_contracts_data)
+
+        # Check Delete
+        remove_contracts_data = {
+            "partnercontracts": [self.partner_contract.id],
+        }
+        put_response = self.c.put(self.watched_contracts_url,
+                                  data=remove_contracts_data,
+                                  content_type='application/json')
+        expected_put_response = {
+            "partnercontracts": [],
+            "buyercontracts": [self.buyer_contract.id],
+            "offercontracts": [self.offer_contract.id],
+            "apiintegrationcontracts": [self.integration_contract.id]
+        }
+        self.assertEqual(put_response.json(), expected_put_response)
+
+    def test_protected_object_exception(self):
+        partner_contract_channel = Channel.objects.create(name='Specific Partner Channel')
+        PartnerContract.objects.create(
+            client=self.client,
+            name='I am n3rdn1nja try and delete me',
+            channel=partner_contract_channel
+        )
+        with self.assertRaises(ProtectedObjectDeleteException):
+            partner_contract_channel.delete()
+
+    def add_tags(self, tags, contracts):
+        for contract_instance in contracts:
+            for tag in tags:
+                contract_instance.tags.add(tag)
+                self.refresh_instance(contract_instance)
+
+    def refresh_instance(self, instance):
+        instance.refresh_from_db()
 
     def create_leads(self):
         for i in range(1, 5):

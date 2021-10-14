@@ -11,6 +11,8 @@ services:
       - POSTGRES_USER=neutron
       - POSTGRES_PASSWORD=neutron
       - POSTGRES_DB=neutron
+    networks:
+      - postgresql
 
   redis:
     image: redis:latest
@@ -20,6 +22,8 @@ services:
       - 6379:6379
     volumes:
       - redis-data:/var/lib/redis/
+    networks:
+      - redis
 
   elasticsearch:
     image: elasticsearch:7.8.0
@@ -59,8 +63,31 @@ services:
     expose:
       - '5601'
 
+  celery:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.worker
+    working_dir: /usr/src/app
+#    command: ls -la neutron
+    command: .venv/bin/celery -A neutron worker -Q "submits" -E -l DEBUG -n "neutron.submits"
+    # run flower manually in virtual env for now - celery -A neutron flower --port=8888
+    volumes:
+      - ./:/usr/src/app/neutron
+    networks:
+      - redis
+      - postgresql
+    environment:
+      - DEBUG=1
+      - DJANGO_SETTINGS_MODULE=neutron.settings.docker
+      - PYTHONPATH=${PYTHONPATH}:/usr/src/app/neutron
+    depends_on:
+      - redis
+      - postgresql
+
 networks:
   elasticsearch:
+  redis:
+  postgresql:
 
 volumes:
   postgres-data:

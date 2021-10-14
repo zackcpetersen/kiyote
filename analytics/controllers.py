@@ -8,6 +8,8 @@ from analytics.aggregations import AnalyticsAggregationController
 from analytics.exceptions import NoLeadsException
 from buyers.models import BuyerContract, OfferContract
 from clients.models import Client
+from contracts.constants import *
+from integrations.models import ApiIntegrationContract
 from leads.models import Lead
 from neutron.controllers.aggregation_controller import BaseLeadFilterController
 from neutron.controllers.csv_controller import GenerateCSVController
@@ -91,6 +93,21 @@ class BuyerClientAnalyticsController(AnalyticsBaseController):
         self.clients = self.annotations(traversal, self.clients)
 
 
+class IntegrationClientAnalyticsController(AnalyticsBaseController):
+    def __init__(self, *args, **kwargs):
+        super(IntegrationClientAnalyticsController, self).__init__(*args, **kwargs)
+        filtered_clients = self.filter_clients_permission()
+        self.clients = filtered_clients.filter(
+            apiintegrationcontracts__lead__created_at__range=(
+                self.start_date, self.end_date))
+        self.leads = self.leads.filter(
+            api_contract__client__in=self.clients)
+
+    def generate_queryset(self):
+        traversal = 'apiintegrationcontracts__lead'
+        self.clients = self.annotations(traversal, self.clients)
+
+
 class PartnerContractAnalyticsController(AnalyticsBaseController):
     def __init__(self, client, *args, **kwargs):
         super(PartnerContractAnalyticsController, self).__init__(*args, **kwargs)
@@ -121,6 +138,20 @@ class BuyerContractAnalyticsController(AnalyticsBaseController):
         offer_contract_traversal = 'offer_contracts'
         self.contracts = self.annotations(traversal, self.contracts,
                                           offer_contract_traversal=offer_contract_traversal)
+
+
+class IntegrationContractAnalyticsController(AnalyticsBaseController):
+    def __init__(self, client, *args, **kwargs):
+        super(IntegrationContractAnalyticsController, self).__init__(*args, **kwargs)
+        self.client = client
+        self.contracts = ApiIntegrationContract.objects.filter(client=client).select_related('parent')
+        self.leads = self.leads.filter(
+            api_contract__in=self.contracts,
+            created_at__range=(self.start_date, self.end_date))
+
+    def generate_queryset(self):
+        traversal = 'lead'
+        self.contracts = self.annotations(traversal, self.contracts)
 
 
 class CampaignAnalyticsController(AnalyticsBaseController):
@@ -166,7 +197,7 @@ class OfferContractAnalyticsController(AnalyticsBaseController):
 
 
 class LeadAnalyticsController(AnalyticsBaseController):
-    def __init__(self, campaign, offer_contract, *args, **kwargs):
+    def __init__(self, campaign, offer_contract, integration_contract, *args, **kwargs):
         super(LeadAnalyticsController, self).__init__(*args, **kwargs)
 
         if campaign:
@@ -180,6 +211,11 @@ class LeadAnalyticsController(AnalyticsBaseController):
             self.contract = offer_contract.parent
             self.client = self.contract.client
             self.leads = self.leads.filter(offer__contract=offer_contract)
+
+        if integration_contract:
+            self.contract = integration_contract
+            self.client = integration_contract.client
+            self.leads = self.leads.filter(api_contract=integration_contract)
 
     def generate_queryset(self):
         lead_count = NullIf(Count('pk', output_field=IntegerField()), 0)
@@ -213,3 +249,52 @@ class LeadSearchController(AnalyticsBaseController):
 
     def generate_queryset(self):
         pass
+
+
+class DashboardIntegrationController(AnalyticsBaseController):
+    def __init__(self, *args, **kwargs):
+        super(DashboardIntegrationController, self).__init__(*args, **kwargs)
+        self.contracts = ApiIntegrationContract.objects.filter(
+            status__in=[STATUS_ACTIVE, STATUS_PAUSED]).select_related('client', 'caps', 'parent').prefetch_related(
+            'caps__daycap_set', 'caps__monthcap_set')
+        self.clients = Client.objects.filter(apiintegrationcontracts__in=self.contracts)
+
+    def generate_queryset(self):
+        traversal = 'apiintegrationcontracts__lead'
+        self.clients = self.annotations(traversal, self.clients)
+        contract_traversal = 'lead'
+        self.contracts = self.annotations(contract_traversal, self.contracts)
+
+
+class DashboardPartnerContractController(AnalyticsBaseController):
+    def __init__(self, *args, **kwargs):
+        super(DashboardPartnerContractController, self).__init__(*args, **kwargs)
+        self.contracts = PartnerContract.objects.filter(
+            status__in=[STATUS_ACTIVE, STATUS_PAUSED]).select_related('client', 'caps', 'parent').prefetch_related(
+            'caps__daycap_set', 'caps__monthcap_set')
+        self.clients = Client.objects.filter(partnercontracts__in=self.contracts)
+
+    def generate_queryset(self):
+        traversal = 'partnercontracts__campaign__lead'
+        self.clients = self.annotations(traversal, self.clients, totals=False)
+        contract_traversal = 'campaign__lead'
+        campaign_traversal = 'campaign'
+        self.contracts = self.annotations(contract_traversal, self.contracts,
+                                          campaign_traversal=campaign_traversal)
+
+
+class DashboardBuyerContractController(AnalyticsBaseController):
+    def __init__(self, *args, **kwargs):
+        super(DashboardBuyerContractController, self).__init__(*args, **kwargs)
+        self.contracts = BuyerContract.objects.filter(
+            status__in=[STATUS_ACTIVE, STATUS_PAUSED]).select_related('client', 'caps', 'parent').prefetch_related(
+            'caps__daycap_set', 'caps__monthcap_set')
+        self.clients = Client.objects.filter(buyercontracts__in=self.contracts)
+
+    def generate_queryset(self):
+        traversal = 'buyercontracts__offer_contracts__offer__lead'
+        self.clients = self.annotations(traversal, self.clients, totals=False)
+        contract_traversal = 'offer_contracts__offer__lead'
+        offer_contract_traversal = 'offer_contracts'
+        self.contracts = self.annotations(contract_traversal, self.contracts,
+                                          offer_contract_traversal=offer_contract_traversal)

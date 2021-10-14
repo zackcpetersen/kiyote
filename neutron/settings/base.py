@@ -208,6 +208,20 @@ CELERY_RESULT_SERIALIZER = 'json'
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_TIMEZONE = 'America/Denver'
 
+CELERY_TASK_ROUTES = {
+    'leads.stages.TestEmailStage.process': {'queue': 'submits'},
+    'leads.stages.CapStage.process': {'queue': 'submits'},
+    'leads.stages.ChannelStage.process': {'queue': 'submits'},
+    'leads.stages.DeliveryStage.process': {'queue': 'submits'},
+    'leads.stages.DuplicateStage.process': {'queue': 'submits'},
+    'leads.stages.FormStage.process': {'queue': 'submits'},
+    'leads.stages.GeoStage.process': {'queue': 'submits'},
+    'leads.stages.GroupStage.process': {'queue': 'submits'},
+    'leads.stages.PingBackStage.process': {'queue': 'submits'},
+    'leads.stages.RevenueStage.process': {'queue': 'submits'},
+    'leads.stages.SuppressionStage.process': {'queue': 'submits'},
+}
+
 # Schedules are set in DB admin - leaving this here for reference
 # Comment out CELERY_BEAT_SCHEDULER to go back to default scheduler
 # CELERY_IMPORTS = ['neutron.tasks']

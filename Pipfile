@@ -6,6 +6,7 @@ verify_ssl = true
 [dev-packages]
 django-debug-toolbar = "*"
 pipenv-setup = "*"
+coverage = "*"
 
 [packages]
 django = "*"
@@ -19,7 +20,7 @@ django-cors-headers = "*"
 django-tenants = "*"
 redis = "*"
 celery = "*"
-flower = "==0.9.5"
+flower = "*"
 tenant-schemas-celery = "*"
 pillow = "*"
 freezegun = "*"

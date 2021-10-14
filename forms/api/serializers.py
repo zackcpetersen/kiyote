@@ -5,6 +5,7 @@ from rest_framework import serializers
 from buyers.models import BuyerContract, OfferContract
 from integrations.models import ApiIntegrationContract
 from forms import models as form_models
+from buyers.models import BuyerContract, OfferContract
 
 
 class FieldRelatedField(serializers.Serializer):
@@ -26,6 +27,8 @@ class InjectedFieldRelatedSerializer(serializers.ModelSerializer):
     def to_representation(self, injected_field):
         if isinstance(injected_field.get_injected_field_type, form_models.CreatedAtInjectedField):
             serializer = CreatedAtInjectedFieldSerializer(injected_field.get_injected_field_type)
+        elif isinstance(injected_field.get_injected_field_type, form_models.LeadDataInjectedField):
+            serializer = LeadDataInjectedFieldSerializer(injected_field.get_injected_field_type)
         else:
             raise serializers.ValidationError('Unexpected subclass type of InjectedField object')
         return serializer.data
@@ -58,12 +61,18 @@ class CreatedAtInjectedFieldSerializer(InjectedFieldBaseSerializer):
             raise serializers.ValidationError(e)
 
 
+class LeadDataInjectedFieldSerializer(InjectedFieldBaseSerializer):
+    class Meta:
+        model = form_models.LeadDataInjectedField
+        fields = '__all__'
+
+
 class AdditionalFormContentRelatedSerializer(serializers.Serializer):
     def to_representation(self, instance):
         representation = []
         if hasattr(instance, 'additional_form_content'):
             representation.extend(AdditionalFormContentSerializer(instance.additional_form_content, many=True).data)
-        for field in instance.inherited_fields.all():
+        for field in instance.inherited_fields:
             if isinstance(field.get_type_field, form_models.BooleanField):
                 if field.booleanfield.additional_form_content.exists():
                     representation.extend(AdditionalFormContentDoubleOptInSerializer(
@@ -83,8 +92,8 @@ class AdditionalFormContentDoubleOptInSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class FormSerializer(serializers.ModelSerializer):
-    fields = serializers.SerializerMethodField('get_inherited_fields')
+class BaseFormSerializer(serializers.ModelSerializer):
+    fields = FieldRelatedField(many=True, read_only=True)
     injected_fields = InjectedFieldRelatedSerializer(many=True, read_only=True)
     additional_form_content = serializers.SerializerMethodField()
     buyer_contract = serializers.ReadOnlyField()
@@ -96,9 +105,6 @@ class FormSerializer(serializers.ModelSerializer):
         fields = ['id', 'buyer_contract', 'offer_contract', 'apiintegration_contract', 'fields',
                   'injected_fields', 'additional_form_content']
 
-    def get_inherited_fields(self, form):
-        return FieldRelatedField(form.get_fields().all(), many=True).data
-
     # TODO need to write tests
     def get_additional_form_content(self, form):
         """
@@ -108,12 +114,33 @@ class FormSerializer(serializers.ModelSerializer):
         representation = []
         if hasattr(form, 'additional_form_content'):
             representation.extend(AdditionalFormContentSerializer(form.additional_form_content, many=True).data)
-        for field in form.get_fields().all():
+        for field in form.get_inherited_fields():
             if isinstance(field.get_type_field, form_models.BooleanField):
                 if field.booleanfield.additional_form_content.exists():
                     representation.extend(AdditionalFormContentDoubleOptInSerializer(
                         field.booleanfield.additional_form_content, many=True).data)
         return representation
+
+
+class FormSerializer(BaseFormSerializer):
+    inherited_forms = serializers.SerializerMethodField()
+
+    class Meta:
+        model = form_models.Form
+        fields = "__all__"
+
+    def get_inherited_forms(self, form):
+        contract = form.get_contract_type
+
+        if contract:
+            if isinstance(contract, OfferContract):
+                ancestors = contract.parent.get_ancestors(include_self=True)
+            else:
+                ancestors = contract.get_ancestors()
+
+            forms = form_models.Form.objects.filter(pk__in=ancestors.values_list("form__pk", flat=True))
+
+            return BaseFormSerializer(forms, many=True).data
 
 
 # Base Field Serializers
@@ -179,8 +206,8 @@ class OptionPostSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         return form_models.Option.clone_base_option(validated_data.get('field'),
-                                        validated_data.get('order'),
-                                        validated_data.get('base_option'))
+                                                    validated_data.get('order'),
+                                                    validated_data.get('base_option'))
 
 
 class OptionFieldSerializer(serializers.ModelSerializer):
@@ -195,8 +222,8 @@ class OptionFieldSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         return form_models.OptionField.clone_base_field(validated_data.get('form'),
-                                            validated_data.get('order'),
-                                            validated_data.get('base_field'))
+                                                        validated_data.get('order'),
+                                                        validated_data.get('base_field'))
 
 
 class BooleanFieldSerializer(serializers.ModelSerializer):
@@ -220,12 +247,19 @@ class HiddenFieldSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = form_models.HiddenField
-        fields = '__all__'
+        exclude = ['label', 'order']
 
     def create(self, validated_data):
-        return form_models.HiddenField.clone_base_field(validated_data.get('form'),
-                                                        validated_data.get('order'),
-                                                        validated_data.get('base_field'))
+        order = validated_data.get('order') if validated_data.get('order') else 0
+        if validated_data.get('base_field'):
+            return form_models.HiddenField.clone_base_field(form=validated_data.get('form'),
+                                                            order=order,
+                                                            base_field=validated_data.get('base_field'))
+        return form_models.HiddenField.objects.create(form=validated_data.get('form'),
+                                                      mapping=validated_data.get('mapping'),
+                                                      deliver=validated_data.get('deliver'),
+                                                      required=validated_data.get('required'),
+                                                      order=order)
 
 
 class ContractParentIdNameSerializer(serializers.Serializer):

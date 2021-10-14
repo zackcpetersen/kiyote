@@ -77,7 +77,9 @@ class BaseIntegrationController:
         self.fields = mapped_fields
 
     def is_testing(self):
-        if settings.DEBUG or self.contract.inherited_status == contract_constants.STATUS_TESTING:
+        # TODO self.contract.inherited_status causes issues in threading
+        #  API contracts don't currently inherit, so we'll use self.contract.status for now
+        if settings.DEBUG or self.contract.status == contract_constants.STATUS_TESTING:
             self.fields['test'] = True
 
     def post_request(self, url, data, headers, timeout):

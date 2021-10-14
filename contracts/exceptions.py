@@ -46,3 +46,10 @@ class ContractRelationException(APIException):
 
     def __init__(self):
         self.detail = 'Must pick buyer OR integration for contract relation'
+
+
+class InvalidContractTypeException(APIException):
+    status_code = 409
+
+    def __init__(self, message):
+        self.detail = message

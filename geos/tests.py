@@ -38,26 +38,71 @@ class GeoModelMethodTests(TenantTestCase):
         self.earth.world = self.earth
         self.earth.save()
 
-        self.location1 = Location.objects.create(
-            name='10010', code='10010',
-            scope=location_constants.SCOPE_POSTAL_CODE, parent=self.earth,
+        self.location_ut = Location.objects.create(
+            name='Utah', code='ut',
+            scope=location_constants.SCOPE_REGION,
+            parent=self.earth,
+            world=self.earth)
+
+        self.location_slc = Location.objects.create(
+            name='Salt Lake City',
+            code='slc',
+            scope=location_constants.SCOPE_CITY,
+            parent=self.location_ut,
+            world=self.earth)
+
+        self.location_84103 = Location.objects.create(
+            name='84103',
+            code='84103',
+            scope=location_constants.SCOPE_POSTAL_CODE,
+            parent=self.location_slc,
             world=self.earth)
 
         self.client1 = Client.objects.create(name='Client1', slug='client1')
         self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract1 = BuyerContract.objects.create(
-            name='BuyerContract1', client=self.client1, parent=None, vertical=self.vertical)
+            name='BuyerContract1', client=self.client1, vertical=self.vertical)
+
+        self.brand = Brand.objects.create(name='My brand')
+        self.product_group = Campus.objects.create(brand=self.brand, name='My campus')
+        self.product = EducationProduct.objects.create(
+            area_of_interest=search_constants.AREAS_OF_INTEREST[9],
+            degree_level=search_constants.DEGREE_LEVEL[0],
+            product_group=self.product_group, name='My Product')
 
     def test_get_locations_by_codes(self):
-        locations = Geo.get_locations_by_codes([self.location1.code])
-
-        self.assertEqual(locations.first(), self.location1)
+        locations = Geo.get_locations_by_codes([self.location_ut.code])
+        self.assertEqual(locations.first(), self.location_ut)
 
     def test_save_locations(self):
         geo = Geo.objects.first()
-        geo.save_locations([self.location1])
+        geo.save_locations([self.location_ut])
 
-        self.assertEqual(geo.locations.first(), self.location1)
+        self.assertEqual(geo.locations.first(), self.location_ut)
+
+    def test_inherited_locations(self):
+        parent_buyer = BuyerContract.objects.create(client=self.client1, name='Parent', vertical=self.vertical)
+        parent_buyer.geo.locations.add(self.location_84103)
+
+        child_buyer = BuyerContract.objects.create(
+            client=self.client1, name='Child', vertical=self.vertical, parent=parent_buyer)
+        child_buyer.geo.locations.add(self.location_slc)
+        actual = list(child_buyer.inherited_locations.values_list('pk', flat=True))
+        expected = list(Location.objects.filter(code__in=['84103', 'slc']).values_list('pk', flat=True))
+        self.assertEqual(actual, expected)
+
+        offer_contract = OfferContract.objects.create(
+            client=self.client1,
+            name='My offercontract',
+            parent=child_buyer,
+            offer_data={'product_id': self.product.pk})
+
+        offer_contract.geo.locations.add(self.location_ut)
+        offer_contract.refresh_from_db()
+
+        actual = list(offer_contract.inherited_locations.values_list('pk', flat=True))
+        expected = list(Location.objects.filter(code__in=['84103', 'slc', 'ut']).values_list('pk', flat=True))
+        self.assertEqual(actual, expected)
 
 
 class GeoSaveTests(TenantTestCase):
@@ -146,7 +191,7 @@ class GeoVendabilityTests(TenantTestCase):
 
         self.area_of_interest = search_constants.AREAS_OF_INTEREST[0][0]
         self.degree_level = search_constants.DEGREE_LEVEL[0][0]
-        
+
         self.search_data = {
             'email': user.email,
             'campaign': self.campaign1.code,
@@ -202,7 +247,7 @@ class GeoVendabilityTests(TenantTestCase):
 
         bc1 = BuyerContract.objects.create(
             name='BuyerContract1', client=self.client1,
-            parent=None, vertical=self.vertical)
+            parent=None, vertical=self.vertical, status=contract_constants.STATUS_ACTIVE)
 
         bc1.channels.add(self.channel)
         bc1.geo.locations.add(salt_lake_zip)
@@ -239,7 +284,7 @@ class GeoVendabilityTests(TenantTestCase):
             '/api/search/', data=data)
 
         offers = {'id': base_geo_vendability_response.json().get('id'),
-                   'offers': [offer]}
+                  'offers': [offer]}
 
         expected = SearchAPISerializer(offers).data
         self.assertEqual(
@@ -251,13 +296,15 @@ class GeoVendabilityTests(TenantTestCase):
             scope=location_constants.SCOPE_POSTAL_CODE, parent=self.city,
             world=self.earth)
 
-        bc2 = BuyerContract.objects.create(
-            name='BuyerContract2', client=self.client1, parent=None, vertical=self.vertical)
-        bc2.channels.add(self.channel)
-        bc3 = BuyerContract.objects.create(
-            name='BuyerContract3', client=self.client1, parent=bc2, vertical=self.vertical)
-        bc3.channels.add(self.channel)
-        bc3.geo.locations.add(location3)
+        buyer_contract2 = BuyerContract.objects.create(
+            name='BuyerContract2', client=self.client1, parent=None,
+            vertical=self.vertical, status=contract_constants.STATUS_ACTIVE)
+        buyer_contract2.channels.add(self.channel)
+        buyer_contract3 = BuyerContract.objects.create(
+            name='BuyerContract3', client=self.client1, parent=buyer_contract2,
+            vertical=self.vertical, status=contract_constants.STATUS_ACTIVE)
+        buyer_contract3.channels.add(self.channel)
+        buyer_contract3.geo.locations.add(location3)
 
         brand = Brand.objects.create(
             name='Test Brand', short_description='testing',
@@ -278,12 +325,11 @@ class GeoVendabilityTests(TenantTestCase):
             product_group=campus, degree_level=self.degree_level,
             area_of_interest=self.area_of_interest, description='testing')
         offer_contract = OfferContract.objects.create(
-            client=self.client1, name='Offer2', parent=bc3,
+            client=self.client1, name='Offer2', parent=buyer_contract3,
             offer_data={'product_id': product2.id})
         offer = Offer.objects.get(name=offer_contract.name)
         data = copy.deepcopy(self.search_data)
         data['postal_code'] = location3.code
-
 
         nested_contract_geo_vendability_response = self.c.get(
             '/api/search/', data=data)
@@ -406,19 +452,19 @@ class GeoApiTest(TenantTestCase):
                                            parent=None, vertical=self.vertical)
         bc1.geo.locations.add(location1, location2, location3)
         bc1.save()
-        bc2 = BuyerContract.objects.create(name='BuyerContract2',
+        buyer_contract2 = BuyerContract.objects.create(name='BuyerContract2',
                                            client=self.client1,
                                            parent=bc1, vertical=self.vertical)
-        bc2.geo.locations.add(location4)
+        buyer_contract2.geo.locations.add(location4)
 
         nuke_replace_locations_response = self.c.post(
             self.add_locations_api,
             {
-                'geos': [bc2.geo.pk, ],
+                'geos': [buyer_contract2.geo.pk, ],
                 'locations': location2.code,
                 'nuke_replace': True
             })
-        bc2.refresh_from_db()
+        buyer_contract2.refresh_from_db()
 
         self.assertEqual(
             nuke_replace_locations_response.json(),
@@ -430,12 +476,12 @@ class GeoApiTest(TenantTestCase):
                 'inherited_locations': []
             }
         )
-        self.assertFalse(bc2.toggle_geo_inheritance)
+        self.assertFalse(buyer_contract2.toggle_geo_inheritance)
 
         reactivate_geo_inheritance_response = self.c.post(
             self.add_locations_api,
             {
-                'geos': [bc2.geo.pk, ],
+                'geos': [buyer_contract2.geo.pk, ],
                 'locations': [],
                 'toggle_geo_inheritance': True
             }
@@ -462,8 +508,8 @@ class GeoApiTest(TenantTestCase):
                                            client=self.client1,
                                            parent=None, vertical=self.vertical)
         locations_flat_list = '{},{},{}'.format(self.location1.code,
-                                             self.location3.code,
-                                             self.location4.code)
+                                                self.location3.code,
+                                                self.location4.code)
         city_not_allowed_response = self.c.post(self.add_locations_api, {
             'geos': [bc1.geo.pk, ],
             'locations': locations_flat_list
@@ -482,21 +528,15 @@ class GeoApiTest(TenantTestCase):
         bc1 = BuyerContract.objects.create(name='BuyerContract1',
                                            client=self.client1,
                                            parent=None, vertical=self.vertical)
-        locations_flat_list = '999,1000'
+        locations_flat_list = '1000,999'
         locations_not_in_db_response = self.c.post(self.add_locations_api, {
             'geos': [bc1.geo.pk, ],
             'locations': locations_flat_list
         })
         invalid_location_codes = set(
             loc.strip() for loc in locations_flat_list.split(','))
-        self.assertEqual(
-            locations_not_in_db_response.json(),
-            {
-                'valid_locations': [],
-                'invalid_locations': list(invalid_location_codes),
-                'inherited_locations': []
-            }
-        )
+        actual = sorted(locations_not_in_db_response.json().get('invalid_locations'))
+        self.assertEqual(actual, sorted(list(invalid_location_codes)))
 
     def test_location_not_found_in_geo(self):
         location1 = Location.objects.create(
@@ -557,14 +597,14 @@ class GeoApiTest(TenantTestCase):
             }
         )
 
-        bc2 = BuyerContract.objects.create(name='BuyerContract2',
+        buyer_contract2 = BuyerContract.objects.create(name='BuyerContract2',
                                            client=self.client1,
                                            parent=bc1, vertical=self.vertical)
         locations_flat_list = '{}'.format(location1.code)
         fail_remove_locations_response = self.c.post(
             self.remove_locations_api,
             {
-                'geos': [bc2.geo.pk, ],
+                'geos': [buyer_contract2.geo.pk, ],
                 'locations': locations_flat_list
             })
 
@@ -628,7 +668,7 @@ class GeoApiTest(TenantTestCase):
             [location1.code, location2.code, location3.code, location4.code]
         )
 
-        bc2 = BuyerContract.objects.create(name='BuyerContract2',
+        buyer_contract2 = BuyerContract.objects.create(name='BuyerContract2',
                                            client=self.client1,
                                            parent=bc1, vertical=self.vertical)
         filepath = os.path.join(settings.PROJECT_ROOT,
@@ -638,10 +678,10 @@ class GeoApiTest(TenantTestCase):
                                       content_type='text/csv')
 
         fail_csv_upload_locations_response = self.c.post(
-            self.add_locations_api, {'geos': [bc2.geo.pk, ],
+            self.add_locations_api, {'geos': [buyer_contract2.geo.pk, ],
                                      'csv_file': csv_file,
                                      'toggle_geo_inheritance': True})
-        inherited_location_texas = bc2.inherited_locations.get(
+        inherited_location_texas = buyer_contract2.inherited_locations.get(
             code=location3.code)
 
         self.assertEqual(
@@ -729,19 +769,19 @@ class GeoApiTest(TenantTestCase):
                                            client=self.client1,
                                            parent=None, vertical=self.vertical)
         bc1.geo.locations.add(location3)
-        bc2 = BuyerContract.objects.create(name='BuyerContract2',
+        buyer_contract2 = BuyerContract.objects.create(name='BuyerContract2',
                                            client=self.client1,
                                            parent=bc1, vertical=self.vertical)
-        bc2.geo.locations.add(self.location2)
+        buyer_contract2.geo.locations.add(self.location2)
 
         geo_search_locations_response = self.c.get(
             '{}?geo={}&locations={},{},{}'.format(self.search_locations_api,
-                                                  bc2.geo.pk, self.location2.code,
+                                                  buyer_contract2.geo.pk, self.location2.code,
                                                   location1.code, location3.code))
 
-        inherited_location_utah = bc2.inherited_locations.get(
+        inherited_location_utah = buyer_contract2.inherited_locations.get(
             code=self.location2.code)
-        inherited_location_cali = bc2.inherited_locations.get(
+        inherited_location_cali = buyer_contract2.inherited_locations.get(
             code=location3.code)
 
         self.assertEqual(
@@ -828,7 +868,7 @@ class GeoApiTest(TenantTestCase):
         bc1 = BuyerContract.objects.create(name='BuyerContract1',
                                            client=self.client1,
                                            parent=None, vertical=self.vertical)
-        bc2 = BuyerContract.objects.create(name='BuyerContract2',
+        buyer_contract2 = BuyerContract.objects.create(name='BuyerContract2',
                                            client=self.client1,
                                            parent=bc1, vertical=self.vertical)
         location1 = Location.objects.create(
@@ -840,7 +880,7 @@ class GeoApiTest(TenantTestCase):
 
         get_geo_inherited_location_contracts_response = self.c.get(
             '{}?geo={}'.format(self.get_inherited_location_contracts_api,
-                               bc2.geo.pk))
+                               buyer_contract2.geo.pk))
 
         self.assertEqual(
             get_geo_inherited_location_contracts_response.json(),

@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 from analytics.aggregations import AnalyticsAggregationController
 from buyers.models import BuyerContract, OfferContract
+from caps.api.serializers import CapsSerializer
 from contracts.models import Contract
 from leads.api.serializers import LeadSerializer
 from leads.models import Lead
@@ -66,7 +67,7 @@ class ContractParentTotalsSerializer(IdNameSlugTotalsSerializer):
                 traversal = 'offer_contracts__offer__lead'
             elif isinstance(contract, PartnerContract):
                 traversal = 'campaign__lead'
-            if contract.get_descendants():
+            if contract.get_descendant_count():
                 controller = AnalyticsAggregationController(
                     traversal=traversal, start_date=self.start_date, end_date=self.end_date)
                 queryset = contract.get_descendants(include_self=True)
@@ -82,6 +83,9 @@ class AnalyticsLeadSerializer(LeadSerializer):
     buyer_contract = AnalyticsIdNameSerializer(required=False)
     offer_contract = AnalyticsIdNameSerializer(required=False)
     brand = AnalyticsIdNameSerializer(required=False)
+
+    integration_client = AnalyticsIdNameSlugSerializer(required=False)
+    integration_contract = AnalyticsIdNameSerializer(required=False)
 
     partner_client = AnalyticsIdNameSlugSerializer(required=False)
     partner_contract = AnalyticsIdNameSerializer(required=False)
@@ -159,6 +163,28 @@ class OfferContractLeadSerializer(AncestorIncludeSelfSerializer):
     offer_contract = AnalyticsIdNameSerializer()
 
 
+class IntegrationContractLeadSerializer(AncestorIncludeSelfSerializer):
+    client = AnalyticsIdNameSlugSerializer()
+    contract = AnalyticsIdNameSerializer()
+
+
+class CapsClientDataSerializer(ContractParentTotalsSerializer):
+    client_data = serializers.SerializerMethodField()
+    caps = CapsSerializer()
+
+    def get_client_data(self, contract):
+        return AnalyticsIdNameSlugSerializer(contract.client).data
+
+
+class DashboardBaseContractSerializer(DateInitSerializer):
+    totals = BaseTotalsSerializer()
+    clients = IdNameSlugTotalsSerializer(many=True)
+    contracts = serializers.SerializerMethodField()
+
+    def get_contracts(self, data):
+        return CapsClientDataSerializer(data.contracts, many=True, start_date=self.start_date, end_date=self.end_date).data
+
+
 class LeadExportSerializer(serializers.ModelSerializer):
     # For csv exports
     class Meta:
@@ -166,6 +192,17 @@ class LeadExportSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
     email = serializers.SerializerMethodField()
+    first_name = serializers.SerializerMethodField()
+    last_name = serializers.SerializerMethodField()
+    phone = serializers.SerializerMethodField()
+    city = serializers.SerializerMethodField()
+    state = serializers.SerializerMethodField()
+    postal_code = serializers.SerializerMethodField()
+
+    ip_address = serializers.SerializerMethodField()
+    scrub_reason = serializers.SerializerMethodField()
+    is_sold = serializers.SerializerMethodField()
+
     buyer_client = serializers.SerializerMethodField()
     buyer_contract = serializers.SerializerMethodField()
     offer_contract = serializers.SerializerMethodField()
@@ -177,41 +214,77 @@ class LeadExportSerializer(serializers.ModelSerializer):
     campaign = serializers.SerializerMethodField()
     campaign_code = serializers.SerializerMethodField()
 
+    sub_campaign = serializers.SerializerMethodField()
+    sub_campaign2 = serializers.SerializerMethodField()
+
     def get_email(self, lead):
-        return lead.data.get('email')
+        return lead.lead_data.get('email')
+
+    def get_first_name(self, lead):
+        return lead.lead_data.get('first_name')
+
+    def get_last_name(self, lead):
+        return lead.lead_data.get('last_name')
+
+    def get_phone(self, lead):
+        return lead.lead_data.get('phone')
+
+    def get_city(self, lead):
+        return lead.lead_data.get('city')
+
+    def get_state(self, lead):
+        return lead.lead_data.get('state')
+
+    def get_postal_code(self, lead):
+        return lead.lead_data.get('postal_code')
+
+    def get_ip_address(self, lead):
+        return lead.lead_data.get('ip_address')
+
+    def get_scrub_reason(self, lead):
+        return lead.lead_data.get('scrub_reason')
+
+    def get_is_sold(self, lead):
+        return lead.lead_data.get('is_sold')
 
     def get_buyer_client(self, lead):
-        if hasattr(lead, 'buyer_client'):
+        if lead.buyer_client:
             return lead.buyer_client.name
 
     def get_buyer_contract(self, lead):
-        if hasattr(lead, 'buyer_contract'):
+        if lead.buyer_contract:
             return lead.buyer_contract.name
 
     def get_offer_contract(self, lead):
-        if hasattr(lead, 'offer_contract'):
+        if lead.offer_contract:
             return lead.offer_contract.name
 
     def get_brand(self, lead):
-        if hasattr(lead, 'brand'):
+        if lead.brand:
             return lead.brand.name
 
     def get_partner_client(self, lead):
-        if hasattr(lead, 'partner_client'):
+        if lead.partner_client:
             return lead.partner_client.name
 
     def get_partner_contract(self, lead):
-        if hasattr(lead, 'partner_contract'):
+        if lead.partner_contract:
             return lead.partner_contract.name
 
     def get_campus(self, lead):
-        if hasattr(lead, 'campus'):
+        if lead.campus:
             return lead.campus.name
 
     def get_campaign(self, lead):
-        if hasattr(lead, 'campaign'):
+        if lead.campaign:
             return lead.campaign.name
 
     def get_campaign_code(self, lead):
-        if hasattr(lead, 'campaign'):
+        if lead.campaign:
             return lead.campaign.code
+
+    def get_sub_campaign(self, lead):
+        return lead.lead_data.get('sub_campaign')
+
+    def get_sub_campaign2(self, lead):
+        return lead.lead_data.get('sub_campaign2')

@@ -20,6 +20,7 @@ class BaseDelivery:
         self.parsed_response = None
         self.exception = None
         self.success = False
+        self.message = None
 
         if testing and delivery.test_target:
             self.target = delivery.test_target
@@ -42,6 +43,7 @@ class BaseDelivery:
         response_parser = eval(self.response_parser)()
         self.parsed_response = response_parser.parse(self.response)
         self.success = response_parser.is_successful(self.parsed_response)
+        self.message = response_parser.get_message(self.parsed_response)
 
     @classmethod
     def label(cls):
@@ -62,10 +64,10 @@ class HttpPostDelivery(BaseDelivery):
         return self
     
     def parse_response(self):
-        self.request = self.parse_request()
         response_parser = eval(self.response_parser)()
         self.parsed_response = response_parser.parse(self.response)
         self.success = response_parser.is_successful(self.parsed_response)
+        self.message = response_parser.get_message(self.parsed_response)
     
 
 class RawJsonHttpPostDelivery(HttpPostDelivery):
@@ -83,3 +85,4 @@ class MockHttpPostDelivery(BaseDelivery):
         self.parsed_response = response_parser.parse(self.response)
         self.success = response_parser.is_successful(self.parsed_response)
         return self
+

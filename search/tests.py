@@ -7,7 +7,7 @@ from accounts.models import User
 from buyers.models import BuyerContract, Offer, OfferContract, BuyerGroup
 from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
-from contracts.models import ContractRelation, Vertical
+from contracts.models import ContractRelation, Tag, Vertical
 from deliveries.models import BuyerDelivery
 from forms import constants as form_constants
 from forms.models import BaseOptionField, BaseOption, \
@@ -43,11 +43,11 @@ class SearchAPITest(TenantTestCase):
 
         self.client = ClientModel.objects.create(
             name='Powerlifting Gyms', slug='powerlifting-gym')
-        
+
         self.channel = Channel.objects.create(name='my channel')
         self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
-            client=self.client, name='Utah Gyms', vertical=self.vertical)
+            client=self.client, name='Utah Gyms', vertical=self.vertical, status=contract_constants.STATUS_ACTIVE)
         self.buyer_contract.geo.locations.add(self.postal_code)
         self.buyer_contract.geo.save()
         self.buyer_contract.channels.add(self.channel)
@@ -185,7 +185,8 @@ class SearchFilteringTests(TenantTestCase):
 
         self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
-            client=self.client, name='Utah Gyms', priority=3, rpl=10.00, vertical=self.vertical)
+            client=self.client, name='Utah Gyms', priority=3, rpl=10.00, vertical=self.vertical,
+            status=contract_constants.STATUS_ACTIVE)
         self.buyer_contract.geo.locations.add(self.postal_code)
         self.buyer_contract.channels.add(self.channel)
 
@@ -283,7 +284,8 @@ class SearchFilteringTests(TenantTestCase):
         client2 = ClientModel.objects.create(name='Cleaning Worldwide',
                                              slug='cleaning-worldwide')
         buyer_contract2 = BuyerContract.objects.create(
-            client=client2, name='Shamwow Inc', priority=1, rpl=15.00, vertical=self.vertical)
+            client=client2, name='Shamwow Inc', priority=1, rpl=15.00, vertical=self.vertical,
+            status=contract_constants.STATUS_ACTIVE)
         buyer_contract2.geo.locations.add(self.postal_code)
         buyer_contract2.channels.add(self.channel)
         brand2 = Brand.objects.create(name='Test Brand 2', alias='TB2',
@@ -305,7 +307,6 @@ class SearchFilteringTests(TenantTestCase):
             name='test offer2',
             parent=buyer_contract2,
             offer_data={'product_id': product2.id})
-        offer2 = Offer.objects.get(name=offer_contract2.name)
 
         # Test Buyer Contract Priority Ordering
         degree_level_filtered_response = self.c.get('/api/search/', self.search_data)
@@ -344,14 +345,19 @@ class SearchFullTest(TenantTestCase):
         # create buyer_group
         self.buyer_group = BuyerGroup.objects.create(name='Salt Lake City')
 
-        # create buyer_contract w/ geo/channel/caps/
+        # create tags
+        self.tag1 = Tag.objects.create(name='is_wct')
+        self.tag2 = Tag.objects.create(name='my_tag')
+
+        # create buyer_contract w/ geo/channel/caps/tags
         self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
             client=self.client, name='Keiser University',
-            buyer_group=self.buyer_group, vertical=self.vertical)
+            buyer_group=self.buyer_group, vertical=self.vertical,
+            status=contract_constants.STATUS_ACTIVE)
         self.buyer_contract.geo.locations.add(self.postal_code)
-        self.buyer_contract.geo.save()
         self.buyer_contract.channels.add(self.channel)
+        self.buyer_contract.tags.add(self.tag1)
 
         # create partner_contract w/ campaign. create brand, product_group and
         # aoi/degree_level
@@ -430,6 +436,7 @@ class SearchFullTest(TenantTestCase):
             name=self.product1.name,
             parent=self.buyer_contract,
             offer_data={'product_id': self.product1.pk})
+        self.offer_contract1.tags.add(self.tag2)
         self.offer_contract2 = OfferContract.objects.create(
             client=self.client,
             name=self.product2.name,
@@ -626,7 +633,8 @@ class SearchFullTest(TenantTestCase):
                         'required': self.coffee_text_field.required,
                         'form': self.coffee_text_field.form_id,
                         'base_field': self.coffee_text_field.base_field_id
-                    }]},
+                    }],
+                 'tags': [self.tag1.name, self.tag2.name]},
                 {'id': self.brand2.pk,
                  'name': self.brand2.name,
                  'short_description': self.brand2.short_description,
@@ -661,7 +669,10 @@ class SearchFullTest(TenantTestCase):
                            'offer_id': self.offer5.pk,
                            'offer_hash': self.create_hash(self.offer5)},
                       ]}
-                 ], 'custom_questions': []}
+                 ],
+                 'custom_questions': [],
+                 'tags': [self.tag1.name]
+                 }
             ]
         }
         self.assertEqual(actual, expected)
@@ -671,7 +682,6 @@ class SearchFullTest(TenantTestCase):
         return hash_obj(pre_hash)
 
     def test_full_implementation(self):
-
         full_implementation_response = self.c.get('/api/search/', self.search_data)
         offers = {'id': full_implementation_response.json().get('id'),
                   'offers': [self.offer1, self.offer2, self.offer3, self.offer4, self.offer5]}
@@ -708,7 +718,7 @@ class SearchCompleteOfferContentTest(TenantTestCase):
         self.buyer_contract.geo.locations.add(self.postal_code)
         self.buyer_contract.geo.save()
         self.buyer_contract.channels.add(self.channel)
-        #self.buyer_contract.caps = []
+        # self.buyer_contract.caps = []
 
         # create buyer delivery (revenue_method)
         self.buyer_delivery = BuyerDelivery.objects.create(
@@ -815,3 +825,7 @@ class SearchCompleteOfferContentTest(TenantTestCase):
         expected = CompleteOfferContentSerializer(self.offer).data
         self.assertEqual(
             complete_offer_content_response.json(), expected)
+        # Test that default fields are there (offer_contract, email, campaign')
+        mappings = [field['mapping'] for field in complete_offer_content_response.json()['offer_form']['fields']]
+        required_fields = ['email', 'offer_contract', 'campaign']
+        self.assertTrue(all(required_field in mappings for required_field in required_fields))

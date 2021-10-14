@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from caps.api.serializers import CapsSerializer
+from contracts.api.serializers import TagSerializer
 from forms.api.serializers import FormSerializer
 from integrations import models as integration_models
 
@@ -47,10 +48,11 @@ class ApiIntegrationContractSerializer(serializers.ModelSerializer):
     caps = CapsSerializer(read_only=True)
     client_data = serializers.SerializerMethodField()
     apiintegration = IntegrationRelatedSerializer(read_only=True)
+    inherited_tags = TagSerializer(many=True, read_only=True)
 
     class Meta:
         model = integration_models.ApiIntegrationContract
-        exclude = ['toggle_geo_inheritance', 'geo', 'parent']
+        exclude = ['parent']
 
     def get_client_data(self, integration_contract):
         return IntegrationIdNameSlugSerializer(integration_contract.client).data

@@ -14,7 +14,7 @@ from search import constants as search_constants
 
 class SearchForm(forms.Form):
     email = forms.EmailField(max_length=255)
-    campaign = forms.ModelChoiceField(queryset=Campaign.objects.all(),
+    campaign = forms.ModelChoiceField(queryset=Campaign.objects.all().select_related('contract'),
                                       to_field_name='code')
     vertical = forms.ModelChoiceField(queryset=Vertical.objects.all(), to_field_name='name')
     exclude_sister_brands_by_offer_id = forms.ModelMultipleChoiceField(
@@ -41,10 +41,9 @@ class SearchForm(forms.Form):
         if not self.errors:
             postal = Location.validate_location(
                 self.data['postal_code'], [self.data['city'], self.data['state']])
-            postal_ancestors = postal.get_ancestors()
             self.cleaned_data['postal_code'] = postal.code
-            self.cleaned_data['city'] = postal_ancestors.get(scope=location_constants.SCOPE_CITY).code
-            self.cleaned_data['state'] = postal_ancestors.get(scope=location_constants.SCOPE_REGION).code
+            self.cleaned_data['city'] = self.data['city']
+            self.cleaned_data['state'] = self.data['state']
 
     def custom_clean(self):
         # Override if vertical form data needs to return
@@ -60,11 +59,11 @@ class SearchEducationForm(SearchForm):
         regex=search_constants.NAME_REGEX,
         message=search_constants.NAME_MESSAGE)])
     phone = forms.CharField(max_length=12, validators=[RegexValidator(
-            regex=search_constants.PHONE_REGEX,
-            message=search_constants.PHONE_MESSAGE)])
+        regex=search_constants.PHONE_REGEX,
+        message=search_constants.PHONE_MESSAGE)])
     address = forms.CharField(min_length=5, max_length=100, validators=[RegexValidator(
-            regex=search_constants.ADDRESS_REGEX,
-            message=search_constants.ADDRESS_MESSAGE)])
+        regex=search_constants.ADDRESS_REGEX,
+        message=search_constants.ADDRESS_MESSAGE)])
     education_level = forms.ChoiceField(choices=search_constants.EDUCATION_LEVEL)
     is_registered_nurse = forms.BooleanField(required=False, initial=False,
                                              label='Are you a registered nurse?')
@@ -118,4 +117,7 @@ class SearchEducationForm(SearchForm):
 
 
 class CompleteOfferContentForm(forms.Form):
-    offer_id = forms.CharField(max_length=255, required=True)
+    offer_id = forms.ModelChoiceField(queryset=Offer.objects.all().select_related(
+        'contract__caps', 'contract__form', 'contract__parent',
+        'product__educationproduct', 'product__product_group__brand',
+        'product__product_group__campus'))

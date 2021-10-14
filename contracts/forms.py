@@ -6,7 +6,7 @@ from django.db.models import Q
 from django.forms import BooleanField, ChoiceField, DateTimeField, \
     Form, ModelChoiceField, ModelMultipleChoiceField, ValidationError
 
-from buyers.models import BuyerContract
+from buyers.models import BuyerContract, OfferContract
 from contracts import constants
 from contracts.models import ContractRelation
 from caps.forms import CapsForm
@@ -62,6 +62,13 @@ class CopyPartnerContractSuppressionForm(ContractSuppressionForm):
 class CopyIntegrationContractSuppressionForm(ContractSuppressionForm):
     source_contract = ModelChoiceField(ApiIntegrationContract.objects.all())
     destination_contracts = ModelMultipleChoiceField(ApiIntegrationContract.objects.all())
+
+
+class WatchedContractsForm(Form):
+    apiintegrationcontracts = ModelMultipleChoiceField(queryset=ApiIntegrationContract.objects.all(), required=False)
+    offercontracts = ModelMultipleChoiceField(queryset=OfferContract.objects.all(), required=False)
+    buyercontracts = ModelMultipleChoiceField(queryset=BuyerContract.objects.all(), required=False)
+    partnercontracts = ModelMultipleChoiceField(queryset=PartnerContract.objects.all(), required=False)
 
 
 class ScheduleStartForm(Form):

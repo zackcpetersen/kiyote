@@ -30,25 +30,12 @@ def check_partner_contract_family_channels(sender, instance, **kwargs):
 pre_save.connect(check_partner_contract_family_channels, sender='partners.PartnerContract')
 
 
-class PartnerContractFormMixin(models.Model):
-    form = models.OneToOneField(Form,
-                                on_delete=models.SET_NULL,
-                                null=True,
-                                default=None,
-                                blank=True,
-                                related_name='partner_contract')
-
-    class Meta:
-        abstract = True
-
-
 class PartnerContractSuppressionMixin:
     def is_suppressed(self, buyer_contract):
         if self.contract_relations.filter(
                 buyer_contract=buyer_contract, suppressed=True).exists():
             return True, [PartnerContractIsSuppressedException(
                 self, buyer_contract)]
-
         return False, []
 
 
@@ -198,20 +185,22 @@ class PartnerContractCapsMixin(models.Model):
 
 
 class PartnerContractPingBackMixin(models.Model):
-    ping_back_url = models.URLField(null=True, blank=True, default=None)
+    ping_back_url = models.URLField(
+        null=True, blank=True,
+        help_text='Fields available: [LEAD_ID, CAMPAIGN, '
+                  'STATUS, PAYOUT, SUB_CAMPAIGN, SUB_CAMPAIGN_2]')
 
     class Meta:
         abstract = True
 
-    def ping_back(self, lead, check_ancestors=False):
+    def ping_back(self, lead):
         ping_back_data = {
             'LEAD_ID': lead.pk,
             'CAMPAIGN': lead.campaign.code,
-            # TODO `lead has no attribute status`
-            'STATUS': lead.status,
+            'STATUS': 'successful' if lead.sold_at else 'failed',
             'PAYOUT': lead.payout,
-            'SUB_CAMPAIGN': lead.data.get('sub_campaign'),
-            'SUB_CAMPAIGN_2': lead.data.get('sub_campaign_2')
+            'SUB_CAMPAIGN': lead.lead_data.get('sub_campaign'),
+            'SUB_CAMPAIGN_2': lead.lead_data.get('sub_campaign_2')
         }
 
         if self.ping_back_url:

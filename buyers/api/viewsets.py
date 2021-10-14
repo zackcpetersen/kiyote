@@ -10,9 +10,9 @@ from buyers import forms as buyer_forms
 from buyers.api.serializers import BuyerContractSerializer, \
     BuyerContractStatusSerializer, BuyerGroupSerializer, OfferSerializer, \
     OfferContractSerializer, OfferContractStatusSerializer, \
-    OfferUrlSerializer, FpiBuyerSerializer
+    OfferUrlSerializer, FpiBuyerSerializer, PortalSerializer
 from buyers.models import BuyerContract, BuyerGroup, Offer, OfferUrl, \
-    OfferContract
+    OfferContract, Portal
 from buyers.preprocessors import BUYER_PREPROCESSORS
 from buyers.response_parsers import BUYER_RESPONSE_PARSERS
 from caps.controllers import ContractCapsCalendarController
@@ -288,8 +288,8 @@ class FpiDownloadView(views.APIView):
                     field.form, 'offercontract') else offer_contracts
                 field_values = {
                     'id': type_field.id,
-                    'name': type_field.base_field_name,
                     'label': type_field.label,
+                    'mapping': type_field.mapping,
                     'type': type_field.type,
                     'requried': type_field.required,
                     'offer_contract_ids': offer_contracts,
@@ -306,7 +306,9 @@ class FpiDownloadView(views.APIView):
     def fpi_csv(self, contract_fields, contract):
         # TODO domain may have to change
         posting_url = '{}/api/direct-submit/'.format(Domain.objects.get(is_primary=True).domain)
-        rows = [['Post URL', posting_url], ['']]
+        rows = [['Post URL', posting_url], [''],
+                ['Please request campaign code from account executive'], [''],
+                ['Required Fields for all submits:', 'email', 'campaign', 'offer_contract'], ['']]
         for fields_and_locations in contract_fields:
             for header, items in fields_and_locations.items():
                 if items:
@@ -334,3 +336,13 @@ class BuyerPreprocessorView(views.APIView):
     def get(self, request):
         data = [{'name': processor[1], 'value': processor[0]} for processor in BUYER_PREPROCESSORS]
         return Response(status=200, data=data)
+
+
+class PortalViewSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows portals to be viewed or edited.
+    """
+    permission_classes = [IsAdmin]
+
+    queryset = Portal.objects.all().order_by('-created_at')
+    serializer_class = PortalSerializer

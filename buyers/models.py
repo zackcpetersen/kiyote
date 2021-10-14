@@ -3,6 +3,8 @@ from datetime import datetime, timedelta
 from django.db import models
 from django.db.models.signals import pre_save, post_save
 from django.dispatch import receiver
+# This will need to be removed before v1 (see BuyerContract)
+from mptt.managers import TreeManager
 from mptt.models import TreeForeignKey
 
 from buyers import constants as buyer_constants
@@ -72,10 +74,10 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
     priority = models.IntegerField(
         default=buyer_constants.CONTRACT_PRIORITY_DEFAULT,
         choices=buyer_constants.CONTRACT_PRIORITY_CHOICES)
-    locations_hash = models.ForeignKey('locations.LocationSetHash',
-                                       null=True, blank=True,
-                                       on_delete=models.PROTECT)
     warm_call_transfer = models.BooleanField(default=False)
+
+    # TODO: This will need to be removed before v1 (see BuyerContractChannelMixin)
+    objects = TreeManager()
 
     @property
     def ancestor_buyer_group(self):
@@ -137,9 +139,9 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
                            has_location,
                            channel_allowed])
         exceptions = forms_exceptions + suppression_exceptions + \
-            buyer_contract_caps_exceptions + contract_relation_caps_exceptions + \
-            sister_brand_exceptions + minimum_rpl_exceptions + geos_exceptions + buyer_group_exceptions + \
-            channel_exceptions
+                     buyer_contract_caps_exceptions + contract_relation_caps_exceptions + \
+                     sister_brand_exceptions + minimum_rpl_exceptions + geos_exceptions + buyer_group_exceptions + \
+                     channel_exceptions
         return vendability, exceptions
 
     def get_contract_relation_caps(self, partner_contract):
@@ -152,17 +154,17 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
     def check_leads_in_buyer_group(self, email):
         #  returns queryset of leads matching a given email in the last x days
         #  in the BuyerGroup that BuyerContract belongs to
-        parent_bg_contract = self.get_buyer_group_ancestor_contract
-        if parent_bg_contract and parent_bg_contract.buyer_group:
+        parent_buyergroup_contract = self.get_buyer_group_ancestor_contract
+        if parent_buyergroup_contract and parent_buyergroup_contract.buyer_group:
             matching_leads = Lead.objects.filter(
-                data__email=email,
+                data__lead_data__email=email,
                 sold_at__gte=datetime.now(tz=pytz.UTC) - timedelta(
                     days=buyer_constants.BUYER_GROUP_DAYS),
                 offer__contract__parent__in=self.buyer_group.buyercontract_set.exclude(
                     pk=self.pk).get_descendants(include_self=True))
             if matching_leads:
                 return True, [BuyerGroupDuplicateLeadException(
-                    parent_bg_contract.buyer_group, self, email, matching_leads)]
+                    parent_buyergroup_contract.buyer_group, self, email, matching_leads)]
             return False, []
         return False, []
 
@@ -198,7 +200,7 @@ class OfferContract(BuyerContractFormMixin, OfferContractCapsMixin,
                            not is_sister_brand,
                            has_location])
         exceptions = forms_exceptions + suppression_exceptions + \
-            caps_exceptions + sister_brand_exceptions + geos_exceptions
+                     caps_exceptions + sister_brand_exceptions + geos_exceptions
         return vendability, exceptions
 
 
@@ -225,3 +227,14 @@ class OfferUrl(models.Model):
     @property
     def full_offer_url(self):
         return '{}{}'.format(self.website_url, self.offer_uri)
+
+
+class Portal(TimestampMixin):
+    name = models.CharField(max_length=255)
+    base_url = models.URLField(max_length=200)
+
+    def __str__(self):
+        return 'Portal: {}'.format(self.name)
+
+    def url(self, offer_id):
+        return self.base_url.format(offer_id=offer_id)
