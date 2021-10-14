@@ -38,6 +38,8 @@ CELERY_CACHE_BACKEND = 'django-cache'
 CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
 
 USE_ELASTIC = False
+# TODO this url still needs testing
+ELASTIC_SEARCH_URL = 'elasticsearch://localhost:9200'
 
 # Email Settings
 EMAIL_HOST = 'smtp.gmail.com'

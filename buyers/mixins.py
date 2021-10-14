@@ -15,17 +15,18 @@ from geos import constants as geos_constants
 from geos.elastic.elasticsearch_wrapper import ElasticSearchWrapper
 from geos.exceptions import GeoLocationNotFoundException
 from geos.models import Geo
-from geos.tasks import update_elastic_cache
+# from geos.tasks import update_elastic_cache
 from leads.models import Lead
 from locations.models import Location
 from partners.models import Channel
 
 
-def update_elastic_geos(instance, **kwargs):
-    geo = instance
-    # TODO can't get .delay to work because the ELASTIC_SEARCH_URL isn't connecting properly from celery
-    # update_elastic_cache.delay(geo.pk)
-    update_elastic_cache(geo.pk)
+# TODO come back to this when we fix elastic
+# def update_elastic_geos(instance, **kwargs):
+#     geo = instance
+#     # TODO can't get .delay to work because the ELASTIC_SEARCH_URL isn't connecting properly from celery
+#     # update_elastic_cache.delay(geo.pk)
+#     update_elastic_cache(geo.pk)
 
 
 def check_buyer_contract_dupe(instance, field_type):
@@ -122,7 +123,8 @@ pre_save.connect(check_contract_family_locations, sender=Geo)
 pre_save.connect(check_buyer_contract_family_channels, sender='buyers.BuyerContract')
 pre_save.connect(check_ancestor_buyer_group, sender='buyers.BuyerContract')
 post_save.connect(remove_descendant_buyer_groups, sender='buyers.BuyerContract')
-m2m_changed.connect(update_elastic_geos, sender=Geo.locations.through)
+# TODO come back to this when we fix elastic
+# m2m_changed.connect(update_elastic_geos, sender=Geo.locations.through)
 
 
 class BuyerContractFormMixin(models.Model):
@@ -458,15 +460,16 @@ class ContractGeosMixin(models.Model):
             include_self=True).filter(geo__locations__isnull=False).distinct()
         return inherited_location_contracts
 
-    def has_location(self, location, check_ancestors=True, lead_stage=False):
+    def has_location(self, location):
         location = location.code if isinstance(location, Location) else location
-        if settings.USE_ELASTIC:
-            return self.check_geo_elastic_ancestors(location)
+        # TODO come back to this when we fix elastic
+        # if settings.USE_ELASTIC:
+        #     return self.check_geo_elastic_ancestors(location)
         return self.has_location_database(location)
 
     def has_location_database(self, location):
         location_exists = self.inherited_locations.filter(code=location).exists()
-        if location_exists:
+        if location_exists or not self.inherited_locations.exists():
             return True, []
         return False, [GeoLocationNotFoundException(self, location)]
 
