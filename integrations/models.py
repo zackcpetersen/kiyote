@@ -133,8 +133,8 @@ class IntegrationSearch(TimestampMixin, models.Model):
                                 related_name='integration_search',
                                 on_delete=models.SET_NULL)
     converted_params = models.JSONField(blank=True, null=True)
-    status_code = models.PositiveSmallIntegerField()
-    raw_response = models.CharField(max_length=10000)
+    status_code = models.PositiveSmallIntegerField(blank=True, null=True)
+    raw_response = models.CharField(max_length=10000, blank=True, null=True)
     request_body = models.JSONField(blank=True, null=True)
     request_headers = models.JSONField(blank=True, null=True)
     parsed_response = models.JSONField(blank=True, null=True)
