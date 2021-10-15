@@ -89,26 +89,6 @@ class ContractCapsMixin(models.Model):
         elif contract_type == 'BuyerContract':
             return Q(offer__contract__parent__in=self.get_descendants(include_self=True))
 
-    # returns queryset of all days in range and the leads associated with them
-    def lead_count_by_day_queryset(self, months, date):
-        return Lead.objects.filter(
-            self.get_traversal(),
-            created_at__gte=self.date_lower(months, date),
-        ).annotate(
-            lead_date=TruncDay('created_at')).values(
-            'lead_date').annotate(leads=Count('id')).values(
-            'lead_date', 'leads')
-
-    # returns queryset of all months in range and the leads associated with them
-    def lead_count_by_month_queryset(self, months, date):
-        return Lead.objects.filter(
-            self.get_traversal(),
-            created_at__gte=self.date_lower(months, date),
-        ).annotate(
-            lead_date=TruncMonth('created_at')).values(
-            'lead_date').annotate(leads=Count('id')).values(
-            'lead_date', 'leads')
-
     # count of all leads from a given month cap
     def month_cap_leads_count(self, month_cap):
         return Lead.objects.filter(
