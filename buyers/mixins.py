@@ -1,19 +1,31 @@
 from django.conf import settings
 from django.db import models
-from django.db.models import QuerySet
-from django.db.models.signals import post_save, pre_save
+from django.db.models import Count, QuerySet
+from django.db.models.functions import TruncDay, TruncMonth
+from django.db.models.signals import m2m_changed, post_save, pre_save
 from django.dispatch import receiver
 
 from buyers import exceptions as buyer_exceptions
+from caps.mixins import ContractCapsMixin
+from caps.models import Caps
 from contracts import exceptions as contract_exceptions
 from forms.models import BooleanField, Form, OptionField, TextField
 from geos import constants as geos_constants
 from geos.elastic.elasticsearch_wrapper import ElasticSearchWrapper
 from geos.exceptions import GeoLocationNotFoundException
 from geos.models import Geo
+# from geos.tasks import update_elastic_cache
 from leads.models import Lead
 from locations.models import Location
 from partners.models import Channel
+
+
+# TODO come back to this when we fix elastic
+# def update_elastic_geos(instance, **kwargs):
+#     geo = instance
+#     # TODO can't get .delay to work because the ELASTIC_SEARCH_URL isn't connecting properly from celery
+#     # update_elastic_cache.delay(geo.pk)
+#     update_elastic_cache(geo.pk)
 
 
 def check_buyer_contract_dupe(instance, field_type):
@@ -110,6 +122,8 @@ pre_save.connect(check_contract_family_locations, sender=Geo)
 pre_save.connect(check_buyer_contract_family_channels, sender='buyers.BuyerContract')
 pre_save.connect(check_ancestor_buyer_group, sender='buyers.BuyerContract')
 post_save.connect(remove_descendant_buyer_groups, sender='buyers.BuyerContract')
+# TODO come back to this when we fix elastic
+# m2m_changed.connect(update_elastic_geos, sender=Geo.locations.through)
 
 
 class BuyerContractFormMixin(models.Model):
@@ -232,7 +246,7 @@ class ContractSuppressionMixin:
 class ContractGeosMixin(models.Model):
     geo = models.OneToOneField(Geo, null=True, blank=True,
                                on_delete=models.SET_NULL)
-    toggle_geo_inheritance = models.BooleanField(default=True)
+    inherit_geos = models.BooleanField(default=True)
     locations_hash = models.ForeignKey('locations.LocationSetHash',
                                        null=True, blank=True,
                                        on_delete=models.PROTECT)
@@ -252,20 +266,17 @@ class ContractGeosMixin(models.Model):
         Returns queryset of Location objects
         """
         contract, class_name = self.get_contract_type()
-        if class_name in ['BuyerContract', 'OfferContract']:
-            contracts = contract.get_ancestors(include_self=True).filter(
-                geo__locations__isnull=False).distinct()
-            inherited_locations = Location.objects.none()
-            for contract in contracts:
-                inherited_locations |= contract.geo.locations.annotate(
-                    contract_id=models.F('geo__buyercontract__id'),
-                    contract_name=models.F('geo__buyercontract__name'))
-            if class_name == 'OfferContract':
-                inherited_locations |= self.geo.locations.annotate(
-                    contract_id=models.F('geo__offercontract__id'),
-                    contract_name=models.F('geo__offercontract__name'))
-            return inherited_locations
-        raise Exception('Only Buyer and Offer Contracts can have Geos/Locations')
+        location_pks = contract.get_ancestors(include_self=True).filter(
+            geo__locations__isnull=False).values_list('geo__locations__pk', flat=True)
+        inherited_locations = Location.objects.filter(pk__in=location_pks).annotate(
+                contract_id=models.F('geo__buyercontract__id'),
+                contract_name=models.F('geo__buyercontract__name'))
+
+        if class_name == 'OfferContract':
+            inherited_locations |= self.geo.locations.annotate(
+                contract_id=models.F('geo__offercontract__id'),
+                contract_name=models.F('geo__offercontract__name'))
+        return inherited_locations
 
     @property
     def inherited_location_contracts(self):
@@ -274,66 +285,17 @@ class ContractGeosMixin(models.Model):
             include_self=True).filter(geo__locations__isnull=False).distinct()
         return inherited_location_contracts
 
-    def has_location(self, location, check_ancestors=True, lead_stage=False):
-        if settings.USE_ELASTIC:
-            return self.has_location_elastic(location,
-                                             check_ancestors=check_ancestors,
-                                             lead_stage=lead_stage)
-        return self.has_location_database(location,
-                                          check_ancestors=check_ancestors,
-                                          lead_stage=lead_stage)
+    def has_location(self, location):
+        location = location.code if isinstance(location, Location) else location
+        # TODO come back to this when we fix elastic
+        # if settings.USE_ELASTIC:
+        #     return self.check_geo_elastic_ancestors(location)
+        return self.has_location_database(location)
 
-    def has_location_database(self, location, check_ancestors=True,
-                              lead_stage=False):
-        vendability = []
-        exceptions = []
-        if check_ancestors:
-            if lead_stage:
-                if not self.geo or self.geo.check_location(location).exists():
-                    vendability.append(True)
-                else:
-                    vendability.append(False)
-                    exceptions.append(GeoLocationNotFoundException(self, location))
-
-                self.check_geo_database_ancestors(
-                    location, self.parent, vendability, exceptions)
-                return any(vendability), exceptions
-            else:
-                self.check_geo_database_ancestors(
-                    location, self, vendability, exceptions)
-                return any(vendability), exceptions
-
-        if not self.geo or self.geo.check_location(location).exists():
+    def has_location_database(self, location):
+        location_exists = self.inherited_locations.filter(code=location).exists()
+        if location_exists or not self.inherited_locations.exists():
             return True, []
-
-        return False, [GeoLocationNotFoundException(self, location)]
-
-    def has_location_elastic(self, location, check_ancestors=True,
-                             lead_stage=False):
-        elastic = ElasticSearchWrapper()
-
-        if check_ancestors:
-            vendability = []
-            exceptions = []
-
-            if lead_stage:
-                loc_list = self.location_elastic_search(elastic, self)
-                if not self.geo or location.code in loc_list:
-                    vendability.append(True)
-                else:
-                    vendability.append(False)
-                    exceptions.append(GeoLocationNotFoundException(self, location))
-
-                self.check_geo_elastic_ancestors(location, elastic, self.parent,
-                                                 vendability, exceptions)
-                return any(vendability), exceptions
-            else:
-                self.check_geo_elastic_ancestors(location, elastic, self,
-                                                 vendability, exceptions)
-                loc_list = self.location_elastic_search(elastic, self)
-                if not self.geo or location.code in loc_list:
-                    return any(vendability), exceptions
-
         return False, [GeoLocationNotFoundException(self, location)]
 
     @staticmethod
@@ -348,20 +310,22 @@ class ContractGeosMixin(models.Model):
                 exceptions.append(GeoLocationNotFoundException(ancestor,
                                                                location))
 
-    @staticmethod
-    def check_geo_elastic_ancestors(location, elastic, contract, vendability,
-                                    exceptions):
-        ancestors = contract.get_ancestors(ascending=True,
-                                           include_self=True)
+    def check_geo_elastic_ancestors(self, location):
+        elastic = ElasticSearchWrapper()
+        vendability = []
+        exceptions = []
+
+        ancestors = self.get_ancestors(ascending=True, include_self=True)
         for ancestor in ancestors:
-            loc_list = contract.location_elastic_search(elastic, ancestor)
-            # TODO I think these conditionals may be backward - if not geo or code in loc_list, shouldn't we return False?
-            if not ancestor.geo or location.code in loc_list:
+            loc_list = self.location_elastic_search(elastic, ancestor)
+            if location in loc_list or not ancestor.geo.locations.exists():
                 vendability.append(True)
             else:
                 vendability.append(False)
                 exceptions.append(GeoLocationNotFoundException(
                     ancestor, location))
+
+        return any(vendability), exceptions
 
     @staticmethod
     def location_elastic_search(elastic, contract):
@@ -370,7 +334,7 @@ class ContractGeosMixin(models.Model):
             size=elastic.DEFAULT_ROW_LIMIT,
             index=geos_constants.ES_GEOS_INDEX,
             q=['hash_id:{}'.format(contract.locations_hash_id)])
-        if res.get('hits') and res['hits'].get('hits'):
+        if res.get('hits', {}).get('hits'):
             return [doc['_source']['code'] for doc in res['hits']['hits']]
         return {}
 

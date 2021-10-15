@@ -120,8 +120,7 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
             partner_contract, self.rpl)
         is_form_valid, forms_exceptions = self.search_form_is_valid(
             data, check_ancestors=False)
-        has_location, geos_exceptions = self.has_location(
-            postal_code, check_ancestors=False)
+        has_location, geos_exceptions = self.has_location(postal_code)
         buyer_group_dupe, buyer_group_exceptions = self.check_leads_in_buyer_group(
             data.get('email'))
         channel_allowed, channel_exceptions = self.check_channels(
@@ -187,8 +186,7 @@ class OfferContract(BuyerContractFormMixin, ContractSuppressionMixin, ContractGe
         is_sister_brand, sister_brand_exceptions = self.is_sister_brand(data)
         is_form_valid, forms_exceptions = self.search_form_is_valid(
             data, check_ancestors=False)
-        has_location, geos_exceptions = self.has_location(
-            postal_code, check_ancestors=False)
+        has_location, geos_exceptions = self.has_location(postal_code)
         vendability = all([is_form_valid,
                            not is_suppressed,
                            not is_capped,

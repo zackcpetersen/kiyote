@@ -121,4 +121,4 @@ class LeadCurrentController(BaseIntegrationController):
             out[key] = value
 
     def check_results(self):
-        self.has_results = bool(self.parsed_response)
+        self.has_results = bool(self.parsed_response) and not isinstance(self.parsed_response, str)

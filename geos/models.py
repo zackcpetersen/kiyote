@@ -22,9 +22,5 @@ class Geo(models.Model):
         self.save()
 
     def check_location(self, location):
-        if isinstance(location, Location):
-            code = location.code
-        else:
-            code = location
-        found_location = self.locations.filter(code=code)
-        return found_location
+        code = location.code if isinstance(location, Location) else location
+        return self.locations.filter(code=code)

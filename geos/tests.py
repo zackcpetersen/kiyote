@@ -477,14 +477,14 @@ class GeoApiTest(TenantTestCase):
                 'inherited_locations': []
             }
         )
-        self.assertFalse(buyer_contract2.toggle_geo_inheritance)
+        self.assertFalse(buyer_contract2.inherit_geos)
 
         reactivate_geo_inheritance_response = self.c.post(
             self.add_locations_api,
             {
                 'geos': [buyer_contract2.geo.pk, ],
                 'locations': [],
-                'toggle_geo_inheritance': True
+                'inherit_geos': True
             }
         )
 
@@ -681,7 +681,7 @@ class GeoApiTest(TenantTestCase):
         fail_csv_upload_locations_response = self.c.post(
             self.add_locations_api, {'geos': [buyer_contract2.geo.pk, ],
                                      'csv_file': csv_file,
-                                     'toggle_geo_inheritance': True})
+                                     'inherit_geos': True})
         inherited_location_texas = buyer_contract2.inherited_locations.get(
             code=location3.code)
 
@@ -921,57 +921,26 @@ class GeoElasticTests(TenantTestCase):
             name='84101', code='84101',
             scope=location_constants.SCOPE_POSTAL_CODE,
             parent=self.location3, world=self.earth)
+        self.location5 = Location.objects.create(
+            name='84105', code='84105',
+            scope=location_constants.SCOPE_POSTAL_CODE,
+            parent=self.location3, world=self.earth)
 
         self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
-        self.bc1 = BuyerContract.objects.create(
+        self.buyer_contract1 = BuyerContract.objects.create(
             name='BuyerContract1', client=self.client1, parent=None, vertical=self.vertical)
-        self.bc1.geo.locations.add(self.location4)
-        self.bc1.save()
+        self.buyer_contract1.geo.locations.add(self.location4)
 
-    @elasticmock
-    def test_reindex_geos(self):
-        buyer_contracts = [self.bc1]
-        es_docs = []
-        for segment in chunk(buyer_contracts, 125):
-            es_docs = self.elastic.reindex_buyer_contracts(segment)
+        self.brand = Brand.objects.create(name='My brand')
+        self.product_group = Campus.objects.create(brand=self.brand, name='My campus')
+        self.product = EducationProduct.objects.create(
+            area_of_interest=search_constants.AREAS_OF_INTEREST[9],
+            degree_level=search_constants.DEGREE_LEVEL[0],
+            product_group=self.product_group, name='My Product')
 
-        document_location_codes = {
-            "code": self.location4.code,
-            "region": {
-                "code": self.location2.code,
-            }
-        }
-
-        # elasticsearch needs time to populate the index so that searches work
-        time.sleep(10)
-
-        try:
-            document = es_docs[0].get('_source')
-            self.assertEqual(document_location_codes.get('code'),
-                             document.get('code'))
-            self.assertEqual(document_location_codes.get('region').get('code'),
-                             document.get('region').get('code'))
-        except IndexError:
-            print('Elasticsearch not given enough time to populate index')
-
-        has_location, location_exception = self.bc1.has_location_elastic(
-            self.location4)
-        self.assertTrue(has_location)
-
-    @elasticmock
-    def test_x_expand_locations(self):
-        self.elastic.expand_locations([self.location2])
-
-        locations_dict = {'locations': []}
-        for loc_id, location in self.elastic.locations.items():
-            locations_dict['locations'].append(
-                {'code': location.code, 'scope': location.scope})
-        expected_locations = {
-            'locations': [
-                {'code': 'ut', 'scope': 'region'},
-                {'code': '84101', 'scope': 'postal_code'},
-                {'code': 'salt lake city', 'scope': 'city'}
-            ]
-        }
-
-        self.assertEqual(expected_locations, locations_dict)
+        self.offer_contract = OfferContract.objects.create(
+            client=self.client1,
+            name='My offercontract',
+            parent=self.buyer_contract1,
+            offer_data={'product_id': self.product.pk})
+        self.offer_contract.geo.locations.add(self.location4)
