@@ -24,7 +24,18 @@ class ContractCapsMixin(models.Model):
         super(ContractCapsMixin, self).save(*args, **kwargs)
 
     def is_capped(self, date=None):
+
         date = datetime.datetime.now() if date is None else date
+        if self.__class__.__name__ == 'ContractRelation' and self.caps:
+            month_cap_result, month_exceptions = self.month_cap_is_capped(
+                date=date)
+            day_cap_result, day_exceptions = self.day_cap_is_capped(
+                date=date)
+            return any(
+                [month_cap_result, day_cap_result]
+            ), month_exceptions + day_exceptions
+        elif self.__class__.__name__ == 'ContractRelation':
+            return False, []
 
         vendability = []
         exceptions = []
