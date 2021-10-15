@@ -26,16 +26,9 @@ class ContractCapsMixin(models.Model):
     def is_capped(self, date=None):
 
         date = datetime.datetime.now() if date is None else date
-        if self.__class__.__name__ == 'ContractRelation' and self.caps:
-            month_cap_result, month_exceptions = self.month_cap_is_capped(
-                date=date)
-            day_cap_result, day_exceptions = self.day_cap_is_capped(
-                date=date)
-            return any(
-                [month_cap_result, day_cap_result]
-            ), month_exceptions + day_exceptions
-        elif self.__class__.__name__ == 'ContractRelation':
-            return False, []
+        # Handles checking caps if instance is ContractRelation
+        if self.__class__.__name__ == 'ContractRelation':
+            return self.handle_contract_relation(date)
 
         vendability = []
         exceptions = []
@@ -88,6 +81,18 @@ class ContractCapsMixin(models.Model):
         date_time = self.convert_to_datetime(date)
         return date_time.replace(day=1) - relativedelta(
             months=months)
+
+    def handle_contract_relation(self, date):
+        if self.caps:
+            month_cap_result, month_exceptions = self.month_cap_is_capped(
+                date=date)
+            day_cap_result, day_exceptions = self.day_cap_is_capped(
+                date=date)
+            return any(
+                [month_cap_result, day_cap_result]
+            ), month_exceptions + day_exceptions
+        else:
+            return False, []
 
     def get_traversal(self):
         class_name = self.__class__.__name__
