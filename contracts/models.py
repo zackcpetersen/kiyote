@@ -4,7 +4,7 @@ from mptt.models import MPTTModel, TreeForeignKey
 from caps.mixins import ContractCapsMixin
 from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
-from contracts.mixins import ContractRelationCapsMixin, ScheduledStartMixin, StatusMixin
+from contracts.mixins import ScheduledStartMixin, StatusMixin
 from forms.models import Field, Form, InjectedField
 from neutron.mixins import TimestampMixin, DeletionProtectionMixin
 
@@ -133,7 +133,7 @@ class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledSt
         return Tag.objects.filter(pk__in=contract_tags).distinct()
 
 
-class ContractRelation(ContractRelationCapsMixin):
+class ContractRelation(ContractCapsMixin):
     buyer_contract = models.ForeignKey('buyers.BuyerContract',
                                        null=True,
                                        blank=True,
