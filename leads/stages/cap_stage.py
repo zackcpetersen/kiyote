@@ -23,14 +23,12 @@ class CapStage(StageInterface):
         if not is_capped:
             transaction.response = "{} {} and ancestors are not Capped".format(
                 contract.__class__.__name__, contract.pk)
-            print(transaction.response)
             transaction.status = TRANSACTION_STATUS_SUCCESS
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             transaction.save()
             return True, CapTransactionSerializer(transaction).data
         else:
             transaction.response = str(exceptions)
-            print(transaction.response)
             transaction.status = TRANSACTION_STATUS_FAILED
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             transaction.save()

@@ -23,14 +23,12 @@ class FormStage(StageInterface):
             lead.data, check_ancestors=True)
         if is_valid:
             transaction.response = "Form Valid."
-            print(transaction.response)
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             transaction.status = TRANSACTION_STATUS_SUCCESS
             transaction.save()
             return True, FormTransactionSerializer(transaction).data
         else:
             transaction.response = str(exceptions)
-            print(transaction.response)
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             transaction.status = TRANSACTION_STATUS_FAILED
             transaction.save()

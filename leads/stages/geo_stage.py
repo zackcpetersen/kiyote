@@ -23,14 +23,12 @@ class GeoStage(StageInterface):
             lead.lead_data.get('postal_code'))
         if has_location:
             transaction.response = "Lead Offer Geo Check Passed."
-            print(transaction.response)
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             transaction.status = TRANSACTION_STATUS_SUCCESS
             transaction.save()
             return True, GeoTransactionSerializer(transaction).data
         else:
             transaction.response = str(exceptions)
-            print(transaction.response)
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             transaction.status = TRANSACTION_STATUS_FAILED
             transaction.save()

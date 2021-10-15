@@ -31,4 +31,3 @@ urlpatterns = [
     path('restart-stages/', leads_views.RestartStagesView.as_view()),
     path('reason-mapping-regex-piece/', leads_views.ReasonMappingRegexPieceView.as_view())
 ]
-
