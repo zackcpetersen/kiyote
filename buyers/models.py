@@ -118,6 +118,7 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
         contract_relation_is_capped, contract_relation_caps_exceptions = self.get_contract_relation_caps(
             partner_contract)
         is_sister_brand, sister_brand_exceptions = self.is_sister_brand(data)
+        # TODO add inherited RPL on buyer contracts
         is_below_minimum_rpl, minimum_rpl_exceptions = self.is_below_minimum_rpl(
             partner_contract, self.rpl)
         is_form_valid, forms_exceptions = self.search_form_is_valid(
