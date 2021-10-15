@@ -16,7 +16,7 @@ class UserSerializer(serializers.ModelSerializer):
     password = serializers.CharField(required=False, write_only=True)
     is_admin = serializers.BooleanField(default=False)
     user_avatar = UserAvatarSerializer(read_only=True)
-    client_data = BaseClientSerializer(read_only=True)
+    client_data = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -30,3 +30,6 @@ class UserSerializer(serializers.ModelSerializer):
         if validated_data.get('password'):
             raise account_exceptions.ChangePasswordException()
         return super(UserSerializer, self).update(instance, validated_data)
+
+    def get_client_data(self, user):
+        return BaseClientSerializer(user.client).data
