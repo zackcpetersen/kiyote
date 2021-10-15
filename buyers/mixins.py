@@ -200,7 +200,7 @@ class ContractSuppressionMixin:
                 is_vendable, exceptions_list = self.is_suppressed(
                     partner_contract, False)
                 vendability.append(is_vendable)
-                exceptions.append(exceptions_list)
+                exceptions.extend(exceptions_list)
 
                 self.check_suppressions_ancestors(partner_contract, self.parent,
                                                   vendability, exceptions)

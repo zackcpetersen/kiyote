@@ -9,6 +9,8 @@ from caps.models import DayCap, MonthCap, Caps
 from clients.models import Client
 from contracts import constants as contract_constants
 from contracts.models import Vertical
+from forms import constants as form_constants
+from forms.models import BaseTextField, TextField
 from integrations.controllers.leadcurrent import example_search_response as leadcurrent_example
 from integrations.controllers.leadhoop import constants as leadhoop_constants
 from integrations.controllers.leadhoop import example_search_response as leadhoop_example
@@ -248,3 +250,24 @@ class ApiIntegrationTests(TenantTestCase):
                          len(expected_response[0]['custom_questions']))
         self.assertEqual(len(actual_response[0]['product_groups'][0]['products']),
                          len(expected_response[0]['product_groups'][0]['products']))
+
+    def test_integration_custom_form_validation(self):
+        contract = self.integration_contract_astoria
+        base_text_field = BaseTextField.objects.create(
+            type=form_constants.FIELD_TYPE_TEXT,
+            label='Optin Leadid',
+            name='optin_leadid',
+            required=True)
+
+        text_field = TextField.clone_base_field(contract.form, 0, base_text_field)
+        text_field.mapping = 'lead[service_leadid]'
+        text_field.required = True
+        text_field.save()
+
+        form_valid, exceptions = contract.integration_custom_form_is_valid({})
+        self.assertFalse(form_valid)
+
+        data = {'optin_leadid': 'testing'}
+        form_valid, exceptions = contract.integration_custom_form_is_valid(data)
+
+        self.assertTrue(form_valid)

@@ -33,15 +33,18 @@ class ApiIntegrationContract(integration_mixins.ApiIntegrationContractChannelMix
             partner_contract, check_ancestors=False)
         is_capped, caps_exceptions = self.is_capped()
         form_valid, form_exceptions = self.integration_form_is_valid(data)
+        custom_form_valid, custom_form_exceptions = self.integration_custom_form_is_valid(data)
 
         vendability = all([channel_allowed,
                            form_valid,
+                           custom_form_valid,
                            not is_suppressed,
                            not is_capped])
         exceptions = channel_exceptions + \
-                     form_exceptions + \
-                     suppression_exceptions + \
-                     caps_exceptions
+            form_exceptions + \
+            custom_form_exceptions + \
+            suppression_exceptions + \
+            caps_exceptions
         return vendability, exceptions
 
 
