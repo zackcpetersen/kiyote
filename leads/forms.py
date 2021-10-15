@@ -72,7 +72,7 @@ class RestartStagesForm(forms.Form):
     def clean_transactions(self):
         stages_to_run = []
         valid_transactions = self.cleaned_data.get('transactions').filter(
-                status__in=[lead_constants.TRANSACTION_STATUS_FAILED, lead_constants.TRANSACTION_STATUS_SKIPPED])
+            status__in=[lead_constants.TRANSACTION_STATUS_FAILED, lead_constants.TRANSACTION_STATUS_SKIPPED])
         for transaction in valid_transactions:
             for stage in lead_constants.INTERNAL_STAGE_ORDER:
                 if transaction.type in stage:
@@ -124,3 +124,10 @@ class RegexPieceForm(forms.ModelForm):
 
 class LookupByPhoneForm(forms.Form):
     phone = forms.CharField(max_length=12, min_length=7, required=True)
+
+    def clean_phone(self):
+        try:
+            converted = int(self.cleaned_data['phone'])
+            return converted
+        except ValueError:
+            self.add_error('phone', 'Invalid Phone Number Value {}'.format(self.cleaned_data['phone']))

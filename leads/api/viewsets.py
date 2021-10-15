@@ -137,8 +137,7 @@ class LookupByPhone(views.APIView):
     def get(self, request):
         form = LookupByPhoneForm(request.GET)
         if form.is_valid():
-            phone_number = int(form.cleaned_data['phone'])
-            lead = lead_models.Lead.objects.filter(data__lead_data__phone=phone_number).order_by('created_at').last()
+            lead = lead_models.Lead.objects.filter(data__lead_data__phone=form.cleaned_data['phone']).order_by('created_at').last()
             serializer = lead_serializers.LookUpByPhoneSerializer(lead)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
