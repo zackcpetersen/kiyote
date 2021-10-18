@@ -22,6 +22,9 @@ class InvoiceBaseModel(TimestampMixin, models.Model):
                               default=billing_constants.BILL_PENDING_STATUS)
     billing_month = models.DateTimeField()
 
+    class Meta:
+        abstract = True
+
     def get_invoice_type(self):
         if hasattr(self, 'payable'):
             return self.payable
@@ -37,6 +40,9 @@ class LineItemBaseModel(TimestampMixin, models.Model):
     amount = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
     label = models.CharField(max_length=255, choices=billing_constants.LINE_ITEM_TYPES,
                              default=billing_constants.TYPE_SOLD)
+
+    class Meta:
+        abstract = True
 
 
 class Payable(InvoiceBaseModel):
@@ -59,6 +65,9 @@ class ReceivableLineItem(LineItemBaseModel):
 
 class BaseBillingIntegration(models.Model):
     integration_name = models.CharField(max_length=255, unique=True)
+
+    class Meta:
+        abstract = True
 
     def save(self, *args, **kwargs):
         super(BaseBillingIntegration, self).save(*args, **kwargs)
