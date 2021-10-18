@@ -70,7 +70,7 @@ class ContractFormMixin(models.Model):
         abstract = True
 
     def save(self, *args, **kwargs):
-        if not self.form:
+        if self.form is None:
             self.form = Form.objects.create()
         super(ContractFormMixin, self).save(*args, **kwargs)
 
@@ -96,6 +96,7 @@ class ContractDeliveriesMixin:
     """
     Only to be used with Buyer and Api Integration Contracts
     """
+
     def attempt_deliveries(self, lead_data):
         class_name = self.__class__.__name__
         if class_name in ['BuyerContract', 'ApiIntegrationContract']:

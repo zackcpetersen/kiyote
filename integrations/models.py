@@ -2,7 +2,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.db import models
 
-from buyers.mixins import ContractSuppressionMixin, ContractGeosMixin
+from buyers.mixins import ContractSuppressionMixin
 from contracts.mixins import ContractDeliveriesMixin, ContractFormMixin
 from contracts.models import Contract
 from integrations import constants as integration_constants
@@ -18,8 +18,7 @@ from integrations.controllers.leadcurrent.controller import LeadCurrentControlle
 from integrations.controllers.leadhoop.controller import LeadHoopController
 
 
-class ApiIntegrationContract(integration_mixins.ApiIntegrationContractCapsMixin,
-                             integration_mixins.ApiIntegrationContractChannelMixin,
+class ApiIntegrationContract(integration_mixins.ApiIntegrationContractChannelMixin,
                              integration_mixins.ApiIntegrationFormValidMixin,
                              ContractDeliveriesMixin, ContractFormMixin,
                              ContractSuppressionMixin, Contract):
@@ -32,16 +31,18 @@ class ApiIntegrationContract(integration_mixins.ApiIntegrationContractCapsMixin,
         channel_allowed, channel_exceptions = self.check_channels(partner_contract)
         is_suppressed, suppression_exceptions = self.is_suppressed(
             partner_contract, check_ancestors=False)
-        is_capped, caps_exceptions = self.is_capped(
-            check_ancestors=False)
+        is_capped, caps_exceptions = self.is_capped()
         form_valid, form_exceptions = self.integration_form_is_valid(data)
+        custom_form_valid, custom_form_exceptions = self.integration_custom_form_is_valid(data)
 
         vendability = all([channel_allowed,
                            form_valid,
+                           custom_form_valid,
                            not is_suppressed,
                            not is_capped])
         exceptions = channel_exceptions + \
             form_exceptions + \
+            custom_form_exceptions + \
             suppression_exceptions + \
             caps_exceptions
         return vendability, exceptions
@@ -132,8 +133,8 @@ class IntegrationSearch(TimestampMixin, models.Model):
                                 related_name='integration_search',
                                 on_delete=models.SET_NULL)
     converted_params = models.JSONField(blank=True, null=True)
-    status_code = models.PositiveSmallIntegerField()
-    raw_response = models.CharField(max_length=10000)
+    status_code = models.PositiveSmallIntegerField(blank=True, null=True)
+    raw_response = models.CharField(max_length=10000, blank=True, null=True)
     request_body = models.JSONField(blank=True, null=True)
     request_headers = models.JSONField(blank=True, null=True)
     parsed_response = models.JSONField(blank=True, null=True)

@@ -12,7 +12,7 @@ from partners import constants as partners_constants
 from partners.exceptions import PricingTierLowerBoundException, \
     UniquePricingTierException, PricingTierDoesNotExist
 from partners.mixins import PartnerContractPingBackMixin, \
-    PartnerContractSuppressionMixin, PartnerContractCapsMixin
+    PartnerContractSuppressionMixin
 
 
 @receiver(pre_save, sender='partners.PricingTier')
@@ -69,8 +69,7 @@ class Channel(DeletionProtectionMixin, models.Model):
         return '{}'.format(self.name)
 
 
-class PartnerContract(PartnerContractCapsMixin,
-                      PartnerContractSuppressionMixin,
+class PartnerContract(PartnerContractSuppressionMixin,
                       PartnerContractPingBackMixin,
                       ContractBillingIdMixin,
                       ContractFormMixin,

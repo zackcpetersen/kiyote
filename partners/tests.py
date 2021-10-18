@@ -278,22 +278,14 @@ class PartnerContractTests(TenantTestCase):
         # day_cap_leads_sold_count
         self.assertEqual(self.partner_contract.day_cap_leads_sold_count(
             DayCap.objects.get(date=self.day_date.date())), 10)
-        # lead_count_by_month_queryset
-        self.assertEqual(
-            self.partner_contract.lead_count_by_month_queryset(
-                1, self.month_date)[0]['leads'], 10)
-        # lead_count_by_day_queryset
-        self.assertEqual(
-            self.partner_contract.lead_count_by_day_queryset(
-                1, self.day_date)[0]['leads'], 10)
         # sold_leads_count_by_month_queryset
         self.assertEqual(
             self.partner_contract.sold_leads_by_month_queryset(
-                1, self.month_date)[0]['leads'], 10)
+                1, self.month_date)[0]['sold'], 10)
         # sold_leads_count_by_day_queryset
         self.assertEqual(
             self.partner_contract.sold_leads_by_day_queryset(
-                1, self.day_date)[0]['leads'], 10)
+                1, self.day_date)[0]['sold'], 10)
 
         # is_capped for partner contract
         self.assertTrue(self.partner_contract.is_capped(date=self.day_date)[0])

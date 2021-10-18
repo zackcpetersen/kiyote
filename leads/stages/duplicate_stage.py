@@ -30,13 +30,11 @@ class DuplicateStage(StageInterface):
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             transaction.response = "Dupe check failed for leads {}".format(
                 leads)
-            print(transaction.response)
             transaction.status = TRANSACTION_STATUS_FAILED
             transaction.save()
             return False, DuplicateTransactionSerializer(transaction).data
         else:
             transaction.response = "Dupe check passed."
-            print(transaction.response)
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             transaction.status = TRANSACTION_STATUS_SUCCESS
             transaction.save()

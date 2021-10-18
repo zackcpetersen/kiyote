@@ -11,8 +11,7 @@ from buyers import constants as buyer_constants
 from buyers.exceptions import BuyerGroupDuplicateLeadException, OfferDataRequiredException, \
     ValidProductRequiredException
 from buyers.mixins import BuyerContractChannelMixin, BuyerContractFormMixin, \
-    BuyerContractCapsMixin, ContractSuppressionMixin, ContractGeosMixin, \
-    OfferContractCapsMixin, SisterBrandMixin, \
+    ContractSuppressionMixin, ContractGeosMixin, SisterBrandMixin, \
     MinimumRplMixin
 from contracts.mixins import ContractBillingIdMixin, ContractDeliveriesMixin
 from contracts.models import Contract
@@ -62,10 +61,8 @@ class BuyerGroup(TimestampMixin, DeletionProtectionMixin, models.Model):
 
 
 class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
-                    BuyerContractFormMixin, BuyerContractCapsMixin,
-                    ContractSuppressionMixin, ContractGeosMixin,
-                    SisterBrandMixin, MinimumRplMixin, ContractBillingIdMixin,
-                    Contract):
+                    BuyerContractFormMixin, ContractSuppressionMixin, ContractGeosMixin,
+                    SisterBrandMixin, MinimumRplMixin, ContractBillingIdMixin, Contract):
     buyer_group = models.ForeignKey(BuyerGroup, null=True,
                                     blank=True, on_delete=models.PROTECT)
     revenue_method = models.ForeignKey('deliveries.BuyerDelivery', null=True,
@@ -114,17 +111,16 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
     def is_vendable(self, data, postal_code, partner_contract):
         is_suppressed, suppression_exceptions = self.is_suppressed(
             partner_contract, check_ancestors=False)
-        buyer_contract_is_capped, buyer_contract_caps_exceptions = self.is_capped(
-            check_ancestors=False)
+        buyer_contract_is_capped, buyer_contract_caps_exceptions = self.is_capped()
         contract_relation_is_capped, contract_relation_caps_exceptions = self.get_contract_relation_caps(
             partner_contract)
         is_sister_brand, sister_brand_exceptions = self.is_sister_brand(data)
+        # TODO add inherited RPL on buyer contracts
         is_below_minimum_rpl, minimum_rpl_exceptions = self.is_below_minimum_rpl(
             partner_contract, self.rpl)
         is_form_valid, forms_exceptions = self.search_form_is_valid(
             data, check_ancestors=False)
-        has_location, geos_exceptions = self.has_location(
-            postal_code, check_ancestors=False)
+        has_location, geos_exceptions = self.has_location(postal_code)
         buyer_group_dupe, buyer_group_exceptions = self.check_leads_in_buyer_group(
             data.get('email'))
         channel_allowed, channel_exceptions = self.check_channels(
@@ -169,8 +165,7 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
         return False, []
 
 
-class OfferContract(BuyerContractFormMixin, OfferContractCapsMixin,
-                    ContractSuppressionMixin, ContractGeosMixin,
+class OfferContract(BuyerContractFormMixin, ContractSuppressionMixin, ContractGeosMixin,
                     SisterBrandMixin, Contract):
     parent = TreeForeignKey(BuyerContract,
                             on_delete=models.CASCADE,
@@ -187,13 +182,11 @@ class OfferContract(BuyerContractFormMixin, OfferContractCapsMixin,
     def is_vendable(self, data, postal_code, partner_contract):
         is_suppressed, suppression_exceptions = self.is_suppressed(
             partner_contract, check_ancestors=False)
-        is_capped, caps_exceptions = self.is_capped(
-            check_ancestors=False)
+        is_capped, caps_exceptions = self.is_capped()
         is_sister_brand, sister_brand_exceptions = self.is_sister_brand(data)
         is_form_valid, forms_exceptions = self.search_form_is_valid(
             data, check_ancestors=False)
-        has_location, geos_exceptions = self.has_location(
-            postal_code, check_ancestors=False)
+        has_location, geos_exceptions = self.has_location(postal_code)
         vendability = all([is_form_valid,
                            not is_suppressed,
                            not is_capped,

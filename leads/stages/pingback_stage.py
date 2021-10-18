@@ -26,7 +26,6 @@ class PingBackStage(StageInterface):
                 ping_back, response = partner_contract.ping_back(lead)
             except Exception as e:
                 transaction.response = str(e)
-                print(transaction.response)
                 transaction.completed_at = datetime.datetime.now()
                 transaction.status = TRANSACTION_STATUS_FAILED
                 transaction.save()
@@ -34,14 +33,12 @@ class PingBackStage(StageInterface):
 
             if ping_back:
                 transaction.response = str(response)
-                print(transaction.response)
                 transaction.completed_at = datetime.datetime.now()
                 transaction.status = TRANSACTION_STATUS_SUCCESS
                 transaction.save()
                 return True, PingBackTransactionSerializer(transaction).data
             else:
                 transaction.response = "No ping back found in partner contracts."
-                print(transaction.response)
                 transaction.completed_at = datetime.datetime.now()
                 transaction.status = TRANSACTION_STATUS_SKIPPED
                 transaction.save()

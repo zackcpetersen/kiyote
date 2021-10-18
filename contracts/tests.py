@@ -349,14 +349,6 @@ class ContractTests(TenantTestCase):
         # day_cap_leads_sold_count
         self.assertEqual(self.contract_relation.day_cap_leads_sold_count(
             DayCap.objects.get(date=self.day_date.date())), 5)
-        # lead_count_by_month_queryset
-        self.assertEqual(
-            self.contract_relation.lead_count_by_month_queryset(
-                1, self.month_date.date())[0]['leads'], 5)
-        # lead_count_by_day_queryset
-        self.assertEqual(
-            self.contract_relation.lead_count_by_day_queryset(
-                1, self.day_date.date())[0]['leads'], 5)
         # sold_leads_count_by_month_queryset
         self.assertEqual(
             self.contract_relation.sold_leads_by_month_queryset(
