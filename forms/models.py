@@ -409,7 +409,7 @@ class BooleanField(Field):
     def clone_base_field(cls, form, order, base_field):
         return cls.objects.create(base_field=base_field, form=form,
                                   label=base_field.label, mapping=base_field.name,
-                                  type=base_field.type, order=order)
+                                  type=base_field.type, order=order, required=base_field.required)
 
     def generate(self, initial=None, required=True):
         return django_forms.BooleanField(label=self.label,
