@@ -7,6 +7,8 @@ from contracts.api.serializers import TagSerializer
 from deliveries.api.serializers import BuyerDeliverySerializer
 from forms.api.serializers import FormSerializer
 
+from django.db.models import Value
+
 
 class BuyerIdNameSerializer(serializers.Serializer):
     id = serializers.IntegerField()
@@ -27,6 +29,17 @@ class OfferUrlSerializer(serializers.ModelSerializer):
     class Meta:
         model = OfferUrl
         fields = ['id', 'buyer_contract', 'website_url', 'offer_uri']
+
+
+class OfferUrlPortalSerializer(serializers.ModelSerializer):
+    offer_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Portal
+        fields = ['name', 'offer_url']
+
+    def get_offer_url(self, portal):
+        return portal.url(offer_id=portal.offer_id)
 
 
 class OfferContractSerializer(serializers.ModelSerializer):
@@ -58,11 +71,8 @@ class OfferContractSerializer(serializers.ModelSerializer):
             include_self=True), many=True).data
 
     def get_offer_urls(self, offercontract):
-        portals = Portal.objects.all()
-        offer_urls = []
-        for portal in portals:
-            offer_urls.append(portal.url(offercontract.id))
-        return offer_urls
+        portals = Portal.objects.all().annotate(offer_id=Value(offercontract.id))
+        return OfferUrlPortalSerializer(portals, many=True).data
 
 
 class BuyerContractGroupSerializer(serializers.ModelSerializer):
