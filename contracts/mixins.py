@@ -1,18 +1,11 @@
-import datetime
-import pytz
-
-from dateutil.relativedelta import relativedelta
 from django.db import models
-from django.db.models import Count
-from django.db.models.functions import TruncDay, TruncMonth
 from django.db.models.signals import pre_save
 from django.dispatch import receiver
 
-from caps.models import Caps
 from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
+from deliveries.models import Deliveries
 from forms.models import Form
-from leads.models import Lead
 
 # LEAVE IMPORTED TYPES EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
 from buyers.preprocessors import *
@@ -70,7 +63,7 @@ class ContractFormMixin(models.Model):
         abstract = True
 
     def save(self, *args, **kwargs):
-        if not self.form:
+        if self.form is None:
             self.form = Form.objects.create()
         super(ContractFormMixin, self).save(*args, **kwargs)
 
@@ -100,169 +93,12 @@ class ContractDeliveriesMixin:
         class_name = self.__class__.__name__
         if class_name in ['BuyerContract', 'ApiIntegrationContract']:
             deliveries = []
-            # ancestors = self.get_ancestors(ascending=True, include_self=True).prefetch_related('deliveries', 'inherited_status')
+            ancestor_deliveries = self.get_ancestors(ascending=True, include_self=True).filter(
+                deliveries__isnull=False).values_list('deliveries__pk', flat=True)
 
-            for ancestor in self.get_ancestors(ascending=True, include_self=True):
-                if ancestor.deliveries.exists():
-                    for delivery in ancestor.deliveries.all().order_by('order'):
-                        testing = True if ancestor.inherited_status == contract_constants.STATUS_TESTING else False
-                        delivery_instance = eval(delivery.type)(lead_data, delivery, testing=testing)
-                        deliveries.append(delivery_instance.deliver())
+            for delivery in Deliveries.objects.filter(pk__in=ancestor_deliveries).order_by('order'):
+                testing = True if delivery.get_delivery_contract.inherited_status == contract_constants.STATUS_TESTING else False
+                delivery_instance = eval(delivery.type)(lead_data, delivery, testing=testing)
+                deliveries.append(delivery_instance.deliver())
             return deliveries
         raise NotImplementedError('Deliveries mixin can only be used on Buyer and Api Integration Contracts')
-
-
-class ContractRelationCapsMixin(models.Model):
-    caps = models.OneToOneField(Caps,
-                                on_delete=models.SET_NULL,
-                                null=True,
-                                blank=True,
-                                related_name='caps_contract_relation')
-
-    class Meta:
-        abstract = True
-
-    def save(self, *args, **kwargs):
-        if self.caps is None:  # see Caps.__bool__ method
-            self.caps = Caps.objects.create()
-        super(ContractRelationCapsMixin, self).save(*args, **kwargs)
-
-    def is_capped(self, date=None):
-        date = datetime.datetime.now() if date is None else date
-
-        if self.caps:
-            month_cap_result, month_exceptions = self.month_cap_is_capped(
-                date=date)
-            day_cap_result, day_exceptions = self.day_cap_is_capped(
-                date=date)
-            return any(
-                [month_cap_result, day_cap_result]
-            ), month_exceptions + day_exceptions
-
-        return False, []
-
-    def month_cap_is_capped(self, date):
-        try:
-            month_cap = self.caps.monthcap_set.get(date=date)
-            leads = self.month_cap_leads_sold_count(month_cap)
-            if leads >= month_cap.limit:
-                return True, [contract_exceptions.ContractRelationIsCappedException(
-                    leads, month_cap)]
-            else:
-                return False, []
-
-        except models.ObjectDoesNotExist:
-            return False, []
-
-    def day_cap_is_capped(self, date):
-        try:
-            day_cap = self.caps.daycap_set.get(date=date)
-            leads = self.day_cap_leads_sold_count(day_cap)
-            if leads >= day_cap.limit:
-                return True, [contract_exceptions.ContractRelationIsCappedException(
-                    leads, day_cap)]
-            else:
-                return False, []
-
-        except models.ObjectDoesNotExist:
-            return False, []
-
-    def date_lower(self, months, date):
-        date_time = self.convert_to_datetime(date)
-        return date_time.replace(day=1) - relativedelta(
-            months=months)
-
-    # returns queryset of all days in range and the leads associated with them
-    def lead_count_by_day_queryset(self, months, date):
-        return Lead.objects.filter(
-            created_at__gte=self.date_lower(months, date),
-            offer__contract__parent__in=self.buyer_contract.get_descendants(
-                include_self=True),
-            campaign__contract__in=self.partner_contract.get_descendants(
-                include_self=True)
-        ).annotate(
-            lead_date=TruncDay('created_at')).values(
-            'lead_date').annotate(leads=Count('id')).values(
-            'lead_date', 'leads')
-
-    # returns queryset of all months in range and the leads associated with them
-    def lead_count_by_month_queryset(self, months, date):
-        return Lead.objects.filter(
-            created_at__gte=self.date_lower(months, date),
-            offer__contract__parent__in=self.buyer_contract.get_descendants(
-                include_self=True),
-            campaign__contract__in=self.partner_contract.get_descendants(
-                include_self=True)
-        ).annotate(
-            lead_date=TruncMonth('created_at')).values(
-            'lead_date').annotate(leads=Count('id')).values(
-            'lead_date', 'leads')
-
-    def month_cap_leads_count(self, month_cap):
-        return Lead.objects.filter(
-            offer__contract__parent__in=self.buyer_contract.get_descendants(
-                include_self=True),
-            campaign__contract__in=self.partner_contract.get_descendants(
-                include_self=True),
-            created_at__month=month_cap.date.month,
-            created_at__year=month_cap.date.year).count()
-
-    def day_cap_leads_count(self, day_cap):
-        return Lead.objects.filter(
-            offer__contract__parent__in=self.buyer_contract.get_descendants(
-                include_self=True),
-            campaign__contract__in=self.partner_contract.get_descendants(
-                include_self=True),
-            created_at__year=day_cap.date.year,
-            created_at__month=day_cap.date.month,
-            created_at__day=day_cap.date.day).count()
-
-    # returns queryset of all days in range and the leads associated with them
-    def sold_leads_by_day_queryset(self, months, date):
-        return Lead.objects.filter(
-            sold_at__gte=self.date_lower(months, date),
-            offer__contract__parent__in=self.buyer_contract.get_descendants(
-                include_self=True),
-            campaign__contract__in=self.partner_contract.get_descendants(
-                include_self=True)
-        ).annotate(
-            sold_date=TruncDay('sold_at')).values(
-            'sold_date').annotate(sold=Count('id')).values(
-            'sold_date', 'sold')
-
-    # returns queryset of all months in range and the leads associated with them
-    def sold_leads_by_month_queryset(self, months, date):
-        return Lead.objects.filter(
-            sold_at__gte=self.date_lower(months, date),
-            offer__contract__parent__in=self.buyer_contract.get_descendants(
-                include_self=True),
-            campaign__contract__in=self.partner_contract.get_descendants(
-                include_self=True)
-        ).annotate(
-            sold_date=TruncMonth('sold_at')).values(
-            'sold_date').annotate(sold=Count('id')).values(
-            'sold_date', 'sold')
-
-    def month_cap_leads_sold_count(self, month_cap):
-        return Lead.objects.filter(
-            offer__contract__parent__in=self.buyer_contract.get_descendants(
-                include_self=True),
-            campaign__contract__in=self.partner_contract.get_descendants(
-                include_self=True),
-            sold_at__month=month_cap.date.month,
-            sold_at__year=month_cap.date.year).count()
-
-    def day_cap_leads_sold_count(self, day_cap):
-        return Lead.objects.filter(
-            offer__contract__parent__in=self.buyer_contract.get_descendants(
-                include_self=True),
-            campaign__contract__in=self.partner_contract.get_descendants(
-                include_self=True),
-            sold_at__year=day_cap.date.year,
-            sold_at__month=day_cap.date.month,
-            sold_at__day=day_cap.date.day).count()
-
-    @staticmethod
-    def convert_to_datetime(date):
-        # Takes date object and converts to datetime with tzinfo
-        return datetime.datetime(date.year, date.month, date.day, tzinfo=pytz.UTC)

@@ -37,22 +37,9 @@ CELERY_RESULT_BACKEND = 'redis://redis:6379'
 CELERY_CACHE_BACKEND = 'django-cache'
 CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
 
-CELERY_TASK_ROUTES = {
-    'leads.stages.TestEmailStage.process': {'queue': 'submits'},
-    'leads.stages.CapStage.process': {'queue': 'submits'},
-    'leads.stages.ChannelStage.process': {'queue': 'submits'},
-    'leads.stages.DeliveryStage.process': {'queue': 'submits'},
-    'leads.stages.DuplicateStage.process': {'queue': 'submits'},
-    'leads.stages.FormStage.process': {'queue': 'submits'},
-    'leads.stages.GeoStage.process': {'queue': 'submits'},
-    'leads.stages.GroupStage.process': {'queue': 'submits'},
-    'leads.stages.PingBackStage.process': {'queue': 'submits'},
-    'leads.stages.RevenueStage.process': {'queue': 'submits'},
-    'leads.stages.SuppressionStage.process': {'queue': 'submits'},
-}
-
-
 USE_ELASTIC = False
+# TODO this url still needs testing
+ELASTIC_SEARCH_URL = 'elasticsearch://localhost:9200'
 
 # Email Settings
 EMAIL_HOST = 'smtp.gmail.com'

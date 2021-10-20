@@ -436,6 +436,16 @@ class DuplicateFieldExceptionTest(TenantTestCase):
             label='Option Field 1',
             description='Option Field 1',
             type=constants.FIELD_TYPE_SELECT)
+        self.base_hidden_field = form_models.BaseHiddenField.objects.create(
+            name='hidden-field-1',
+            label='Hidden Field 1',
+            description='Hidden Field 1',
+            type=constants.FIELD_TYPE_HIDDEN)
+        self.base_boolean_field = form_models.BaseBooleanField.objects.create(
+            name='boolean-field-1',
+            label='Boolean Field 1',
+            description='Boolean Field 1',
+            type=constants.FIELD_TYPE_RADIO)
 
     def test_duplicate_option_field_exception(self):
         form_models.OptionField.objects.create(label='Option Test Field 1',
@@ -464,6 +474,34 @@ class DuplicateFieldExceptionTest(TenantTestCase):
                                      deliver=True,
                                      form=self.buyer_contract.form,
                                      base_field=self.base_text_field)
+
+    def test_duplicate_boolean_field_exception(self):
+        form_models.BooleanField.objects.create(label='Boolean Test Field 1',
+                                 mapping='boolean-test-field-1',
+                                 deliver=True,
+                                 form=self.buyer_contract.form,
+                                 base_field=self.base_boolean_field)
+
+        with self.assertRaises(contract_exceptions.ContractDuplicateFieldException):
+            form_models.BooleanField.objects.create(label='Boolean Test Field 1',
+                                     mapping='boolean-test-field-1',
+                                     deliver=True,
+                                     form=self.buyer_contract.form,
+                                     base_field=self.base_boolean_field)
+
+    def test_duplicate_hidden_field_exception(self):
+        form_models.HiddenField.objects.create(label='Hidden Test Field 1',
+                                                mapping='hidden-test-field-1',
+                                                deliver=True,
+                                                form=self.buyer_contract.form,
+                                                base_field=self.base_hidden_field)
+
+        with self.assertRaises(contract_exceptions.ContractDuplicateFieldException):
+            form_models.HiddenField.objects.create(label='Hidden Test Field 1',
+                                                    mapping='hidden-test-field-1',
+                                                    deliver=True,
+                                                    form=self.buyer_contract.form,
+                                                    base_field=self.base_hidden_field)
 
 
 class AddDeleteFormFieldsBulkTest(TenantTestCase):

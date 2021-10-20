@@ -1,3 +1,4 @@
+from django.db import IntegrityError
 from rest_framework import mixins
 from rest_framework import views, viewsets
 from rest_framework.response import Response
@@ -6,8 +7,8 @@ from rest_framework.permissions import AllowAny
 from accounts.permissions import IsAdmin
 from leads.api import serializers as lead_serializers
 from leads.controllers import LeadCreationController, LeadStageController
-from leads.exceptions import SubmissionException
-from leads.forms import LeadDirectSubmissionForm, LeadSubmitForm
+from leads.exceptions import RegexPieceIntegrityError, SubmissionException
+from leads.forms import LeadDirectSubmissionForm, LeadSubmitForm, ReasonMappingRegexPieceForm, RestartStagesForm
 from leads import models as lead_models
 
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
@@ -51,6 +52,22 @@ class DirectSubmissionView(BaseSubmissionView):
         return Response(status=400, data=form.errors)
 
 
+class RestartStagesView(views.APIView):
+    def post(self, request):
+        form = RestartStagesForm(request.data)
+        if form.is_valid():
+            valid_transactions = form.cleaned_data.get('transactions')
+            if valid_transactions:
+                stages = form.cleaned_data.get('stages')
+                stage_controller = LeadStageController(lead=form.cleaned_data['lead'],
+                                                       stages=None, async_stages=stages)
+                stage_controller.execute_stages()
+                return Response(status=200, data={'stages': '{} are now queued'.format(
+                    [stage[3] for stage in stages])})
+            return Response(status=409, data={'stages': 'Successful stages cannot be re-run!'})
+        return Response(status=400, data=form.errors)
+
+
 class LeadRetrieveUpdateViewSet(viewsets.GenericViewSet,
                                 mixins.RetrieveModelMixin,
                                 mixins.UpdateModelMixin):
@@ -85,6 +102,31 @@ class ReasonMappingViewSet(viewsets.ModelViewSet):
 
     queryset = lead_models.ReasonMapping.objects.all()
     serializer_class = lead_serializers.ReasonMappingSerializer
+
+
+class ReasonMappingRegexPieceView(views.APIView):
+    permission_classes = [IsAdmin]
+
+    def post(self, request):
+        form = ReasonMappingRegexPieceForm(data=request.data)
+        if form.is_valid():
+            reason = form.cleaned_data.get('reason')
+            delivery = form.cleaned_data.get('delivery')
+            reason_mapping = lead_models.ReasonMapping.objects.create(reason=reason,
+                                                                      delivery=delivery)
+            bulk_create_regex_pieces = form.cleaned_data.get('regex_pieces')
+
+            for regex_piece in bulk_create_regex_pieces:
+                regex_piece.reason_mapping = reason_mapping
+
+            try:
+                created = lead_models.RegexPiece.objects.bulk_create(bulk_create_regex_pieces)
+            except IntegrityError as e:
+                raise RegexPieceIntegrityError(str(e))
+
+            serializer = lead_serializers.ReasonMappingSerializer(reason_mapping)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
 
 
 class TransactionViewSet(viewsets.ReadOnlyModelViewSet):
@@ -181,3 +223,4 @@ class TestLeadTransactionViewset(viewsets.ReadOnlyModelViewSet):
 
     queryset = lead_models.TestEmailTransaction.objects.all()
     serializer_class = lead_serializers.TestEmailTransactionSerializer
+

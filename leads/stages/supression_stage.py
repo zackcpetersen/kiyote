@@ -25,14 +25,12 @@ class SuppressionStage(StageInterface):
         if not is_suppressed:
             transaction.response = "{} {} or ancestor is not suppressed for {}".format(
                 contract.__class__.__name__, contract.pk, partner_contract.pk)
-            print(transaction.response)
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             transaction.status = TRANSACTION_STATUS_SUCCESS
             transaction.save()
             return True, SuppressionTransactionSerializer(transaction).data
         else:
             transaction.response = str(exceptions)
-            print(transaction.response)
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             transaction.status = TRANSACTION_STATUS_FAILED
             transaction.save()

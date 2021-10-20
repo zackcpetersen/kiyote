@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from buyers.api.serializers import OfferSerializer
+from deliveries.api.serializers import DeliveryRelatedSerializer
 from integrations.api.serializers import IntegrationSearchSerializer
 from leads import models as lead_models
 from search.api.serializers import ParentSearchSerializer
@@ -86,6 +87,8 @@ class PingBackTransactionSerializer(serializers.ModelSerializer):
 
 
 class DeliveryTransactionSerializer(serializers.ModelSerializer):
+    delivery = DeliveryRelatedSerializer()
+
     class Meta:
         model = lead_models.DeliveryTransaction
         fields = '__all__'
@@ -203,15 +206,17 @@ class ReasonSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class ReasonMappingSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = lead_models.ReasonMapping
-        fields = '__all__'
-
-
 class RegexPieceSerializer(serializers.ModelSerializer):
     class Meta:
         model = lead_models.RegexPiece
+        fields = '__all__'
+
+
+class ReasonMappingSerializer(serializers.ModelSerializer):
+    regex_pieces = RegexPieceSerializer(many=True, required=False)
+
+    class Meta:
+        model = lead_models.ReasonMapping
         fields = '__all__'
 
 

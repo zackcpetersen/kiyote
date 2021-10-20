@@ -23,14 +23,12 @@ class BuyerGroupStage(StageInterface):
             lead.lead_data.get('email'))
         if buyer_group_dupe:
             transaction.response = str(buyer_group_exceptions)
-            print(transaction.response)
             transaction.completed_at = datetime.datetime.now()
             transaction.status = TRANSACTION_STATUS_FAILED
             transaction.save()
             return False, BuyerGroupTransactionSerializer(transaction).data
         else:
             transaction.response = "BuyerGroup dupe not found for {}".format(lead.lead_data.get('email'))
-            print(transaction.response)
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             transaction.status = TRANSACTION_STATUS_SUCCESS
             transaction.save()

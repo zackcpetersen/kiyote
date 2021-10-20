@@ -12,4 +12,5 @@ class GeoCsvHandler(object):
         file_data = csv.reader(io.StringIO(decoded_file, newline=None))
         locations_list = self.locations_list
         for row in file_data:
-            locations_list.append(row[0].lower())
+            if len(row):
+                locations_list.append(row[0].lower())

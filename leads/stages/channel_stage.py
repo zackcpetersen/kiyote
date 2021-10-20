@@ -25,14 +25,12 @@ class ChannelStage(StageInterface):
         if allowed:
             transaction.response = "Channels Allowed with {}, {}".format(
                 contract, partner_contract)
-            print(transaction.response)
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             transaction.status = TRANSACTION_STATUS_SUCCESS
             transaction.save()
             return True, ChannelTransactionSerializer(transaction).data
 
         transaction.response = str(exceptions)
-        print(transaction.response)
         transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
         transaction.status = TRANSACTION_STATUS_FAILED
         transaction.save()

@@ -58,10 +58,9 @@ class Location(MPTTModel):
 class LocationSetHashManager(models.Manager):
     def get_or_create_by_set(self, location_qs):
         location_hash, location_set = self.hash_location_set(location_qs)
-        new_location_set = location_set
         for ls_hash in self.filter(hash_str=location_hash):
             existing_set = set(json.loads(ls_hash.locations_json))
-            if new_location_set == existing_set:
+            if location_set == existing_set:
                 return ls_hash
 
         # No existing hash matched.
@@ -70,10 +69,9 @@ class LocationSetHashManager(models.Manager):
 
     @staticmethod
     def hash_location_set(location_qs):
-        locations = set(location_qs.values_list('pk', flat=True))
-        location_strings = [str(loc) for loc in sorted(locations)]
+        locations = set([str(loc) for loc in location_qs.values_list('pk', flat=True).order_by('pk')])
         h = hashlib.sha1()
-        h.update(",".join(location_strings).encode())
+        h.update(",".join(locations).encode())
         return h.hexdigest(), locations
 
 

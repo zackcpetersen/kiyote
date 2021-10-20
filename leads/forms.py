@@ -1,6 +1,9 @@
 from django import forms
+from django.forms.utils import ErrorDict
 
 from buyers.models import Offer, OfferContract
+from leads import constants as lead_constants
+from leads import models as lead_models
 from partners.models import Campaign
 from search.models import ParentSearch
 
@@ -60,3 +63,60 @@ class LeadSubmitForm(forms.Form):
             custom_clean_data['external_search'] = self.cleaned_data.get('external_search').id
 
         return custom_clean_data
+
+
+class RestartStagesForm(forms.Form):
+    lead = forms.ModelChoiceField(queryset=lead_models.Lead.objects.all())
+    transactions = forms.ModelMultipleChoiceField(queryset=lead_models.Transaction.objects.all())
+
+    def clean_transactions(self):
+        stages_to_run = []
+        valid_transactions = self.cleaned_data.get('transactions').filter(
+                status__in=[lead_constants.TRANSACTION_STATUS_FAILED, lead_constants.TRANSACTION_STATUS_SKIPPED])
+        for transaction in valid_transactions:
+            for stage in lead_constants.INTERNAL_STAGE_ORDER:
+                if transaction.type in stage:
+                    stages_to_run.append(stage)
+
+        self.cleaned_data['stages'] = sorted(stages_to_run, key=lambda x: x[0])
+        return valid_transactions
+
+
+class ReasonMappingRegexPieceForm(forms.Form):
+    reason = forms.ModelChoiceField(queryset=lead_models.Reason.objects.all())
+    delivery = forms.ModelChoiceField(queryset=lead_models.Deliveries.objects.all())
+    regex = forms.JSONField()
+
+    def clean(self):
+        regex_pieces = self.data.get('regex')
+        bulk_create_pieces = []
+        form_errors = []
+        for regex_piece in regex_pieces:
+            if isinstance(regex_piece, dict):
+                regex_form = RegexPieceForm(regex_piece)
+                if regex_form.is_valid():
+                    bulk_create_pieces.append(lead_models.RegexPiece(regex_type=regex_piece['regex_type'],
+                                                                     regex_pattern=regex_piece['regex_pattern'],
+                                                                     order=regex_piece['order']))
+                else:
+                    form_errors.append(self.format_form_errors(regex_form.errors))
+            else:
+                self.add_error('regex', 'regex_pieces must be a list of dictionaries')
+        if form_errors:
+            self.add_error('regex', form_errors)
+
+        if not self.errors:
+            self.cleaned_data['regex_pieces'] = bulk_create_pieces
+
+    @staticmethod
+    def format_form_errors(errors):
+        if errors and isinstance(errors, ErrorDict):
+            return [[key, val] for key, val in errors.items()]
+
+
+class RegexPieceForm(forms.ModelForm):
+    reason_mapping = forms.ModelChoiceField(queryset=lead_models.ReasonMapping.objects.all(), required=False)
+
+    class Meta:
+        model = lead_models.RegexPiece
+        fields = "__all__"
