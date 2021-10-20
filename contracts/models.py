@@ -114,7 +114,6 @@ class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledSt
         Returns all inherited injected fields including self
         """
         contract, class_name = self.get_contract_type()
-        # this also did not decrease the number of queries
         ancestors = contract.get_ancestors(include_self=True).prefetch_related('form__injected_fields')
         injected_field_pks = ancestors.filter(form__injected_fields__isnull=False).values_list(
             'form__injected_fields__pk', flat=True)

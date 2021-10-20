@@ -154,8 +154,6 @@ class Form(models.Model):
 
     def generate_injected_fields(self, lead):
         mapped_data = {}
-        # can we do the same here?
-        # injected_fields = self.injected_fields.filter()
         for field in self.get_inherited_injected_fields():
             processed_value = field.get_injected_field_type.process(lead)
             mapped_data.update({field.key: processed_value})

@@ -412,8 +412,8 @@ class InjectedFieldTests(TenantTestCase):
             pk__in=[email_injected_field.pk, created_at_injected_field.pk])
 
         actual_fields = child_buyer.form.get_inherited_injected_fields()
-        self.assertEqual(list(expected_fields.values_list('pk', flat=True)),
-                         list(actual_fields.values_list('pk', flat=True)))
+        self.assertEqual(set(expected_fields.values_list('pk', flat=True)),
+                         set(actual_fields.values_list('pk', flat=True)))
 
 
 class DuplicateFieldExceptionTest(TenantTestCase):
