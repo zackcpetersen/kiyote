@@ -102,9 +102,7 @@ class BuyerContractSerializer(serializers.ModelSerializer):
         return buyer_contract.inherited_channels.values_list('pk', flat=True)
 
     def get_offer_contracts(self, buyer_contract):
-        return OfferContract.objects.filter(
-            parent=buyer_contract
-        ).values_list('pk', flat=True)
+        return buyer_contract.offer_contracts.values_list('pk', flat=True)
 
     def get_ancestors(self, contract):
         # Returns a DESCENDING list of contract ancestors

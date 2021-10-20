@@ -143,6 +143,13 @@ class BuyerContractFormMixin(models.Model):
                         self, ancestor,
                         ancestor_field.get_type_field.base_field.name)
 
+        # for ancestor in ancestors:
+        #     intersection = set(ancestor.forms.fields).intersection(set(base_form_fields))
+        #     if intersection:
+        #         raise buyer_exceptions.ContractDuplicateFieldException(
+        #             self, ancestor,
+        #             list(intersection).get_type_field.base_field.name)
+
     def search_form_is_valid(self, data, check_ancestors=True):
         if check_ancestors:
             vendability = []
@@ -150,6 +157,7 @@ class BuyerContractFormMixin(models.Model):
             the_ansc = [ancestor.search_form_is_valid(data, False)
                         for ancestor in
                         self.get_ancestors(ascending=True, include_self=True)]
+            # also calls methods in python
             for is_vendable, exceptions in the_ansc:
                 vendability.append(is_vendable)
                 exceptions.extend(exceptions)
@@ -433,7 +441,7 @@ class ContractGeosMixin(models.Model):
         contract, class_name = self.get_contract_type()
         if class_name in ['BuyerContract', 'OfferContract']:
             contracts = contract.get_ancestors(include_self=True).filter(
-                geo__locations__isnull=False).distinct()
+                geo__locations__isnull=False).distinct() #.prefetch_related("geos__locations")
             inherited_locations = Location.objects.none()
             for contract in contracts:
                 inherited_locations |= contract.geo.locations.annotate(

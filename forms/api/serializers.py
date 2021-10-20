@@ -4,6 +4,7 @@ from rest_framework import serializers
 
 from buyers.models import BuyerContract, OfferContract
 from integrations.models import ApiIntegrationContract
+from forms import constants as form_constants
 from forms import models as form_models
 from buyers.models import BuyerContract, OfferContract
 
@@ -112,13 +113,23 @@ class BaseFormSerializer(serializers.ModelSerializer):
         Otherwise boolean field additional form content would be grouped separately
         """
         representation = []
+        additional_form_content_pks = []
         if hasattr(form, 'additional_form_content'):
-            representation.extend(AdditionalFormContentSerializer(form.additional_form_content, many=True).data)
-        for field in form.get_inherited_fields():
-            if isinstance(field.get_type_field, form_models.BooleanField):
-                if field.booleanfield.additional_form_content.exists():
-                    representation.extend(AdditionalFormContentDoubleOptInSerializer(
-                        field.booleanfield.additional_form_content, many=True).data)
+            additional_form_content_pks.extend(form.additional_form_content.values_list('id', flat=True))
+            # representation.extend(AdditionalFormContentSerializer(form.additional_form_content, many=True).data)
+
+        additional_form_content_pks.extend(form.get_inherited_fields().filter(
+            type=form_constants.FIELD_TYPE_CHECKBOX,
+            booleanfield__additional_form_content__isnull=False).values_list(
+            'booleanfield__additional_form_content__pk', flat=True))
+        additional_form_content = form_models.AdditionalFormContent.objects.filter(pk__in=additional_form_content_pks)
+        representation.extend(AdditionalFormContentSerializer(additional_form_content, many=True).data)
+
+        # for field in form.get_inherited_fields():
+        #     if isinstance(field.get_type_field, form_models.BooleanField):
+        #         if field.booleanfield.additional_form_content.exists():
+        #             representation.extend(AdditionalFormContentDoubleOptInSerializer(
+        #                 field.booleanfield.additional_form_content, many=True).data)
         return representation
 
 

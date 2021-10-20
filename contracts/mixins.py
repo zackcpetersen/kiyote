@@ -100,6 +100,8 @@ class ContractDeliveriesMixin:
         class_name = self.__class__.__name__
         if class_name in ['BuyerContract', 'ApiIntegrationContract']:
             deliveries = []
+            # ancestors = self.get_ancestors(ascending=True, include_self=True).prefetch_related('deliveries', 'inherited_status')
+
             for ancestor in self.get_ancestors(ascending=True, include_self=True):
                 if ancestor.deliveries.exists():
                     for delivery in ancestor.deliveries.all().order_by('order'):

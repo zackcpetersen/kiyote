@@ -153,6 +153,8 @@ class Form(models.Model):
 
     def generate_injected_fields(self, lead):
         mapped_data = {}
+        # can we do the same here?
+        # injected_fields = self.injected_fields.filter()
         for field in self.get_inherited_injected_fields():
             processed_value = field.get_injected_field_type.process(lead)
             mapped_data.update({field.key: processed_value})
@@ -181,7 +183,7 @@ class Form(models.Model):
 
     def generate_hidden_fields(self):
         django_form = django_forms.Form()
-        for field in self.get_inherited_fields().filter(type='hidden'):
+        for field in self.get_inherited_fields().filter(type='hidden').prefetch_related('get_type_field__value'):
             generated_field = field.generate_delivery_field(field.get_type_field.value)
             django_form.fields[field.mapping] = generated_field
         return django_form
@@ -410,6 +412,7 @@ class BooleanField(Field):
         return cls.objects.create(base_field=base_field, form=form,
                                   label=base_field.label, mapping=base_field.name,
                                   type=base_field.type, order=order)
+    # everything is in here already, debug
 
     def generate(self, initial=None, required=True):
         return django_forms.BooleanField(label=self.label,

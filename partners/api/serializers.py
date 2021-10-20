@@ -77,9 +77,12 @@ class PartnerContractSerializer(serializers.ModelSerializer):
         exclude = ['lft', 'rght', 'tree_id', 'level']
 
     def get_campaigns(self, partner_contract):
-        return Campaign.objects.filter(
-            contract=partner_contract
-        ).distinct().values_list('pk', flat=True)
+        # TODO can you return the same info from partner contract?
+        # didn't change the number of queries
+        return partner_contract.campaign_set.values_list('pk',flat=True)
+        # return Campaign.objects.filter(
+        #     contract=partner_contract
+        # ).distinct().values_list('pk', flat=True)
 
     def get_ancestors(self, contract):
         # Returns a DESCENDING list of contract ancestors
