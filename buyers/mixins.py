@@ -143,13 +143,6 @@ class BuyerContractFormMixin(models.Model):
                         self, ancestor,
                         ancestor_field.get_type_field.base_field.name)
 
-        # for ancestor in ancestors:
-        #     intersection = set(ancestor.forms.fields).intersection(set(base_form_fields))
-        #     if intersection:
-        #         raise buyer_exceptions.ContractDuplicateFieldException(
-        #             self, ancestor,
-        #             list(intersection).get_type_field.base_field.name)
-
     def search_form_is_valid(self, data, check_ancestors=True):
         if check_ancestors:
             vendability = []
