@@ -9,6 +9,7 @@ from contracts.models import Vertical
 from locations import constants as location_constants
 from locations.models import Location
 from partners.models import Campaign
+from products.constants import education_constants
 from search import constants as search_constants
 
 
@@ -64,7 +65,7 @@ class SearchEducationForm(SearchForm):
     address = forms.CharField(min_length=5, max_length=100, validators=[RegexValidator(
         regex=search_constants.ADDRESS_REGEX,
         message=search_constants.ADDRESS_MESSAGE)])
-    education_level = forms.ChoiceField(choices=search_constants.EDUCATION_LEVEL)
+    education_level = forms.ChoiceField(choices=education_constants.EDUCATION_LEVEL)
     is_registered_nurse = forms.BooleanField(required=False, initial=False,
                                              label='Are you a registered nurse?')
     is_cna = forms.BooleanField(required=False, initial=False,
@@ -79,13 +80,13 @@ class SearchEducationForm(SearchForm):
     military_status = forms.BooleanField(
         label='Are you affiliated with the military?', required=False)
     learning_location_preference = forms.ChoiceField(
-        choices=search_constants.LEARNING_LOCATION_PREFERENCE)
+        choices=education_constants.LEARNING_LOCATION_PREFERENCE)
     citizenship = forms.BooleanField(
         label='Are you a US Citizen?', required=False)
     start_date = forms.ChoiceField(
-        choices=search_constants.START_DATE)
+        choices=education_constants.START_DATE)
     how_likely_to_enroll = forms.ChoiceField(
-        choices=search_constants.HOW_LIKELY_TO_ENROLL)
+        choices=education_constants.HOW_LIKELY_TO_ENROLL)
     # TODO create toggle (on a contract level?) to make these required -
     #  add clean() methods to check them against partner contract? buyer contract? -
     #  see leadid in SearchForm as well
@@ -93,8 +94,8 @@ class SearchEducationForm(SearchForm):
     xxTrustedFormCertUrl = forms.CharField(max_length=255, required=False)
     optin_leadid = forms.CharField(max_length=255, required=False)
     area_of_interest = forms.ChoiceField(
-        choices=search_constants.AREAS_OF_INTEREST)
-    degree_level = forms.ChoiceField(choices=search_constants.DEGREE_LEVEL)
+        choices=education_constants.AREAS_OF_INTEREST)
+    degree_level = forms.ChoiceField(choices=education_constants.DEGREE_LEVEL)
     signup_url = forms.URLField(required=False)
     referrer_url = forms.CharField(max_length=255, required=False)
 

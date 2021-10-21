@@ -22,9 +22,9 @@ from leads.api.serializers import LeadDataSerializer
 from leads.forms import LeadSubmitForm
 from leads.models import Lead
 from partners.models import Campaign, Channel, PartnerContract
+from products.constants import education_constants
 from products.models.core_models import Brand
 from products.models.education_models import Campus, EducationProduct
-from search import constants as search_constants
 from search.models import ParentSearch
 
 
@@ -183,12 +183,12 @@ class Command(BaseCommand):
             brand=self.brand_secondary)
         self.product_main = EducationProduct.objects.create(
             name='Medical Assistant', product_group=self.campus_main,
-            area_of_interest=search_constants.AREAS_OF_INTEREST[8][0],
-            degree_level=search_constants.DEGREE_LEVEL[1][0])
+            area_of_interest=education_constants.AREAS_OF_INTEREST[8][0],
+            degree_level=education_constants.DEGREE_LEVEL[1][0])
         self.product_secondary = EducationProduct.objects.create(
             name='Automotive Technician', product_group=self.campus_main,
-            area_of_interest=search_constants.AREAS_OF_INTEREST[12][0],
-            degree_level=search_constants.DEGREE_LEVEL[0][0])
+            area_of_interest=education_constants.AREAS_OF_INTEREST[12][0],
+            degree_level=education_constants.DEGREE_LEVEL[0][0])
         self.offer_contract_main = OfferContract.objects.create(
             client=self.buyer_client, name='Medical Assistant',
             status=contract_constants.STATUS_ACTIVE, offer_data={'product_id': self.product_main.pk},

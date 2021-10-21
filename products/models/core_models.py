@@ -5,7 +5,7 @@ from PIL import Image as PILImage
 from tempfile import NamedTemporaryFile
 
 from neutron.mixins import DeletionProtectionMixin, TimestampMixin
-from products import constants as product_constants
+from products.constants import product_constants
 
 
 def _get_file_path(self, filename):

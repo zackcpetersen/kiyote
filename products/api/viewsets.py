@@ -3,10 +3,10 @@ from rest_framework.response import Response
 
 from accounts.permissions import IsAdmin
 from products.api.serializers import *
+from products.constants import education_constants
 from products.forms import BannerProductGroupImageBulkDeleteForm
 from products.models.core_models import *
 from products.models.education_models import *
-from search import constants as search_constants
 
 
 class BrandViewSet(viewsets.ModelViewSet):
@@ -101,7 +101,7 @@ class AreaOfInterestView(views.APIView):
     permission_classes = [IsAdmin]
 
     def get(self, request):
-        data = {val: key for key, val in search_constants.AREAS_OF_INTEREST}
+        data = {val: key for key, val in education_constants.AREAS_OF_INTEREST}
         return Response(status=200, data=data)
 
 
@@ -109,7 +109,7 @@ class DegreeLevelView(views.APIView):
     permission_classes = [IsAdmin]
 
     def get(self, request):
-        data = {val: key for key, val in search_constants.DEGREE_LEVEL}
+        data = {val: key for key, val in education_constants.DEGREE_LEVEL}
         return Response(status=200, data=data)
 
 

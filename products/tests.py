@@ -10,6 +10,7 @@ from freezegun import freeze_time
 
 from accounts.models import User
 from contracts import constants as contract_constants
+from products.constants import education_constants
 from products.models.core_models import *
 from products.models.education_models import *
 
@@ -341,8 +342,8 @@ class EducationProductApiTests(TenantTestCase):
             postal_code='84101', phone_type='work', phone_number='8015551234',
             phone_extension='1234', description='longer testing description',
             is_online=False)
-        self.area_of_interest = search_constants.AREAS_OF_INTEREST[8][0]
-        self.degree_level = search_constants.DEGREE_LEVEL[0][0]
+        self.area_of_interest = education_constants.AREAS_OF_INTEREST[8][0]
+        self.degree_level = education_constants.DEGREE_LEVEL[0][0]
 
     @freeze_time("2020-04-22 12:00:01")
     def test_create_education_product(self):
