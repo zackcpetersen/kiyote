@@ -63,7 +63,13 @@ class CampaignCodeAlternateIdSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class PartnerContractSerializer(serializers.ModelSerializer):
+class PartnerContractBaseSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PartnerContract
+        exclude = ['lft', 'rght', 'tree_id', 'level']
+
+
+class PartnerContractSerializer(PartnerContractBaseSerializer):
     client_data = serializers.SerializerMethodField()
     caps = CapsSerializer(read_only=True)
     children = serializers.PrimaryKeyRelatedField(many=True, read_only=True)

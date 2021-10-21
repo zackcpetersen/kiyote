@@ -80,7 +80,13 @@ class BuyerContractGroupSerializer(serializers.ModelSerializer):
         return contract.buyer_group.name
 
 
-class BuyerContractSerializer(serializers.ModelSerializer):
+class BuyerContractBaseSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BuyerContract
+        exclude = ['lft', 'rght', 'tree_id', 'level']
+
+
+class BuyerContractSerializer(BuyerContractBaseSerializer):
     form = FormSerializer(read_only=True)
     caps = CapsSerializer(read_only=True)
     client_data = serializers.SerializerMethodField()

@@ -115,7 +115,7 @@ class BaseFormSerializer(serializers.ModelSerializer):
         representation = []
         additional_form_content_pks = []
         if hasattr(form, 'additional_form_content'):
-            additional_form_content_pks.extend(form.additional_form_content.values_list('id', flat=True))
+            additional_form_content_pks.extend(form.additional_form_content.values_list('pk', flat=True))
             # representation.extend(AdditionalFormContentSerializer(form.additional_form_content, many=True).data)
 
         additional_form_content_pks.extend(form.get_inherited_fields().filter(

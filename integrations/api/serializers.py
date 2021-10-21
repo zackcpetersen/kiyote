@@ -43,7 +43,13 @@ class IntegrationRelatedSerializer(serializers.Serializer):
         raise NotImplementedError('Unexpected subclass for integration')
 
 
-class ApiIntegrationContractSerializer(serializers.ModelSerializer):
+class ApiIntegrationContractBaseSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = integration_models.ApiIntegrationContract
+        exclude = ['parent']
+
+
+class ApiIntegrationContractSerializer(ApiIntegrationContractBaseSerializer):
     form = FormSerializer(read_only=True)
     caps = CapsSerializer(read_only=True)
     client_data = serializers.SerializerMethodField()
