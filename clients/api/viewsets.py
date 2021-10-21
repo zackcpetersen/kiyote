@@ -22,3 +22,4 @@ class ClientViewSet(viewsets.ModelViewSet):
                                                                              )
     serializer_class = ClientSerializer
     lookup_field = 'slug'
+
