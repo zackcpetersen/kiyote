@@ -10,6 +10,7 @@ from caps.controllers import ContractCapsCalendarController
 from caps.models import Caps
 from contracts.api.serializers import CopyContractRelationSerializer, ContractRelationSerializer, \
     SuppressionUpdateSerializer, VerticalSerializer, TagSerializer, WatchedContractsSerializer
+from contracts import constants as contract_constants
 from contracts.forms import BulkUpdateSuppressionsForm, ContractRelationCapsForm, CopyBuyerContractSuppressionForm, \
     CopyPartnerContractSuppressionForm, CopyIntegrationContractSuppressionForm, WatchedContractsForm
 from contracts.models import ContractRelation, Vertical, Tag
@@ -180,3 +181,9 @@ class WatchedContractsViewSet(views.APIView):
             serializer = WatchedContractsSerializer(request.user)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
+
+
+class VerticalOptionsView(views.APIView):
+    def get(self, request):
+        data = [{'name': vertical[1], 'value': vertical[0]} for vertical in contract_constants.VERTICAL_CHOICES]
+        return Response(status=200, data=data)
