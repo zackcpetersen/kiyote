@@ -25,5 +25,6 @@ VERTICAL_SEARCH_FORMS = {
 }
 
 VERTICAL_OFFER_WHY_FORMS = {
-    VERTICAL_EDUCATION: 'EducationOfferWhyForm'
+    VERTICAL_EDUCATION: 'EducationOfferWhyForm',
+    VERTICAL_EMPLOYMENT: 'EmploymentOfferWhyForm',  # TODO INCOMPLETE
 }
