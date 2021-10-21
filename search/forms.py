@@ -116,6 +116,10 @@ class SearchEducationForm(SearchForm):
         return save_data
 
 
+class SearchEmploymentForm(SearchForm):
+    pass
+
+
 class CompleteOfferContentForm(forms.Form):
     offer_id = forms.ModelChoiceField(queryset=Offer.objects.all().select_related(
         'contract__caps', 'contract__form', 'contract__parent',
