@@ -20,6 +20,11 @@ class Vertical(DeletionProtectionMixin, models.Model):
     def __str__(self):
         return self.name
 
+    def save(self, *args, **kwargs):
+        if self.form is None:
+            self.form = Form.objects.create()
+        super(Vertical, self).save(*args, **kwargs)
+
 
 class Tag(models.Model):
     name = models.CharField(max_length=150)
