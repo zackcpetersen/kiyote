@@ -78,20 +78,34 @@ class EducationProductViewSet(viewsets.ModelViewSet):
     serializer_class = product_serializers.EducationProductSerializer
 
 
-class AreaOfInterestView(views.APIView):
+class ConstantsApiView(views.APIView):
     permission_classes = [IsAdmin]
 
-    def get(self, request):
-        data = {val: key for key, val in education_constants.AREAS_OF_INTEREST}
+    @staticmethod
+    def format_constants(constant):
+        data = {val: key for key, val in constant}
         return Response(status=200, data=data)
 
 
-class DegreeLevelView(views.APIView):
+class AreaOfInterestView(ConstantsApiView):
     permission_classes = [IsAdmin]
 
     def get(self, request):
-        data = {val: key for key, val in education_constants.DEGREE_LEVEL}
-        return Response(status=200, data=data)
+        return self.format_constants(education_constants.AREAS_OF_INTEREST)
+
+
+class DegreeLevelView(ConstantsApiView):
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        return self.format_constants(education_constants.DEGREE_LEVEL)
+
+
+class WorkTypeView(ConstantsApiView):
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        return self.format_constants(employment_constants.WORK_TYPE_OPTIONS)
 
 
 class BannerProductGroupImageBulkDeleteView(views.APIView):

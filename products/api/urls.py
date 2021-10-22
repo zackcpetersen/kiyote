@@ -18,5 +18,6 @@ router.register(r'location-product-groups', product_views.LocationProductGroupVi
 urlpatterns = [
     path('degree-levels/', product_views.DegreeLevelView.as_view()),
     path('areas-of-interest/', product_views.AreaOfInterestView.as_view()),
+    path('work-types/', product_views.WorkTypeView.as_view()),
     path('product_brand_image_bulk/', product_views.BannerProductGroupImageBulkDeleteView.as_view()),
 ]
