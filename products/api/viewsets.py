@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from accounts.permissions import IsAdmin
 from products.api import serializers as product_serializers
 from products.constants import education_constants
+from products.constants import employment_constants
 from products.forms import BannerProductGroupImageBulkDeleteForm
 from products.models import core_models
 from products.models import education_models
@@ -118,8 +119,15 @@ class BannerProductGroupImageBulkDeleteView(views.APIView):
         return Response(status=400, data=form.errors)
 
 
+class LocationProductGroupViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAdmin]
+
+    queryset = employment_models.LocationProductGroup.objects.all()
+    serializer_class = product_serializers.LocationProductGroupSerializer
+
+
 class EmploymentProductViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdmin]
 
-    queryset = employment_models.EmploymentProduct.objects.all().order_by('-created_at')
+    queryset = employment_models.EmploymentProduct.objects.all()
     serializer_class = product_serializers.EmploymentProductSerializer

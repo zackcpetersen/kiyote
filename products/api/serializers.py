@@ -135,6 +135,12 @@ class CampusSerializer(ProductGroupSerializer):
         fields = '__all__'
 
 
+class LocationProductGroupSerializer(ProductGroupSerializer):
+    class Meta:
+        model = employment_models.LocationProductGroup
+        fields = '__all__'
+
+
 class EducationProductSerializer(ProductSerializer):
     class Meta:
         model = education_models.EducationProduct

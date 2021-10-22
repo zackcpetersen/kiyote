@@ -141,8 +141,9 @@ class ProductGroup(BaseProduct):
     def get_product_group_type(self):
         if hasattr(self, 'campus'):
             return self.campus
-        else:
-            return self
+        elif hasattr(self, 'locationproductgroup'):
+            return self.locationproductgroup
+        raise Exception('Unexpected subclass of ProductGroup model')
 
 
 class ProductGroupLogo(BaseScalingImage):

@@ -13,6 +13,7 @@ router.register(r'product-group-logos', product_views.ProductGroupLogoViewSet)
 router.register(r'product-group-banners', product_views.ProductGroupBannerViewSet)
 router.register(r'education-products', product_views.EducationProductViewSet)
 router.register(r'employment-products', product_views.EmploymentProductViewSet)
+router.register(r'location-product-groups', product_views.LocationProductGroupViewSet)
 
 urlpatterns = [
     path('degree-levels/', product_views.DegreeLevelView.as_view()),
