@@ -2,11 +2,12 @@ from rest_framework import viewsets, views
 from rest_framework.response import Response
 
 from accounts.permissions import IsAdmin
-from products.api.serializers import *
+from products.api import serializers as product_serializers
 from products.constants import education_constants
 from products.forms import BannerProductGroupImageBulkDeleteForm
-from products.models.core_models import *
-from products.models.education_models import *
+from products.models import core_models
+from products.models import education_models
+from products.models import employment_models
 
 
 class BrandViewSet(viewsets.ModelViewSet):
@@ -15,8 +16,8 @@ class BrandViewSet(viewsets.ModelViewSet):
     """
     permission_classes = [IsAdmin]
 
-    queryset = Brand.objects.all().order_by('-created_at')
-    serializer_class = BrandSerializer
+    queryset = core_models.Brand.objects.all().order_by('-created_at')
+    serializer_class = product_serializers.BrandSerializer
 
 
 class BrandLogoViewSet(viewsets.ModelViewSet):
@@ -25,8 +26,8 @@ class BrandLogoViewSet(viewsets.ModelViewSet):
     """
     permission_classes = [IsAdmin]
 
-    queryset = BrandLogo.objects.all().order_by('-created_at')
-    serializer_class = BrandLogoSerializer
+    queryset = core_models.BrandLogo.objects.all().order_by('-created_at')
+    serializer_class = product_serializers.BrandLogoSerializer
 
 
 class BrandBannerViewSet(viewsets.ModelViewSet):
@@ -35,8 +36,8 @@ class BrandBannerViewSet(viewsets.ModelViewSet):
     """
     permission_classes = [IsAdmin]
 
-    queryset = BrandBanner.objects.all().order_by('-created_at')
-    serializer_class = BrandBannerSerializer
+    queryset = core_models.BrandBanner.objects.all().order_by('-created_at')
+    serializer_class = product_serializers.BrandBannerSerializer
 
 
 class ProductGroupViewSet(viewsets.ModelViewSet):
@@ -45,8 +46,8 @@ class ProductGroupViewSet(viewsets.ModelViewSet):
     """
     permission_classes = [IsAdmin]
 
-    queryset = ProductGroup.objects.all().order_by('-created_at').select_related('brand')
-    serializer_class = ProductGroupSerializer
+    queryset = core_models.ProductGroup.objects.all().order_by('-created_at').select_related('brand')
+    serializer_class = product_serializers.ProductGroupSerializer
 
 
 class ProductViewSet(viewsets.ModelViewSet):
@@ -55,9 +56,9 @@ class ProductViewSet(viewsets.ModelViewSet):
     """
     permission_classes = [IsAdmin]
 
-    queryset = Product.objects.all().order_by('-created_at').select_related(
+    queryset = core_models.Product.objects.all().order_by('-created_at').select_related(
         'product_group__brand', 'product_group__campus')
-    serializer_class = ProductSerializer
+    serializer_class = product_serializers.ProductSerializer
 
 
 class CampusViewSet(viewsets.ModelViewSet):
@@ -66,8 +67,8 @@ class CampusViewSet(viewsets.ModelViewSet):
     """
     permission_classes = [IsAdmin]
 
-    queryset = Campus.objects.all().order_by('-created_at').select_related('brand')
-    serializer_class = CampusSerializer
+    queryset = education_models.Campus.objects.all().order_by('-created_at').select_related('brand')
+    serializer_class = product_serializers.CampusSerializer
 
 
 class ProductGroupLogoViewSet(viewsets.ModelViewSet):
@@ -76,8 +77,8 @@ class ProductGroupLogoViewSet(viewsets.ModelViewSet):
     """
     permission_classes = [IsAdmin]
 
-    queryset = ProductGroupLogo.objects.all().order_by('-created_at')
-    serializer_class = ProductGroupLogoSerializer
+    queryset = core_models.ProductGroupLogo.objects.all().order_by('-created_at')
+    serializer_class = product_serializers.ProductGroupLogoSerializer
 
 
 class ProductGroupBannerViewSet(viewsets.ModelViewSet):
@@ -86,15 +87,15 @@ class ProductGroupBannerViewSet(viewsets.ModelViewSet):
     """
     permission_classes = [IsAdmin]
 
-    queryset = ProductGroupBanner.objects.all().order_by('-created_at')
-    serializer_class = ProductGroupBannerSerializer
+    queryset = core_models.ProductGroupBanner.objects.all().order_by('-created_at')
+    serializer_class = product_serializers.ProductGroupBannerSerializer
 
 
 class EducationProductViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdmin]
 
-    queryset = EducationProduct.objects.all().order_by('-created_at')
-    serializer_class = EducationProductSerializer
+    queryset = education_models.EducationProduct.objects.all().order_by('-created_at')
+    serializer_class = product_serializers.EducationProductSerializer
 
 
 class AreaOfInterestView(views.APIView):
@@ -126,7 +127,7 @@ class BannerProductGroupImageBulkDeleteView(views.APIView):
                 model_keys[key[0]] = list(key[1].values_list('id', flat=True))
                 cleaned_data[key[0]].delete()
 
-            serializer = BannerProductGroupImageBulkDeleteSerializer(
+            serializer = product_serializers.BannerProductGroupImageBulkDeleteSerializer(
                 {
                     'brand_logos': model_keys['brand_logos'],
                     'brand_banners': model_keys['brand_banners'],
@@ -136,3 +137,10 @@ class BannerProductGroupImageBulkDeleteView(views.APIView):
             )
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
+
+
+class EmploymentProductViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAdmin]
+
+    queryset = employment_models.EmploymentProduct.objects.all().order_by('-created_at')
+    serializer_class = product_serializers.EmploymentProductSerializer
