@@ -184,10 +184,5 @@ class Product(BaseProduct):
         raise Exception('Unexpected subclass of Product model')
 
     def is_vendable(self, data):
-        if hasattr(self, 'educationproduct'):
-            is_vendable, exceptions = self.educationproduct.is_vendable(data)
-            return True, [] if is_vendable else False, exceptions
-        elif hasattr(self, 'employmentproduct'):
-            is_vendable, exceptions = self.employmentproduct.is_vendable(data)
-            return True, [] if is_vendable else False, exceptions
-        raise Exception('Unexpected subclass of Product model')
+        is_vendable, exceptions = self.get_product_type.is_vendable(data)
+        return True, [] if is_vendable else False, exceptions
