@@ -97,6 +97,7 @@ class SearchOfferContentSerializer(serializers.ModelSerializer):
 
     @staticmethod
     def get_product_group(offer):
+        # TODO HERE
         if hasattr(offer.product, 'educationproduct'):
             if hasattr(offer.product.educationproduct.product_group,
                        'campus'):
@@ -110,6 +111,7 @@ class SearchOfferContentSerializer(serializers.ModelSerializer):
 
     @staticmethod
     def get_product(offer):
+        # TODO HERE
         if hasattr(offer.product, 'educationproduct'):
             offer_product = offer.product.educationproduct
             return SearchOfferContentEducationProductSerializer(
@@ -254,6 +256,7 @@ class SearchProductRelatedSerializer(serializers.Serializer):
         External offer unique hash should happen on each integration's
         `standardize_response()` method
         """
+        # TODO HERE
         if isinstance(product.get_product_type, EducationProduct):
             serializer = SearchEducationProductSerializer(product.educationproduct)
         else:

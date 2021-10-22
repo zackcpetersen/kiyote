@@ -23,7 +23,7 @@ class BrandSerializer(serializers.ModelSerializer):
     clients = serializers.SerializerMethodField()
     offer_contracts = serializers.SerializerMethodField()
     products = serializers.SerializerMethodField()
-    campuses = serializers.SerializerMethodField()
+    product_groups = serializers.SerializerMethodField()
     logos = BrandLogoSerializer(many=True, read_only=True)
     banners = BrandBannerSerializer(many=True, read_only=True)
 
@@ -46,8 +46,8 @@ class BrandSerializer(serializers.ModelSerializer):
             product_group__brand=brand
         ).distinct().values_list('pk', flat=True)
 
-    def get_campuses(self, brand):
-        return education_models.Campus.objects.filter(
+    def get_product_groups(self, brand):
+        return core_models.ProductGroup.objects.filter(
             brand=brand
         ).distinct().values_list('pk', flat=True)
 
