@@ -40,27 +40,6 @@ class BrandBannerViewSet(viewsets.ModelViewSet):
     serializer_class = product_serializers.BrandBannerSerializer
 
 
-class ProductGroupViewSet(viewsets.ModelViewSet):
-    """
-    API endpoint that allows Products to be viewed or edited.
-    """
-    permission_classes = [IsAdmin]
-
-    queryset = core_models.ProductGroup.objects.all().order_by('-created_at').select_related('brand')
-    serializer_class = product_serializers.ProductGroupSerializer
-
-
-class ProductViewSet(viewsets.ModelViewSet):
-    """
-    API endpoint that allows Products to be viewed or edited.
-    """
-    permission_classes = [IsAdmin]
-
-    queryset = core_models.Product.objects.all().order_by('-created_at').select_related(
-        'product_group__brand', 'product_group__campus')
-    serializer_class = product_serializers.ProductSerializer
-
-
 class CampusViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows Campuses to be viewed or edited.
