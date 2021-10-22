@@ -10,6 +10,7 @@ from locations import constants as location_constants
 from locations.models import Location
 from partners.models import Campaign
 from products.constants import education_constants
+from products.constants import employment_constants
 from search import constants as search_constants
 
 
@@ -118,7 +119,7 @@ class SearchEducationForm(SearchForm):
 
 
 class SearchEmploymentForm(SearchForm):
-    pass
+    work_type = forms.ChoiceField(choices=employment_constants.WORK_TYPE_OPTIONS)
 
 
 class CompleteOfferContentForm(forms.Form):
