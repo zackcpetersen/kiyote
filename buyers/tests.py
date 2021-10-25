@@ -2,13 +2,11 @@ from datetime import datetime
 from decimal import Decimal
 
 import pytz
-from django.http import JsonResponse
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
 from buyers import exceptions as buyer_exceptions
-from buyers.api.serializers import BuyerContractSerializer
 from buyers.models import BuyerContract, BuyerGroup, Offer, OfferUrl, \
     OfferContract, Portal
 from caps.models import MonthCap, DayCap, Caps
