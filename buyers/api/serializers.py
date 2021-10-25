@@ -1,13 +1,13 @@
 from rest_framework import serializers
 
+from django.db.models import Value
+
 from buyers.models import BuyerContract, BuyerGroup, OfferContract, \
     Offer, OfferUrl, Portal
 from caps.api.serializers import CapsSerializer
 from contracts.api.serializers import TagSerializer
 from deliveries.api.serializers import BuyerDeliverySerializer
 from forms.api.serializers import FormSerializer
-
-from django.db.models import Value
 
 
 class BuyerIdNameSerializer(serializers.Serializer):
