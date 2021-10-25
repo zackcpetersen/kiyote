@@ -116,20 +116,12 @@ class BaseFormSerializer(serializers.ModelSerializer):
         additional_form_content_pks = []
         if hasattr(form, 'additional_form_content'):
             additional_form_content_pks.extend(form.additional_form_content.values_list('pk', flat=True))
-            # representation.extend(AdditionalFormContentSerializer(form.additional_form_content, many=True).data)
-
         additional_form_content_pks.extend(form.get_inherited_fields().filter(
             type=form_constants.FIELD_TYPE_CHECKBOX,
             booleanfield__additional_form_content__isnull=False).values_list(
             'booleanfield__additional_form_content__pk', flat=True))
         additional_form_content = form_models.AdditionalFormContent.objects.filter(pk__in=additional_form_content_pks)
         representation.extend(AdditionalFormContentSerializer(additional_form_content, many=True).data)
-
-        # for field in form.get_inherited_fields():
-        #     if isinstance(field.get_type_field, form_models.BooleanField):
-        #         if field.booleanfield.additional_form_content.exists():
-        #             representation.extend(AdditionalFormContentDoubleOptInSerializer(
-        #                 field.booleanfield.additional_form_content, many=True).data)
         return representation
 
 

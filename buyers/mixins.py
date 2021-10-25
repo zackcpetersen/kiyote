@@ -153,7 +153,6 @@ class BuyerContractFormMixin(models.Model):
             the_ansc = [ancestor.search_form_is_valid(data, False)
                         for ancestor in
                         self.get_ancestors(ascending=True, include_self=True)]
-            # also calls methods in python
             for is_vendable, exceptions in the_ansc:
                 vendability.append(is_vendable)
                 exceptions.extend(exceptions)
