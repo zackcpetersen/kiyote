@@ -188,12 +188,12 @@ class LeadTests(TenantTestCase):
 
     def test_get_revenue(self):
         # Integration contract RPL
-        self.integration_contract.rpl = Decimal(10.0)
+        self.integration_contract.inherited_rpl = Decimal(10.0)
         self.integration_contract.save()
         lead = Lead.objects.create(api_contract=self.integration_contract, campaign=self.campaign)
         revenue = lead.get_revenue()
-        self.assertEqual(revenue, self.integration_contract.rpl)
-        self.integration_contract.rpl = Decimal(0.00)
+        self.assertEqual(revenue, self.integration_contract.inherited_rpl)
+        self.integration_contract.inherited_rpl = Decimal(0.00)
         self.integration_contract.save()
 
         # Integration Contract Search Payout
@@ -228,7 +228,7 @@ class LeadTests(TenantTestCase):
         self.buyer_contract.rpl = Decimal(12.0)
         self.buyer_contract.save()
         revenue = self.lead.get_revenue()
-        self.assertEqual(revenue, self.buyer_contract.rpl)
+        self.assertEqual(revenue, self.buyer_contract.inherited_rpl)
 
         self.buyer_contract.rpl = Decimal(0.00)
         self.buyer_contract.save()

@@ -95,6 +95,12 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
         return self.offer_contracts.count()
 
     @property
+    def inherited_rpl(self):
+        ancestor = self.get_ancestors(ascending=True, include_self=True).filter(rpl__gt=0)
+        if ancestor:
+            return ancestor[0].rpl
+
+    @property
     def offer_url_template(self):
         if hasattr(self, 'offerurl'):
             return self.offerurl.full_offer_url
@@ -117,7 +123,7 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
         is_sister_brand, sister_brand_exceptions = self.is_sister_brand(data)
         # TODO add inherited RPL on buyer contracts
         is_below_minimum_rpl, minimum_rpl_exceptions = self.is_below_minimum_rpl(
-            partner_contract, self.rpl)
+            partner_contract, self.inherited_rpl)
         is_form_valid, forms_exceptions = self.search_form_is_valid(
             data, check_ancestors=False)
         has_location, geos_exceptions = self.has_location(postal_code)

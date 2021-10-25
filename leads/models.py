@@ -136,15 +136,15 @@ class Lead(DeletionProtectionMixin, models.Model):
             # internal submit - get RPL
             for contract in self.offer.contract.parent.get_ancestors(
                     include_self=True, ascending=True):
-                if contract.rpl:
-                    return contract.rpl
+                if contract.inherited_rpl:
+                    return contract.inherited_rpl
 
         # external submit - grab from integration_search.data
         parent_search = self.data.get('parent_search')
         offer_hash = self.data.get('offer_hash')
         if self.api_contract:
-            if self.api_contract.rpl:
-                return self.api_contract.rpl
+            if self.api_contract.inherited_rpl:
+                return self.api_contract.inherited_rpl
             if parent_search and offer_hash:
                 external_searches = ParentSearch.objects.get(
                     pk=parent_search.get('id')).integration_searches.filter(data__icontains=offer_hash)

@@ -2,11 +2,13 @@ from datetime import datetime
 from decimal import Decimal
 
 import pytz
+from django.http import JsonResponse
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
 from buyers import exceptions as buyer_exceptions
+from buyers.api.serializers import BuyerContractSerializer
 from buyers.models import BuyerContract, BuyerGroup, Offer, OfferUrl, \
     OfferContract, Portal
 from caps.models import MonthCap, DayCap, Caps
@@ -789,3 +791,21 @@ class BuyerContractTests(TenantTestCase):
             if contract.active:
                 active_offer_contracts += 1
         return active_offer_contracts
+
+    def test_inherited_rpl(self):
+        expected_rpl = Decimal(17.8)
+        parent_contract = BuyerContract.objects.create(client=self.client,
+                                                       name='Parent Contract',
+                                                       vertical=self.vertical,
+                                                       buyer_group=self.buyer_group,
+                                                       rpl=expected_rpl)
+        child_contract = BuyerContract.objects.create(client=self.client,
+                                                      name='Child Contract',
+                                                      parent=parent_contract,
+                                                      vertical=self.vertical)
+        grand_child_contract = BuyerContract.objects.create(client=self.client,
+                                                      name='Grand Child Contract',
+                                                      parent=child_contract,
+                                                      vertical=self.vertical)
+        self.assertEqual(child_contract.inherited_rpl, round(parent_contract.rpl,2))
+        self.assertEqual(grand_child_contract.inherited_rpl, round(parent_contract.rpl,2))
