@@ -410,6 +410,9 @@ class MinimumRplMixin:
 
 
 class InheritedRplMixin:
+    class Meta:
+        abstract = True
+
     @property
     def inherited_rpl(self):
         ancestors = self.get_ancestors(ascending=True, include_self=True).filter(rpl__gt=0)

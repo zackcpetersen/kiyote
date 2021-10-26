@@ -105,6 +105,9 @@ class ContractDeliveriesMixin:
 
 
 class InheritedStatusMixin:
+    class Meta:
+        abstract = True
+
     @property
     def inherited_status(self):
         """
@@ -119,6 +122,9 @@ class InheritedStatusMixin:
 
 
 class InheritedRevenueMethodMixin:
+    class Meta:
+        abstract = True
+
     @property
     def inherited_revenue_method(self):
         contract, class_name = self.get_contract_type()
@@ -131,6 +137,9 @@ class InheritedRevenueMethodMixin:
 
 
 class InheritedFieldsMixin:
+    class Meta:
+        abstract = True
+
     @property
     def inherited_fields(self):
         """
@@ -154,6 +163,9 @@ class InheritedFieldsMixin:
 
 
 class InheritedInjectedFieldsMixin:
+    class Meta:
+        abstract = True
+
     @property
     def inherited_injected_fields(self):
         """
