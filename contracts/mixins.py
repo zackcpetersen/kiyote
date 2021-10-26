@@ -180,6 +180,3 @@ class InheritedInjectedFieldsMixin:
             injected_field_pks.append(self.form.injected_fields.values_list('pk', flat=True))
         return InjectedField.objects.filter(pk__in=injected_field_pks)
 
-
-# class InheritedTagsMixin:
-
