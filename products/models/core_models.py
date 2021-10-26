@@ -186,4 +186,6 @@ class Product(BaseProduct):
 
     def is_vendable(self, data):
         is_vendable, exceptions = self.get_product_type.is_vendable(data)
-        return True, [] if is_vendable else False, exceptions
+        if is_vendable:
+            return True, []
+        return False, exceptions

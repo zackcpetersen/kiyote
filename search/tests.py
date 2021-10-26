@@ -88,12 +88,15 @@ class SearchAPITest(TenantTestCase):
         self.brand = Brand.objects.create(name='Test Brand', alias='TB',
                                           short_description='testing',
                                           website='www.testbrand.com')
-        self.product_group = ProductGroup.objects.create(
+        self.product_group = Campus.objects.create(
             name='Test Product Group', short_description='testing',
             brand=self.brand)
-        self.product = Product.objects.create(name='Test Product',
-                                              short_description='testing',
-                                              product_group=self.product_group)
+        self.product = EducationProduct.objects.create(
+            name='Test Product',
+            short_description='testing',
+            product_group=self.product_group,
+            area_of_interest=education_constants.AREAS_OF_INTEREST[8][0],
+            degree_level=education_constants.DEGREE_LEVEL[0][0])
         self.offer_contract = OfferContract.objects.create(
             client=self.client,
             name='test offer',

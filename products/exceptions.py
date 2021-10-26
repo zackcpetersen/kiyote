@@ -8,13 +8,6 @@ class BrandNotFoundException(APIException):
         self.detail = 'Brand with pk {} not found.'.format(brand)
 
 
-class CampusNotFoundException(APIException):
-    status_code = 409
-
-    def __init__(self, campus):
-        self.detail = 'Campus with pk {} not found.'.format(campus)
-
-
 class ProductException(APIException):
     status_code = 409
 

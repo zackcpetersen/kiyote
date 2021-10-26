@@ -113,7 +113,7 @@ class BrandApiTests(TenantTestCase):
                 'clients': [],
                 'offer_contracts': [],
                 'products': [],
-                'campuses': [],
+                'product_groups': [],
                 'banners': [],
                 'logos': []
             }
@@ -292,35 +292,6 @@ class ProductApiTests(TenantTestCase):
             brand=self.brand, created_at=datetime.now(),
             updated_at=datetime.now())
 
-    @freeze_time("2020-04-22 12:00:01")
-    def test_create_product(self):
-        product_data = {
-            'name': 'Test Product',
-            'short_description': 'This is a test of the product creation',
-            'created_at': datetime.now(),
-            'updated_at': datetime.now(),
-            'product_group': self.product_group.pk
-        }
-
-        product_create_response = self.c.post('/api/products/', product_data)
-        last_product = Product.objects.last()
-
-        self.assertEqual(
-            product_create_response.json(),
-            {
-                "id": last_product.id,
-                "name": "Test Product",
-                "short_description": "This is a test of the product creation",
-                "created_at": "2020-04-22T12:00:01Z",
-                "updated_at": "2020-04-22T12:00:01Z",
-                "product_group": last_product.product_group.id,
-                'clients': [],
-                'offer_contracts': [],
-                'campus_data': None,
-                'brand_data': {'id': self.brand.id, 'name': self.brand.name}
-            }
-        )
-
 
 class EducationProductApiTests(TenantTestCase):
     def setUp(self):
@@ -376,7 +347,7 @@ class EducationProductApiTests(TenantTestCase):
                 "description": "longer description for the education product",
                 'clients': [],
                 'offer_contracts': [],
-                'campus_data': {'id': self.campus.id, 'name': self.campus.name},
+                'product_group_data': {'id': self.campus.id, 'name': self.campus.name},
                 'brand_data': {'id': self.brand.id, 'name': self.brand.name}
             }
         )

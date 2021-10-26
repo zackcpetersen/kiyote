@@ -11,13 +11,28 @@ from products.models import education_models
 from products.models import employment_models
 
 
+# ---- Generic Views ---- #
+class ProductViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAdmin]
+
+    queryset = core_models.Product.objects.all()
+    serializer_class = product_serializers.ProductRelatedSerializer
+
+
+class ProductGroupViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAdmin]
+
+    queryset = core_models.ProductGroup.objects.all()
+    serializer_class = product_serializers.ProductGroupRelatedSerializer
+
+
 class BrandViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows Brands to be viewed or edited.
     """
     permission_classes = [IsAdmin]
 
-    queryset = core_models.Brand.objects.all().order_by('-created_at')
+    queryset = core_models.Brand.objects.all()
     serializer_class = product_serializers.BrandSerializer
 
 
@@ -27,7 +42,7 @@ class BrandLogoViewSet(viewsets.ModelViewSet):
     """
     permission_classes = [IsAdmin]
 
-    queryset = core_models.BrandLogo.objects.all().order_by('-created_at')
+    queryset = core_models.BrandLogo.objects.all()
     serializer_class = product_serializers.BrandLogoSerializer
 
 
@@ -37,18 +52,33 @@ class BrandBannerViewSet(viewsets.ModelViewSet):
     """
     permission_classes = [IsAdmin]
 
-    queryset = core_models.BrandBanner.objects.all().order_by('-created_at')
+    queryset = core_models.BrandBanner.objects.all()
     serializer_class = product_serializers.BrandBannerSerializer
 
 
-class CampusViewSet(viewsets.ModelViewSet):
-    """
-    API endpoint that allows Campuses to be viewed or edited.
-    """
+class BannerProductGroupImageBulkDeleteView(views.APIView):
     permission_classes = [IsAdmin]
 
-    queryset = education_models.Campus.objects.all().order_by('-created_at').select_related('brand')
-    serializer_class = product_serializers.CampusSerializer
+    def post(self, request):
+        form = BannerProductGroupImageBulkDeleteForm(request.data)
+        if form.is_valid():
+            cleaned_data = form.cleaned_data
+            model_keys = {}
+
+            for key in form.cleaned_data.items():
+                model_keys[key[0]] = list(key[1].values_list('id', flat=True))
+                cleaned_data[key[0]].delete()
+
+            serializer = product_serializers.BannerProductGroupImageBulkDeleteSerializer(
+                {
+                    'brand_logos': model_keys['brand_logos'],
+                    'brand_banners': model_keys['brand_banners'],
+                    'product_group_logos': model_keys['product_group_logos'],
+                    'product_group_banners': model_keys['product_group_banners']
+                }
+            )
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
 
 
 class ProductGroupLogoViewSet(viewsets.ModelViewSet):
@@ -57,7 +87,7 @@ class ProductGroupLogoViewSet(viewsets.ModelViewSet):
     """
     permission_classes = [IsAdmin]
 
-    queryset = core_models.ProductGroupLogo.objects.all().order_by('-created_at')
+    queryset = core_models.ProductGroupLogo.objects.all()
     serializer_class = product_serializers.ProductGroupLogoSerializer
 
 
@@ -67,17 +97,11 @@ class ProductGroupBannerViewSet(viewsets.ModelViewSet):
     """
     permission_classes = [IsAdmin]
 
-    queryset = core_models.ProductGroupBanner.objects.all().order_by('-created_at')
+    queryset = core_models.ProductGroupBanner.objects.all()
     serializer_class = product_serializers.ProductGroupBannerSerializer
 
 
-class EducationProductViewSet(viewsets.ModelViewSet):
-    permission_classes = [IsAdmin]
-
-    queryset = education_models.EducationProduct.objects.all().order_by('-created_at')
-    serializer_class = product_serializers.EducationProductSerializer
-
-
+# ---- Constants Views --- #
 class ConstantsApiView(views.APIView):
     permission_classes = [IsAdmin]
 
@@ -108,31 +132,25 @@ class WorkTypeView(ConstantsApiView):
         return self.format_constants(employment_constants.WORK_TYPE_OPTIONS)
 
 
-class BannerProductGroupImageBulkDeleteView(views.APIView):
+# ---- Education ViewSets --- #
+class CampusViewSet(viewsets.ModelViewSet):
+    """
+    API endpoint that allows Campuses to be viewed or edited.
+    """
     permission_classes = [IsAdmin]
 
-    def post(self, request):
-        form = BannerProductGroupImageBulkDeleteForm(request.data)
-        if form.is_valid():
-            cleaned_data = form.cleaned_data
-            model_keys = {}
-
-            for key in form.cleaned_data.items():
-                model_keys[key[0]] = list(key[1].values_list('id', flat=True))
-                cleaned_data[key[0]].delete()
-
-            serializer = product_serializers.BannerProductGroupImageBulkDeleteSerializer(
-                {
-                    'brand_logos': model_keys['brand_logos'],
-                    'brand_banners': model_keys['brand_banners'],
-                    'product_group_logos': model_keys['product_group_logos'],
-                    'product_group_banners': model_keys['product_group_banners']
-                }
-            )
-            return Response(status=200, data=serializer.data)
-        return Response(status=400, data=form.errors)
+    queryset = education_models.Campus.objects.all().select_related('brand')
+    serializer_class = product_serializers.CampusSerializer
 
 
+class EducationProductViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAdmin]
+
+    queryset = education_models.EducationProduct.objects.all()
+    serializer_class = product_serializers.EducationProductSerializer
+
+
+# ---- Employment ViewSets ---- #
 class LocationProductGroupViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdmin]
 

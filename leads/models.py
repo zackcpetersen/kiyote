@@ -123,9 +123,9 @@ class Lead(DeletionProtectionMixin, models.Model):
             return self.campaign.contract
 
     @property
-    def campus(self):
+    def product_group(self):
         if self.offer:
-            return self.offer.product.product_group.campus
+            return self.offer.product.product_group
 
     def get_revenue(self):
         """

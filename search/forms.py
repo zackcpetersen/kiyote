@@ -123,11 +123,10 @@ class SearchEmploymentForm(SearchForm):
 
 
 class CompleteOfferContentForm(forms.Form):
-    # TODO HERE
     offer_id = forms.ModelChoiceField(queryset=Offer.objects.all().select_related(
         'contract__caps', 'contract__form', 'contract__parent',
-        'product__educationproduct', 'product__product_group__brand',
-        'product__product_group__campus'))
+        'product__educationproduct', 'product__employmentproduct',
+        'product__product_group__brand', 'product__product_group__campus'))
 
 
 class EducationOfferWhyForm(SearchEducationForm):
