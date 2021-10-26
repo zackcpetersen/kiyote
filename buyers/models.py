@@ -97,8 +97,9 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
     @property
     def inherited_rpl(self):
         ancestor = self.get_ancestors(ascending=True, include_self=True).filter(rpl__gt=0)
-        if ancestor:
-            return ancestor[0].rpl
+        if ancestor.exists():
+            return ancestor.first().rpl
+        return self.rpl
 
     @property
     def offer_url_template(self):
