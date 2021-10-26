@@ -96,9 +96,9 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
 
     @property
     def inherited_rpl(self):
-        ancestor = self.get_ancestors(ascending=True, include_self=True).filter(rpl__gt=0)
-        if ancestor.exists():
-            return ancestor.first().rpl
+        ancestors = self.get_ancestors(ascending=True, include_self=True).filter(rpl__gt=0)
+        if ancestors.exists():
+            return ancestors.first().rpl
         return self.rpl
 
     @property
