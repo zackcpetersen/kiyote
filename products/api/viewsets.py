@@ -151,11 +151,11 @@ class EducationProductViewSet(viewsets.ModelViewSet):
 
 
 # ---- Employment ViewSets ---- #
-class LocationProductGroupViewSet(viewsets.ModelViewSet):
+class EmploymentLocationViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdmin]
 
-    queryset = employment_models.LocationProductGroup.objects.all()
-    serializer_class = product_serializers.LocationProductGroupSerializer
+    queryset = employment_models.EmploymentLocation.objects.all()
+    serializer_class = product_serializers.EmploymentLocationSerializer
 
 
 class EmploymentProductViewSet(viewsets.ModelViewSet):

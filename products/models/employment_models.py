@@ -6,7 +6,7 @@ from products.exceptions import ProductException
 from products.models.core_models import Product, ProductGroup
 
 
-class LocationProductGroup(ProductGroup):
+class EmploymentLocation(ProductGroup):
     is_online = models.BooleanField(null=True, blank=True)
     address1 = models.CharField("Address", max_length=100, null=True,
                                 blank=True)

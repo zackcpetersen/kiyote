@@ -141,8 +141,8 @@ class ProductGroup(BaseProduct):
     def get_product_group_type(self):
         if hasattr(self, 'campus'):
             return self.campus
-        elif hasattr(self, 'locationproductgroup'):
-            return self.locationproductgroup
+        elif hasattr(self, 'employmentlocation'):
+            return self.employmentlocation
         raise Exception('Unexpected subclass of ProductGroup model')
 
 

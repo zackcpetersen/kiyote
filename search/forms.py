@@ -127,7 +127,7 @@ class CompleteOfferContentForm(forms.Form):
         'contract__caps', 'contract__form', 'contract__parent',
         'product__educationproduct', 'product__employmentproduct',
         'product__product_group__brand', 'product__product_group__campus',
-        'product__product_group__locationproductgroup'))
+        'product__product_group__employmentlocation'))
 
 
 class EducationOfferWhyForm(SearchEducationForm):

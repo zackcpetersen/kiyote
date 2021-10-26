@@ -171,9 +171,9 @@ class CampusSerializer(ProductGroupSerializer):
         fields = '__all__'
 
 
-class LocationProductGroupSerializer(ProductGroupSerializer):
+class EmploymentLocationSerializer(ProductGroupSerializer):
     class Meta:
-        model = employment_models.LocationProductGroup
+        model = employment_models.EmploymentLocation
         fields = '__all__'
 
 
@@ -182,6 +182,6 @@ class ProductGroupRelatedSerializer(serializers.Serializer):
         product_group_type = product_group.get_product_group_type
         if isinstance(product_group_type, education_models.Campus):
             return CampusSerializer(product_group_type).data
-        elif isinstance(product_group_type, employment_models.LocationProductGroup):
-            return LocationProductGroupSerializer(product_group_type).data
+        elif isinstance(product_group_type, employment_models.EmploymentLocation):
+            return EmploymentLocationSerializer(product_group_type).data
         raise serializers.ValidationError('Unexpected subclass of ProductGroup model')

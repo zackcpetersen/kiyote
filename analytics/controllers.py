@@ -26,7 +26,7 @@ class AnalyticsBaseController:
         ).select_related('campaign__contract__client',
                          'offer__product__product_group__brand',
                          'offer__product__product_group__campus',
-                         'offer__product__product_group__locationproductgroup'
+                         'offer__product__product_group__employmentlocation'
                          'offer__contract__parent__client')
         self.totals = {}
         self.csv_download = csv_download
