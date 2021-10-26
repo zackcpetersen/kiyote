@@ -12,7 +12,7 @@ from buyers.exceptions import BuyerGroupDuplicateLeadException, OfferDataRequire
     ValidProductRequiredException
 from buyers.mixins import BuyerContractChannelMixin, BuyerContractFormMixin, \
     ContractSuppressionMixin, ContractGeosMixin, SisterBrandMixin, \
-    MinimumRplMixin
+    MinimumRplMixin, InheritedRplMixin
 from contracts.mixins import ContractDeliveriesMixin
 from contracts.models import Contract
 from leads.models import Lead
@@ -62,12 +62,12 @@ class BuyerGroup(TimestampMixin, DeletionProtectionMixin, models.Model):
 
 class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
                     BuyerContractFormMixin, ContractSuppressionMixin, ContractGeosMixin,
-                    SisterBrandMixin, MinimumRplMixin, Contract):
+                    SisterBrandMixin, MinimumRplMixin, InheritedRplMixin, Contract):
     buyer_group = models.ForeignKey(BuyerGroup, null=True,
                                     blank=True, on_delete=models.PROTECT)
+    rpl = models.DecimalField(max_digits=20, decimal_places=2, default=0.00)
     revenue_method = models.ForeignKey('deliveries.BuyerDelivery', null=True,
                                        blank=True, on_delete=models.SET_NULL)
-    rpl = models.DecimalField(max_digits=20, decimal_places=2, default=0.00)
     priority = models.IntegerField(
         default=buyer_constants.CONTRACT_PRIORITY_DEFAULT,
         choices=buyer_constants.CONTRACT_PRIORITY_CHOICES)
@@ -93,13 +93,6 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
     @property
     def offers(self):
         return self.offer_contracts.count()
-
-    @property
-    def inherited_rpl(self):
-        ancestors = self.get_ancestors(ascending=True, include_self=True).filter(rpl__gt=0)
-        if ancestors.exists():
-            return ancestors.first().rpl
-        return self.rpl
 
     @property
     def offer_url_template(self):
