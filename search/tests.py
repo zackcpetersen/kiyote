@@ -17,7 +17,6 @@ from locations.models import Location
 from neutron.utils import hash_obj
 from partners.models import Campaign, Channel, PartnerContract, \
     PricingTierGroup, PricingTier
-from products.constants import education_constants
 from products.models.core_models import *
 from products.models.education_models import *
 from search.api.serializers import CompleteOfferContentSerializer, SearchAPISerializer
