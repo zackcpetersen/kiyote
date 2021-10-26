@@ -4,7 +4,6 @@ from django.dispatch import receiver
 
 from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
-# from contracts.models import Tag
 from forms.models import Field, Form, InjectedField
 
 # LEAVE IMPORTED TYPES EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
