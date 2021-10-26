@@ -139,7 +139,9 @@ class SearchView(views.APIView):
 
     def find_api_offers(self, vertical_form, parent_search=None):
         active_integration_contracts = ApiIntegrationContract.objects.filter(
-            status=contract_constants.STATUS_ACTIVE).select_related('caps', 'apiintegration').prefetch_related(
+            status=contract_constants.STATUS_ACTIVE,
+            vertical=vertical_form.cleaned_data.get('vertical')).select_related(
+            'caps', 'apiintegration').prefetch_related(
             'caps__daycap_set', 'caps__monthcap_set')
         vendable_integration_contract_pks = []
         vendability_exceptions = []
