@@ -3,7 +3,7 @@ from decimal import Decimal, InvalidOperation
 from django.db import models
 
 from buyers.mixins import ContractSuppressionMixin
-from contracts.mixins import ContractDeliveriesMixin, ContractFormMixin
+from contracts.mixins import ContractDeliveriesMixin, ContractFormMixin, ContractVerticalMixin
 from contracts.models import Contract
 from integrations import constants as integration_constants
 from integrations.controllers.serializers import SearchStandardizedResultSerializer
@@ -21,7 +21,7 @@ from integrations.controllers.leadhoop.controller import LeadHoopController
 class ApiIntegrationContract(integration_mixins.ApiIntegrationContractChannelMixin,
                              integration_mixins.ApiIntegrationFormValidMixin,
                              ContractDeliveriesMixin, ContractFormMixin,
-                             ContractSuppressionMixin, Contract):
+                             ContractSuppressionMixin, ContractVerticalMixin, Contract):
     order = models.PositiveIntegerField()
     revenue_method = models.ForeignKey('deliveries.IntegrationDelivery', null=True,
                                        blank=True, on_delete=models.SET_NULL)

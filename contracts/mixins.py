@@ -109,3 +109,10 @@ class ContractDeliveriesMixin:
                         deliveries.append(delivery_instance.deliver())
             return deliveries
         raise NotImplementedError('Deliveries mixin can only be used on Buyer and Api Integration Contracts')
+
+
+class ContractVerticalMixin(models.Model):
+    vertical = models.ForeignKey('contracts.Vertical', on_delete=models.PROTECT)
+
+    class Meta:
+        abstract = True

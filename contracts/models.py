@@ -40,8 +40,6 @@ class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledSt
 
     parent = TreeForeignKey('self', on_delete=models.CASCADE, null=True,
                             blank=True, related_name='children')
-    vertical = models.ForeignKey(Vertical, on_delete=models.SET_NULL,
-                                 blank=True, null=True)
     tags = models.ManyToManyField('contracts.Tag', blank=True)
     watched_by = models.ManyToManyField('accounts.User', blank=True, related_name='%(class)ss')
 
