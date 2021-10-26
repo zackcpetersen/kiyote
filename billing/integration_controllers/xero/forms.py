@@ -1,6 +1,6 @@
 from django import forms
 
-from billing.models import BillingIntegrationErrors, XeroClientCredentials
+from billing.models import BillingIntegrationError, XeroClientCredentials
 
 
 class XeroAuthenticationForm(forms.Form):
@@ -15,7 +15,8 @@ class XeroAuthenticationForm(forms.Form):
         if not integration:
             return self.add_error('state', 'No matching integration for {}'.format(state))
         if self.cleaned_data.get('errors'):
-            BillingIntegrationErrors.objects.create(integration=integration, error={'request_error': self.errors})
+            BillingIntegrationError.objects.create(integration=integration,
+                                                   error={'request_error': self.errors})
             return self.add_error('errors', self.cleaned_data.get('errors'))
 
         self.cleaned_data['integration'] = integration

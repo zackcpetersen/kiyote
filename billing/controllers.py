@@ -141,11 +141,15 @@ class BillingDraftCreationController(BillingBaseController):
                 if list(invoice.contracts.all()) == list(self.invoice_queryset):
                     self.invoices.append(invoice)
                     existing = True
+                elif invoice.billing_id == billing_id:
+                    self.invoices.append(invoice)
+                    existing = True
             if not existing:
                 new_invoice = self.model_base.objects.create(billing_month=self.start_date,
                                                              generator=self.user,
                                                              billing_id=billing_id)
                 new_invoice.contracts.add(*contracts)
+                # new_invoice.contracts.add(*self.contracts)
                 self.create_invoice_line_items(new_invoice)
                 self.invoices.append(new_invoice)
 
@@ -172,7 +176,7 @@ class BillingDraftCreationController(BillingBaseController):
         if line_item_type is not billing_constants.TYPE_SOLD:
             total_amount *= -1
         self.line_item_model.objects.create(
-            contract_name=instance.name,
+            subject=instance,
             invoice=invoice,
             quantity=count,
             price=unit_price,

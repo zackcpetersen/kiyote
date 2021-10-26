@@ -3,7 +3,7 @@ import json
 from django.conf import settings
 
 from billing import exceptions as billing_exceptions
-from billing.models import BillingIntegrationErrors
+from billing.models import BillingIntegrationError
 
 
 class BaseBillingIntegrationController:
@@ -27,5 +27,5 @@ class BaseBillingIntegrationController:
         except json.JSONDecodeError:
             error = {location: response.content.decode('utf-8'),
                      'status_code': response.status_code}
-            error_instance = BillingIntegrationErrors.objects.create(integration=integration, error=error)
+            error_instance = BillingIntegrationError.objects.create(integration=integration, error=error)
             raise billing_exceptions.IntegrationErrorException(error_instance)

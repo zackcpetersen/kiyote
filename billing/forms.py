@@ -78,9 +78,7 @@ class InvoiceBaseForm(forms.Form):
 
 
 class ReceivableForm(InvoiceBaseForm):
-    receivables = forms.ModelMultipleChoiceField(queryset=Receivable.objects.all(),
-                                                 required=False  # TODO remove this
-                                                 )
+    receivables = forms.ModelMultipleChoiceField(queryset=Receivable.objects.all())
 
     def clean_receivables(self):
         self.cleaned_data['invoices'] = self.cleaned_data['receivables']

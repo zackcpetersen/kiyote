@@ -272,3 +272,14 @@ class ContractRelationCapsMixin(models.Model):
     def convert_to_datetime(date):
         # Takes date object and converts to datetime with tzinfo
         return datetime.datetime(date.year, date.month, date.day, tzinfo=pytz.UTC)
+
+
+class ContractWarmCallMixin(models.Model):
+    warm_call_transfer = models.BooleanField(default=False)
+
+    class Meta:
+        abstract = True
+
+    @property
+    def inherited_warm_call_transfer(self):
+        return self.get_ancestors(include_self=True).filter(warm_call_transfer=True).exists()
