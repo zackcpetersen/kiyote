@@ -348,7 +348,8 @@ class EducationProductApiTests(TenantTestCase):
                 'clients': [],
                 'offer_contracts': [],
                 'product_group_data': {'id': self.campus.id, 'name': self.campus.name},
-                'brand_data': {'id': self.brand.id, 'name': self.brand.name}
+                'brand_data': {'id': self.brand.id, 'name': self.brand.name},
+                'type': last_product.__class__.__name__
             }
         )
 

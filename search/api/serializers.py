@@ -7,7 +7,9 @@ from leads.forms import LeadDirectSubmissionForm
 from integrations.api.serializers import IntegrationSearchSerializer
 from neutron.utils import hash_obj
 from products.api import serializers as product_serializers
-from products.models.core_models import Brand
+from products.models import core_models
+from products.models import education_models
+from products.models import employment_models
 from search.models import InternalSearch, ParentSearch
 
 
@@ -16,7 +18,7 @@ class SearchOfferContentBrandSerializer(serializers.ModelSerializer):
     logos = serializers.SerializerMethodField()
 
     class Meta:
-        model = Brand
+        model = core_models.Brand
         exclude = ['created_at', 'updated_at']
 
     @staticmethod
@@ -111,20 +113,18 @@ class CompleteOfferContentSerializer(serializers.Serializer):
 
 
 class LogoBannerSerializer(serializers.ModelSerializer):
+    logos = serializers.SerializerMethodField()
+    banners = serializers.SerializerMethodField()
+
     def get_logos(self, instance):
         if hasattr(instance, 'logos'):
-            logos = instance.logos.filter(scale_name='medium').distinct()
-            return [logo.image.url for logo in logos if hasattr(logo, 'image')]
+            logos = instance.logos.filter(scale_name='medium', image__isnull=False).distinct()
+            return [logo.image.url for logo in logos]
 
     def get_banners(self, instance):
         if hasattr(instance, 'banners'):
             banners = instance.banners.filter(scale_name='medium', image__isnull=False).distinct()
-            return list(banners.values_list('image__url', flat=True))
-
-
-class SearchProductGroupRelatedSerializer(serializers.Serializer):
-    def to_representation(self, product_group):
-        return product_serializers.ProductGroupRelatedSerializer(product_group).data
+            return [banner.image.url for banner in banners]
 
 
 class SearchBrandSerializer(LogoBannerSerializer):
@@ -132,7 +132,41 @@ class SearchBrandSerializer(LogoBannerSerializer):
     banners = serializers.SerializerMethodField()
 
     class Meta:
-        model = Brand
+        model = core_models.Brand
+        exclude = ['created_at', 'updated_at']
+
+
+class SearchCampusSerializer(LogoBannerSerializer):
+    class Meta:
+        model = education_models.Campus
+        exclude = ['created_at', 'updated_at', 'brand']
+
+
+class SearchEmploymentLocationSerializer(LogoBannerSerializer):
+    class Meta:
+        model = employment_models.EmploymentLocation
+        exclude = ['created_at', 'updated_at', 'brand']
+
+
+class SearchProductGroupRelatedSerializer(serializers.Serializer):
+    def to_representation(self, product_group):
+        product_group_type = product_group.get_product_group_type
+        if isinstance(product_group_type, education_models.Campus):
+            return SearchCampusSerializer(product_group_type).data
+        elif isinstance(product_group_type, employment_models.EmploymentLocation):
+            return SearchEmploymentLocationSerializer(product_group_type).data
+        raise serializers.ValidationError('Unexpected subclass of ProductGroup model')
+
+
+class SearchEducationProductSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = education_models.EducationProduct
+        exclude = ['created_at', 'updated_at']
+
+
+class SearchEmploymentProductSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = employment_models.EmploymentProduct
         exclude = ['created_at', 'updated_at']
 
 
@@ -148,7 +182,14 @@ class SearchProductRelatedSerializer(serializers.Serializer):
         External offer unique hash should happen on each integration's
         `standardize_response()` method
         """
-        serializer = product_serializers.ProductRelatedSerializer(product)
+        product_type = product.get_product_type
+        if isinstance(product_type, education_models.EducationProduct):
+            serializer = SearchEducationProductSerializer(product_type)
+        elif isinstance(product_type, employment_models.EmploymentProduct):
+            serializer = SearchEmploymentProductSerializer(product_type)
+        else:
+            raise serializers.ValidationError('Unexpected subclass of Product model')
+
         offer = self.match_offer_product(product)
         data = dict(serializer.data)
         data.update(self.hash_offer(offer))

@@ -564,8 +564,8 @@ class SearchFullTest(TenantTestCase):
                 {'id': self.brand1.pk,
                  'name': self.brand1.name,
                  'short_description': self.brand1.short_description,
-                 'logos': [],
-                 'banners': [],
+                 'logos': list(self.brand1.logos.all()),
+                 'banners': list(self.brand1.banners.all()),
                  'alias': self.brand1.alias,
                  'website': self.brand1.website,
                  'product_groups': [
