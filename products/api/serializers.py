@@ -77,20 +77,23 @@ class ProductGroupBannerSerializer(serializers.ModelSerializer):
 
 
 # ---- Product Serializers ---- #
-class ProductSerializer(serializers.ModelSerializer):
+class TypeSerializer(serializers.ModelSerializer):
+    type = serializers.SerializerMethodField()
+
+    def get_type(self, instance):
+        instance_type = instance.get_product_type
+        return instance_type.__class__.__name__
+
+
+class ProductSerializer(TypeSerializer):
     clients = serializers.SerializerMethodField()
     offer_contracts = serializers.SerializerMethodField()
     product_group_data = serializers.SerializerMethodField()
     brand_data = serializers.SerializerMethodField()
-    type = serializers.SerializerMethodField()
 
     class Meta:
         model = core_models.Product
         fields = '__all__'
-
-    def get_type(self, product):
-        product_type = product.get_product_type
-        return product_type.__class__.__name__
 
     def get_clients(self, product):
         return list(Client.objects.filter(
@@ -133,22 +136,17 @@ class ProductRelatedSerializer(serializers.Serializer):
 
 
 # ---- Product Group Serializers ---- #
-class ProductGroupSerializer(serializers.ModelSerializer):
+class ProductGroupSerializer(TypeSerializer):
     clients = serializers.SerializerMethodField()
     offer_contracts = serializers.SerializerMethodField()
     products = serializers.SerializerMethodField()
     brand_data = serializers.SerializerMethodField()
     logos = ProductGroupLogoSerializer(many=True, read_only=True)
     banners = ProductGroupBannerSerializer(many=True, read_only=True)
-    type = serializers.SerializerMethodField()
 
     class Meta:
         model = core_models.ProductGroup
         fields = '__all__'
-
-    def get_type(self, product_group):
-        product_group_type = product_group.get_product_group_type
-        return product_group_type.__class__.__name__
 
     def get_clients(self, prod_group):
         return list(Client.objects.filter(
