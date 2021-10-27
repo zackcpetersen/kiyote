@@ -130,7 +130,7 @@ class CompleteOfferContentForm(forms.Form):
         'product__product_group__employmentlocation'))
 
 
-class EducationOfferWhyForm(SearchEducationForm):
+class BaseOfferWhyForm(forms.Form):
     offer_contracts = forms.ModelMultipleChoiceField(queryset=OfferContract.objects.all(), required=False)
 
     def clean_offer_contracts(self):
@@ -146,3 +146,11 @@ class EducationOfferWhyForm(SearchEducationForm):
                 self.add_error('offer_contracts', 'Make sure offer contracts are active before testing OfferWhy!')
 
         return offer_contracts
+
+
+class EducationOfferWhyForm(SearchEducationForm, BaseOfferWhyForm):
+    pass
+
+
+class EmploymentOfferWhyForm(SearchEmploymentForm, BaseOfferWhyForm):
+    pass

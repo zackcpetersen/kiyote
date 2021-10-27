@@ -16,7 +16,7 @@ from search.models import InternalSearch, ParentSearch
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
 from integrations.controllers.leadhoop.controller import LeadHoopController
 from integrations.models import LeadHoopIntegrationSearch, LeadCurrentIntegrationSearch
-from search.forms import EducationOfferWhyForm, SearchEducationForm, SearchEmploymentForm
+from search.forms import EducationOfferWhyForm, EmploymentOfferWhyForm, SearchEducationForm, SearchEmploymentForm
 
 
 class SearchView(views.APIView):
