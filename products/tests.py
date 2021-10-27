@@ -232,7 +232,8 @@ class ProductTests(TenantTestCase):
                 'offer_contracts': [],
                 'products': [],
                 'banners': [],
-                'logos': []
+                'logos': [],
+                'type': 'Campus'
             }
         )
 
@@ -388,7 +389,8 @@ class ProductTests(TenantTestCase):
                     'logos': [],
                     'banners': [],
                     'products': [],
-                    'offer_contracts': []}
+                    'offer_contracts': [],
+                    'type': employment_location.__class__.__name__}
 
         self.assertEqual(parsed_response, expected)
 
