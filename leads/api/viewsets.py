@@ -214,7 +214,11 @@ class RevenueTransactionViewset(viewsets.ReadOnlyModelViewSet):
 class LeadViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAdmin]
 
-    queryset = lead_models.Lead.objects.all()
+    queryset = lead_models.Lead.objects.all().select_related('campaign__contract__client', 'offer__contract__parent__client',
+                                                                   'offer__product__product_group__brand',
+                                                                   'offer__product__product_group__campus',
+                                                                  'api_contract__client', 'reason').prefetch_related(
+                                                                    'transaction_set')
     serializer_class = lead_serializers.LeadSerializer
 
 
