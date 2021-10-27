@@ -23,6 +23,7 @@ class SearchView(views.APIView):
     def get(self, request):
         form = SearchForm(data=request.GET)
         if form.is_valid():
+            # https://slimwiki.com/neutron-interactive/adding-a-vertical-to-protonv2
             vertical_form = self.get_vertical_form(form, contract_constants.VERTICAL_SEARCH_FORMS)
             if vertical_form.is_valid():
                 parent_search = self.create_parent_search(vertical_form)
