@@ -223,6 +223,7 @@ class SearchFilteringTests(TenantTestCase):
         self.channel = Channel.objects.create(name='my channel')
 
         self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
+        self.employment_vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EMPLOYMENT)
         self.buyer_contract = BuyerContract.objects.create(
             client=self.client, name='Utah Gyms', priority=3, rpl=10.00, vertical=self.vertical,
             status=contract_constants.STATUS_ACTIVE)
@@ -290,6 +291,8 @@ class SearchFilteringTests(TenantTestCase):
             'ip_address': '127.0.0.1'
         }
 
+        self.search_endpoint = '/api/search/'
+
         self.c = TenantClient(self.tenant)
         self.c.force_login(self.user)
 
@@ -354,6 +357,14 @@ class SearchFilteringTests(TenantTestCase):
         # Assert that Degree Level match returns correct offers
         self.assertEqual(
             len(degree_level_filtered_response.json()['offers']), 2)
+
+    def test_employment_vertical_internal_form(self):
+        data = copy.deepcopy(self.search_data)
+        data.update({'vertical': contract_constants.VERTICAL_EMPLOYMENT})
+
+        response = self.c.get(self.search_endpoint, data)
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json().get('work_type'), ['This field is required.'])
 
 
 class SearchFullTest(TenantTestCase):
