@@ -15,6 +15,7 @@ from contracts.forms import BulkUpdateSuppressionsForm, ContractRelationCapsForm
     CopyPartnerContractSuppressionForm, CopyIntegrationContractSuppressionForm, WatchedContractsForm
 from contracts.models import ContractRelation, Vertical, Tag
 from integrations.models import ApiIntegrationContract
+from neutron.views import ConstantsApiView
 from partners.models import PartnerContract
 
 
@@ -183,7 +184,6 @@ class WatchedContractsViewSet(views.APIView):
         return Response(status=400, data=form.errors)
 
 
-class VerticalOptionsView(views.APIView):
+class VerticalOptionsView(ConstantsApiView):
     def get(self, request):
-        data = [{'name': vertical[1], 'value': vertical[0]} for vertical in contract_constants.VERTICAL_CHOICES]
-        return Response(status=200, data=data)
+        return self.format_constants(contract_constants.VERTICAL_CHOICES)

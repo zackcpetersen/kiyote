@@ -2,6 +2,7 @@ from rest_framework import viewsets, views
 from rest_framework.response import Response
 
 from accounts.permissions import IsAdmin
+from neutron.views import ConstantsApiView
 from products.api import serializers as product_serializers
 from products.constants import education_constants
 from products.constants import employment_constants
@@ -102,15 +103,6 @@ class ProductGroupBannerViewSet(viewsets.ModelViewSet):
 
 
 # ---- Constants Views --- #
-class ConstantsApiView(views.APIView):
-    permission_classes = [IsAdmin]
-
-    @staticmethod
-    def format_constants(constant):
-        data = {val: key for key, val in constant}
-        return Response(status=200, data=data)
-
-
 class AreaOfInterestView(ConstantsApiView):
     permission_classes = [IsAdmin]
 
