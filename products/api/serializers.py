@@ -140,10 +140,15 @@ class ProductGroupSerializer(serializers.ModelSerializer):
     brand_data = serializers.SerializerMethodField()
     logos = ProductGroupLogoSerializer(many=True, read_only=True)
     banners = ProductGroupBannerSerializer(many=True, read_only=True)
+    type = serializers.SerializerMethodField()
 
     class Meta:
         model = core_models.ProductGroup
         fields = '__all__'
+
+    def get_type(self, product_group):
+        product_group_type = product_group.get_product_group_type
+        return product_group_type.__class__.__name__
 
     def get_clients(self, prod_group):
         return list(Client.objects.filter(
