@@ -6,7 +6,13 @@ from integrations.api.serializers import ApiIntegrationContractSerializer
 from partners.api.serializers import PartnerContractSerializer
 
 
-class ClientSerializer(serializers.ModelSerializer):
+class BaseClientSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Client
+        fields = ['name', 'id', 'slug']
+
+
+class ClientSerializer(BaseClientSerializer):
     buyercontracts = BuyerContractSerializer(many=True, read_only=True)
     partnercontracts = PartnerContractSerializer(many=True, read_only=True)
     apiintegrationcontracts = ApiIntegrationContractSerializer(many=True, read_only=True)

@@ -18,8 +18,7 @@ from integrations.controllers.leadcurrent.controller import LeadCurrentControlle
 from integrations.controllers.leadhoop.controller import LeadHoopController
 
 
-class ApiIntegrationContract(integration_mixins.ApiIntegrationContractCapsMixin,
-                             integration_mixins.ApiIntegrationContractChannelMixin,
+class ApiIntegrationContract(integration_mixins.ApiIntegrationContractChannelMixin,
                              integration_mixins.ApiIntegrationFormValidMixin,
                              ContractDeliveriesMixin, ContractFormMixin,
                              ContractSuppressionMixin, Contract):
@@ -32,8 +31,7 @@ class ApiIntegrationContract(integration_mixins.ApiIntegrationContractCapsMixin,
         channel_allowed, channel_exceptions = self.check_channels(partner_contract)
         is_suppressed, suppression_exceptions = self.is_suppressed(
             partner_contract, check_ancestors=False)
-        is_capped, caps_exceptions = self.is_capped(
-            check_ancestors=False)
+        is_capped, caps_exceptions = self.is_capped()
         form_valid, form_exceptions = self.integration_form_is_valid(data)
         custom_form_valid, custom_form_exceptions = self.integration_custom_form_is_valid(data)
 

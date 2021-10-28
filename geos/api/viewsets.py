@@ -56,11 +56,11 @@ class GeoAddLocationView(GeoView):
                 if form.cleaned_data.get('inherit_geos') or geo_contract.inherit_geos:
                     geo_contract.inherit_geos = True
                     geo_contract.save()
-                    inherited_locations, found_inherited_locations,\
-                        filtered_locations_to_add = self.find_inherited_locations(
-                            geo_contract, valid_locations,
-                            filtered_locations_to_add,
-                            found_inherited_locations)
+                    inherited_locations, found_inherited_locations, \
+                    filtered_locations_to_add = self.find_inherited_locations(
+                        geo_contract, valid_locations,
+                        filtered_locations_to_add,
+                        found_inherited_locations)
                 elif valid_locations:
                     filtered_locations_to_add = valid_locations
 
@@ -97,8 +97,8 @@ class GeoAddLocationView(GeoView):
             geo_contract, locations_to_add, inherited_locations,
             found_inherited_locations)
 
-        return inherited_locations, found_inherited_locations,\
-            filtered_locations_to_add
+        return inherited_locations, found_inherited_locations, \
+               filtered_locations_to_add
 
     @staticmethod
     def get_state_descendant_locations(filtered_locations_to_add):
@@ -143,11 +143,11 @@ class GeoRemoveLocationView(GeoView):
 
                 # filter locations_to_remove to make sure they belong to current contract geo
                 filtered_locations_to_remove, \
-                    wrong_contract_locations = self.filter_removal_locations(
-                        geo_contract,
-                        valid_locations,
-                        filtered_locations_to_remove,
-                        wrong_contract_locations)
+                wrong_contract_locations = self.filter_removal_locations(
+                    geo_contract,
+                    valid_locations,
+                    filtered_locations_to_remove,
+                    wrong_contract_locations)
 
                 # if state locations uploaded to remove, grab descendant postal codes
                 descendant_locations_to_remove = self.get_state_descendant_locations(
@@ -258,11 +258,12 @@ class GeoSearchLocationsView(GeoView):
         else:
             search_locations = geo_contract.geo.locations
 
-        for location in valid_locations:
-            if location in search_locations:
-                found_search_locations |= search_locations.filter(pk=location.pk)
-            else:
-                not_found_search_locations |= valid_locations.filter(pk=location.pk)
+        if valid_locations:
+            for location in valid_locations:
+                if location in search_locations:
+                    found_search_locations |= search_locations.filter(pk=location.pk)
+                else:
+                    not_found_search_locations |= valid_locations.filter(pk=location.pk)
 
         return found_search_locations, not_found_search_locations
 
