@@ -11,6 +11,7 @@ class LeadHoopSearchForm(SearchEducationForm):
     postal_code = forms.CharField(max_length=255)
     city = forms.CharField(max_length=255)
     state = forms.CharField(max_length=255)
+    optin_leadid = forms.CharField(max_length=255)
 
     def contract_version(self):
         if hasattr(self, 'contract'):
