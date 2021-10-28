@@ -7,7 +7,7 @@ from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
-from elasticmock import elasticmock
+# from elasticmock import elasticmock
 
 from accounts.models import User
 from buyers.exceptions import ContractGeoNotAllowedException
@@ -19,13 +19,13 @@ from geos.elastic.elasticsearch_wrapper import ElasticSearchWrapper
 from geos.models import Geo
 from locations import constants as location_constants
 from locations.models import Location
-from neutron.utils import chunk
+# from neutron.utils import chunk
 from partners.models import Campaign, Channel, PartnerContract, \
     PricingTierGroup, PricingTier
+from products.constants import education_constants
 from products.models.core_models import Brand
 from products.models.education_models import Campus, EducationProduct
 from search.api.serializers import SearchAPISerializer
-from search import constants as search_constants
 
 
 class GeoModelMethodTests(TenantTestCase):
@@ -66,8 +66,8 @@ class GeoModelMethodTests(TenantTestCase):
         self.brand = Brand.objects.create(name='My brand')
         self.product_group = Campus.objects.create(brand=self.brand, name='My campus')
         self.product = EducationProduct.objects.create(
-            area_of_interest=search_constants.AREAS_OF_INTEREST[9],
-            degree_level=search_constants.DEGREE_LEVEL[0],
+            area_of_interest=education_constants.AREAS_OF_INTEREST[9],
+            degree_level=education_constants.DEGREE_LEVEL[0],
             product_group=self.product_group, name='My Product')
 
     def test_get_locations_by_codes(self):
@@ -189,8 +189,8 @@ class GeoVendabilityTests(TenantTestCase):
             scope=location_constants.SCOPE_POSTAL_CODE,
             world=self.earth)
 
-        self.area_of_interest = search_constants.AREAS_OF_INTEREST[0][0]
-        self.degree_level = search_constants.DEGREE_LEVEL[0][0]
+        self.area_of_interest = education_constants.AREAS_OF_INTEREST[0][0]
+        self.degree_level = education_constants.DEGREE_LEVEL[0][0]
 
         self.search_data = {
             'email': user.email,
@@ -934,8 +934,8 @@ class GeoElasticTests(TenantTestCase):
         self.brand = Brand.objects.create(name='My brand')
         self.product_group = Campus.objects.create(brand=self.brand, name='My campus')
         self.product = EducationProduct.objects.create(
-            area_of_interest=search_constants.AREAS_OF_INTEREST[9],
-            degree_level=search_constants.DEGREE_LEVEL[0],
+            area_of_interest=education_constants.AREAS_OF_INTEREST[9],
+            degree_level=education_constants.DEGREE_LEVEL[0],
             product_group=self.product_group, name='My Product')
 
         self.offer_contract = OfferContract.objects.create(

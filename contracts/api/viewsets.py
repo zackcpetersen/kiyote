@@ -10,10 +10,12 @@ from caps.controllers import ContractCapsCalendarController
 from caps.models import Caps
 from contracts.api.serializers import CopyContractRelationSerializer, ContractRelationSerializer, \
     SuppressionUpdateSerializer, VerticalSerializer, TagSerializer, WatchedContractsSerializer
+from contracts import constants as contract_constants
 from contracts.forms import BulkUpdateSuppressionsForm, ContractRelationCapsForm, CopyBuyerContractSuppressionForm, \
     CopyPartnerContractSuppressionForm, CopyIntegrationContractSuppressionForm, WatchedContractsForm
 from contracts.models import ContractRelation, Vertical, Tag
 from integrations.models import ApiIntegrationContract
+from neutron.views import ConstantsApiView
 from partners.models import PartnerContract
 
 
@@ -180,3 +182,8 @@ class WatchedContractsViewSet(views.APIView):
             serializer = WatchedContractsSerializer(request.user)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
+
+
+class VerticalOptionsView(ConstantsApiView):
+    def get(self, request):
+        return self.format_constants(contract_constants.VERTICAL_CHOICES)

@@ -5,7 +5,7 @@ from PIL import Image as PILImage
 from tempfile import NamedTemporaryFile
 
 from neutron.mixins import DeletionProtectionMixin, TimestampMixin
-from products import constants as product_constants
+from products.constants import product_constants
 
 
 def _get_file_path(self, filename):
@@ -141,8 +141,9 @@ class ProductGroup(BaseProduct):
     def get_product_group_type(self):
         if hasattr(self, 'campus'):
             return self.campus
-        else:
-            return self
+        elif hasattr(self, 'employmentlocation'):
+            return self.employmentlocation
+        raise Exception('Unexpected subclass of ProductGroup model')
 
 
 class ProductGroupLogo(BaseScalingImage):
@@ -179,13 +180,12 @@ class Product(BaseProduct):
     def get_product_type(self):
         if hasattr(self, 'educationproduct'):
             return self.educationproduct
-        return self
+        if hasattr(self, 'employmentproduct'):
+            return self.employmentproduct
+        raise Exception('Unexpected subclass of Product model')
 
     def is_vendable(self, data):
-        if hasattr(self, 'educationproduct'):
-            is_vendable, exceptions = self.educationproduct.is_vendable(data)
-            if is_vendable:
-                return True, []
-            return False, exceptions
-        else:
+        is_vendable, exceptions = self.get_product_type.is_vendable(data)
+        if is_vendable:
             return True, []
+        return False, exceptions
