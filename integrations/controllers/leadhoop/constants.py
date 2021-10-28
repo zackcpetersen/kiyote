@@ -25,7 +25,7 @@ LEADHOOP_MAPPINGS = {
     'start_date': 'lead_education[start_date]',
     'how_likely_to_enroll': 'lead_education[level_interest]',
     'xxTrustedFormToken': 'lead[service_trusted_form]',
-    'optin_leadid': 'lead[service_leadid]',
+    'leadidtoken': 'lead[service_leadid]',
     'area_of_interest': 'lead_education[area_of_studies][]',
     'age': 'lead[age]',
     'signup_url': 'lead[signup_url]',
