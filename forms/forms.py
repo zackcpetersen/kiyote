@@ -80,7 +80,7 @@ class UsedBaseFieldForm(forms.Form):
             fields = [field.get_type_field.base_field.pk for field in form.fields.all()]
             self.append_fields(form.vertical, fields)
         else:
-            raise form_exceptions.VerticalOrBuyerOrOfferOrApiContractRequiredException(form)
+            raise form_exceptions.VerticalOrApiOrBuyerOrOfferContractRequiredException(form)
 
         for contract in contracts:
             if contract.form.fields.exists():

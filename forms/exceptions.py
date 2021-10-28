@@ -1,11 +1,11 @@
 from rest_framework.exceptions import APIException
 
 
-class VerticalOrBuyerOrOfferOrApiContractRequiredException(APIException):
+class VerticalOrApiOrBuyerOrOfferContractRequiredException(APIException):
     status_code = 409
 
     def __init__(self, form):
-        self.detail = '{} must be related to a buyer or offer contract'.format(form)
+        self.detail = '{} must be related to a vertical, api, buyer or offer contract'.format(form)
 
 
 class InvalidInjectedFieldTypeException(APIException):
