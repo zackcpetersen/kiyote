@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from django.db.models import Value
+from django.db import models
 
 from buyers.models import BuyerContract, BuyerGroup, OfferContract, \
     Offer, OfferUrl, Portal
@@ -71,7 +71,8 @@ class OfferContractSerializer(serializers.ModelSerializer):
             include_self=True), many=True).data
 
     def get_offer_urls(self, offercontract):
-        portals = Portal.objects.all().annotate(offer_id=Value(offercontract.id))
+        portals = Portal.objects.all().annotate(offer_id=models.Value(
+            offercontract.id, output_field=models.IntegerField()))
         return OfferUrlPortalSerializer(portals, many=True).data
 
 
