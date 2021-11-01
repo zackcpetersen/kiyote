@@ -174,7 +174,7 @@ class InheritedInjectedFieldsMixin:
         return InjectedField.objects.filter(pk__in=injected_field_pks)
 
 
-class InheritedRplMixin:
+class RplMixin:
     rpl = models.DecimalField(max_digits=20, decimal_places=2, default=0.00)
 
     class Meta:
