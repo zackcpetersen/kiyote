@@ -140,7 +140,7 @@ class CopyIntegrationContractSuppressions(CopyContractRelations):
         return Response(status=400, data=form.errors)
 
 
-class VerticalViewSet(viewsets.ReadOnlyModelViewSet):
+class VerticalViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdmin]
 
     queryset = Vertical.objects.all()

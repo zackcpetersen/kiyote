@@ -231,3 +231,35 @@ class LeadDataSerializer(serializers.Serializer):
         parent_search = lead_data.get('search_id')
         if parent_search:
             return ParentSearchSerializer(parent_search).data
+
+
+class LookUpByPhoneSerializer(serializers.ModelSerializer):
+    lead_id = serializers.IntegerField(source='pk')
+    client_slug = serializers.SerializerMethodField()
+    offer_contract_id = serializers.SerializerMethodField()
+    created_at = serializers.DateTimeField(format='%Y-%m-%d %H:%M:%S%z')
+    lead_sold = serializers.SerializerMethodField()
+    product_group = serializers.SerializerMethodField()
+    email = serializers.SerializerMethodField()
+
+    class Meta:
+        model = lead_models.Lead
+        fields = ['created_at', 'lead_id', 'client_slug', 'offer_contract_id', 'lead_sold', 'product_group', 'email']
+
+    def get_client_slug(self, lead):
+        if lead.offer:
+            return lead.offer.contract.client.slug
+
+    def get_offer_contract_id(self, lead):
+        if lead.offer:
+            return lead.offer.contract.pk
+
+    def get_lead_sold(self, lead):
+        return bool(lead.sold_at)
+
+    def get_product_group(self, lead):
+        if lead.offer:
+            return lead.offer.product.product_group_id
+
+    def get_email(self, lead):
+        return lead.lead_data.get('email')
