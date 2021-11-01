@@ -35,9 +35,16 @@ class SearchForm(forms.Form):
         super(SearchForm, self).__init__(*args, **kwargs)
 
     def custom_clean(self):
-        # Override if vertical form data needs to return
-        # JSON serializable values instead of model instances
-        return self.cleaned_data
+        # Cleaning to remove full instances of model objs before saving into JSON field
+        # cannot save entire `Campaign` instance, only want the campaign.code
+        save_data = copy.deepcopy(self.cleaned_data)
+        save_data['campaign'] = save_data['campaign'].code
+        save_data['vertical'] = save_data['vertical'].name
+        try:
+            save_data.pop('exclude_sister_brands_by_offer_id')
+        except KeyError:
+            pass
+        return save_data
 
 
 class SearchEducationForm(SearchForm):
@@ -104,18 +111,6 @@ class SearchEducationForm(SearchForm):
         birthdate = self.cleaned_data.get('birthdate')
         if birthdate:
             return birthdate.strftime('%m/%d/%Y')
-
-    def custom_clean(self):
-        # Cleaning to remove full instances of model objs before saving into JSON field
-        # cannot save entire `Campaign` instance, only want the campaign.code
-        save_data = copy.deepcopy(self.cleaned_data)
-        save_data['campaign'] = save_data['campaign'].code
-        save_data['vertical'] = save_data['vertical'].name
-        try:
-            save_data.pop('exclude_sister_brands_by_offer_id')
-        except KeyError:
-            pass
-        return save_data
 
 
 class SearchEmploymentForm(SearchForm):
