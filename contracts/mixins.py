@@ -111,7 +111,7 @@ class ContractDeliveriesMixin:
         raise NotImplementedError('Deliveries mixin can only be used on Buyer and Api Integration Contracts')
 
 
-class InheritedRplMixin(models.Model):
+class RplMixin(models.Model):
     rpl = models.DecimalField(max_digits=20, decimal_places=2, default=0.00)
 
     class Meta:

@@ -13,7 +13,7 @@ from buyers.exceptions import BuyerGroupDuplicateLeadException, OfferDataRequire
 from buyers.mixins import BuyerContractChannelMixin, BuyerContractFormMixin, \
     ContractSuppressionMixin, ContractGeosMixin, SisterBrandMixin, \
     MinimumRplMixin
-from contracts.mixins import ContractDeliveriesMixin, InheritedRplMixin
+from contracts.mixins import ContractDeliveriesMixin, RplMixin
 from contracts.mixins import ContractDeliveriesMixin
 from contracts.models import Contract
 from leads.models import Lead
@@ -63,7 +63,7 @@ class BuyerGroup(TimestampMixin, DeletionProtectionMixin, models.Model):
 
 class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
                     BuyerContractFormMixin, ContractSuppressionMixin, ContractGeosMixin,
-                    SisterBrandMixin, MinimumRplMixin, InheritedRplMixin, Contract):
+                    SisterBrandMixin, MinimumRplMixin, RplMixin, Contract):
     buyer_group = models.ForeignKey(BuyerGroup, null=True,
                                     blank=True, on_delete=models.PROTECT)
     rpl = models.DecimalField(max_digits=20, decimal_places=2, default=0.00)
