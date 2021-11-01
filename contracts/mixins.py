@@ -143,6 +143,7 @@ class InheritedFieldsMixin:
         contract, class_name = self.get_contract_type()
         ancestors = contract.get_ancestors(include_self=True).prefetch_related('form__fields')
         form_field_pks = []
+        # optimize
         for ancestor in ancestors:
             if ancestor.form.fields.exists():
                 form_field_pks.append(ancestor.form.fields.values_list('pk', flat=True))
