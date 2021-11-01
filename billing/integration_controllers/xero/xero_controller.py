@@ -26,10 +26,8 @@ class XeroIntegrationController(BaseBillingIntegrationController):
         if self.integration.access_token:
             # adding 30 second buffer to make sure requests will succeed
             now = datetime.datetime.now(tz=pytz.UTC) - datetime.timedelta(seconds=30)
-            if True:
-                token_response = self.refresh_access_token()
-                if token_response == {'error': 'invalid_grant'}:
-                    self.needs_initial_auth = True
+            if self.integration.access_token_expires < now:
+                self.refresh_access_token()
         else:
             # User has not authorized us to access Xero at all, needs to go through frontend auth process
             self.needs_initial_auth = True
@@ -54,7 +52,7 @@ class XeroIntegrationController(BaseBillingIntegrationController):
         parsed_response = self.parse_response(response, self.integration,
                                               'XeroIntegrationController.refresh_access_token')
         if parsed_response.get('error') == 'invalid_grant':
-            return parsed_response
+            self.needs_initial_auth = True
         else:
             expires_in = XeroIntegrationController.get_token_expiration(parsed_response.get('expires_in'))
             self.integration.access_token_expires = expires_in
@@ -71,10 +69,6 @@ class XeroIntegrationController(BaseBillingIntegrationController):
         b64_encoded = base64_encode('{}:{}'.format(client_id, client_secret)).decode('utf-8')
         return {'Authorization': 'Basic {}'.format(b64_encoded)}
 
-    @staticmethod
-    def get_corresponding_item_code(line_item):
-        return line_item
-
     def initial_authorization(self):
         data = {'authorize': self.integration.login_url,
                 'message': 'Please use this link to authorize Proton to '
@@ -90,36 +84,32 @@ class XeroIntegrationController(BaseBillingIntegrationController):
                 'Xero-Tenant-Id': self.get_tenant_id()}
 
     def generate_invoices(self):
-        invoices_to_submit = []
 
-        # Create Post Data to send to xero
+        # Create Post Data to send to xero from invoices and its corresponding line items
         # The AccountCode value is based on the label and warm_call transfer
         # Checks in this order - if sold and warm_call_transfer -> if sold -> if warm_call_transfer
-        # TODO: Need to come back to how we're setting Account Code Eventually for new partners
-        for invoice in self.invoices:
-            invoices_to_submit.append(
+        # TODO: Need to come back to how we're setting Account Code Eventually for onboarding others
+        invoices_to_submit = [{
+            "Type": xero_constants.XERO_INVOICE_TYPE,
+            "Contact": {
+                "ContactID": invoice.billing_id
+            },
+            "DateString": invoice.created_at.isoformat(),
+            "DueDateString": invoice.created_at.isoformat(),
+            "Status": xero_constants.XERO_INVOICE_STATUS,
+            "LineItems": [
                 {
-                    "Type": xero_constants.XERO_INVOICE_TYPE,
-                    "Contact": {
-                        "ContactID": invoice.billing_id + '3232'
-                    },
-                    "DateString": invoice.created_at.isoformat(),
-                    "DueDateString": invoice.created_at.isoformat(),
-                    "Status": xero_constants.XERO_INVOICE_STATUS,
-                    "LineItems": [
-                        {
-                            "Description": line_item.subject.name,
-                            "Quantity": line_item.quantity,
-                            "UnitAmount": int(line_item.price) if line_item.label == 'sold' else -int(line_item.price),
-                            "TaxType": "NONE",
-                            "AccountCode": xero_constants.XERO_WCT
-                            if line_item.label == 'sold' and line_item.subject.inherited_warm_call_transfer
-                            else xero_constants.XERO_STANDARD if line_item.label == 'sold'
-                            else xero_constants.XERO_REFUSALS_WCT if line_item.subject.inherited_warm_call_transfer
-                            else xero_constants.XERO_REFUSALS_STANDARD
-                        } for line_item in invoice.items.all()]
-                }
-            )
+                    "Description": line_item.subject.name,
+                    "Quantity": line_item.quantity,
+                    "UnitAmount": int(line_item.price) if line_item.label == 'sold' else -int(line_item.price),
+                    "TaxType": "NONE",
+                    "AccountCode": xero_constants.XERO_WCT
+                    if line_item.label == 'sold' and line_item.subject.inherited_warm_call_transfer
+                    else xero_constants.XERO_STANDARD if line_item.label == 'sold'
+                    else xero_constants.XERO_REFUSALS_WCT if line_item.subject.inherited_warm_call_transfer
+                    else xero_constants.XERO_REFUSALS_STANDARD
+                } for line_item in invoice.items.all()]
+        } for invoice in self.invoices]
 
         invoice_request_data = json.dumps({"Invoices": invoices_to_submit})
         xero_response = requests.post('{}Invoices?summarizeErrors=True'.format(xero_constants.XERO_BASE_URL),
