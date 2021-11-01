@@ -40,6 +40,7 @@ class SearchForm(forms.Form):
         save_data = copy.deepcopy(self.cleaned_data)
         save_data['campaign'] = save_data['campaign'].code
         save_data['vertical'] = save_data['vertical'].name
+        save_data['postal_code'] = save_data['postal_code'].code
         try:
             save_data.pop('exclude_sister_brands_by_offer_id')
         except KeyError:
