@@ -14,6 +14,7 @@ from buyers.mixins import BuyerContractChannelMixin, BuyerContractFormMixin, \
     ContractSuppressionMixin, ContractGeosMixin, SisterBrandMixin, \
     MinimumRplMixin
 from contracts.mixins import ContractDeliveriesMixin, InheritedRplMixin
+from contracts.mixins import ContractDeliveriesMixin
 from contracts.models import Contract
 from leads.models import Lead
 from neutron.mixins import DeletionProtectionMixin, TimestampMixin
@@ -65,6 +66,7 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
                     SisterBrandMixin, MinimumRplMixin, InheritedRplMixin, Contract):
     buyer_group = models.ForeignKey(BuyerGroup, null=True,
                                     blank=True, on_delete=models.PROTECT)
+    rpl = models.DecimalField(max_digits=20, decimal_places=2, default=0.00)
     revenue_method = models.ForeignKey('deliveries.BuyerDelivery', null=True,
                                        blank=True, on_delete=models.SET_NULL)
     priority = models.IntegerField(
