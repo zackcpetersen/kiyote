@@ -5,7 +5,7 @@ from caps.mixins import ContractCapsMixin
 from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
 from contracts.mixins import InheritedFieldsMixin, InheritedInjectedFieldsMixin, InheritedRevenueMethodMixin, \
-    InheritedStatusMixin, ScheduledStartMixin, StatusMixin
+    ScheduledStartMixin, StatusMixin
 from forms.models import Form
 from neutron.mixins import TimestampMixin, DeletionProtectionMixin
 
@@ -30,7 +30,7 @@ class Tag(models.Model):
 
 
 class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledStartMixin, ContractCapsMixin,
-               InheritedStatusMixin, InheritedRevenueMethodMixin, InheritedFieldsMixin,
+               InheritedRevenueMethodMixin, InheritedFieldsMixin,
                InheritedInjectedFieldsMixin, MPTTModel):
     client = models.ForeignKey('clients.Client', on_delete=models.PROTECT,
                                related_name='%(class)ss')

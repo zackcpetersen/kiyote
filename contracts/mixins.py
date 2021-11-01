@@ -76,6 +76,18 @@ class StatusMixin(models.Model):
     class Meta:
         abstract = True
 
+    @property
+    def inherited_status(self):
+        """
+        Returns highest level inherited status if not active and if it differs from self.status
+        """
+        contract, class_name = self.get_contract_type()
+        inherited = contract.get_ancestors(include_self=True).exclude(
+            status=self.status).exclude(status=contract_constants.STATUS_ACTIVE)
+        if inherited.exists():
+            return inherited.first().status
+        return self.status
+
 
 class ScheduledStartMixin(models.Model):
     activate_at = models.DateTimeField(blank=True, null=True)
@@ -103,24 +115,10 @@ class ContractDeliveriesMixin:
         raise NotImplementedError('Deliveries mixin can only be used on Buyer and Api Integration Contracts')
 
 
-class InheritedStatusMixin:
-    class Meta:
-        abstract = True
-
-    @property
-    def inherited_status(self):
-        """
-        Returns highest level inherited status if not active and if it differs from self.status
-        """
-        contract, class_name = self.get_contract_type()
-        inherited = contract.get_ancestors(include_self=True).exclude(
-            status=self.status).exclude(status=contract_constants.STATUS_ACTIVE)
-        if inherited.exists():
-            return inherited.first().status
-        return self.status
-
-
 class InheritedRevenueMethodMixin:
+    revenue_method = models.ForeignKey('deliveries.BuyerDelivery', null=True,
+                                       blank=True, on_delete=models.SET_NULL)
+
     class Meta:
         abstract = True
 
@@ -180,3 +178,16 @@ class InheritedInjectedFieldsMixin:
             injected_field_pks.append(self.form.injected_fields.values_list('pk', flat=True))
         return InjectedField.objects.filter(pk__in=injected_field_pks)
 
+
+class InheritedRplMixin:
+    rpl = models.DecimalField(max_digits=20, decimal_places=2, default=0.00)
+
+    class Meta:
+        abstract = True
+
+    @property
+    def inherited_rpl(self):
+        ancestors = self.get_ancestors(ascending=True, include_self=True).filter(rpl__gt=0)
+        if ancestors.exists():
+            return ancestors.first().rpl
+        return self.rpl
