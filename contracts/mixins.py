@@ -134,9 +134,6 @@ class InheritedRevenueMethodMixin:
 
 
 class InheritedFieldsMixin:
-    class Meta:
-        abstract = True
-
     @property
     def inherited_fields(self):
         """
@@ -160,9 +157,6 @@ class InheritedFieldsMixin:
 
 
 class InheritedInjectedFieldsMixin:
-    class Meta:
-        abstract = True
-
     @property
     def inherited_injected_fields(self):
         """
