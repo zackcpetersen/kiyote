@@ -25,11 +25,6 @@ class SearchForm(forms.Form):
     ip_address = forms.CharField(max_length=39)
     postal_code = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(
         scope=location_constants.SCOPE_POSTAL_CODE), to_field_name='code')
-    city = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(
-        scope=location_constants.SCOPE_CITY), to_field_name='code')
-    state = forms.ModelChoiceField(
-        queryset=Location.objects.filter(scope=location_constants.SCOPE_REGION),
-        to_field_name='code')
 
     def __init__(self, *args, **kwargs):
         # contract is passed into form from search aggregator -
@@ -37,14 +32,6 @@ class SearchForm(forms.Form):
         if kwargs.get('contract'):
             self.contract = kwargs.pop('contract')
         super(SearchForm, self).__init__(*args, **kwargs)
-
-    def clean(self):
-        if not self.errors:
-            postal = Location.validate_location(
-                self.data['postal_code'], [self.data['city'], self.data['state']])
-            self.cleaned_data['postal_code'] = postal.code
-            self.cleaned_data['city'] = self.data['city']
-            self.cleaned_data['state'] = self.data['state']
 
     def custom_clean(self):
         # Override if vertical form data needs to return
@@ -98,6 +85,19 @@ class SearchEducationForm(SearchForm):
     degree_level = forms.ChoiceField(choices=education_constants.DEGREE_LEVEL)
     signup_url = forms.URLField(required=False)
     referrer_url = forms.CharField(max_length=255, required=False)
+    city = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(
+        scope=location_constants.SCOPE_CITY), to_field_name='code')
+    state = forms.ModelChoiceField(
+        queryset=Location.objects.filter(scope=location_constants.SCOPE_REGION),
+        to_field_name='code')
+
+    def clean(self):
+        if not self.errors:
+            postal = Location.validate_location(
+                self.data['postal_code'], [self.data['city'], self.data['state']])
+            self.cleaned_data['postal_code'] = postal.code
+            self.cleaned_data['city'] = self.data['city']
+            self.cleaned_data['state'] = self.data['state']
 
     def clean_birthdate(self):
         birthdate = self.cleaned_data.get('birthdate')
