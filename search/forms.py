@@ -33,27 +33,16 @@ class SearchForm(forms.Form):
             self.contract = kwargs.pop('contract')
         super(SearchForm, self).__init__(*args, **kwargs)
 
-    def custom_clean_postal(self, postal_code):
-        if isinstance(postal_code, TreeQuerySet):
-            return postal_code.first().code
-        elif isinstance(postal_code, Location):
-            return postal_code.code
-        elif isinstance(postal_code, str):
-            return postal_code
-        raise forms.ValidationError('Unexpected type for postal code')
-
     def custom_clean(self):
         # Cleaning to remove full instances of model objs before saving into JSON field
         # cannot save entire `Campaign` instance, only want the campaign.code
         if self.cleaned_data:
             save_data = copy.deepcopy(self.cleaned_data)
-            save_data['campaign'] = save_data['campaign'].code
-            save_data['vertical'] = save_data['vertical'].name
-            save_data['postal_code'] = self.custom_clean_postal(save_data['postal_code'])
-            try:
+            save_data['campaign'] = self.cleaned_data['campaign'].code
+            save_data['vertical'] = self.cleaned_data['vertical'].name
+            save_data['postal_code'] = self.cleaned_data['postal_code'].first().code
+            if save_data.get('exclude_sister_brands_by_offer_id'):
                 save_data.pop('exclude_sister_brands_by_offer_id')
-            except KeyError:
-                pass
             return save_data
         raise forms.ValidationError('Form does not have cleaned data')
 
