@@ -4,7 +4,7 @@ from mptt.models import MPTTModel, TreeForeignKey
 from caps.mixins import ContractCapsMixin
 from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
-from contracts.mixins import InheritedFieldsMixin, InheritedInjectedFieldsMixin, InheritedRevenueMethodMixin, \
+from contracts.mixins import InheritedFieldsMixin, InheritedInjectedFieldsMixin, RevenueMethodMixin,\
     ScheduledStartMixin, StatusMixin
 from forms.models import Form
 from neutron.mixins import TimestampMixin, DeletionProtectionMixin
@@ -30,8 +30,7 @@ class Tag(models.Model):
 
 
 class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledStartMixin, ContractCapsMixin,
-               InheritedRevenueMethodMixin, InheritedFieldsMixin,
-               InheritedInjectedFieldsMixin, MPTTModel):
+               RevenueMethodMixin, InheritedFieldsMixin, InheritedInjectedFieldsMixin, MPTTModel):
     client = models.ForeignKey('clients.Client', on_delete=models.PROTECT,
                                related_name='%(class)ss')
     name = models.CharField(max_length=100, db_index=True)
@@ -40,8 +39,8 @@ class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledSt
                             blank=True, related_name='children')
     vertical = models.ForeignKey(Vertical, on_delete=models.SET_NULL,
                                  blank=True, null=True)
-    tags = models.ManyToManyField('contracts.Tag', blank=True)
     watched_by = models.ManyToManyField('accounts.User', blank=True, related_name='%(class)ss')
+    tags = models.ManyToManyField('contracts.Tag', blank=True)
 
     def __str__(self):
         return '{} ({})'.format(self.name, self.pk)
@@ -68,6 +67,7 @@ class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledSt
     def paused(self):
         return self.inherited_status == contract_constants.STATUS_PAUSED
 
+    # this one causes circular import so it can't be made into a mixin
     @property
     def inherited_tags(self):
         contract, class_name = self.get_contract_type()

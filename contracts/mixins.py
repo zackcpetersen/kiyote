@@ -115,7 +115,7 @@ class ContractDeliveriesMixin:
         raise NotImplementedError('Deliveries mixin can only be used on Buyer and Api Integration Contracts')
 
 
-class InheritedRevenueMethodMixin:
+class RevenueMethodMixin(models.Model):
     revenue_method = models.ForeignKey('deliveries.BuyerDelivery', null=True,
                                        blank=True, on_delete=models.SET_NULL)
 
@@ -174,7 +174,7 @@ class InheritedInjectedFieldsMixin:
         return InjectedField.objects.filter(pk__in=injected_field_pks)
 
 
-class RplMixin:
+class RplMixin(models.Model):
     rpl = models.DecimalField(max_digits=20, decimal_places=2, default=0.00)
 
     class Meta:
