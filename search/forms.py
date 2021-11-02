@@ -40,9 +40,11 @@ class SearchForm(forms.Form):
             save_data = copy.deepcopy(self.cleaned_data)
             save_data['campaign'] = self.cleaned_data['campaign'].code
             save_data['vertical'] = self.cleaned_data['vertical'].name
-            save_data['postal_code'] = self.cleaned_data['postal_code'].first().code
-            if save_data.get('exclude_sister_brands_by_offer_id'):
+            save_data['postal_code'] = self.cleaned_data['postal_code'].code
+            try:
                 save_data.pop('exclude_sister_brands_by_offer_id')
+            except KeyError:
+                pass
             return save_data
         raise forms.ValidationError('Form does not have cleaned data')
 
@@ -116,6 +118,10 @@ class SearchEducationForm(SearchForm):
 
 class SearchEmploymentForm(SearchForm):
     work_type = forms.ChoiceField(choices=employment_constants.WORK_TYPE_OPTIONS)
+
+    def clean_postal_code(self):
+        if self.cleaned_data.get('postal_code'):
+            return self.cleaned_data['postal_code'].first()
 
 
 class CompleteOfferContentForm(forms.Form):
