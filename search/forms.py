@@ -118,6 +118,15 @@ class SearchEducationForm(SearchForm):
 
 
 class SearchEmploymentForm(SearchForm):
+    first_name = forms.CharField(max_length=255, validators=[RegexValidator(
+        regex=search_constants.NAME_REGEX,
+        message=search_constants.NAME_MESSAGE)])
+    last_name = forms.CharField(max_length=255, validators=[RegexValidator(
+        regex=search_constants.NAME_REGEX,
+        message=search_constants.NAME_MESSAGE)])
+    phone = forms.CharField(max_length=12, validators=[RegexValidator(
+        regex=search_constants.PHONE_REGEX,
+        message=search_constants.PHONE_MESSAGE)])
     work_type = forms.ChoiceField(choices=employment_constants.WORK_TYPE_OPTIONS)
 
     def clean_postal_code(self):
