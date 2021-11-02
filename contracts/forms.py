@@ -32,13 +32,10 @@ class BulkUpdateSuppressionsForm(Form):
         if not self.cleaned_data.get('buyer_contracts') and not self.cleaned_data.get('integration_contracts'):
             self.add_error('partner_contracts', 'Must pass ONE of [buyer_contracts, integration_contracts]')
         if not self.errors:
-            existing = ContractRelation.objects.none()
-            for partner in self.cleaned_data['partner_contracts']:
-                buyers = Q(buyer_contract__in=self.cleaned_data.get('buyer_contracts'))
-                integrations = Q(integration_contract__in=self.cleaned_data.get('integration_contracts'))
-                existing |= partner.contract_relations.filter(buyers | integrations)
-
-            self.cleaned_data['existing_relations'] = existing
+            partners = Q(partner_contract__in=self.cleaned_data['partner_contracts'])
+            buyers = Q(buyer_contract__in=self.cleaned_data.get('buyer_contracts'))
+            integrations = Q(integration_contract__in=self.cleaned_data.get('integration_contracts'))
+            self.cleaned_data['existing_relations'] = ContractRelation.objects.filter(partners & (buyers | integrations))
 
 
 class ContractSuppressionForm(Form):
