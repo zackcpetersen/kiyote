@@ -2,6 +2,7 @@ import copy
 
 from django import forms
 from django.core.validators import RegexValidator
+from mptt.querysets import TreeQuerySet
 
 from buyers.models import BuyerContract, Offer, OfferContract
 from contracts import constants as contract_constants
@@ -34,6 +35,15 @@ class SearchForm(forms.Form):
             self.contract = kwargs.pop('contract')
         super(SearchForm, self).__init__(*args, **kwargs)
 
+    def custom_clean_postal(self, postal_code):
+        if isinstance(postal_code, TreeQuerySet):
+            return postal_code.first().code
+        elif isinstance(postal_code, Location):
+            return postal_code.code
+        elif isinstance(postal_code, str):
+            return postal_code
+        raise forms.ValidationError('Unexpected type for postal code')
+
     def custom_clean(self):
         # Cleaning to remove full instances of model objs before saving into JSON field
         # cannot save entire `Campaign` instance, only want the campaign.code
@@ -41,7 +51,7 @@ class SearchForm(forms.Form):
             save_data = copy.deepcopy(self.cleaned_data)
             save_data['campaign'] = save_data['campaign'].code
             save_data['vertical'] = save_data['vertical'].name
-            save_data['postal_code'] = save_data['postal_code'].first().code
+            save_data['postal_code'] = self.custom_clean_postal(save_data['postal_code'])
             try:
                 save_data.pop('exclude_sister_brands_by_offer_id')
             except KeyError:
