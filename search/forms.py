@@ -107,7 +107,7 @@ class SearchEducationForm(SearchForm):
         if not self.errors:
             postal = Location.validate_location(
                 self.data['postal_code'], [self.data['city'], self.data['state']])
-            self.cleaned_data['postal_code'] = postal.code
+            self.cleaned_data['postal_code'] = postal
             self.cleaned_data['city'] = self.data['city']
             self.cleaned_data['state'] = self.data['state']
 
