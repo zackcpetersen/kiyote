@@ -37,15 +37,17 @@ class SearchForm(forms.Form):
     def custom_clean(self):
         # Cleaning to remove full instances of model objs before saving into JSON field
         # cannot save entire `Campaign` instance, only want the campaign.code
-        save_data = copy.deepcopy(self.cleaned_data)
-        save_data['campaign'] = save_data['campaign'].code
-        save_data['vertical'] = save_data['vertical'].name
-        save_data['postal_code'] = save_data['postal_code'].code
-        try:
-            save_data.pop('exclude_sister_brands_by_offer_id')
-        except KeyError:
-            pass
-        return save_data
+        if self.cleaned_data:
+            save_data = copy.deepcopy(self.cleaned_data)
+            save_data['campaign'] = save_data['campaign'].code
+            save_data['vertical'] = save_data['vertical'].name
+            save_data['postal_code'] = save_data['postal_code'].first().code
+            try:
+                save_data.pop('exclude_sister_brands_by_offer_id')
+            except KeyError:
+                pass
+            return save_data
+        raise forms.ValidationError('Form does not have cleaned data')
 
 
 class SearchEducationForm(SearchForm):
