@@ -43,8 +43,10 @@ class SearchForm(forms.Form):
             save_data['campaign'] = self.cleaned_data['campaign'].code
             save_data['vertical'] = self.cleaned_data['vertical'].name
             save_data['postal_code'] = self.cleaned_data['postal_code'].first().code
-            if save_data.get('exclude_sister_brands_by_offer_id'):
+            try:
                 save_data.pop('exclude_sister_brands_by_offer_id')
+            except KeyError:
+                pass
             return save_data
         raise forms.ValidationError('Form does not have cleaned data')
 
