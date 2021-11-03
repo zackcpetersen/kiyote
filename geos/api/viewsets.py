@@ -20,6 +20,7 @@ class GeoView(views.APIView):
     permission_classes = [IsAdmin]
 
     @staticmethod
+    # TODO find ALL uses of this method and replace them with get_geo_contract() property
     def get_geo_contract(geo):
         if hasattr(geo, 'buyercontract'):
             geo_contract = geo.buyercontract
