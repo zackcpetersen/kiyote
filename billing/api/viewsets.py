@@ -8,6 +8,7 @@ from billing import forms as billing_forms
 
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
 from billing.integration_controllers.xero.xero_controller import XeroIntegrationController
+from billing.integration_controllers.xero.test_xero_controller import TestXeroController
 
 
 class BillingBaseAPIView(views.APIView):

@@ -1,4 +1,5 @@
 import json
+import requests
 
 from django.conf import settings
 
@@ -18,6 +19,14 @@ class BaseBillingIntegrationController:
 
     def generate_invoices(self):
         raise NotImplementedError("The subclass must override this method.")
+
+    @staticmethod
+    def get(url, headers):
+        return requests.get(url=url, headers=headers)
+
+    @staticmethod
+    def post(url, headers, data):
+        return requests.post(url=url, headers=headers, data=data)
 
     @staticmethod
     def parse_response(response, integration, location):

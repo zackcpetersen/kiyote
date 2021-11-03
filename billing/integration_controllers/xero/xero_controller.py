@@ -1,6 +1,5 @@
 import datetime
 import pytz
-import requests
 import json
 
 from rest_framework.response import Response
@@ -13,6 +12,8 @@ from neutron.utils import base64_encode
 
 class XeroIntegrationController(BaseBillingIntegrationController):
     base_url = xero_constants.XERO_BASE_URL
+    authorization_url = xero_constants.XERO_REQUEST_AUTHORIZATION_URL
+    connections_url = xero_constants.XERO_CONNECTIONS_ENDPOINT
 
     def __init__(self, *args, **kwargs):
         super(XeroIntegrationController, self).__init__(*args, **kwargs)
@@ -35,7 +36,7 @@ class XeroIntegrationController(BaseBillingIntegrationController):
     def get_tenant_id(self):
         headers = {'Authorization': 'Bearer {}'.format(self.integration.access_token),
                    'Content-Type': 'application/json'}
-        response = requests.get(xero_constants.XERO_CONNECTIONS_ENDPOINT, headers=headers)
+        response = self.get(self.connections_url, headers=headers)
         parsed_response = self.parse_response(response, self.integration, 'XeroIntegrationController.get_tenant_id')
         tenant = {}
         for returned_tenant in parsed_response:
@@ -48,7 +49,7 @@ class XeroIntegrationController(BaseBillingIntegrationController):
         headers = self.create_headers(self.integration.client_id, self.integration.client_secret)
 
         data = {'grant_type': 'refresh_token', 'refresh_token': self.integration.refresh_token}
-        response = requests.post(xero_constants.XERO_REQUEST_AUTHORIZATION_URL, headers=headers, data=data)
+        response = self.post(self.authorization_url, headers=headers, data=data)
         parsed_response = self.parse_response(response, self.integration,
                                               'XeroIntegrationController.refresh_access_token')
         if parsed_response.get('error') == 'invalid_grant':
@@ -112,9 +113,9 @@ class XeroIntegrationController(BaseBillingIntegrationController):
         } for invoice in self.invoices]
 
         invoice_request_data = json.dumps({"Invoices": invoices_to_submit})
-        xero_response = requests.post('{}Invoices?summarizeErrors=True'.format(xero_constants.XERO_BASE_URL),
-                                      headers=self.get_xero_headers(),
-                                      data=invoice_request_data)
+        xero_response = self.post('{}Invoices?summarizeErrors=True'.format(self.base_url),
+                                  headers=self.get_xero_headers(),
+                                  data=invoice_request_data)
         parsed_response = xero_response.json()
 
         if xero_response.status_code == 200:

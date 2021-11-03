@@ -9,14 +9,17 @@ class XeroAuthenticationForm(forms.Form):
     scope = forms.CharField(max_length=255)
     errors = forms.CharField(max_length=255, required=False)
 
-    def clean(self):
-        state = self.cleaned_data['state']
-        integration = XeroClientCredentials.objects.filter(state=state).first()
+    def clean_state(self):
+        integration = XeroClientCredentials.objects.filter(state=self.cleaned_data['state']).first()
         if not integration:
-            return self.add_error('state', 'No matching integration for {}'.format(state))
-        if self.cleaned_data.get('errors'):
-            BillingIntegrationError.objects.create(integration=integration,
-                                                   error={'request_error': self.errors})
-            return self.add_error('errors', self.cleaned_data.get('errors'))
+            self.add_error('state', 'No matching integration for {}'.format(self.cleaned_data['state']))
+        else:
+            self.cleaned_data['integration'] = integration
+        return self.cleaned_data['state']
 
-        self.cleaned_data['integration'] = integration
+    def clean(self):
+        if self.cleaned_data.get('errors'):
+            BillingIntegrationError.objects.create(integration=self.cleaned_data['integration'],
+                                                   error={'form_errors': self.errors,
+                                                          'xero_errors': self.cleaned_data['errors']})
+            return self.add_error('errors', self.cleaned_data.get('errors'))

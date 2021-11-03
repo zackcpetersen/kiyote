@@ -1,11 +1,14 @@
 from datetime import datetime
 import pytz
+import json
 
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
-from billing.models import Receivable, Payable, InvoiceBaseModel
+from billing.models import Receivable, Payable, InvoiceBaseModel, XeroClientCredentials
+from billing.integration_controllers.xero import constants as xero_constants
+from billing.integration_controllers.xero import test_constants
 from buyers.models import BuyerContract, OfferContract, Offer
 from clients.models import Client
 from contracts.constants import VERTICAL_EDUCATION
@@ -83,6 +86,15 @@ class BillingTests(TenantTestCase):
             sold_at=datetime.now(tz=pytz.UTC)
         )
 
+        self.xero_credentials = XeroClientCredentials.objects.create(
+            integration_name='TestXeroIntegration',
+            client_id='test-id',
+            state='test-state',
+            client_secret='test-secret',
+            controller='TestXeroController',
+            redirect_url='https://test-xero-redirect.com',
+        )
+
         # Create User
         self.user = User.objects.create_user(email='test_admin@gmail.com',
                                              first_name='admin',
@@ -103,6 +115,8 @@ class BillingTests(TenantTestCase):
         self.offer_contract_url = '/api/billing/offer-contracts/'
         self.partner_draft_url = '/api/billing/partner-contracts/create-drafts-payable/'
         self.buyer_draft_url = '/api/billing/buyer-contracts/create-drafts-receivable/'
+        self.send_receivable_url = '/api/billing/send-receivables/'
+        self.xero_redirect_url = '/api/xero-redirect/'
 
     def test_client_billing(self):
         buyer_response = self.c.get(self.client_billing_buyer_url).json()
@@ -291,7 +305,68 @@ class BillingTests(TenantTestCase):
         }
         self.assertEqual(expected_response, buyer_draft_response)
 
+        # Tests to make sure it doesn't create an extra invoice if you hit with same data
+        test_no_duplicates = self.c.get(self.buyer_draft_url, buyer_draft_params).json()
+        self.assertEqual(len(test_no_duplicates['invoices']), 1)
 
+    def test_xero_invoice_send(self):
+        """
+        This test goes through the entire xero flow
+        1. Sending a receivable before authentication with xero
+        2. Needing to authenticate with xero through url
+        3. Hitting the xero-redirect-url to update XeroClientCredentials
+        4. Sending receivable again
+        5. Confirming receivable had correct data and was updated
+        """
 
+        # Create receivable
+        receivable_draft_params = {'contracts': self.buyer_contract.id}
+        receivable_draft_response = self.c.get(self.buyer_draft_url, receivable_draft_params)
 
+        draft_invoice_id = receivable_draft_response.json()['invoices'][0]['id']
+        invoice_from_db_created_at = InvoiceBaseModel.objects.get(id=draft_invoice_id).created_at
+
+        # Try and send a receivable, should return a link to authorize
+        send_receivable_data = {'integration': 1, 'receivables': [draft_invoice_id]}
+        initial_send_receivable_response = self.c.post(self.send_receivable_url, send_receivable_data).json()
+        # This also tests that the XeroClientCredentials model is saving the correct url
+        expected_receivable_response = {
+            'authorize': xero_constants.XERO_USER_AUTHORIZATION_URL.format(
+                client_id=self.xero_credentials.client_id,
+                redirect_url=self.xero_credentials.redirect_url,
+                state=self.xero_credentials.state),
+            'message': 'Please use this link to authorize Proton to use your Xero Account and try this action again'
+        }
+        self.assertEqual(expected_receivable_response, initial_send_receivable_response)
+
+        # Test our url with example params that could come from xero.
+        redirect_response = self.c.get(self.xero_redirect_url, test_constants.XERO_EXAMPLE_REDIRECT_PARAMS)
+        self.assertTrue(redirect_response.json()['success'])
+        # Test that access token and refresh token were updated
+        self.xero_credentials.refresh_from_db()
+        self.assertEqual(self.xero_credentials.access_token, test_constants.XERO_TOKEN_EXAMPLE_RESPONSE['access_token'])
+        self.assertEqual(self.xero_credentials.refresh_token,
+                         test_constants.XERO_TOKEN_EXAMPLE_RESPONSE['refresh_token'])
+
+        # Resend original request now that we're "authenticated" with xero
+        second_send_receivable_response = self.c.post(self.send_receivable_url, send_receivable_data).json()
+
+        # This checks that the invoice data that would've been sent is correct vs
+        # checking a mock invoice response from xero.
+        sent_invoice_data = second_send_receivable_response['invoice_data']
+        expected_invoice_data = {
+            "Invoices": [
+                {"Type": xero_constants.XERO_INVOICE_TYPE, "Contact": {"ContactID": self.buyer_contract.billing_id},
+                 "DateString": invoice_from_db_created_at.isoformat(),
+                 "DueDateString": invoice_from_db_created_at.isoformat(),
+                 "Status": xero_constants.XERO_INVOICE_STATUS,
+                 "LineItems": [
+                     {"Description": self.buyer_contract.name, "Quantity": 1, "UnitAmount": self.lead.revenue,
+                      "TaxType": "NONE",
+                      "AccountCode": xero_constants.XERO_STANDARD}
+                 ]}
+            ]}
+        self.assertEqual(sent_invoice_data, json.dumps(expected_invoice_data))
+        # Last check is make sure invoice was updated to is_draft=False
+        self.assertFalse(InvoiceBaseModel.objects.get(id=draft_invoice_id).is_draft)
 
