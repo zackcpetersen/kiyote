@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from buyers.models import BuyerContract, BuyerGroup, OfferContract, \
-    Offer, OfferUrl, Portal
+    Offer, Portal
 from caps.api.serializers import CapsSerializer
 from contracts.api.serializers import TagSerializer
 from deliveries.api.serializers import BuyerDeliverySerializer
@@ -21,12 +21,6 @@ class OfferSerializer(serializers.ModelSerializer):
     class Meta:
         model = Offer
         fields = ['name', 'pk', 'contract', 'product', 'id']
-
-
-class OfferUrlSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = OfferUrl
-        fields = ['id', 'buyer_contract', 'website_url', 'offer_uri']
 
 
 class OfferContractSerializer(serializers.ModelSerializer):

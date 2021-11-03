@@ -10,8 +10,8 @@ from buyers import forms as buyer_forms
 from buyers.api.serializers import BuyerContractSerializer, \
     BuyerContractStatusSerializer, BuyerGroupSerializer, OfferSerializer, \
     OfferContractSerializer, OfferContractStatusSerializer, \
-    OfferUrlSerializer, FpiBuyerSerializer, PortalSerializer
-from buyers.models import BuyerContract, BuyerGroup, Offer, OfferUrl, \
+    FpiBuyerSerializer, PortalSerializer
+from buyers.models import BuyerContract, BuyerGroup, Offer, \
     OfferContract, Portal
 from buyers.preprocessors import BUYER_PREPROCESSORS
 from buyers.response_parsers import BUYER_RESPONSE_PARSERS
@@ -30,17 +30,6 @@ class OfferViewSet(viewsets.ModelViewSet):
 
     queryset = Offer.objects.all()
     serializer_class = OfferSerializer
-
-
-class OfferUrlViewSet(viewsets.ModelViewSet):
-    """
-    API endpoint that allows offer urls to be viewed
-    """
-
-    permission_classes = [IsAdmin]
-
-    queryset = OfferUrl.objects.all()
-    serializer_class = OfferUrlSerializer
 
 
 class OfferContractViewSet(viewsets.ModelViewSet):
