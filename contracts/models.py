@@ -5,7 +5,7 @@ from caps.mixins import ContractCapsMixin
 from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
 from contracts.mixins import ScheduledStartMixin, StatusMixin
-from forms.models import Field, Form, InjectedField
+from forms.models import AdditionalFormContent, Field, Form, InjectedField
 from neutron.mixins import TimestampMixin, DeletionProtectionMixin
 
 
@@ -125,6 +125,18 @@ class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledSt
         if 'Offer' in class_name and self.form.injected_fields.exists():
             injected_field_pks.append(self.form.injected_fields.values_list('pk', flat=True))
         return InjectedField.objects.filter(pk__in=injected_field_pks)
+
+    @property
+    def inherited_additional_form_content(self):
+        contract, class_name = self.get_contract_type()
+        ancestors = contract.get_ancestors(include_self=True)
+        inherited_additional_content_pks = ancestors.filter(
+            form__additional_form_content__isnull=False).values_list(
+            'form__additional_form_content__pk', flat=True)
+        if 'Offer' in class_name and self.form.additional_form_content.exists():
+            inherited_additional_content_pks |= self.form.additional_form_content.values_list(
+                'pk', flat=True)
+        return AdditionalFormContent.objects.filter(pk__in=inherited_additional_content_pks)
 
     @property
     def inherited_tags(self):
