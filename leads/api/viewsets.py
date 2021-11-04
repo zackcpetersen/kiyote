@@ -225,13 +225,6 @@ class RevenueTransactionViewset(viewsets.ReadOnlyModelViewSet):
     serializer_class = lead_serializers.RevenueTransactionSerializer
 
 
-class LeadViewSet(viewsets.ReadOnlyModelViewSet):
-    permission_classes = [IsAdmin]
-
-    queryset = lead_models.Lead.objects.all()
-    serializer_class = lead_serializers.LeadSerializer
-
-
 class TestLeadTransactionViewset(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAdmin]
 
