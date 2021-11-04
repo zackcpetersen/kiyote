@@ -327,7 +327,7 @@ class BillingTests(TenantTestCase):
         invoice_from_db_created_at = InvoiceBaseModel.objects.get(id=draft_invoice_id).created_at
 
         # Try and send a receivable, should return a link to authorize
-        send_receivable_data = {'integration': 1, 'receivables': [draft_invoice_id]}
+        send_receivable_data = {'integration': self.xero_credentials.id, 'receivables': [draft_invoice_id]}
         initial_send_receivable_response = self.c.post(self.send_receivable_url, send_receivable_data).json()
         # This also tests that the XeroClientCredentials model is saving the correct url
         expected_receivable_response = {
