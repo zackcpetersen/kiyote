@@ -30,7 +30,7 @@ class Tag(models.Model):
 
 
 class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledStartMixin, ContractCapsMixin,
-               RevenueMethodMixin, InheritedFieldsMixin, InheritedInjectedFieldsMixin, MPTTModel):
+               InheritedFieldsMixin, InheritedInjectedFieldsMixin, MPTTModel):
     client = models.ForeignKey('clients.Client', on_delete=models.PROTECT,
                                related_name='%(class)ss')
     name = models.CharField(max_length=100, db_index=True)
@@ -39,8 +39,8 @@ class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledSt
                             blank=True, related_name='children')
     vertical = models.ForeignKey(Vertical, on_delete=models.SET_NULL,
                                  blank=True, null=True)
-    watched_by = models.ManyToManyField('accounts.User', blank=True, related_name='%(class)ss')
     tags = models.ManyToManyField('contracts.Tag', blank=True)
+    watched_by = models.ManyToManyField('accounts.User', blank=True, related_name='%(class)ss')
 
     def __str__(self):
         return '{} ({})'.format(self.name, self.pk)

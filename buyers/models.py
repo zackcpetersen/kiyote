@@ -60,9 +60,9 @@ class BuyerGroup(TimestampMixin, DeletionProtectionMixin, models.Model):
         return 'BuyerGroup: {}'.format(self.name)
 
 
-class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin, BuyerContractFormMixin, ContractSuppressionMixin,
-                    ContractGeosMixin, SisterBrandMixin, MinimumRplMixin, RevenueMethodMixin, RplMixin,
-                    Contract):
+class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin, BuyerContractFormMixin,
+                    ContractSuppressionMixin, ContractGeosMixin, SisterBrandMixin, MinimumRplMixin,
+                    RevenueMethodMixin, RplMixin, Contract):
     buyer_group = models.ForeignKey(BuyerGroup, null=True,
                                     blank=True, on_delete=models.PROTECT)
     priority = models.IntegerField(
