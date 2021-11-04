@@ -13,8 +13,7 @@ from buyers.exceptions import BuyerGroupDuplicateLeadException, OfferDataRequire
 from buyers.mixins import BuyerContractChannelMixin, BuyerContractFormMixin, \
     ContractSuppressionMixin, ContractGeosMixin, SisterBrandMixin, \
     MinimumRplMixin
-from contracts.mixins import ContractDeliveriesMixin, RplMixin
-from contracts.mixins import ContractDeliveriesMixin
+from contracts.mixins import ContractDeliveriesMixin, RevenueMethodMixin, RplMixin
 from contracts.models import Contract
 from leads.models import Lead
 from neutron.mixins import DeletionProtectionMixin, TimestampMixin
@@ -61,13 +60,11 @@ class BuyerGroup(TimestampMixin, DeletionProtectionMixin, models.Model):
         return 'BuyerGroup: {}'.format(self.name)
 
 
-class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
-                    BuyerContractFormMixin, ContractSuppressionMixin, ContractGeosMixin,
-                    SisterBrandMixin, MinimumRplMixin, RplMixin, Contract):
+class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin, BuyerContractFormMixin,
+                    ContractSuppressionMixin, ContractGeosMixin, SisterBrandMixin, MinimumRplMixin,
+                    RevenueMethodMixin, RplMixin, Contract):
     buyer_group = models.ForeignKey(BuyerGroup, null=True,
                                     blank=True, on_delete=models.PROTECT)
-    revenue_method = models.ForeignKey('deliveries.BuyerDelivery', null=True,
-                                       blank=True, on_delete=models.SET_NULL)
     priority = models.IntegerField(
         default=buyer_constants.CONTRACT_PRIORITY_DEFAULT,
         choices=buyer_constants.CONTRACT_PRIORITY_CHOICES)

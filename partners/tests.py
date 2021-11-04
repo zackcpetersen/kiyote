@@ -495,7 +495,8 @@ class PartnerContractTests(TenantTestCase):
                     'inherited_tags': list(self.partner_contract.inherited_tags),
                     'tags': list(self.partner_contract.tags.all()),
                     'watched_by': [],
-                    'form': self.partner_contract.form.pk}
+                    'form': self.partner_contract.form.pk,
+                    'revenue_method': self.partner_contract.revenue_method}
 
         self.assertDictEqual(partner_response.json(), expected)
 
