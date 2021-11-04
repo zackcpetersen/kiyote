@@ -8,6 +8,7 @@ from billing import forms as billing_forms
 
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
 from billing.integration_controllers.xero.xero_controller import XeroIntegrationController
+from billing.integration_controllers.xero.test_xero_controller import TestXeroController
 
 
 class BillingBaseAPIView(views.APIView):
@@ -107,16 +108,8 @@ class BaseInvoiceView(views.APIView):
             controller = eval(form.cleaned_data['integration'].controller)(form_data=form.cleaned_data)
             if controller.needs_initial_auth:
                 return controller.initial_authorization()
-            controller.generate_invoices()
-            # integration_form = form.cleaned_data['form'](request.data)
-            # if integration_form.is_valid():
-            #     # TODO this isn't finished
-            #     controller = integration_form.cleaned_data['integration'].controller(
-            #         form_data={**form.cleaned_data, **integration_form.cleaned_data})
-            #     controller.generate_invoices()
-            #
-            #     return Response(status=200, data={'successful': True})
-            # return Response(status=400, data=integration_form.errors)
+            invoice_response = controller.generate_invoices()
+            return invoice_response
         return Response(status=400, data=form.errors)
 
 

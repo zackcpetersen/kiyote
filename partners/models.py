@@ -4,7 +4,7 @@ from django.db.models.signals import pre_save, post_save
 from django.dispatch import receiver
 
 from contracts.mixins import ContractBillingIdMixin
-from contracts.mixins import ContractFormMixin
+from contracts.mixins import ContractFormMixin, ContractWarmCallMixin
 from contracts.models import Contract
 from neutron import utils as neutron_utils
 from neutron.mixins import DeletionProtectionMixin, TimestampMixin
@@ -69,10 +69,8 @@ class Channel(DeletionProtectionMixin, models.Model):
         return '{}'.format(self.name)
 
 
-class PartnerContract(PartnerContractSuppressionMixin,
-                      PartnerContractPingBackMixin,
-                      ContractBillingIdMixin,
-                      ContractFormMixin,
+class PartnerContract(PartnerContractSuppressionMixin, PartnerContractPingBackMixin,
+                      ContractBillingIdMixin, ContractFormMixin, ContractWarmCallMixin,
                       Contract):
     channel = models.ForeignKey('partners.Channel', on_delete=models.PROTECT,
                                 null=True, blank=True)
@@ -81,7 +79,6 @@ class PartnerContract(PartnerContractSuppressionMixin,
                                            null=True, blank=True)
     minimum_rpl = models.DecimalField(max_digits=20, decimal_places=2,
                                       blank=True, null=True)
-    warm_call_transfer = models.BooleanField(default=False)
 
     def get_alternate_ids(self):
         return self.campaigncodealternateid_set.all()

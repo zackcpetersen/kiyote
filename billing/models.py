@@ -3,6 +3,8 @@ import string
 
 from django.db import models
 from django.conf import settings
+from django.contrib.contenttypes.fields import GenericForeignKey
+from django.contrib.contenttypes.models import ContentType
 
 from billing import constants as billing_constants
 from billing.integration_controllers.xero import constants as xero_constants
@@ -31,12 +33,17 @@ class InvoiceBaseModel(TimestampMixin, models.Model):
 
 
 class LineItemBaseModel(TimestampMixin, models.Model):
-    contract_name = models.CharField(max_length=255)  # for use with exports
     quantity = models.IntegerField()
     price = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
     amount = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
     label = models.CharField(max_length=255, choices=billing_constants.LINE_ITEM_TYPES,
                              default=billing_constants.TYPE_SOLD)
+
+    # Because we can't make foreign keys to Contract, we're using this to make leads to Buyer or Partner
+    subject_content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
+    subject_id = models.PositiveIntegerField()
+    subject = GenericForeignKey(ct_field='subject_content_type',
+                                fk_field='subject_id')
 
     class Meta:
         abstract = True
@@ -62,9 +69,6 @@ class ReceivableLineItem(LineItemBaseModel):
 
 class BaseBillingIntegration(models.Model):
     integration_name = models.CharField(max_length=255, unique=True)
-
-    def save(self, *args, **kwargs):
-        super(BaseBillingIntegration, self).save(*args, **kwargs)
 
     def get_type_integration(self):
         if hasattr(self, 'xeroclientcredentials'):
@@ -110,7 +114,8 @@ class XeroClientCredentials(BaseBillingIntegration):
         # pass
 
 
-class BillingIntegrationErrors(TimestampMixin, models.Model):
+class BillingIntegrationError(TimestampMixin, models.Model):
     integration = models.ForeignKey(
         BaseBillingIntegration, related_name='integration_errors', on_delete=models.CASCADE)
     error = models.JSONField(default=dict)
+

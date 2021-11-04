@@ -130,3 +130,14 @@ class RplMixin(models.Model):
         if ancestors.exists():
             return ancestors.first().rpl
         return self.rpl
+
+
+class ContractWarmCallMixin(models.Model):
+    warm_call_transfer = models.BooleanField(default=False)
+
+    class Meta:
+        abstract = True
+
+    @property
+    def inherited_warm_call_transfer(self):
+        return self.get_ancestors(include_self=True).filter(warm_call_transfer=True).exists()
