@@ -109,3 +109,17 @@ class ContractDeliveriesMixin:
                         deliveries.append(delivery_instance.deliver())
             return deliveries
         raise NotImplementedError('Deliveries mixin can only be used on Buyer and Api Integration Contracts')
+
+
+class RplMixin(models.Model):
+    rpl = models.DecimalField(max_digits=20, decimal_places=2, default=0.00)
+
+    class Meta:
+        abstract = True
+
+    @property
+    def inherited_rpl(self):
+        ancestors = self.get_ancestors(ascending=True, include_self=True).filter(rpl__gt=0)
+        if ancestors.exists():
+            return ancestors.first().rpl
+        return self.rpl

@@ -790,3 +790,21 @@ class BuyerContractTests(TenantTestCase):
             if contract.active:
                 active_offer_contracts += 1
         return active_offer_contracts
+
+    def test_inherited_rpl(self):
+        expected_rpl = Decimal(17.8)
+        parent_contract = BuyerContract.objects.create(client=self.client,
+                                                       name='Parent Contract',
+                                                       vertical=self.vertical,
+                                                       buyer_group=self.buyer_group,
+                                                       rpl=expected_rpl)
+        child_contract = BuyerContract.objects.create(client=self.client,
+                                                      name='Child Contract',
+                                                      parent=parent_contract,
+                                                      vertical=self.vertical)
+        grand_child_contract = BuyerContract.objects.create(client=self.client,
+                                                      name='Grand Child Contract',
+                                                      parent=child_contract,
+                                                      vertical=self.vertical)
+        self.assertEqual(child_contract.inherited_rpl, round(parent_contract.rpl,2))
+        self.assertEqual(grand_child_contract.inherited_rpl, round(parent_contract.rpl,2))

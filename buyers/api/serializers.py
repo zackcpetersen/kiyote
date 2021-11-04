@@ -103,6 +103,7 @@ class BuyerContractSerializer(serializers.ModelSerializer):
     ancestors = serializers.SerializerMethodField()
     inherited_tags = TagSerializer(read_only=True, many=True)
     inherited_channels = serializers.SerializerMethodField()
+    inherited_rpl = serializers.ReadOnlyField()
 
     class Meta:
         model = BuyerContract

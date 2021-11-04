@@ -136,8 +136,7 @@ class Lead(DeletionProtectionMixin, models.Model):
             # internal submit - get RPL
             for contract in self.offer.contract.parent.get_ancestors(
                     include_self=True, ascending=True):
-                if contract.rpl:
-                    return contract.rpl
+                return contract.inherited_rpl
 
         # external submit - grab from integration_search.data
         parent_search = self.data.get('parent_search')
