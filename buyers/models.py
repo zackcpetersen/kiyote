@@ -66,7 +66,6 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
                     SisterBrandMixin, MinimumRplMixin, RplMixin, Contract):
     buyer_group = models.ForeignKey(BuyerGroup, null=True,
                                     blank=True, on_delete=models.PROTECT)
-    rpl = models.DecimalField(max_digits=20, decimal_places=2, default=0.00)
     revenue_method = models.ForeignKey('deliveries.BuyerDelivery', null=True,
                                        blank=True, on_delete=models.SET_NULL)
     priority = models.IntegerField(
