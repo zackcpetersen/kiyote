@@ -97,7 +97,6 @@ class PartnerContract(PartnerContractSuppressionMixin,
 
 class Campaign(TimestampMixin, DeletionProtectionMixin, models.Model):
     contract = models.ForeignKey(PartnerContract, on_delete=models.PROTECT)
-
     name = models.CharField(max_length=255, verbose_name='Campaign Name')
     code = models.CharField(max_length=255, unique=True)
     path = models.CharField(max_length=255, choices=partners_constants.PATH_CHOICES,
