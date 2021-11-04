@@ -23,8 +23,6 @@ class ClientViewSet(viewsets.ModelViewSet):
                                                                              'partnercontracts__caps__monthcap_set',
                                                                              'partnercontracts__caps__daycap_set',
                                                                              'partnercontracts__watched_by',
-                                                                             # 'partnercontracts__campaign_set__contract',
-                                                                             # 'partners__parent',
                                                                              'apiintegrationcontracts__channels',
                                                                              'apiintegrationcontracts__tags',
                                                                              'apiintegrationcontracts__caps__monthcap_set',
@@ -32,7 +30,6 @@ class ClientViewSet(viewsets.ModelViewSet):
                                                                              'apiintegrationcontracts__apiintegration__leadcurrentapiintegration',
                                                                              'apiintegrationcontracts__apiintegration__leadhoopapiintegration',
                                                                              'apiintegrationcontracts__watched_by',
-                                                                             # 'apiintegrationcontracts__form__fields'
                                                                              )
     serializer_class = ClientSerializer
     lookup_field = 'slug'
