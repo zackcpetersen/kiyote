@@ -13,7 +13,7 @@ from buyers.exceptions import BuyerGroupDuplicateLeadException, OfferDataRequire
 from buyers.mixins import BuyerContractChannelMixin, BuyerContractFormMixin, \
     ContractSuppressionMixin, ContractGeosMixin, SisterBrandMixin, \
     MinimumRplMixin
-from contracts.mixins import ContractBillingIdMixin, ContractDeliveriesMixin
+from contracts.mixins import ContractBillingIdMixin, ContractDeliveriesMixin, RplMixin
 from contracts.models import Contract
 from leads.models import Lead
 from neutron.mixins import DeletionProtectionMixin, TimestampMixin
@@ -62,12 +62,11 @@ class BuyerGroup(TimestampMixin, DeletionProtectionMixin, models.Model):
 
 class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
                     BuyerContractFormMixin, ContractSuppressionMixin, ContractGeosMixin,
-                    SisterBrandMixin, MinimumRplMixin, ContractBillingIdMixin, Contract):
+                    SisterBrandMixin, MinimumRplMixin, ContractBillingIdMixin, RplMixin, Contract):
     buyer_group = models.ForeignKey(BuyerGroup, null=True,
                                     blank=True, on_delete=models.PROTECT)
     revenue_method = models.ForeignKey('deliveries.BuyerDelivery', null=True,
                                        blank=True, on_delete=models.SET_NULL)
-    rpl = models.DecimalField(max_digits=20, decimal_places=2, default=0.00)
     priority = models.IntegerField(
         default=buyer_constants.CONTRACT_PRIORITY_DEFAULT,
         choices=buyer_constants.CONTRACT_PRIORITY_CHOICES)
@@ -117,7 +116,7 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
         is_sister_brand, sister_brand_exceptions = self.is_sister_brand(data)
         # TODO add inherited RPL on buyer contracts
         is_below_minimum_rpl, minimum_rpl_exceptions = self.is_below_minimum_rpl(
-            partner_contract, self.rpl)
+            partner_contract, self.inherited_rpl)
         is_form_valid, forms_exceptions = self.search_form_is_valid(
             data, check_ancestors=False)
         has_location, geos_exceptions = self.has_location(postal_code)
