@@ -90,7 +90,6 @@ class CopyContractRelations(views.APIView):
                 partner_contract = contract if isinstance(contract, PartnerContract) else relation.partner_contract
                 integration_contract = contract if isinstance(
                     contract, ApiIntegrationContract) else relation.integration_contract
-
                 contract_relation, created = contract.contract_relations.get_or_create(
                     buyer_contract=buyer_contract,
                     partner_contract=partner_contract,

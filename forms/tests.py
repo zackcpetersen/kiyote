@@ -11,7 +11,7 @@ from clients.models import Client
 from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
 from contracts.models import Vertical
-from forms.api.serializers import FormSerializer, HiddenFieldSerializer
+from forms.api.serializers import BooleanFieldSerializer, FormSerializer, HiddenFieldSerializer
 from forms import constants
 from forms import models as form_models
 from forms.api.serializers import CreatedAtInjectedFieldSerializer
@@ -317,6 +317,36 @@ class CreateFieldsApiTest(TenantTestCase):
 
         self.assertEqual(hidden_field0_post_response.json(), hidden_field0_serializer)
         self.assertEqual(hidden_field1_post_response.json(), hidden_field1_serializer)
+
+    def test_cloned_boolean_field_required(self):
+        base_field = form_models.BaseBooleanField.objects.create(name='new-base-boolean-field',
+            label='New Base Boolean Field',
+            description='This is a base boolean field.',
+            type=constants.FIELD_TYPE_CHECKBOX,
+            required=True)
+        form = form_models.Form.objects.create()
+
+        cloned_boolean_field = form_models.BooleanField.clone_base_field(form=form_models.Form.objects.last(), order=1,
+                                                                         base_field=base_field)
+
+        cloned_boolean_field_data = BooleanFieldSerializer(cloned_boolean_field).data
+        cloned_field_post_response = self.c.post('/api/boolean-fields/', data=cloned_boolean_field_data,
+                                                content_type='application/json')
+        boolean_field = form_models.BooleanField.objects.last()
+
+        expected_response = {
+            "id": boolean_field.id,
+            "contract": None,
+            "mapping":"new-base-boolean-field",
+            "order": boolean_field.order,
+            "deliver": True,
+            "form": boolean_field.form.id,
+            "base_field": boolean_field.base_field.id,
+            "label": "New Base Boolean Field",
+            "required": True,
+            "type": "checkbox"
+            }
+        self.assertEqual(cloned_field_post_response.json(),expected_response)
 
     def test_bulk_option_create_from_csv(self):
         # Creating a file to send to endpoint

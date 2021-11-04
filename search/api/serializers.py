@@ -168,7 +168,7 @@ class CompleteOfferContentSerializer(serializers.Serializer):
             'offer_id': offer.id,
             'offer_name': offer.name,
             'offer_url': offer.contract.parent.offer_url_template,
-            'ppl': offer.contract.parent.rpl,
+            'ppl': offer.contract.parent.inherited_rpl,
             'product_id': offer.product.id,
             'status': offer.contract.status,
             'vertical_id': offer.contract.parent.vertical.id
