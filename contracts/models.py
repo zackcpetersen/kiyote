@@ -67,7 +67,7 @@ class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledSt
     def paused(self):
         return self.inherited_status == contract_constants.STATUS_PAUSED
 
-    # this one causes circular import so it can't be made into a mixin
+    # Adding this attr to mixins causes circular import
     @property
     def inherited_tags(self):
         contract, class_name = self.get_contract_type()

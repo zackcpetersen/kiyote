@@ -407,4 +407,3 @@ class MinimumRplMixin:
             if contract_rpl < partner_contract.minimum_rpl:
                 return True, [buyer_exceptions.ContractIsBelowMinimumRpl(self)]
         return False, []
-
