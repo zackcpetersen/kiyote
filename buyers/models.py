@@ -61,7 +61,7 @@ class BuyerGroup(TimestampMixin, DeletionProtectionMixin, models.Model):
 
 
 class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin, BuyerContractFormMixin, ContractSuppressionMixin,
-                    ContractGeosMixin, SisterBrandMixin, MinimumRplMixin, RplMixin,
+                    ContractGeosMixin, SisterBrandMixin, MinimumRplMixin, RevenueMethodMixin, RplMixin,
                     Contract):
     buyer_group = models.ForeignKey(BuyerGroup, null=True,
                                     blank=True, on_delete=models.PROTECT)
@@ -114,7 +114,7 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin, BuyerCon
         is_sister_brand, sister_brand_exceptions = self.is_sister_brand(data)
         # TODO add inherited RPL on buyer contracts
         is_below_minimum_rpl, minimum_rpl_exceptions = self.is_below_minimum_rpl(
-            partner_contract, self.rpl)
+            partner_contract, self.inherited_rpl)
         is_form_valid, forms_exceptions = self.search_form_is_valid(
             data, check_ancestors=False)
         has_location, geos_exceptions = self.has_location(postal_code)

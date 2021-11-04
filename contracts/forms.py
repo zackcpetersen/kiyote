@@ -37,7 +37,6 @@ class BulkUpdateSuppressionsForm(Form):
                 buyers = Q(buyer_contract__in=self.cleaned_data.get('buyer_contracts'))
                 integrations = Q(integration_contract__in=self.cleaned_data.get('integration_contracts'))
                 existing |= partner.contract_relations.filter(buyers | integrations)
-
             self.cleaned_data['existing_relations'] = existing
 
 
