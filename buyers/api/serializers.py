@@ -94,10 +94,6 @@ class BuyerContractBaseSerializer(serializers.ModelSerializer):
     caps = CapsSerializer(read_only=True)
     children = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
     offer_contracts = serializers.SerializerMethodField()
-    ancestors = serializers.SerializerMethodField()
-    inherited_tags = TagSerializer(read_only=True, many=True)
-    inherited_channels = serializers.SerializerMethodField()
-    inherited_rpl = serializers.ReadOnlyField()
 
     class Meta:
         model = BuyerContract
@@ -105,10 +101,6 @@ class BuyerContractBaseSerializer(serializers.ModelSerializer):
 
     def get_offer_contracts(self, buyer_contract):
         return buyer_contract.offer_contracts.values_list('pk', flat=True)
-
-    def get_ancestors(self, contract):
-        # Returns a DESCENDING list of contract ancestors
-        return BuyerIdNameSerializer(contract.get_ancestors(), many=True).data
 
 
 class BuyerContractSerializer(BuyerContractBaseSerializer):
@@ -120,12 +112,17 @@ class BuyerContractSerializer(BuyerContractBaseSerializer):
                                                            read_only=True)
     inherited_tags = TagSerializer(read_only=True, many=True)
     inherited_channels = serializers.SerializerMethodField()
+    ancestors = serializers.SerializerMethodField()
 
     def get_inherited_channels(self, buyer_contract):
         return buyer_contract.inherited_channels.values_list('pk', flat=True)
 
     def get_client_data(self, contract):
         return BuyerIdNameSlugSerializer(contract.client).data
+
+    def get_ancestors(self, contract):
+        # Returns a DESCENDING list of contract ancestors
+        return BuyerIdNameSerializer(contract.get_ancestors(), many=True).data
 
 
 class BuyerGroupSerializer(serializers.ModelSerializer):

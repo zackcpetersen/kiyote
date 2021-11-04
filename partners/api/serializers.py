@@ -67,7 +67,6 @@ class PartnerContractBaseSerializer(serializers.ModelSerializer):
     caps = CapsSerializer(read_only=True)
     children = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
     campaigns = serializers.SerializerMethodField()
-    ancestors = serializers.SerializerMethodField()
 
     class Meta:
         model = PartnerContract
@@ -76,15 +75,12 @@ class PartnerContractBaseSerializer(serializers.ModelSerializer):
     def get_campaigns(self, partner_contract):
         return partner_contract.campaign_set.values_list('pk',flat=True)
 
-    def get_ancestors(self, contract):
-        # Returns a DESCENDING list of contract ancestors
-        return PartnerIdNameSerializer(contract.get_ancestors(), many=True).data
-
 
 class PartnerContractSerializer(PartnerContractBaseSerializer):
     client_data = serializers.SerializerMethodField()
     inherited_tags = TagSerializer(many=True, read_only=True)
     alternate_ids = serializers.SerializerMethodField()
+    ancestors = serializers.SerializerMethodField()
 
     def get_client_data(self, contract):
         return PartnerIdNameSlugSerializer(contract.client).data
@@ -92,6 +88,10 @@ class PartnerContractSerializer(PartnerContractBaseSerializer):
     def get_alternate_ids(self, contract):
         return CampaignCodeAlternateIdSerializer(contract.get_alternate_ids(),
                                                  many=True).data
+
+    def get_ancestors(self, contract):
+        # Returns a DESCENDING list of contract ancestors
+        return PartnerIdNameSerializer(contract.get_ancestors(), many=True).data
 
 
 class PartnerContractStatusSerializer(serializers.ModelSerializer):
