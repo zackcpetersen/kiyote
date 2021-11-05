@@ -1,18 +1,10 @@
-import datetime
-import pytz
-
-from dateutil.relativedelta import relativedelta
 from django.db import models
-from django.db.models import Count
-from django.db.models.functions import TruncDay, TruncMonth
 from django.db.models.signals import pre_save
 from django.dispatch import receiver
 
-from caps.models import Caps
 from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
-from forms.models import Form
-from leads.models import Lead
+from forms.models import Field, Form, InjectedField
 
 # LEAVE IMPORTED TYPES EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
 from buyers.preprocessors import *
@@ -84,6 +76,18 @@ class StatusMixin(models.Model):
     class Meta:
         abstract = True
 
+    @property
+    def inherited_status(self):
+        """
+        Returns highest level inherited status if not active and if it differs from self.status
+        """
+        contract, class_name = self.get_contract_type()
+        inherited = contract.get_ancestors(include_self=True).exclude(
+            status=self.status).exclude(status=contract_constants.STATUS_ACTIVE)
+        if inherited.exists():
+            return inherited.first().status
+        return self.status
+
 
 class ScheduledStartMixin(models.Model):
     activate_at = models.DateTimeField(blank=True, null=True)
@@ -116,3 +120,93 @@ class ContractVerticalMixin(models.Model):
 
     class Meta:
         abstract = True
+
+
+class ContractBillingIdMixin(models.Model):
+    billing_id = models.CharField(max_length=255, blank=True, null=True)
+
+    class Meta:
+        abstract = True
+
+
+class RevenueMethodMixin(models.Model):
+    revenue_method = models.ForeignKey('deliveries.BuyerDelivery', null=True,
+                                       blank=True, on_delete=models.SET_NULL)
+
+    class Meta:
+        abstract = True
+
+    @property
+    def inherited_revenue_method(self):
+        contract, class_name = self.get_contract_type()
+        if class_name in ['BuyerContract', 'ApiIntegrationContract']:
+            revenue_method_contract = contract.get_ancestors(include_self=True, ascending=True).filter(
+                revenue_method__isnull=False).first()
+            return revenue_method_contract.revenue_method if revenue_method_contract else None
+        msg = 'Only Buyer and Integration Contracts can have a revenue method'
+        raise contract_exceptions.InvalidContractTypeException(msg)
+
+
+class InheritedFieldsMixin:
+    @property
+    def inherited_fields(self):
+        """
+        Returns all inherited fields (including fields on self.form) - if contract is an OfferContract,
+        this automatically grabs its parent and ancestor fields
+        """
+        contract, class_name = self.get_contract_type()
+        ancestors = contract.get_ancestors(include_self=True).prefetch_related('form__fields')
+        form_field_pks = []
+        for ancestor in ancestors:
+            if ancestor.form.fields.exists():
+                form_field_pks.append(ancestor.form.fields.values_list('pk', flat=True))
+        inherited_fields = Field.objects.filter(pk__in=form_field_pks)
+        if 'Buyer' in class_name:
+            inherited_fields = inherited_fields.order_by('form__buyercontract__level', 'order')
+        elif 'Partner' in class_name:
+            inherited_fields = inherited_fields.order_by('form__partnercontract__level', 'order')
+        elif 'Offer' in class_name and self.form.fields.exists():
+            inherited_fields |= self.form.fields.all().order_by('order')
+        return inherited_fields
+
+
+class InheritedInjectedFieldsMixin:
+    @property
+    def inherited_injected_fields(self):
+        """
+        Returns all inherited injected fields including self
+        """
+        contract, class_name = self.get_contract_type()
+        ancestors = contract.get_ancestors(include_self=True)
+        injected_field_pks = []
+        for ancestor in ancestors:
+            if ancestor.form.injected_fields.exists():
+                injected_field_pks.append(ancestor.form.injected_fields.values_list('pk', flat=True))
+        if 'Offer' in class_name and self.form.injected_fields.exists():
+            injected_field_pks.append(self.form.injected_fields.values_list('pk', flat=True))
+        return InjectedField.objects.filter(pk__in=injected_field_pks)
+
+
+class RplMixin(models.Model):
+    rpl = models.DecimalField(max_digits=20, decimal_places=2, default=0.00)
+
+    class Meta:
+        abstract = True
+
+    @property
+    def inherited_rpl(self):
+        ancestors = self.get_ancestors(ascending=True, include_self=True).filter(rpl__gt=0)
+        if ancestors.exists():
+            return ancestors.first().rpl
+        return self.rpl
+
+
+class ContractWarmCallMixin(models.Model):
+    warm_call_transfer = models.BooleanField(default=False)
+
+    class Meta:
+        abstract = True
+
+    @property
+    def inherited_warm_call_transfer(self):
+        return self.get_ancestors(include_self=True).filter(warm_call_transfer=True).exists()

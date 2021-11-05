@@ -82,6 +82,7 @@ TENANT_APPS = [
 
     'accounts',
     'analytics',
+    'billing',
     'buyers',
     'caps',
     'clients',

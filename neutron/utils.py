@@ -1,3 +1,4 @@
+import base64
 import csv
 import string
 import random
@@ -25,6 +26,11 @@ def hash_obj(obj):
     if isinstance(hashed, int):
         hashed = abs(hashed)
     return str(hashed)
+
+
+def base64_encode(raw_str):
+    byte_str = raw_str.encode('ascii')
+    return base64.b64encode(byte_str)
 
 
 def csv_parse_to_dict(csv_field, extra_fields=None, is_file=False):
