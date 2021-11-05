@@ -105,7 +105,6 @@ class AccountsTests(TenantTestCase):
             '/api/users/',
             '/api/buyers/',
             '/api/clients/',
-            '/api/lead/',
             '/api/partners/',
             '/api/forms/'
         ]
