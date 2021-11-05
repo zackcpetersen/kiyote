@@ -4,7 +4,7 @@ from rest_framework.response import Response
 
 from accounts.api.serializers import UserSerializer, UserAvatarSerializer
 from accounts.permissions import IsAdmin, IsOwnerOrAdminElseReadOnly
-from neutron.email_controller import EmailController
+from neutron.controllers.email_controller import EmailController
 from accounts import forms as account_forms
 from accounts.models import User, UserAvatar
 

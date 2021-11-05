@@ -115,6 +115,13 @@ class ContractDeliveriesMixin:
         raise NotImplementedError('Deliveries mixin can only be used on Buyer and Api Integration Contracts')
 
 
+class ContractBillingIdMixin(models.Model):
+    billing_id = models.CharField(max_length=255, blank=True, null=True)
+
+    class Meta:
+        abstract = True
+
+
 class RevenueMethodMixin(models.Model):
     revenue_method = models.ForeignKey('deliveries.BuyerDelivery', null=True,
                                        blank=True, on_delete=models.SET_NULL)
@@ -185,3 +192,14 @@ class RplMixin(models.Model):
         if ancestors.exists():
             return ancestors.first().rpl
         return self.rpl
+
+
+class ContractWarmCallMixin(models.Model):
+    warm_call_transfer = models.BooleanField(default=False)
+
+    class Meta:
+        abstract = True
+
+    @property
+    def inherited_warm_call_transfer(self):
+        return self.get_ancestors(include_self=True).filter(warm_call_transfer=True).exists()
