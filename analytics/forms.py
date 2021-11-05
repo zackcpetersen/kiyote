@@ -98,8 +98,8 @@ class LeadSearchForm(forms.Form):
         emails = self.cleaned_data.get('emails')
         if emails:
             values = [email.strip() for email in emails.split(',')]
-            leads = Lead.objects.filter(data__email__in=values)
-            matched = leads.values_list('data__email', flat=True)
+            leads = Lead.objects.filter(data__lead_data__email__in=values)
+            matched = leads.values_list('data__lead_data__email', flat=True)
 
             if len(values) > len(matched):
                 for email in values:
