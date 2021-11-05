@@ -115,18 +115,24 @@ class CopyContractRelations(views.APIView):
 
 
 class CopyBuyerContractSuppressions(CopyContractRelations):
+    permission_classes = [IsAdmin]
+
     def post(self, request, *args):
         contract_form = CopyBuyerContractSuppressionForm
         return super(CopyBuyerContractSuppressions, self).post(request, contract_form)
 
 
 class CopyPartnerContractSuppressions(CopyContractRelations):
+    permission_classes = [IsAdmin]
+
     def post(self, request, *args):
         contract_form = CopyPartnerContractSuppressionForm
         return super(CopyPartnerContractSuppressions, self).post(request, contract_form)
 
 
 class CopyIntegrationContractSuppressions(CopyContractRelations):
+    permission_classes = [IsAdmin]
+
     def post(self, request, *args):
         form = CopyIntegrationContractSuppressionForm(request.data)
         if form.is_valid():

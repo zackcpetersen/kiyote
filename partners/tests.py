@@ -478,6 +478,7 @@ class PartnerContractTests(TenantTestCase):
                     'caps': {'id': self.partner_contract.caps.pk, 'month_caps': [], 'day_caps': []}, 'children': [],
                     'campaigns': [campaign.pk for campaign in self.partner_contract.campaign_set.all()],
                     'ancestors': [],
+                    'billing_id': None,
                     'alternate_ids': [{'id': code.id,
                                        'random_id': code.random_id,
                                        'enabled': code.enabled,

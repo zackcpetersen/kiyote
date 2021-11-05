@@ -6,6 +6,10 @@ class MockRequest:
 
 
 class MockResponse:
-    def __init__(self, response_text=None, request=None):
+    def __init__(self, response_text=None, request=None, status_code=None):
         self.text = response_text
         self.request = request
+        self.status_code = status_code
+
+    def json(self):
+        return self.request

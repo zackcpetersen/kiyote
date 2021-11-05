@@ -59,7 +59,7 @@ class ProductTests(TenantTestCase):
             name='Greater Salt Lake', brand=self.brand_employment, is_online=True)
         self.employment_product = EmploymentProduct.objects.create(
             name='Warehouse Worker', product_group=self.employment_location,
-            work_type=employment_constants.WORK_TYPE_WAREHOUSE)
+            work_type=employment_constants.WORK_TYPE_OTHER)
 
         self.employment_product_endpoint = '/api/employment-products/'
         self.employment_location_endpoint = '/api/employment-locations/'
@@ -316,7 +316,7 @@ class ProductTests(TenantTestCase):
 
     def test_employment_vertical_vendability(self):
         base_product = Product.objects.get(pk=self.employment_product.pk)
-        lead_data = {'work_type': employment_constants.WORK_TYPE_WAREHOUSE}
+        lead_data = {'work_type': employment_constants.WORK_TYPE_OTHER}
         vendability, exceptions = base_product.is_vendable(lead_data)
         self.assertTrue(vendability)
 
@@ -330,7 +330,7 @@ class ProductTests(TenantTestCase):
         self.assertTrue(isinstance(product_type, EmploymentProduct))
 
         serializer = ProductRelatedSerializer(employment_base_product)
-        self.assertEqual(serializer.data.get('work_type'), employment_constants.WORK_TYPE_WAREHOUSE)
+        self.assertEqual(serializer.data.get('work_type'), employment_constants.WORK_TYPE_OTHER)
 
     def test_product_group_related_methods(self):
         employment_location_base_group = ProductGroup.objects.get(pk=self.employment_location.pk)
@@ -341,7 +341,7 @@ class ProductTests(TenantTestCase):
         self.assertTrue(serializer.data.get('is_online'))
 
     def test_employment_serializers(self):
-        data = {'work_type': employment_constants.WORK_TYPE_EVENTS,
+        data = {'work_type': employment_constants.WORK_TYPE_OTHER,
                 'product_group': self.employment_location.pk,
                 'name': 'Event Coordinator'}
         response = self.c.post(self.employment_product_endpoint, data)
