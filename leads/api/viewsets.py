@@ -80,6 +80,7 @@ class LeadRetrieveUpdateViewSet(viewsets.GenericViewSet,
         'campaign__contract__channel',
         'offer__product__product_group__brand',
         'offer__product__product_group__campus',
+        'offer__product__product_group__employmentlocation',
         'offer__contract__parent__client')
     serializer_class = lead_serializers.LeadPageSerializer
 

@@ -6,10 +6,10 @@ from forms.models import Form
 from leads.forms import LeadDirectSubmissionForm
 from integrations.api.serializers import IntegrationSearchSerializer
 from neutron.utils import hash_obj
-from products.api.serializers import BrandBannerSerializer, \
-    BrandLogoSerializer, ProductGroupBannerSerializer, ProductGroupLogoSerializer
-from products.models.core_models import Brand, Product, ProductGroup
-from products.models.education_models import Campus, EducationProduct
+from products.api import serializers as product_serializers
+from products.models import core_models
+from products.models import education_models
+from products.models import employment_models
 from search.models import InternalSearch, ParentSearch
 
 
@@ -18,62 +18,16 @@ class SearchOfferContentBrandSerializer(serializers.ModelSerializer):
     logos = serializers.SerializerMethodField()
 
     class Meta:
-        model = Brand
+        model = core_models.Brand
         exclude = ['created_at', 'updated_at']
 
     @staticmethod
     def get_banners(brand):
-        banners = brand.banners.all()
-        return BrandBannerSerializer(banners, many=True).data
+        return product_serializers.BrandBannerSerializer(brand.banners.all(), many=True).data
 
     @staticmethod
     def get_logos(brand):
-        logos = brand.logos.all()
-        return BrandLogoSerializer(logos, many=True).data
-
-
-class SearchOfferContentProductGroupSerializer(serializers.ModelSerializer):
-    banners = serializers.SerializerMethodField()
-    logos = serializers.SerializerMethodField()
-
-    class Meta:
-        model = ProductGroup
-        exclude = ['created_at', 'updated_at']
-
-    @staticmethod
-    def get_banners(product_group):
-        if product_group.banners.exists():
-            serializer = ProductGroupBannerSerializer(product_group.banners.all(), many=True)
-        else:
-            serializer = BrandBannerSerializer(product_group.brand.banners.all(), many=True)
-        return serializer.data
-
-    @staticmethod
-    def get_logos(product_group):
-        if product_group.logos.exists():
-            serializer = ProductGroupLogoSerializer(product_group.logos.all(), many=True)
-        else:
-            serializer = BrandLogoSerializer(product_group.brand.logos.all(), many=True)
-        return serializer.data
-
-
-class SearchOfferContentCampusSerializer(SearchOfferContentProductGroupSerializer):
-
-    class Meta:
-        model = Campus
-        exclude = ['created_at', 'updated_at']
-
-
-class SearchOfferContentEducationProductSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = EducationProduct
-        exclude = ['created_at', 'updated_at']
-
-
-class SearchOfferContentProductSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Product
-        exclude = ['created_at', 'updated_at']
+        return product_serializers.BrandLogoSerializer(brand.logos.all(), many=True).data
 
 
 class SearchOfferContentSerializer(serializers.ModelSerializer):
@@ -97,27 +51,11 @@ class SearchOfferContentSerializer(serializers.ModelSerializer):
 
     @staticmethod
     def get_product_group(offer):
-        if hasattr(offer.product, 'educationproduct'):
-            if hasattr(offer.product.educationproduct.product_group,
-                       'campus'):
-                offer_campus = offer.product.product_group.campus
-                return SearchOfferContentCampusSerializer(offer_campus,
-                                                          read_only=True).data
-        else:
-            offer_product_group = offer.product.product_group
-            return SearchOfferContentProductGroupSerializer(
-                offer_product_group, read_only=True).data
+        return product_serializers.ProductGroupRelatedSerializer(offer.product.product_group).data
 
     @staticmethod
     def get_product(offer):
-        if hasattr(offer.product, 'educationproduct'):
-            offer_product = offer.product.educationproduct
-            return SearchOfferContentEducationProductSerializer(
-                offer_product, read_only=True).data
-        else:
-            offer_product = offer.product
-            return SearchOfferContentProductSerializer(offer_product,
-                                                       read_only=True).data
+        return product_serializers.ProductRelatedSerializer(offer.product).data
 
 
 class CompleteOfferContentSerializer(serializers.Serializer):
@@ -151,8 +89,6 @@ class CompleteOfferContentSerializer(serializers.Serializer):
         offer_form = offer.contract.form
         serialized_form_data = FormSerializer(offer_form).data
         serialized_form_with_required = CompleteOfferContentSerializer.add_required_offer_fields(serialized_form_data)
-
-
         return serialized_form_with_required
 
     # TODO: want to revisit this as offer_meta currently hardcoded
@@ -177,42 +113,18 @@ class CompleteOfferContentSerializer(serializers.Serializer):
 
 
 class LogoBannerSerializer(serializers.ModelSerializer):
+    logos = serializers.SerializerMethodField()
+    banners = serializers.SerializerMethodField()
+
     def get_logos(self, instance):
         if hasattr(instance, 'logos'):
-            logos = instance.logos.filter(scale_name='medium').distinct()
-            return [logo.image.url for logo in logos if hasattr(logo, 'image')]
+            logos = instance.logos.filter(scale_name='medium', image__isnull=False).distinct()
+            return [logo.image.url for logo in logos]
 
     def get_banners(self, instance):
         if hasattr(instance, 'banners'):
-            banners = instance.banners.filter(scale_name='medium').distinct()
-            return [banner.image.url for banner in banners if hasattr(banner, 'image')]
-
-
-class SearchCampusSerializer(LogoBannerSerializer):
-    logos = serializers.SerializerMethodField()
-    banners = serializers.SerializerMethodField()
-
-    class Meta:
-        model = Campus
-        exclude = ['created_at', 'updated_at', 'brand']
-
-
-class SearchProductGroupSerializer(LogoBannerSerializer):
-    logos = serializers.SerializerMethodField()
-    banners = serializers.SerializerMethodField()
-
-    class Meta:
-        model = ProductGroup
-        exclude = ['created_at', 'updated_at', 'brand']
-
-
-class SearchProductGroupRelatedSerializer(serializers.Serializer):
-    def to_representation(self, product_group):
-        if isinstance(product_group.get_product_group_type, Campus):
-            serializer = SearchCampusSerializer(product_group.campus)
-        else:
-            serializer = SearchProductGroupSerializer(product_group)
-        return serializer.data
+            banners = instance.banners.filter(scale_name='medium', image__isnull=False).distinct()
+            return [banner.image.url for banner in banners]
 
 
 class SearchBrandSerializer(LogoBannerSerializer):
@@ -220,25 +132,41 @@ class SearchBrandSerializer(LogoBannerSerializer):
     banners = serializers.SerializerMethodField()
 
     class Meta:
-        model = Brand
+        model = core_models.Brand
         exclude = ['created_at', 'updated_at']
 
 
-class SearchFormSerializer(FormSerializer):
+class SearchCampusSerializer(LogoBannerSerializer):
     class Meta:
-        model = Form
-        fields = ['id', 'fields', 'injected_fields', 'additional_form_content']
+        model = education_models.Campus
+        exclude = ['created_at', 'updated_at', 'brand']
 
 
-class SearchProductSerializer(serializers.ModelSerializer):
+class SearchEmploymentLocationSerializer(LogoBannerSerializer):
     class Meta:
-        model = Product
-        exclude = ['created_at', 'updated_at']
+        model = employment_models.EmploymentLocation
+        exclude = ['created_at', 'updated_at', 'brand']
+
+
+class SearchProductGroupRelatedSerializer(serializers.Serializer):
+    def to_representation(self, product_group):
+        product_group_type = product_group.get_product_group_type
+        if isinstance(product_group_type, education_models.Campus):
+            return SearchCampusSerializer(product_group_type).data
+        elif isinstance(product_group_type, employment_models.EmploymentLocation):
+            return SearchEmploymentLocationSerializer(product_group_type).data
+        raise serializers.ValidationError('Unexpected subclass of ProductGroup model')
 
 
 class SearchEducationProductSerializer(serializers.ModelSerializer):
     class Meta:
-        model = EducationProduct
+        model = education_models.EducationProduct
+        exclude = ['created_at', 'updated_at']
+
+
+class SearchEmploymentProductSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = employment_models.EmploymentProduct
         exclude = ['created_at', 'updated_at']
 
 
@@ -254,10 +182,13 @@ class SearchProductRelatedSerializer(serializers.Serializer):
         External offer unique hash should happen on each integration's
         `standardize_response()` method
         """
-        if isinstance(product.get_product_type, EducationProduct):
-            serializer = SearchEducationProductSerializer(product.educationproduct)
+        product_type = product.get_product_type
+        if isinstance(product_type, education_models.EducationProduct):
+            serializer = SearchEducationProductSerializer(product_type)
+        elif isinstance(product_type, employment_models.EmploymentProduct):
+            serializer = SearchEmploymentProductSerializer(product_type)
         else:
-            serializer = SearchProductSerializer(product)
+            raise serializers.ValidationError('Unexpected subclass of Product model')
 
         offer = self.match_offer_product(product)
         data = dict(serializer.data)
@@ -283,30 +214,6 @@ class SearchProductRelatedSerializer(serializers.Serializer):
         offer_hash = hash_obj(offer_pre_hash)
         return {'offer_id': offer.pk,
                 'offer_hash': offer_hash}
-
-
-class SearchOfferSerializer(serializers.Serializer):
-    brand = serializers.SerializerMethodField()
-    product_group = serializers.SerializerMethodField()
-    custom_questions = serializers.SerializerMethodField()
-    product = SearchProductSerializer()
-
-    class Meta:
-        model = Offer
-        fields = ['id', 'name', 'brand', 'product_group', 'custom_questions', 'product']
-
-    def get_brand(self, offer):
-        return SearchBrandSerializer(offer.product.product_group.brand).data
-
-    def get_product_group(self, offer):
-        return SearchProductGroupRelatedSerializer(offer.product.product_group).data
-
-    def get_custom_questions(self, offer):
-        # TODO need to return inherited fields in this serializer
-        return SearchFormSerializer(offer.contract.form).data
-
-    def get_product(self, offer):
-        return SearchProductSerializer(offer.product).data
 
 
 class SearchFormRelatedSerializer(serializers.Serializer):
