@@ -1,5 +1,6 @@
 from integrations.controllers.base_controller import BaseIntegrationController
 from integrations.controllers.leadhoop import constants as leadhoop_constants
+from neutron.utils import base64_encode
 
 
 class LeadHoopController(BaseIntegrationController):
@@ -22,8 +23,7 @@ class LeadHoopController(BaseIntegrationController):
     def create_headers(self):
         username = self.api_integration.api_username
         password = self.api_integration.api_password
-        b64_encoded = BaseIntegrationController.base64_encode(
-            '{}:{}'.format(username, password)).decode('utf-8')
+        b64_encoded = base64_encode('{}:{}'.format(username, password)).decode('utf-8')
         return {'Authorization': 'Basic {}'.format(b64_encoded)}
 
     def search(self):

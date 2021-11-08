@@ -169,11 +169,6 @@ class LeadSerializer(serializers.ModelSerializer):
         if hasattr(lead, 'campaign'):
             return LeadIdNameCodeSerializer(lead.campaign).data
 
-    def get_transactions(self, lead):
-        group_uuids = lead.transaction_set.all().distinct('group_uuid').values_list('group_uuid', flat=True)
-        return [TransactionSerializer(lead.transaction_set.filter(group_uuid=group_uuid), many=True).data
-                for group_uuid in group_uuids]
-
 
 class LeadPageSerializer(LeadSerializer):
     pricing_tier_group_data = serializers.SerializerMethodField()

@@ -478,6 +478,7 @@ class PartnerContractTests(TenantTestCase):
                     'caps': {'id': self.partner_contract.caps.pk, 'month_caps': [], 'day_caps': []}, 'children': [],
                     'campaigns': [campaign.pk for campaign in self.partner_contract.campaign_set.all()],
                     'ancestors': [],
+                    'billing_id': None,
                     'alternate_ids': [{'id': code.id,
                                        'random_id': code.random_id,
                                        'enabled': code.enabled,
@@ -494,7 +495,8 @@ class PartnerContractTests(TenantTestCase):
                     'pricing_tier_group': self.partner_contract.pricing_tier_group,
                     'inherited_tags': list(self.partner_contract.inherited_tags),
                     'watched_by': [],
-                    'form': self.partner_contract.form.pk}
+                    'form': self.partner_contract.form.pk,
+                    'revenue_method': self.partner_contract.revenue_method}
 
         self.assertDictEqual(partner_response.json(), expected)
 
