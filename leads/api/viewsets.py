@@ -18,7 +18,6 @@ from integrations.controllers.leadhoop.controller import LeadHoopController
 
 class BaseSubmissionView(views.APIView):
     def post(self, lead_controller, *args, **kwargs):
-        # try:
         stages_controller = LeadStageController(
             lead=lead_controller.lead,
             stages=lead_controller.synchronous_stage_order,
@@ -27,8 +26,6 @@ class BaseSubmissionView(views.APIView):
         lead_controller.stage_status['successful'] = successful
         lead_controller.stage_status['transactions'] = transactions
         return Response(status=200, data=lead_controller.stage_status)
-        # except Exception as e:
-        #     raise SubmissionException(e)
 
 
 class SubmissionView(BaseSubmissionView):
