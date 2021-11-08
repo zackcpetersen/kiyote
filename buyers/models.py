@@ -11,8 +11,7 @@ from buyers import constants as buyer_constants
 from buyers.exceptions import BuyerGroupDuplicateLeadException, OfferDataRequiredException, \
     ValidProductRequiredException
 from buyers.mixins import BuyerContractChannelMixin, BuyerContractFormMixin, \
-    ContractSuppressionMixin, ContractGeosMixin, SisterBrandMixin, \
-    MinimumRplMixin
+    ContractSuppressionMixin, ContractGeosMixin, SisterBrandMixin
 from contracts.mixins import ContractBillingIdMixin, ContractDeliveriesMixin, ContractWarmCallMixin, \
     RevenueMethodMixin, RplMixin
 from contracts.models import Contract
@@ -63,7 +62,7 @@ class BuyerGroup(TimestampMixin, DeletionProtectionMixin, models.Model):
 
 class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin, ContractWarmCallMixin,
                     BuyerContractFormMixin, ContractSuppressionMixin, ContractGeosMixin,
-                    SisterBrandMixin, MinimumRplMixin, RevenueMethodMixin, ContractBillingIdMixin,
+                    SisterBrandMixin, RevenueMethodMixin, ContractBillingIdMixin,
                     RplMixin, Contract):
     buyer_group = models.ForeignKey(BuyerGroup, null=True,
                                     blank=True, on_delete=models.PROTECT)
@@ -113,7 +112,6 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin, Contract
         contract_relation_is_capped, contract_relation_caps_exceptions = self.get_contract_relation_caps(
             partner_contract)
         is_sister_brand, sister_brand_exceptions = self.is_sister_brand(data)
-        # TODO add inherited RPL on buyer contracts
         is_below_minimum_rpl, minimum_rpl_exceptions = self.is_below_minimum_rpl(
             partner_contract, self.inherited_rpl)
         is_form_valid, forms_exceptions = self.search_form_is_valid(
