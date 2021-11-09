@@ -766,7 +766,7 @@ class BuyerContractTests(TenantTestCase):
         # Check that offer_urls are returned correctly in OfferContractSerializer
         response = self.c.get('{}{}/'.format(self.offer_contract_url, self.offer_contract.id),
                               content_type='application/json')
-        offer_contract_expected_urls = [{"name":portal_expected_name, "offer_url": portal_expected_url}]
+        offer_contract_expected_urls = [{"name":portal_expected_name, "base_url": self.portal.base_url, "url": portal_expected_url}]
         self.assertEqual(response.json().get('offer_urls'), offer_contract_expected_urls)
 
     def update_contract_status(self, contract, status):

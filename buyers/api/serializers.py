@@ -56,7 +56,7 @@ class OfferContractSerializer(serializers.ModelSerializer):
     def get_offer_urls(self, offercontract):
         portals = Portal.objects.all().annotate(offer_id=models.Value(
             offercontract.id, output_field=models.IntegerField()))
-        return OfferUrlPortalSerializer(portals, many=True).data
+        return PortalSerializer(portals, many=True).data
 
 
 class BuyerContractGroupSerializer(serializers.ModelSerializer):
@@ -154,6 +154,14 @@ class FpiBuyerSerializer(serializers.Serializer):
 
 
 class PortalSerializer(serializers.ModelSerializer):
+    url = serializers.SerializerMethodField()
+
     class Meta:
         model = Portal
-        fields = '__all__'
+        fields = ['name', 'base_url', 'url']
+
+    def get_url(self, portal):
+        if hasattr(portal, 'offer_id'):
+            return portal.url(portal.offer_id)
+        else:
+            return portal.base_url
