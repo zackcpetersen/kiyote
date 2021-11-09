@@ -11,6 +11,12 @@ WORK_TYPE_HAIR = 'hairstylist'
 WORK_TYPE_CASHIER = 'cashier'
 WORK_TYPE_DELIVERY = 'delivery_driver'
 WORK_TYPE_CAREGIVER = 'caregiver'
+WORK_TYPE_CATERING = 'catering'
+WORK_TYPE_CLEANING = 'cleaning'
+WORK_TYPE_EVENTS = 'events'
+WORK_TYPE_GENERAL = 'general'
+WORK_TYPE_TRANSPORTATION = 'transportation'
+WORK_TYPE_WAREHOUSE = 'warehouse'
 WORK_TYPE_OTHER = 'other'
 WORK_TYPE_ANYTHING = 'anything_available'
 
@@ -28,6 +34,12 @@ WORK_TYPE_OPTIONS = (
     (WORK_TYPE_CASHIER, 'Cashier'),
     (WORK_TYPE_DELIVERY, 'Delivery Driver'),
     (WORK_TYPE_CAREGIVER, 'Caregiver'),
+    (WORK_TYPE_CATERING, 'Catering'),
+    (WORK_TYPE_CLEANING, 'Cleaning'),
+    (WORK_TYPE_EVENTS, 'Events'),
+    (WORK_TYPE_GENERAL, 'General Labor'),
+    (WORK_TYPE_TRANSPORTATION, 'Transportation'),
+    (WORK_TYPE_WAREHOUSE, 'Warehouse'),
     (WORK_TYPE_OTHER, 'Other'),
     (WORK_TYPE_ANYTHING, 'Anything Available')
 )
