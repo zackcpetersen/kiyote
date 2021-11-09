@@ -23,9 +23,11 @@ from leads.api.serializers import LeadDataSerializer
 from leads.forms import LeadSubmitForm
 from leads.models import Lead
 from partners.models import Campaign, Channel, PartnerContract
-from products.models.core_models import Brand
-from products.models.education_models import Campus, EducationProduct
-from search import constants as search_constants
+from products.constants import education_constants
+from products.constants import employment_constants
+from products.models import core_models
+from products.models import education_models
+from products.models import employment_models
 from search.models import ParentSearch
 
 
@@ -46,6 +48,7 @@ class Command(BaseCommand):
                 User.objects.create_superuser(email='admin@neutroninteractive.com',
                                               first_name='admin', last_name='neutron',
                                               password='sw33tc4ndy')
+                self.create_verticals()
                 self.create_partner()
                 self.create_buyer()
                 self.create_api_integrations()
@@ -55,6 +58,36 @@ class Command(BaseCommand):
 
                 self.stdout.write(self.style.SUCCESS(
                     'Successfully repopulated database for local environment'))
+
+    def create_verticals(self):
+        self.education_vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
+        self.employment_vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EMPLOYMENT)
+
+        self.brand_main = core_models.Brand.objects.create(name='UEI College')
+        self.brand_secondary = core_models.Brand.objects.create(
+            name='Florida Career College')
+        self.brand_employment = core_models.Brand.objects.create(name='Amazon')
+
+        self.campus_main = education_models.Campus.objects.create(
+            name='Bakersfield', phone_number='4804206969',
+            brand=self.brand_main)
+        self.campus_secondary = education_models.Campus.objects.create(
+            name='Boynton Beach', phone_number='4804206969',
+            brand=self.brand_secondary)
+        self.education_product_main = education_models.EducationProduct.objects.create(
+            name='Medical Assistant', product_group=self.campus_main,
+            area_of_interest=education_constants.AREAS_OF_INTEREST[8][0],
+            degree_level=education_constants.DEGREE_LEVEL[1][0])
+        self.education_product_secondary = education_models.EducationProduct.objects.create(
+            name='Automotive Technician', product_group=self.campus_main,
+            area_of_interest=education_constants.AREAS_OF_INTEREST[12][0],
+            degree_level=education_constants.DEGREE_LEVEL[0][0])
+
+        self.employment_location = employment_models.EmploymentLocation.objects.create(
+            name='Greater Salt Lake', brand=self.brand_employment)
+        self.employment_product = employment_models.EmploymentProduct.objects.create(
+            name='Warehouse Worker', product_group=self.employment_location,
+            work_type=employment_constants.WORK_TYPE_OTHER)
 
     def create_partner(self):
         self.partner_client = Client.objects.create(name='Education Dynamics',
@@ -139,7 +172,6 @@ class Command(BaseCommand):
 
     def create_buyer(self):
         self.buyer_client = Client.objects.create(name='IEC', slug='iec')
-        self.education_vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
             client=self.buyer_client,
             name='UEI',
@@ -148,6 +180,12 @@ class Command(BaseCommand):
             vertical=self.education_vertical,
             billing_id='abc123')
         self.buyer_contract.channels.add(self.main_channel)
+        self.employment_buyer_contract = BuyerContract.objects.create(
+            client=self.buyer_client,
+            name='Amazon',
+            status=contract_constants.STATUS_ACTIVE,
+            vertical=self.employment_vertical)
+        self.employment_buyer_contract.channels.add(self.main_channel)
         self.buyer_contract_child1 = BuyerContract.objects.create(
             client=self.buyer_client,
             name='Capped',
@@ -188,53 +226,57 @@ class Command(BaseCommand):
             parent=self.buyer_contract_child2,
             vertical=self.education_vertical,
             billing_id='abc123')
-        self.brand_main = Brand.objects.create(name='UEI College')
-        self.campus_main = Campus.objects.create(
+        self.offer_contract_employment = OfferContract.objects.create(
+            client=self.buyer_client, name='Amazon Warehouse Worker',
+            status=contract_constants.STATUS_ACTIVE, offer_data={'product_id': self.employment_product.pk},
+            parent=self.employment_buyer_contract)
+        self.brand_main = core_models.Brand.objects.create(name='UEI College')
+        self.campus_main = education_models.Campus.objects.create(
             name='Bakersfield', phone_number='4804206969',
             brand=self.brand_main)
-        self.brand_secondary = Brand.objects.create(
+        self.brand_secondary = core_models.Brand.objects.create(
             name='Florida Career College')
-        self.campus_secondary = Campus.objects.create(
+        self.campus_secondary = education_models.Campus.objects.create(
             name='Boynton Beach', phone_number='4804206969',
             brand=self.brand_secondary)
-        self.product_main = EducationProduct.objects.create(
+        self.product_main = education_models.EducationProduct.objects.create(
             name='Medical Assistant', product_group=self.campus_main,
-            area_of_interest=search_constants.AREAS_OF_INTEREST[8][0],
-            degree_level=search_constants.DEGREE_LEVEL[1][0])
-        self.product_secondary = EducationProduct.objects.create(
+            area_of_interest=education_constants.AREAS_OF_INTEREST[8][0],
+            degree_level=education_constants.DEGREE_LEVEL[1][0])
+        self.product_secondary = education_models.EducationProduct.objects.create(
             name='Automotive Technician', product_group=self.campus_main,
-            area_of_interest=search_constants.AREAS_OF_INTEREST[12][0],
-            degree_level=search_constants.DEGREE_LEVEL[0][0])
+            area_of_interest=education_constants.AREAS_OF_INTEREST[12][0],
+            degree_level=education_constants.DEGREE_LEVEL[0][0])
         self.offer_contract_main = OfferContract.objects.create(
             client=self.buyer_client, name='Medical Assistant',
-            status=contract_constants.STATUS_ACTIVE, offer_data={'product_id': self.product_main.pk},
+            status=contract_constants.STATUS_ACTIVE, offer_data={'product_id': self.education_product_main.pk},
             parent=self.buyer_contract)
         self.offer_contract_child1a = OfferContract.objects.create(
             client=self.buyer_client, name='Automotive Technician',
             status=contract_constants.STATUS_ACTIVE, offer_data={
-                'product_id': self.product_secondary.pk},
+                'product_id': self.education_product_secondary.pk},
             parent=self.buyer_contract_child1)
         self.offer_contract_child1b = OfferContract.objects.create(
             client=self.buyer_client, name='Automotive Repair',
             status=contract_constants.STATUS_ACTIVE, offer_data={
-                'product_id': self.product_secondary.pk},
+                'product_id': self.education_product_secondary.pk},
             parent=self.buyer_contract_child1)
         self.offer_contract_descendant1a = OfferContract.objects.create(
             client=self.buyer_client, name='Motorcycle Repair',
             status=contract_constants.STATUS_ACTIVE, offer_data={
-                'product_id': self.product_secondary.pk},
+                'product_id': self.education_product_secondary.pk},
             parent=self.buyer_contract_descendant1)
         self.offer_contract_descendant1b = OfferContract.objects.create(
             client=self.buyer_client, name='Motorcycle Engineer',
             status=contract_constants.STATUS_ACTIVE, offer_data={
-                'product_id': self.product_secondary.pk},
+                'product_id': self.education_product_secondary.pk},
             parent=self.buyer_contract_descendant1)
         self.offer_contract_descendant2 = OfferContract.objects.create(
             client=self.buyer_client, name='Masters in Medical Assistanting', status=contract_constants.STATUS_ACTIVE,
-            offer_data={'product_id': self.product_main.pk}, parent=self.buyer_contract_descendant2)
+            offer_data={'product_id': self.education_product_main.pk}, parent=self.buyer_contract_descendant2)
         self.offer_contract_deep_descendant1 = OfferContract.objects.create(
             client=self.buyer_client, name='Doctorate in Medical Assistanting', status=contract_constants.STATUS_ACTIVE,
-            offer_data={'product_id': self.product_main.pk}, parent=self.buyer_contract_deep_descendant1)
+            offer_data={'product_id': self.education_product_main.pk}, parent=self.buyer_contract_deep_descendant1)
 
     def create_api_integrations(self):
         self.api_client = Client.objects.create(name='API Contracts', slug='api-contracts')

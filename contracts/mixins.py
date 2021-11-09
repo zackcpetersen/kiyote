@@ -2,6 +2,7 @@ from django.db import models
 from django.db.models.signals import pre_save
 from django.dispatch import receiver
 
+from buyers.exceptions import ContractIsBelowMinimumRpl
 from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
 from forms.models import Field, Form, InjectedField
@@ -68,7 +69,6 @@ class ContractFormMixin(models.Model):
 
 
 class StatusMixin(models.Model):
-    # todo is_active vendability check
     status = models.CharField(max_length=40,
                               choices=contract_constants.CONTRACT_STATUS_CHOICES,
                               default=contract_constants.STATUS_PAUSED)
@@ -113,6 +113,13 @@ class ContractDeliveriesMixin:
                     deliveries.append(delivery_instance.deliver())
             return deliveries
         raise NotImplementedError('Deliveries mixin can only be used on Buyer and Api Integration Contracts')
+
+
+class ContractVerticalMixin(models.Model):
+    vertical = models.ForeignKey('contracts.Vertical', on_delete=models.PROTECT)
+
+    class Meta:
+        abstract = True
 
 
 class ContractBillingIdMixin(models.Model):
@@ -192,6 +199,12 @@ class RplMixin(models.Model):
         if ancestors.exists():
             return ancestors.first().rpl
         return self.rpl
+
+    def is_below_minimum_rpl(self, partner_contract, contract_rpl):
+        if partner_contract.minimum_rpl:
+            if contract_rpl < partner_contract.minimum_rpl:
+                return True, [ContractIsBelowMinimumRpl(self)]
+        return False, []
 
 
 class ContractWarmCallMixin(models.Model):

@@ -16,13 +16,14 @@ from search.models import InternalSearch, ParentSearch
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
 from integrations.controllers.leadhoop.controller import LeadHoopController
 from integrations.models import LeadHoopIntegrationSearch, LeadCurrentIntegrationSearch
-from search.forms import EducationOfferWhyForm, SearchEducationForm
+from search.forms import EducationOfferWhyForm, EmploymentOfferWhyForm, SearchEducationForm, SearchEmploymentForm
 
 
 class SearchView(views.APIView):
     def get(self, request):
         form = SearchForm(data=request.GET)
         if form.is_valid():
+            # https://slimwiki.com/neutron-interactive/adding-a-vertical-to-protonv2
             vertical_form = self.get_vertical_form(form, contract_constants.VERTICAL_SEARCH_FORMS)
             if vertical_form.is_valid():
                 parent_search = self.create_parent_search(vertical_form)
@@ -85,7 +86,8 @@ class SearchView(views.APIView):
         # If they are check it's offer_contracts and return offer_contracts that are vendable
         vendable_offer_contracts, buyer_exceptions, offer_contract_exceptions = self.find_vendable_offer_contracts(
             form_data=vertical_form_data, buyer_contracts=prefetch_descendants,
-            postal_code=vertical_form_data['postal_code'], partner_contract=vertical_form_data['campaign'].contract)
+            postal_code=vertical_form_data['postal_code'],
+            partner_contract=vertical_form_data['campaign'].contract)
 
         # Find Vendable Offers from those vendable_offer_contracts
         vendable_offers, product_exceptions = self.find_offers(
@@ -126,7 +128,9 @@ class SearchView(views.APIView):
         vendable_offer_pks = []
         product_exceptions = []
         relevant_offers = Offer.objects.filter(contract__pk__in=offer_contracts.values_list('pk')).select_related(
-            'product').prefetch_related('product__product_group', 'product__educationproduct')
+            'product').prefetch_related('product__product_group',
+                                        'product__educationproduct',
+                                        'product__employmentproduct')
         for offer in relevant_offers:
             is_vendable, product_exception = offer.product.is_vendable(vertical_form_data)
             if is_vendable:
@@ -137,7 +141,9 @@ class SearchView(views.APIView):
 
     def find_api_offers(self, vertical_form, parent_search=None):
         active_integration_contracts = ApiIntegrationContract.objects.filter(
-            status=contract_constants.STATUS_ACTIVE).select_related('caps', 'apiintegration').prefetch_related(
+            status=contract_constants.STATUS_ACTIVE,
+            vertical=vertical_form.cleaned_data.get('vertical')).select_related(
+            'caps', 'apiintegration').prefetch_related(
             'caps__daycap_set', 'caps__monthcap_set')
         vendable_integration_contract_pks = []
         vendability_exceptions = []

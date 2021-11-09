@@ -89,7 +89,7 @@ class AnalyticsLeadSerializer(LeadSerializer):
 
     partner_client = AnalyticsIdNameSlugSerializer(required=False)
     partner_contract = AnalyticsIdNameSerializer(required=False)
-    campus = AnalyticsIdNameSerializer(required=False)
+    product_group = AnalyticsIdNameSerializer(required=False)
     campaign = AnalyticsCampaignCodeSerializer(required=False)
 
 
@@ -210,7 +210,7 @@ class LeadExportSerializer(serializers.ModelSerializer):
 
     partner_client = serializers.SerializerMethodField()
     partner_contract = serializers.SerializerMethodField()
-    campus = serializers.SerializerMethodField()
+    product_group = serializers.SerializerMethodField()
     campaign = serializers.SerializerMethodField()
     campaign_code = serializers.SerializerMethodField()
 
@@ -271,9 +271,9 @@ class LeadExportSerializer(serializers.ModelSerializer):
         if lead.partner_contract:
             return lead.partner_contract.name
 
-    def get_campus(self, lead):
-        if lead.campus:
-            return lead.campus.name
+    def get_product_group(self, lead):
+        if lead.product_group:
+            return lead.product_group.name
 
     def get_campaign(self, lead):
         if lead.campaign:
