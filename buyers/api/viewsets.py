@@ -18,7 +18,8 @@ from buyers.response_parsers import BUYER_RESPONSE_PARSERS
 from caps.controllers import ContractCapsCalendarController
 from contracts import constants as contract_constants
 from forms import models as form_models
-from neutron.csv_controller import GenerateCSVController
+from neutron.controllers.csv_controller import GenerateCSVController
+from neutron.views import ConstantsApiView
 from organizations.models import Domain
 
 
@@ -315,16 +316,14 @@ class FpiDownloadView(views.APIView):
         return controller.create_csv()
 
 
-class BuyerResponseParserView(views.APIView):
+class BuyerResponseParserView(ConstantsApiView):
     def get(self, request):
-        data = [{'name': parser[1], 'value': parser[0]} for parser in BUYER_RESPONSE_PARSERS]
-        return Response(status=200, data=data)
+        return self.format_constants(BUYER_RESPONSE_PARSERS)
 
 
-class BuyerPreprocessorView(views.APIView):
+class BuyerPreprocessorView(ConstantsApiView):
     def get(self, request):
-        data = [{'name': processor[1], 'value': processor[0]} for processor in BUYER_PREPROCESSORS]
-        return Response(status=200, data=data)
+        return self.format_constants(BUYER_PREPROCESSORS)
 
 
 class PortalViewSet(viewsets.ModelViewSet):

@@ -141,11 +141,19 @@ class Form(models.Model):
         if hasattr(self, 'apiintegrationcontract'):
             return self.apiintegrationcontract.pk
 
+    @property
     def get_inherited_fields(self):
         if self.get_contract_type:
             return self.get_contract_type.inherited_fields
         return self.fields.all()
 
+    @property
+    def get_inherited_additional_form_content(self):
+        if self.get_contract_type:
+            return self.get_contract_type.inherited_additional_form_content
+        return self.additional_form_content
+
+    @property
     def get_inherited_injected_fields(self):
         if self.get_contract_type:
             return self.get_contract_type.inherited_injected_fields
@@ -153,42 +161,42 @@ class Form(models.Model):
 
     def generate_injected_fields(self, lead):
         mapped_data = {}
-        for field in self.get_inherited_injected_fields():
+        for field in self.get_inherited_injected_fields:
             processed_value = field.get_injected_field_type.process(lead)
             mapped_data.update({field.key: processed_value})
         return mapped_data
 
     def generate(self, data=None):
         django_form = django_forms.Form(data=data)
-        for field in self.get_inherited_fields():
+        for field in self.get_inherited_fields:
             generated_field = field.generate()
             django_form.fields[field.get_type_field.base_field.name] = generated_field
         return django_form
 
     def generate_search_form(self, data=None):
         django_form = django_forms.Form(data=data)
-        for field in self.get_inherited_fields():
+        for field in self.get_inherited_fields:
             generated_field = field.generate_search_field()
             django_form.fields[field.get_type_field.base_field.name] = generated_field
         return django_form
 
     def generate_scrub_form(self, data=None):
         django_form = django_forms.Form(data=data)
-        for field in self.get_inherited_fields():
+        for field in self.get_inherited_fields:
             generated_field = field.generate_scrub_field()
             django_form.fields[field.get_type_field.base_field.name] = generated_field
         return django_form
 
     def generate_hidden_fields(self):
         django_form = django_forms.Form()
-        for field in self.get_inherited_fields().filter(type='hidden'):
+        for field in self.get_inherited_fields.filter(type='hidden'):
             generated_field = field.generate_delivery_field(field.get_type_field.value)
             django_form.fields[field.mapping] = generated_field
         return django_form
 
     def generate_delivery_data(self, data=None):
         django_form = django_forms.Form()
-        for field in self.get_inherited_fields():
+        for field in self.get_inherited_fields:
             field_name = data.get(field.mapping)
             if field_name:
                 generated_field = field.generate_delivery_field(field_name)
@@ -400,6 +408,9 @@ class Option(models.Model):
 class BooleanField(Field):
     base_field = models.ForeignKey('forms.BaseBooleanField',
                                    on_delete=models.PROTECT)
+    additional_form_content = models.ForeignKey('forms.AdditionalFormContentDoubleOptIn',
+                                                on_delete=models.SET_NULL,
+                                                blank=True, null=True)
 
     def __str__(self):
         return 'BooleanField: {} Mapping: {} for {}'.format(
@@ -494,44 +505,44 @@ class LeadDataInjectedField(InjectedField):
         return lead.lead_data.get(self.lead_attribute)
 
 
-class AdditionalFormContent(models.Model):
-    # TODO make sure these show in api responses and FPI
+class AdditionalFormContentBase(models.Model):
     """
-    This and AdditionalFormContentDoubleOptIn are separated so that field
-    ordering can be maintained with its additional content
+    AdditionalFormContent and AdditionalFormContentDoubleOptIn are separated so that field
+    ordering can be maintained with its additional content (i.e. you want a checkbox with
+    additional form content to be towards the top of a form or on a specific page of a multistep)
 
-    This model can be appended to any form to show content at the end.
+    AdditionalFormContent can be appended to any form to show content at the end.
 
     Double opt-in content will always be linked to the double opt-in boolean field -
     otherwise it's possible to separate the boolean field and the content to be accepted
     """
+    embed_hidden_field = models.BooleanField(
+        default=False, help_text='For use with LeadId and other validation fields')
+    additional_content_block = models.CharField(max_length=10000)
+
+    class Meta:
+        abstract = True
+
+    def save(self, *args, **kwargs):
+        if self.embed_hidden_field and not self.hidden_field:
+            raise form_exceptions.AdditionalContentFieldRequiredException()
+        super(AdditionalFormContentBase, self).save(*args, **kwargs)
+
+    def __str__(self):
+        return '{}'.format(self.additional_content_block[:50])
+
+
+class AdditionalFormContent(AdditionalFormContentBase):
+    hidden_field = models.ForeignKey(
+        HiddenField, on_delete=models.CASCADE,
+        related_name='additional_form_content',
+        blank=True, null=True)
     form = models.ForeignKey(Form, on_delete=models.CASCADE,
                              related_name='additional_form_content')
-    embed_hidden_field = models.BooleanField(default=False,
-                                             help_text='For use with LeadId and other validation fields')
-    hidden_field = models.ForeignKey(HiddenField,
-                                     on_delete=models.CASCADE,
-                                     blank=True, null=True)
-    additional_content_block = models.CharField(max_length=10000)
-
-    def save(self, *args, **kwargs):
-        if self.embed_hidden_field and not self.hidden_field:
-            raise form_exceptions.AdditionalContentFieldRequiredException()
-        super(AdditionalFormContent, self).save(*args, **kwargs)
 
 
-class AdditionalFormContentDoubleOptIn(models.Model):
-    embed_hidden_field = models.BooleanField(default=False,
-                                             help_text='For use with LeadId and other validation fields')
-    hidden_field = models.ForeignKey(HiddenField,
-                                     on_delete=models.CASCADE,
-                                     related_name='additional_form_content',
-                                     blank=True, null=True)
-    additional_content_block = models.CharField(max_length=10000)
-    boolean_field = models.ForeignKey(BooleanField, on_delete=models.CASCADE,
-                                      related_name='additional_form_content')
-
-    def save(self, *args, **kwargs):
-        if self.embed_hidden_field and not self.hidden_field:
-            raise form_exceptions.AdditionalContentFieldRequiredException()
-        super(AdditionalFormContentDoubleOptIn, self).save(*args, **kwargs)
+class AdditionalFormContentDoubleOptIn(AdditionalFormContentBase):
+    hidden_field = models.ForeignKey(
+        HiddenField, on_delete=models.CASCADE,
+        related_name='additional_form_content_double_opt_in',
+        blank=True, null=True)

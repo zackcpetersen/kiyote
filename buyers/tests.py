@@ -760,12 +760,13 @@ class BuyerContractTests(TenantTestCase):
     def test_portal_url_method(self):
         # Check that portal url method works
         portal_url = self.portal.url(self.offer_contract.id)
-        portal_expected_url = self.portal.base_url.format(offer_id=self.offer_contract.id)
+        portal_expected_name = self.portal.name.format(offer_id=self.offer_contract.id)
+        portal_expected_url = self.portal.url(offer_id=self.offer_contract.id)
         self.assertEqual(portal_url, portal_expected_url)
         # Check that offer_urls are returned correctly in OfferContractSerializer
         response = self.c.get('{}{}/'.format(self.offer_contract_url, self.offer_contract.id),
                               content_type='application/json')
-        offer_contract_expected_urls = [portal_expected_url]
+        offer_contract_expected_urls = [{"name":portal_expected_name, "offer_url": portal_expected_url}]
         self.assertEqual(response.json().get('offer_urls'), offer_contract_expected_urls)
 
     def update_contract_status(self, contract, status):
@@ -779,3 +780,21 @@ class BuyerContractTests(TenantTestCase):
             if contract.active:
                 active_offer_contracts += 1
         return active_offer_contracts
+
+    def test_inherited_rpl(self):
+        expected_rpl = Decimal(17.8)
+        parent_contract = BuyerContract.objects.create(client=self.client,
+                                                       name='Parent Contract',
+                                                       vertical=self.vertical,
+                                                       buyer_group=self.buyer_group,
+                                                       rpl=expected_rpl)
+        child_contract = BuyerContract.objects.create(client=self.client,
+                                                      name='Child Contract',
+                                                      parent=parent_contract,
+                                                      vertical=self.vertical)
+        grand_child_contract = BuyerContract.objects.create(client=self.client,
+                                                      name='Grand Child Contract',
+                                                      parent=child_contract,
+                                                      vertical=self.vertical)
+        self.assertEqual(child_contract.inherited_rpl, round(parent_contract.rpl,2))
+        self.assertEqual(grand_child_contract.inherited_rpl, round(parent_contract.rpl,2))

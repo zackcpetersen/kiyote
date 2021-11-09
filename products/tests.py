@@ -10,11 +10,15 @@ from freezegun import freeze_time
 
 from accounts.models import User
 from contracts import constants as contract_constants
+from contracts.models import Vertical
+from products.api.serializers import ProductGroupRelatedSerializer, ProductRelatedSerializer
+from products.constants import employment_constants
 from products.models.core_models import *
 from products.models.education_models import *
+from products.models.employment_models import *
 
 
-class BrandApiTests(TenantTestCase):
+class ProductTests(TenantTestCase):
     def setUp(self):
         self.maxDiff = None
         user = User.objects.create_user(email='test@gmail.com',
@@ -26,17 +30,40 @@ class BrandApiTests(TenantTestCase):
         # This is the setup specifically for testing bulk delete logos/banners
         self.primary_brand = Brand.objects.create(name='Primary Brand',
                                                   short_description='TestBrand', alias='TC')
+        self.brand_employment = Brand.objects.create(name='Amazon')
         self.primary_brand_logo = self.upload_image(pk=self.primary_brand)
         self.secondary_brand_logo = self.upload_image(pk=self.primary_brand)
         self.primary_brand_banner = self.upload_image(pk=self.primary_brand, banner=True)
 
-        self.primary_product_group = ProductGroup.objects.create(
+        self.primary_campus = Campus.objects.create(
             name='Primary Product Group', short_description='TestProductGroup',
             brand=self.primary_brand)
 
-        self.primary_product_group_logo = self.upload_image(pk=self.primary_product_group, product_group=True)
-        self.primary_product_group_banner = self.upload_image(pk=self.primary_product_group, product_group=True,
+        self.primary_campus_logo = self.upload_image(pk=self.primary_campus, product_group=True)
+        self.primary_campus_banner = self.upload_image(pk=self.primary_campus, product_group=True,
                                                               banner=True)
+        self.campus = Campus.objects.create(
+            name='Test Campus', short_description='testing',
+            created_at=datetime.now(), updated_at=datetime.now(),
+            brand=self.primary_brand, address1='123 test ln',
+            address2='Ste 300', city='Salt Lake City', state='UT',
+            postal_code='84101', phone_type='work', phone_number='8015551234',
+            phone_extension='1234', description='longer testing description',
+            is_online=False)
+
+        self.area_of_interest = education_constants.AREAS_OF_INTEREST[8][0]
+        self.degree_level = education_constants.DEGREE_LEVEL[0][0]
+
+        self.employment_vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EMPLOYMENT)
+        self.employment_location = EmploymentLocation.objects.create(
+            name='Greater Salt Lake', brand=self.brand_employment, is_online=True)
+        self.employment_product = EmploymentProduct.objects.create(
+            name='Warehouse Worker', product_group=self.employment_location,
+            work_type=employment_constants.WORK_TYPE_OTHER)
+
+        self.employment_product_endpoint = '/api/employment-products/'
+        self.employment_location_endpoint = '/api/employment-locations/'
+
 
     @staticmethod
     def upload_image(pk, product_group=False, banner=False):
@@ -73,8 +100,8 @@ class BrandApiTests(TenantTestCase):
         image_pks = {
             'brand_logos': [self.primary_brand_logo.id, self.secondary_brand_logo.id],
             'brand_banners': [self.primary_brand_banner.id],
-            'product_group_logos': [self.primary_product_group_logo.id],
-            'product_group_banners': [self.primary_product_group_banner.id],
+            'product_group_logos': [self.primary_campus_logo.id],
+            'product_group_banners': [self.primary_campus_banner.id],
         }
 
         bulk_delete_response = self.c.post('/api/product_brand_image_bulk/', image_pks)
@@ -112,7 +139,7 @@ class BrandApiTests(TenantTestCase):
                 'clients': [],
                 'offer_contracts': [],
                 'products': [],
-                'campuses': [],
+                'product_groups': [],
                 'banners': [],
                 'logos': []
             }
@@ -156,32 +183,14 @@ class BrandApiTests(TenantTestCase):
         )
 
         get_brand_logo_response = self.c.get('/api/brand-logos/{}/'.format(add_brand_logo_response.json().get('id')))
-        self.assertEqual(
-            get_brand_logo_response.status_code,
-            200)
-
-
-class CampusApiTests(TenantTestCase):
-    def setUp(self):
-        self.maxDiff = None
-        user = User.objects.create_user(email='test@gmail.com',
-                                        first_name='test', last_name='test',
-                                        password='test', is_admin=True)
-        self.c = TenantClient(self.tenant)
-        self.c.force_login(user)
-
-        self.brand = Brand.objects.create(name='Test Brand',
-                                          short_description='testing',
-                                          created_at=datetime.now(),
-                                          updated_at=datetime.now(),
-                                          alias='TC')
+        self.assertEqual(get_brand_logo_response.status_code, 200)
 
     @freeze_time("2020-04-22 12:00:01")
     def test_create_campus(self):
         campus_data = {
             'name': 'Test Campus',
             'short_description': 'This is a test of the campus creation',
-            'brand': self.brand.pk,
+            'brand': self.primary_brand.pk,
             'vertical': contract_constants.VERTICAL_EDUCATION,
             'is_online': False,
             'address1': '123 test ln',
@@ -205,8 +214,8 @@ class CampusApiTests(TenantTestCase):
                 "id": Campus.objects.last().id,
                 "name": "Test Campus",
                 "short_description": "This is a test of the campus creation",
-                'brand': self.brand.id,
-                "brand_data": {'id': self.brand.id, 'name': self.brand.name},
+                'brand': self.primary_brand.id,
+                "brand_data": {'id': self.primary_brand.id, 'name': self.primary_brand.name},
                 "is_online": False,
                 "address1": "123 test ln",
                 "address2": "Ste 300",
@@ -223,7 +232,8 @@ class CampusApiTests(TenantTestCase):
                 'offer_contracts': [],
                 'products': [],
                 'banners': [],
-                'logos': []
+                'logos': [],
+                'type': 'Campus'
             }
         )
 
@@ -235,7 +245,7 @@ class CampusApiTests(TenantTestCase):
         campus = Campus.objects.create(
             name='Test Campus', short_description='testing',
             created_at=datetime.now(), updated_at=datetime.now(),
-            brand=self.brand, address1='123 test ln',
+            brand=self.primary_brand, address1='123 test ln',
             address2='Ste 204', city='Salt Lake City', state='UT',
             postal_code='84101', phone_type='work', phone_number='8015551234',
             phone_extension='1234', description='longer testing')
@@ -259,90 +269,13 @@ class CampusApiTests(TenantTestCase):
 
         self.assertEqual(
             add_campus_logo_response.json(),
-            {'id': ProductGroupLogo.objects.first().id, 'created_at': '2020-04-22T12:00:01Z',
+            {'id': campus.logos.first().id, 'created_at': '2020-04-22T12:00:01Z',
              'updated_at': '2020-04-22T12:00:01Z',
              'image': 'http://tenant.test.com/media/test/products_productgrouplogo/test_image.jpg',
              'height': 300, 'width': 300, 'total_size': 90000,
              'alt': 'test-image', 'scale_name': 'original',
              'file_name': 'test_image.jpg', 'product_group': campus.pk}
         )
-
-        get_campus_logo_response = self.c.get('/api/product-group-logos/1/')
-        self.assertEqual(
-            get_campus_logo_response.status_code,
-            200)
-
-
-class ProductApiTests(TenantTestCase):
-    def setUp(self):
-        self.maxDiff = None
-        user = User.objects.create_user(email='test@gmail.com',
-                                        first_name='test', last_name='test',
-                                        password='test', is_admin=True)
-        self.c = TenantClient(self.tenant)
-        self.c.force_login(user)
-
-        self.brand = Brand.objects.create(
-            name='Test Brand', short_description='testing',
-            created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
-
-        self.product_group = ProductGroup.objects.create(
-            name='Test Product Group', short_description='testing',
-            brand=self.brand, created_at=datetime.now(),
-            updated_at=datetime.now())
-
-    @freeze_time("2020-04-22 12:00:01")
-    def test_create_product(self):
-        product_data = {
-            'name': 'Test Product',
-            'short_description': 'This is a test of the product creation',
-            'created_at': datetime.now(),
-            'updated_at': datetime.now(),
-            'product_group': self.product_group.pk
-        }
-
-        product_create_response = self.c.post('/api/products/', product_data)
-        last_product = Product.objects.last()
-
-        self.assertEqual(
-            product_create_response.json(),
-            {
-                "id": last_product.id,
-                "name": "Test Product",
-                "short_description": "This is a test of the product creation",
-                "created_at": "2020-04-22T12:00:01Z",
-                "updated_at": "2020-04-22T12:00:01Z",
-                "product_group": last_product.product_group.id,
-                'clients': [],
-                'offer_contracts': [],
-                'campus_data': None,
-                'brand_data': {'id': self.brand.id, 'name': self.brand.name}
-            }
-        )
-
-
-class EducationProductApiTests(TenantTestCase):
-    def setUp(self):
-        self.maxDiff = None
-        user = User.objects.create_user(email='test@gmail.com',
-                                        first_name='test', last_name='test',
-                                        password='test', is_admin=True)
-        self.c = TenantClient(self.tenant)
-        self.c.force_login(user)
-
-        self.brand = Brand.objects.create(
-            name='Test Brand', short_description='testing',
-            created_at=datetime.now(), updated_at=datetime.now(), alias='TC')
-        self.campus = Campus.objects.create(
-            name='Test Campus', short_description='testing',
-            created_at=datetime.now(), updated_at=datetime.now(),
-            brand=self.brand, address1='123 test ln',
-            address2='Ste 300', city='Salt Lake City', state='UT',
-            postal_code='84101', phone_type='work', phone_number='8015551234',
-            phone_extension='1234', description='longer testing description',
-            is_online=False)
-        self.area_of_interest = search_constants.AREAS_OF_INTEREST[8][0]
-        self.degree_level = search_constants.DEGREE_LEVEL[0][0]
 
     @freeze_time("2020-04-22 12:00:01")
     def test_create_education_product(self):
@@ -375,10 +308,91 @@ class EducationProductApiTests(TenantTestCase):
                 "description": "longer description for the education product",
                 'clients': [],
                 'offer_contracts': [],
-                'campus_data': {'id': self.campus.id, 'name': self.campus.name},
-                'brand_data': {'id': self.brand.id, 'name': self.brand.name}
+                'product_group_data': {'id': self.campus.id, 'name': self.campus.name},
+                'brand_data': {'id': self.primary_brand.id, 'name': self.primary_brand.name},
+                'type': last_product.__class__.__name__
             }
         )
+
+    def test_employment_vertical_vendability(self):
+        base_product = Product.objects.get(pk=self.employment_product.pk)
+        lead_data = {'work_type': employment_constants.WORK_TYPE_OTHER}
+        vendability, exceptions = base_product.is_vendable(lead_data)
+        self.assertTrue(vendability)
+
+        lead_data['work_type'] = employment_constants.WORK_TYPE_OPTIONS
+        vendability, exceptions = base_product.is_vendable(lead_data)
+        self.assertFalse(vendability)
+
+    def test_product_related_methods(self):
+        employment_base_product = Product.objects.get(pk=self.employment_product.pk)
+        product_type = employment_base_product.get_product_type
+        self.assertTrue(isinstance(product_type, EmploymentProduct))
+
+        serializer = ProductRelatedSerializer(employment_base_product)
+        self.assertEqual(serializer.data.get('work_type'), employment_constants.WORK_TYPE_OTHER)
+
+    def test_product_group_related_methods(self):
+        employment_location_base_group = ProductGroup.objects.get(pk=self.employment_location.pk)
+        product_group_type = employment_location_base_group.get_product_group_type
+        self.assertTrue(isinstance(product_group_type, EmploymentLocation))
+
+        serializer = ProductGroupRelatedSerializer(employment_location_base_group)
+        self.assertTrue(serializer.data.get('is_online'))
+
+    def test_employment_serializers(self):
+        data = {'work_type': employment_constants.WORK_TYPE_OTHER,
+                'product_group': self.employment_location.pk,
+                'name': 'Event Coordinator'}
+        response = self.c.post(self.employment_product_endpoint, data)
+        parsed_response = response.json()
+        parsed_response.pop('created_at')
+        parsed_response.pop('updated_at')
+        employment_product = EmploymentProduct.objects.last()
+        expected = {'id': employment_product.pk,
+                    'clients': [],
+                    'offer_contracts': [],
+                    'product_group_data': {'id': employment_product.product_group.pk,
+                                           'name': employment_product.product_group.name},
+                    'brand_data': {'id': employment_product.product_group.brand.pk,
+                                   'name': employment_product.product_group.brand.name},
+                    'type': employment_product.__class__.__name__,
+                    'name': employment_product.name,
+                    'short_description': employment_product.short_description,
+                    'work_type': employment_product.work_type,
+                    'product_group': employment_product.product_group.pk}
+        self.assertEqual(response.json(), expected)
+
+        data = {'brand': self.brand_employment.pk,
+                'name': 'employment location'}
+        response = self.c.post(self.employment_location_endpoint, data)
+        parsed_response = response.json()
+        parsed_response.pop('created_at')
+        parsed_response.pop('updated_at')
+        employment_location = EmploymentLocation.objects.last()
+        expected = {'id': employment_location.pk,
+                    'name': employment_location.name,
+                    'short_description': employment_location.short_description,
+                    'brand': employment_location.brand.pk,
+                    'is_online': employment_location.is_online,
+                    'address1': employment_location.address1,
+                    'address2': employment_location.address2,
+                    'city': employment_location.city,
+                    'state': employment_location.state,
+                    'postal_code': employment_location.postal_code,
+                    'phone_type': employment_location.phone_type,
+                    'phone_number': employment_location.phone_number,
+                    'phone_extension': employment_location.phone_extension,
+                    'description': employment_location.description,
+                    'brand_data': {'id': employment_location.brand.pk, 'name': employment_location.brand.name},
+                    'clients': [],
+                    'logos': [],
+                    'banners': [],
+                    'products': [],
+                    'offer_contracts': [],
+                    'type': employment_location.__class__.__name__}
+
+        self.assertEqual(parsed_response, expected)
 
 
 def tearDownModule():

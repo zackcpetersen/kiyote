@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from django.db import models
+
 from buyers.models import BuyerContract, BuyerGroup, OfferContract, \
     Offer, Portal
 from caps.api.serializers import CapsSerializer
@@ -52,11 +54,9 @@ class OfferContractSerializer(serializers.ModelSerializer):
             include_self=True), many=True).data
 
     def get_offer_urls(self, offercontract):
-        portals = Portal.objects.all()
-        offer_urls = []
-        for portal in portals:
-            offer_urls.append(portal.url(offercontract.id))
-        return offer_urls
+        portals = Portal.objects.all().annotate(offer_id=models.Value(
+            offercontract.id, output_field=models.IntegerField()))
+        return OfferUrlPortalSerializer(portals, many=True).data
 
 
 class BuyerContractGroupSerializer(serializers.ModelSerializer):
@@ -87,6 +87,7 @@ class BuyerContractSerializer(serializers.ModelSerializer):
     ancestors = serializers.SerializerMethodField()
     inherited_tags = TagSerializer(read_only=True, many=True)
     inherited_channels = serializers.SerializerMethodField()
+    inherited_rpl = serializers.ReadOnlyField()
 
     class Meta:
         model = BuyerContract
