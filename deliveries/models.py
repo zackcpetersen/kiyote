@@ -42,7 +42,7 @@ post_save.connect(auto_add_buyer_delivery_contract_revenue_method,
 class Deliveries(TimestampMixin, DeletionProtectionMixin, models.Model):
     target = models.CharField(max_length=255)
     test_target = models.CharField(max_length=255, blank=True, null=True)
-    headers = models.JSONField(blank=True, null=True)
+    headers = models.JSONField(blank=True, null=True, help_text='For request headers on HttpPost or Subject for Email')
     type = models.CharField(max_length=255, choices=DELIVERY_METHODS)
     order = models.IntegerField(default=0)
 
@@ -62,9 +62,15 @@ class BuyerDelivery(Deliveries):
     preprocessor = models.CharField(max_length=255, blank=True, null=True,
                                     choices=BUYER_PREPROCESSORS)
 
+    class Meta:
+        verbose_name_plural = 'Buyer Deliveries'
+
 
 class IntegrationDelivery(Deliveries):
     integration_contract = models.ForeignKey('integrations.ApiIntegrationContract',
                                              on_delete=models.PROTECT,
                                              related_name='deliveries')
     response_parser = models.CharField(max_length=255, choices=INTEGRATION_RESPONSE_PARSERS)
+
+    class Meta:
+        verbose_name_plural = 'Integration Deliveries'

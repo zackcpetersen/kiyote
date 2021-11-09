@@ -6,6 +6,7 @@ from deliveries import constants
 from buyers.preprocessors import *
 from buyers.response_parsers import *
 from integrations.response_parsers import *
+from neutron.controllers.email_controller import EmailController
 
 
 class BaseDelivery:
@@ -62,18 +63,44 @@ class HttpPostDelivery(BaseDelivery):
         except Exception as e:
             self.exception = e
         return self
-    
+
     def parse_response(self):
         response_parser = eval(self.response_parser)()
         self.parsed_response = response_parser.parse(self.response)
         self.success = response_parser.is_successful(self.parsed_response)
         self.message = response_parser.get_message(self.parsed_response)
-    
+
 
 class RawJsonHttpPostDelivery(HttpPostDelivery):
     def deliver(self):
         self.lead_data = json.dumps(self.lead_data)
         return super(RawJsonHttpPostDelivery, self).deliver()
+
+
+class EmailDelivery(BaseDelivery):
+    def deliver(self):
+        subject = self.delivery.headers.get('subject', '{} Lead'.format(self.delivery.buyer_contract.name))
+        content = self.prepare_body(self.lead_data)
+        self.request = 'To: {0}\nSubject: {1}\n{2}'.format(self.target, subject, content)
+        # self.response returns 1 if successful otherwise exception
+        self.response = EmailController.send_email(subject=subject, content=content, recipients=[self.target])
+        self.parse_response()
+        return self
+
+    def parse_response(self):
+        response_parser = eval(self.response_parser)()
+        self.parsed_response = response_parser.parse(self.response)
+        self.success = response_parser.is_successful(self.parsed_response)
+        self.exception = response_parser.has_exception(self.parsed_response)
+
+    @classmethod
+    def prepare_body(cls, data):
+        body = ""
+        for field, value in data.items():
+            if field == 'timestamp':
+                continue
+            body += "{}: {}\n".format(field, value)
+        return body
 
 
 class MockHttpPostDelivery(BaseDelivery):
@@ -85,4 +112,3 @@ class MockHttpPostDelivery(BaseDelivery):
         self.parsed_response = response_parser.parse(self.response)
         self.success = response_parser.is_successful(self.parsed_response)
         return self
-
