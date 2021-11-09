@@ -102,17 +102,14 @@ class ContractDeliveriesMixin:
     """
 
     def attempt_deliveries(self, lead_data):
-        class_name = self.__class__.__name__
-        if class_name in ['BuyerContract', 'ApiIntegrationContract']:
-            deliveries = []
-            for ancestor in self.get_ancestors(ascending=True, include_self=True).filter(
-                    deliveries__isnull=False).prefetch_related('deliveries'):
-                for delivery in ancestor.deliveries.all().order_by('order'):
-                    testing = True if ancestor.inherited_status == contract_constants.STATUS_TESTING else False
-                    delivery_instance = eval(delivery.type)(lead_data, delivery, testing=testing)
-                    deliveries.append(delivery_instance.deliver())
-            return deliveries
-        raise NotImplementedError('Deliveries mixin can only be used on Buyer and Api Integration Contracts')
+        deliveries = []
+        for ancestor in self.get_ancestors(ascending=True, include_self=True).filter(
+                deliveries__isnull=False).prefetch_related('deliveries'):
+            for delivery in ancestor.deliveries.all().order_by('order'):
+                testing = True if ancestor.inherited_status == contract_constants.STATUS_TESTING else False
+                delivery_instance = eval(delivery.type)(lead_data, delivery, testing=testing)
+                deliveries.append(delivery_instance.deliver())
+        return deliveries
 
 
 class ContractVerticalMixin(models.Model):
