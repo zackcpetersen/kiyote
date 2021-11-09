@@ -22,8 +22,6 @@ class SearchForm(forms.Form):
     vertical = forms.ModelChoiceField(queryset=Vertical.objects.all(), to_field_name='name')
     exclude_sister_brands_by_offer_id = forms.ModelMultipleChoiceField(
         queryset=Offer.objects.all(), required=False)
-    # todo leadidtoken may be required - see note on SearchEducationForm
-    leadidtoken = forms.CharField(max_length=255, required=False)
     ip_address = forms.CharField(max_length=39)
     postal_code = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(
         scope=location_constants.SCOPE_POSTAL_CODE), to_field_name='code')
@@ -92,6 +90,7 @@ class SearchEducationForm(SearchForm):
     xxTrustedFormToken = forms.CharField(max_length=255, required=False)
     xxTrustedFormCertUrl = forms.CharField(max_length=255, required=False)
     optin_leadid = forms.CharField(max_length=255, required=False)
+    leadidtoken = forms.CharField(max_length=255)
     area_of_interest = forms.ChoiceField(
         choices=education_constants.AREAS_OF_INTEREST)
     degree_level = forms.ChoiceField(choices=education_constants.DEGREE_LEVEL)
