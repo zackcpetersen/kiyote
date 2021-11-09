@@ -338,11 +338,8 @@ class ContractGeosMixin(models.Model):
 class BuyerContractChannelMixin(models.Model):
     channels = models.ManyToManyField(Channel, blank=True)
 
-    # TODO: This will need to be added before v1 (see BuyerContract)
-    #  also - IntegrationChannelMixin and this one can probably be combined -
-    #  integrations won't have ancestors but it doesn't really matter, functionality should work the same
-    # class Meta:
-    #     abstract = True
+    class Meta:
+        abstract = True
 
     @property
     def inherited_channels(self):
@@ -395,11 +392,3 @@ class SisterBrandMixin:
             if self in self.__class__.objects.filter(
                     offer__pk__in=exclude_sister_brands_by_offer_id):
                 return self
-
-
-class MinimumRplMixin:
-    def is_below_minimum_rpl(self, partner_contract, contract_rpl):
-        if partner_contract.minimum_rpl:
-            if contract_rpl < partner_contract.minimum_rpl:
-                return True, [buyer_exceptions.ContractIsBelowMinimumRpl(self)]
-        return False, []
