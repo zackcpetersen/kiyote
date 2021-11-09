@@ -9,7 +9,6 @@ from partners.exceptions import PartnerContractIsSuppressedException
 
 @receiver(pre_save, sender='partners.PartnerContract')
 def check_partner_contract_family_channels(sender, instance, **kwargs):
-    # TODO refactor to post save and delete channel if necessary
     if instance.pk and instance.channel:
         contract_with_channels = instance.get_family().filter(
             channel__isnull=False).exclude(pk=instance.pk).distinct()
