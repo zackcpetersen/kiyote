@@ -30,15 +30,12 @@ class BaseSubmissionView(views.APIView):
 
 class SubmissionView(BaseSubmissionView):
     def post(self, request, *args, **kwargs):
-        a = lead_models.Lead.objects.last()
-        buyer = a.offer.contract.parent.attempt_deliveries(a.data)
-        return Response(status=200, data={'test': 'test'})
-        # form = LeadSubmitForm(request.data)
-        # if form.is_valid():
-        #     parent_search = form.cleaned_data['search_id']
-        #     lead_controller = LeadCreationController(form=form, request=request, parent_search=parent_search)
-        #     return super(SubmissionView, self).post(lead_controller=lead_controller)
-        # return Response(status=400, data=form.errors)
+        form = LeadSubmitForm(request.data)
+        if form.is_valid():
+            parent_search = form.cleaned_data['search_id']
+            lead_controller = LeadCreationController(form=form, request=request, parent_search=parent_search)
+            return super(SubmissionView, self).post(lead_controller=lead_controller)
+        return Response(status=400, data=form.errors)
 
 
 class DirectSubmissionView(BaseSubmissionView):
