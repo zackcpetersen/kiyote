@@ -122,6 +122,8 @@ pre_save.connect(check_contract_family_locations, sender=Geo)
 pre_save.connect(check_buyer_contract_family_channels, sender='buyers.BuyerContract')
 pre_save.connect(check_ancestor_buyer_group, sender='buyers.BuyerContract')
 post_save.connect(remove_descendant_buyer_groups, sender='buyers.BuyerContract')
+
+
 # TODO come back to this when we fix elastic
 # m2m_changed.connect(update_elastic_geos, sender=Geo.locations.through)
 
@@ -269,8 +271,8 @@ class ContractGeosMixin(models.Model):
         location_pks = contract.get_ancestors(include_self=True).filter(
             geo__locations__isnull=False).values_list('geo__locations__pk', flat=True)
         inherited_locations = Location.objects.filter(pk__in=location_pks).annotate(
-                contract_id=models.F('geo__buyercontract__id'),
-                contract_name=models.F('geo__buyercontract__name'))
+            contract_id=models.F('geo__buyercontract__id'),
+            contract_name=models.F('geo__buyercontract__name'))
 
         if class_name == 'OfferContract':
             inherited_locations |= self.geo.locations.annotate(
@@ -342,11 +344,8 @@ class ContractGeosMixin(models.Model):
 class BuyerContractChannelMixin(models.Model):
     channels = models.ManyToManyField(Channel, blank=True)
 
-    # TODO: This will need to be added before v1 (see BuyerContract)
-    #  also - IntegrationChannelMixin and this one can probably be combined -
-    #  integrations won't have ancestors but it doesn't really matter, functionality should work the same
-    # class Meta:
-    #     abstract = True
+    class Meta:
+        abstract = True
 
     @property
     def inherited_channels(self):
@@ -399,11 +398,3 @@ class SisterBrandMixin:
             if self in self.__class__.objects.filter(
                     offer__pk__in=exclude_sister_brands_by_offer_id):
                 return self
-
-
-class MinimumRplMixin:
-    def is_below_minimum_rpl(self, partner_contract, contract_rpl):
-        if partner_contract.minimum_rpl:
-            if contract_rpl < partner_contract.minimum_rpl:
-                return True, [buyer_exceptions.ContractIsBelowMinimumRpl(self)]
-        return False, []

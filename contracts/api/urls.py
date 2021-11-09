@@ -21,5 +21,6 @@ urlpatterns = [
     path('copy-integration-suppressions/',
          contract_views.CopyIntegrationContractSuppressions.as_view()),
     path('watched-contracts/',
-         contract_views.WatchedContractsViewSet.as_view())
+         contract_views.WatchedContractsViewSet.as_view()),
+    path('vertical-options/', contract_views.VerticalOptionsView.as_view())
 ]

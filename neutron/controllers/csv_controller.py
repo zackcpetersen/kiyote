@@ -5,7 +5,7 @@ from django.http import HttpResponse
 
 
 class GenerateCSVController:
-    def __init__(self, headers: List[str], rows: List[Dict[str, str]], filename: str):
+    def __init__(self, headers: List[str], rows: List[List[str]], filename: str):
         self.headers = headers
         self.rows = rows
         self.filename = '{}.csv'.format(filename)

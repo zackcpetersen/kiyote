@@ -3,17 +3,15 @@ from datetime import datetime, timedelta
 from django.db import models
 from django.db.models.signals import pre_save, post_save
 from django.dispatch import receiver
-# This will need to be removed before v1 (see BuyerContract)
-from mptt.managers import TreeManager
 from mptt.models import TreeForeignKey
 
 from buyers import constants as buyer_constants
 from buyers.exceptions import BuyerGroupDuplicateLeadException, OfferDataRequiredException, \
     ValidProductRequiredException
 from buyers.mixins import BuyerContractChannelMixin, BuyerContractFormMixin, \
-    ContractSuppressionMixin, ContractGeosMixin, SisterBrandMixin, \
-    MinimumRplMixin
-from contracts.mixins import ContractDeliveriesMixin
+    ContractSuppressionMixin, ContractGeosMixin, SisterBrandMixin
+from contracts.mixins import ContractBillingIdMixin, ContractDeliveriesMixin, ContractVerticalMixin, \
+    ContractWarmCallMixin, RevenueMethodMixin, RplMixin
 from contracts.models import Contract
 from leads.models import Lead
 from neutron.mixins import DeletionProtectionMixin, TimestampMixin
@@ -60,21 +58,14 @@ class BuyerGroup(TimestampMixin, DeletionProtectionMixin, models.Model):
         return 'BuyerGroup: {}'.format(self.name)
 
 
-class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
+class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin, ContractWarmCallMixin,
                     BuyerContractFormMixin, ContractSuppressionMixin, ContractGeosMixin,
-                    SisterBrandMixin, MinimumRplMixin, Contract):
-    buyer_group = models.ForeignKey(BuyerGroup, null=True,
-                                    blank=True, on_delete=models.PROTECT)
-    revenue_method = models.ForeignKey('deliveries.BuyerDelivery', null=True,
-                                       blank=True, on_delete=models.SET_NULL)
-    rpl = models.DecimalField(max_digits=20, decimal_places=2, default=0.00)
+                    SisterBrandMixin, ContractVerticalMixin, RevenueMethodMixin,
+                    ContractBillingIdMixin, RplMixin, Contract):
+    buyer_group = models.ForeignKey(BuyerGroup, null=True, blank=True, on_delete=models.PROTECT)
     priority = models.IntegerField(
         default=buyer_constants.CONTRACT_PRIORITY_DEFAULT,
         choices=buyer_constants.CONTRACT_PRIORITY_CHOICES)
-    warm_call_transfer = models.BooleanField(default=False)
-
-    # TODO: This will need to be removed before v1 (see BuyerContractChannelMixin)
-    objects = TreeManager()
 
     @property
     def ancestor_buyer_group(self):
@@ -115,9 +106,8 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin,
         contract_relation_is_capped, contract_relation_caps_exceptions = self.get_contract_relation_caps(
             partner_contract)
         is_sister_brand, sister_brand_exceptions = self.is_sister_brand(data)
-        # TODO add inherited RPL on buyer contracts
         is_below_minimum_rpl, minimum_rpl_exceptions = self.is_below_minimum_rpl(
-            partner_contract, self.rpl)
+            partner_contract, self.inherited_rpl)
         is_form_valid, forms_exceptions = self.search_form_is_valid(
             data, check_ancestors=False)
         has_location, geos_exceptions = self.has_location(postal_code)

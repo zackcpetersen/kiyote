@@ -125,7 +125,7 @@ class LeadTests(TenantTestCase):
 
         self.lead = Lead.objects.create(
             campaign=self.campaign, offer=self.offer, data={
-                'submit_data': {'email': 'test@gmail.com'}})
+                'submit_data': {'email': 'test@gmail.com'}, 'lead_data': {'phone': 8011231234}})
         self.lead_secondary = Lead.objects.create(
             campaign=self.campaign, offer=self.offer, data={
                 'submit_data': {'email': 'integration@contract.com'}
@@ -228,7 +228,7 @@ class LeadTests(TenantTestCase):
         self.buyer_contract.rpl = Decimal(12.0)
         self.buyer_contract.save()
         revenue = self.lead.get_revenue()
-        self.assertEqual(revenue, self.buyer_contract.rpl)
+        self.assertEqual(revenue, self.buyer_contract.inherited_rpl)
 
         self.buyer_contract.rpl = Decimal(0.00)
         self.buyer_contract.save()
@@ -610,7 +610,7 @@ class LeadTests(TenantTestCase):
         )
 
         # Check that the serializer has a transaction_set, and the correct keys
-        delivery_response = self.c.get('/api/lead/{}/'.format(delivery_transaction_lead.pk))
+        delivery_response = self.c.get('/api/leads/{}/'.format(delivery_transaction_lead.pk))
         lead_first_transaction = delivery_response.json().get('transaction_set')[0]
         self.assertEqual(lead_first_transaction.get('type'), 'DeliveryTransaction')
         self.assertTrue('response' in lead_first_transaction and 'request' in lead_first_transaction)
@@ -626,7 +626,7 @@ class LeadTests(TenantTestCase):
             lead=cap_transaction_lead, status=lead_constants.TRANSACTION_STATUS_INITIALIZED,
             group_uuid=str(uuid.uuid4()))
 
-        cap_delivery_response = self.c.get('/api/lead/{}/'.format(cap_transaction_lead.pk))
+        cap_delivery_response = self.c.get('/api/leads/{}/'.format(cap_transaction_lead.pk))
         cap_first_transaction = cap_delivery_response.json().get('transaction_set')[0]
         self.assertEqual(cap_first_transaction.get('type'), 'CapTransaction')
         self.assertTrue('response' in cap_first_transaction)
@@ -644,58 +644,60 @@ class LeadTests(TenantTestCase):
         custom_reason_mapping_url = '/api/reason-mapping-regex-piece/'
 
         correct_json = {
-                "reason": Reason.objects.last().id,
-                "delivery": BuyerDelivery.objects.last().id,
-                "regex": [
-                    {
-                        "regex_type": "{}",
-                        "regex_pattern": "django",
-                        "order": 0
-                    },
-                    {
-                        "regex_type": "{}",
-                        "regex_pattern": "pies",
-                        "order": 1
-                    }
-                ]
-            }
+            "reason": Reason.objects.last().id,
+            "delivery": BuyerDelivery.objects.last().id,
+            "regex": [
+                {
+                    "regex_type": "{}",
+                    "regex_pattern": "django",
+                    "order": 0
+                },
+                {
+                    "regex_type": "{}",
+                    "regex_pattern": "pies",
+                    "order": 1
+                }
+            ]
+        }
 
         type_missing_json = {
-                "reason": Reason.objects.last().id,
-                "delivery": BuyerDelivery.objects.last().id,
-                "regex": [
-                    {
-                        "regex_type": "",
-                        "regex_pattern": "django",
-                        "order":0
-                    },
-                    {
-                        "regex_type": "{}",
-                        "regex_pattern": "pies",
-                        "order":1
-                    }
-                ]
-            }
+            "reason": Reason.objects.last().id,
+            "delivery": BuyerDelivery.objects.last().id,
+            "regex": [
+                {
+                    "regex_type": "",
+                    "regex_pattern": "django",
+                    "order": 0
+                },
+                {
+                    "regex_type": "{}",
+                    "regex_pattern": "pies",
+                    "order": 1
+                }
+            ]
+        }
 
         pattern_missing_json = {
-                "reason": Reason.objects.last().id,
-                "delivery": BuyerDelivery.objects.last().id,
-                "regex": [
-                    {
-                        "regex_type": "{}",
-                        "order":0
-                    },
-                    {
-                        "regex_type": "{}",
-                        "regex_pattern": "pies",
-                        "order":1
-                    }
-                ]
-            }
+            "reason": Reason.objects.last().id,
+            "delivery": BuyerDelivery.objects.last().id,
+            "regex": [
+                {
+                    "regex_type": "{}",
+                    "order": 0
+                },
+                {
+                    "regex_type": "{}",
+                    "regex_pattern": "pies",
+                    "order": 1
+                }
+            ]
+        }
 
         correct_response = self.c.post(custom_reason_mapping_url, correct_json, content_type='application/json')
-        type_missing_response = self.c.post(custom_reason_mapping_url, type_missing_json, content_type='application/json')
-        pattern_missing_response = self.c.post(custom_reason_mapping_url, pattern_missing_json, content_type='application/json')
+        type_missing_response = self.c.post(custom_reason_mapping_url, type_missing_json,
+                                            content_type='application/json')
+        pattern_missing_response = self.c.post(custom_reason_mapping_url, pattern_missing_json,
+                                               content_type='application/json')
 
         mapping = RegexPiece.objects.filter(reason_mapping=ReasonMapping.objects.last())
 
@@ -759,3 +761,18 @@ class LeadTests(TenantTestCase):
         order_type_not_unique_response = self.c.post(custom_reason_mapping_url, order_type_not_unique_json,
                                                      content_type='application/json')
         self.assertEqual(order_type_not_unique_response.status_code, 409)
+
+    def test_lookup_by_phone_endpoint(self):
+        phone_lookup_url = '/api/lookup-by-phone/'
+        response = self.c.get(path=phone_lookup_url, data={'phone': 8011231234}).json()
+        correct_response = {
+            'created_at': self.lead.created_at.strftime('%Y-%m-%d %H:%M:%S%z'),
+            'lead_id': self.lead.id,
+            'client_slug': self.client.slug,
+            'lead_sold': bool(self.lead.sold_at),
+            'offer_contract_id': self.offer_contract.id,
+            'product_group': self.lead.offer.product.product_group_id,
+            'email': self.lead.lead_data.get('email'),
+        }
+
+        self.assertEqual(response, correct_response)
