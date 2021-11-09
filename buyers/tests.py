@@ -854,11 +854,11 @@ class BuyerContractTests(TenantTestCase):
         self.assertFalse(has_location)
 
         # test that descendant_locations returns descendant offer contract locations also
-        self.buyer_contract.inherit_geos = False
-        self.buyer_contract.save()
         has_location, exceptions = self.buyer_contract.has_location(code_84116)
         self.assertTrue(has_location)
 
-        # turning inherit_geos back on for self.buyer_contract
-        self.buyer_contract.inherit_geos = True
-        self.buyer_contract.save()
+        # test that turning off inherit_geos works
+        child_buyer.inherit_geos = False
+        child_buyer.save()
+        has_location, exceptions = child_buyer.has_location(code_90210)
+        self.assertFalse(has_location)
