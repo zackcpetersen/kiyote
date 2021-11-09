@@ -280,17 +280,11 @@ class ContractGeosMixin(models.Model):
         Descendant contract should still be vendable
         """
         if self.inherit_geos:
+            # Not calling get_family() because descendants need OfferContract
+            # locations too, see descendant_locations for more
             locations = self.inherited_locations
             locations |= self.descendant_locations
-
-
-
-            contract, class_name = self.get_contract_type()
-            # Inherit geos, return whole family
-            location_pks = contract.get_family().filter(
-                geo__locations__isnull=False).values_list('geo__locations__pk', flat=True)
-
-            return self.get_locations(class_name, location_pks)
+            return locations
         # DO NOT inherit geos, only return descendant locations
         return self.descendant_locations
 
