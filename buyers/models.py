@@ -3,16 +3,13 @@ from datetime import datetime, timedelta
 from django.db import models
 from django.db.models.signals import pre_save, post_save
 from django.dispatch import receiver
-# This will need to be removed before v1 (see BuyerContract)
-from mptt.managers import TreeManager
 from mptt.models import TreeForeignKey
 
 from buyers import constants as buyer_constants
 from buyers.exceptions import BuyerGroupDuplicateLeadException, OfferDataRequiredException, \
     ValidProductRequiredException
 from buyers.mixins import BuyerContractChannelMixin, BuyerContractFormMixin, \
-    ContractSuppressionMixin, ContractGeosMixin, SisterBrandMixin, \
-    MinimumRplMixin
+    ContractSuppressionMixin, ContractGeosMixin, SisterBrandMixin
 from contracts.mixins import ContractBillingIdMixin, ContractDeliveriesMixin, ContractVerticalMixin, \
     ContractWarmCallMixin, RevenueMethodMixin, RplMixin
 from contracts.models import Contract
@@ -63,15 +60,12 @@ class BuyerGroup(TimestampMixin, DeletionProtectionMixin, models.Model):
 
 class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin, ContractWarmCallMixin,
                     BuyerContractFormMixin, ContractSuppressionMixin, ContractGeosMixin,
-                    SisterBrandMixin, MinimumRplMixin, ContractVerticalMixin, RevenueMethodMixin,
+                    SisterBrandMixin, ContractVerticalMixin, RevenueMethodMixin,
                     ContractBillingIdMixin, RplMixin, Contract):
     buyer_group = models.ForeignKey(BuyerGroup, null=True, blank=True, on_delete=models.PROTECT)
     priority = models.IntegerField(
         default=buyer_constants.CONTRACT_PRIORITY_DEFAULT,
         choices=buyer_constants.CONTRACT_PRIORITY_CHOICES)
-
-    # TODO: This will need to be removed before v1 (see BuyerContractChannelMixin)
-    objects = TreeManager()
 
     @property
     def ancestor_buyer_group(self):
@@ -112,7 +106,6 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin, Contract
         contract_relation_is_capped, contract_relation_caps_exceptions = self.get_contract_relation_caps(
             partner_contract)
         is_sister_brand, sister_brand_exceptions = self.is_sister_brand(data)
-        # TODO add inherited RPL on buyer contracts
         is_below_minimum_rpl, minimum_rpl_exceptions = self.is_below_minimum_rpl(
             partner_contract, self.inherited_rpl)
         is_form_valid, forms_exceptions = self.search_form_is_valid(
