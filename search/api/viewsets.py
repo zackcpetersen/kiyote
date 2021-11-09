@@ -86,7 +86,8 @@ class SearchView(views.APIView):
         # If they are check it's offer_contracts and return offer_contracts that are vendable
         vendable_offer_contracts, buyer_exceptions, offer_contract_exceptions = self.find_vendable_offer_contracts(
             form_data=vertical_form_data, buyer_contracts=prefetch_descendants,
-            postal_code=vertical_form_data['postal_code'], partner_contract=vertical_form_data['campaign'].contract)
+            postal_code=vertical_form_data['postal_code'],
+            partner_contract=vertical_form_data['campaign'].contract)
 
         # Find Vendable Offers from those vendable_offer_contracts
         vendable_offers, product_exceptions = self.find_offers(

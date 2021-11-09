@@ -65,8 +65,7 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin, Contract
                     BuyerContractFormMixin, ContractSuppressionMixin, ContractGeosMixin,
                     SisterBrandMixin, MinimumRplMixin, ContractVerticalMixin, RevenueMethodMixin,
                     ContractBillingIdMixin, RplMixin, Contract):
-    buyer_group = models.ForeignKey(BuyerGroup, null=True,
-                                    blank=True, on_delete=models.PROTECT)
+    buyer_group = models.ForeignKey(BuyerGroup, null=True, blank=True, on_delete=models.PROTECT)
     priority = models.IntegerField(
         default=buyer_constants.CONTRACT_PRIORITY_DEFAULT,
         choices=buyer_constants.CONTRACT_PRIORITY_CHOICES)

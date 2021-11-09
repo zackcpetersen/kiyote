@@ -87,7 +87,7 @@ class Command(BaseCommand):
             name='Greater Salt Lake', brand=self.brand_employment)
         self.employment_product = employment_models.EmploymentProduct.objects.create(
             name='Warehouse Worker', product_group=self.employment_location,
-            work_type=employment_constants.WORK_TYPE_WAREHOUSE)
+            work_type=employment_constants.WORK_TYPE_OTHER)
 
     def create_partner(self):
         self.partner_client = Client.objects.create(name='Education Dynamics',
