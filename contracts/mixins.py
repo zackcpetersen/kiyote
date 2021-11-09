@@ -69,7 +69,6 @@ class ContractFormMixin(models.Model):
 
 
 class StatusMixin(models.Model):
-    # todo is_active vendability check
     status = models.CharField(max_length=40,
                               choices=contract_constants.CONTRACT_STATUS_CHOICES,
                               default=contract_constants.STATUS_PAUSED)
@@ -114,6 +113,13 @@ class ContractDeliveriesMixin:
                         deliveries.append(delivery_instance.deliver())
             return deliveries
         raise NotImplementedError('Deliveries mixin can only be used on Buyer and Api Integration Contracts')
+
+
+class ContractVerticalMixin(models.Model):
+    vertical = models.ForeignKey('contracts.Vertical', on_delete=models.PROTECT)
+
+    class Meta:
+        abstract = True
 
 
 class ContractBillingIdMixin(models.Model):
