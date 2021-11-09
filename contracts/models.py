@@ -6,7 +6,7 @@ from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
 from contracts.mixins import InheritedFieldsMixin, InheritedInjectedFieldsMixin, RevenueMethodMixin,\
     ScheduledStartMixin, StatusMixin
-from forms.models import Form
+from forms.models import AdditionalFormContent, Form
 from neutron.mixins import TimestampMixin, DeletionProtectionMixin
 
 
@@ -71,6 +71,18 @@ class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledSt
         return self.inherited_status == contract_constants.STATUS_PAUSED
 
     # Adding this attr to mixins causes circular import
+    @property
+    def inherited_additional_form_content(self):
+        contract, class_name = self.get_contract_type()
+        ancestors = contract.get_ancestors(include_self=True)
+        inherited_additional_content_pks = ancestors.filter(
+            form__additional_form_content__isnull=False).values_list(
+            'form__additional_form_content__pk', flat=True)
+        if 'Offer' in class_name and self.form.additional_form_content.exists():
+            inherited_additional_content_pks |= self.form.additional_form_content.values_list(
+                'pk', flat=True)
+        return AdditionalFormContent.objects.filter(pk__in=inherited_additional_content_pks)
+
     @property
     def inherited_tags(self):
         contract, class_name = self.get_contract_type()
