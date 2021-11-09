@@ -806,5 +806,59 @@ class BuyerContractTests(TenantTestCase):
                                                       name='Grand Child Contract',
                                                       parent=child_contract,
                                                       vertical=self.vertical)
-        self.assertEqual(child_contract.inherited_rpl, round(parent_contract.rpl,2))
-        self.assertEqual(grand_child_contract.inherited_rpl, round(parent_contract.rpl,2))
+        self.assertEqual(child_contract.inherited_rpl, round(parent_contract.rpl, 2))
+        self.assertEqual(grand_child_contract.inherited_rpl, round(parent_contract.rpl, 2))
+
+    def test_has_location_database(self):
+        code_84102 = '84102'
+        code_84116 = '84116'
+        code_90210 = '90210'
+        location_84102 = Location.objects.create(code=code_84102)
+        location_84116 = Location.objects.create(code=code_84116)
+        location_90210 = Location.objects.create(code=code_90210)
+
+        self.buyer_contract.geo.locations.add(location_90210)
+
+        child_buyer = BuyerContract.objects.create(
+            client=self.client,
+            name='Home Workouts',
+            vertical=self.vertical,
+            parent=self.buyer_contract)
+        child_buyer.geo.locations.add(location_84102)
+
+        has_location, exceptions = child_buyer.has_location(code_84102)
+        self.assertTrue(has_location)
+
+        child_offer = OfferContract.objects.create(
+            client=self.client, name='Secondary Offer',
+            parent=child_buyer,
+            offer_data={'product_id': self.product_secondary.id})
+        child_offer.geo.locations.add(location_84116)
+
+        # test that child buyer has location returns true for location in descendants,
+        #  not in current geo or inheritance
+        has_location, exceptions = child_buyer.has_location(code_84116)
+        self.assertTrue(has_location)
+        has_location, exceptions = child_buyer.has_location(code_90210)
+        self.assertTrue(has_location)
+
+        # make sure inherit_geos=False is working
+        child_buyer.inherit_geos = False
+        child_buyer.save()
+        has_location, exceptions = child_buyer.has_location(code_90210)
+        self.assertFalse(has_location)
+
+        child_offer.inherit_geos = False
+        child_offer.save()
+        has_location, exceptions = child_offer.has_location(code_84102)
+        self.assertFalse(has_location)
+
+        # test that descendant_locations returns descendant offer contract locations also
+        self.buyer_contract.inherit_geos = False
+        self.buyer_contract.save()
+        has_location, exceptions = self.buyer_contract.has_location(code_84116)
+        self.assertTrue(has_location)
+
+        # turning inherit_geos back on for self.buyer_contract
+        self.buyer_contract.inherit_geos = True
+        self.buyer_contract.save()
