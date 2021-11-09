@@ -610,7 +610,7 @@ class LeadTests(TenantTestCase):
         )
 
         # Check that the serializer has a transaction_set, and the correct keys
-        delivery_response = self.c.get('/api/lead/{}/'.format(delivery_transaction_lead.pk))
+        delivery_response = self.c.get('/api/leads/{}/'.format(delivery_transaction_lead.pk))
         lead_first_transaction = delivery_response.json().get('transaction_set')[0]
         self.assertEqual(lead_first_transaction.get('type'), 'DeliveryTransaction')
         self.assertTrue('response' in lead_first_transaction and 'request' in lead_first_transaction)
@@ -626,7 +626,7 @@ class LeadTests(TenantTestCase):
             lead=cap_transaction_lead, status=lead_constants.TRANSACTION_STATUS_INITIALIZED,
             group_uuid=str(uuid.uuid4()))
 
-        cap_delivery_response = self.c.get('/api/lead/{}/'.format(cap_transaction_lead.pk))
+        cap_delivery_response = self.c.get('/api/leads/{}/'.format(cap_transaction_lead.pk))
         cap_first_transaction = cap_delivery_response.json().get('transaction_set')[0]
         self.assertEqual(cap_first_transaction.get('type'), 'CapTransaction')
         self.assertTrue('response' in cap_first_transaction)

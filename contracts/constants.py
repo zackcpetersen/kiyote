@@ -13,14 +13,18 @@ CONTRACT_STATUS_CHOICES = (
 )
 
 VERTICAL_EDUCATION = 'education'
+VERTICAL_EMPLOYMENT = 'employment'
 VERTICAL_CHOICES = (
     (VERTICAL_EDUCATION, 'Education'),
+    (VERTICAL_EMPLOYMENT, 'Employment')
 )
 
 VERTICAL_SEARCH_FORMS = {
-    VERTICAL_EDUCATION: 'SearchEducationForm'
+    VERTICAL_EDUCATION: 'SearchEducationForm',
+    VERTICAL_EMPLOYMENT: 'SearchEmploymentForm'
 }
 
 VERTICAL_OFFER_WHY_FORMS = {
-    VERTICAL_EDUCATION: 'EducationOfferWhyForm'
+    VERTICAL_EDUCATION: 'EducationOfferWhyForm',
+    VERTICAL_EMPLOYMENT: 'EmploymentOfferWhyForm',  # TODO INCOMPLETE
 }

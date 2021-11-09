@@ -121,7 +121,7 @@ class LeadSerializer(serializers.ModelSerializer):
     brand_data = serializers.SerializerMethodField()
     partner_client_data = serializers.SerializerMethodField()
     partner_contract_data = serializers.SerializerMethodField()
-    campus_data = serializers.SerializerMethodField()
+    product_group_data = serializers.SerializerMethodField()
     campaign_data = serializers.SerializerMethodField()
     transaction_set = TransactionRelatedField(many=True, read_only=True)
 
@@ -161,18 +161,13 @@ class LeadSerializer(serializers.ModelSerializer):
         if hasattr(lead, 'partner_contract'):
             return LeadIdNameSerializer(lead.partner_contract).data
 
-    def get_campus_data(self, lead):
-        if hasattr(lead, 'campus'):
-            return LeadIdNameSerializer(lead.campus).data
+    def get_product_group_data(self, lead):
+        if hasattr(lead, 'product_group'):
+            return LeadIdNameSerializer(lead.product_group).data
 
     def get_campaign_data(self, lead):
         if hasattr(lead, 'campaign'):
             return LeadIdNameCodeSerializer(lead.campaign).data
-
-    def get_transactions(self, lead):
-        group_uuids = lead.transaction_set.all().distinct('group_uuid').values_list('group_uuid', flat=True)
-        return [TransactionSerializer(lead.transaction_set.filter(group_uuid=group_uuid), many=True).data
-                for group_uuid in group_uuids]
 
 
 class LeadPageSerializer(LeadSerializer):

@@ -68,19 +68,6 @@ class LeadDataInjectedFieldSerializer(InjectedFieldBaseSerializer):
         fields = '__all__'
 
 
-class AdditionalFormContentRelatedSerializer(serializers.Serializer):
-    def to_representation(self, instance):
-        representation = []
-        if hasattr(instance, 'additional_form_content'):
-            representation.extend(AdditionalFormContentSerializer(instance.additional_form_content, many=True).data)
-        for field in instance.inherited_fields:
-            if isinstance(field.get_type_field, form_models.BooleanField):
-                if field.booleanfield.additional_form_content.exists():
-                    representation.extend(AdditionalFormContentDoubleOptInSerializer(
-                        field.booleanfield.additional_form_content, many=True).data)
-        return representation
-
-
 class AdditionalFormContentSerializer(serializers.ModelSerializer):
     class Meta:
         model = form_models.AdditionalFormContent
@@ -96,7 +83,7 @@ class AdditionalFormContentDoubleOptInSerializer(serializers.ModelSerializer):
 class BaseFormSerializer(serializers.ModelSerializer):
     fields = FieldRelatedField(many=True, read_only=True)
     injected_fields = InjectedFieldRelatedSerializer(many=True, read_only=True)
-    additional_form_content = serializers.SerializerMethodField()
+    additional_form_content = AdditionalFormContentSerializer(read_only=True, many=True)
     buyer_contract = serializers.ReadOnlyField()
     offer_contract = serializers.ReadOnlyField()
     apiintegration_contract = serializers.ReadOnlyField()
@@ -105,24 +92,6 @@ class BaseFormSerializer(serializers.ModelSerializer):
         model = form_models.Form
         fields = ['id', 'buyer_contract', 'offer_contract', 'apiintegration_contract', 'fields',
                   'injected_fields', 'additional_form_content']
-
-    # TODO need to write tests
-    def get_additional_form_content(self, form):
-        """
-        This is in an effort to group all additional form content in one place for the api response
-        Otherwise boolean field additional form content would be grouped separately
-        """
-        representation = []
-        additional_form_content_pks = []
-        if hasattr(form, 'additional_form_content'):
-            additional_form_content_pks.extend(form.additional_form_content.values_list('pk', flat=True))
-        additional_form_content_pks.extend(form.get_inherited_fields().filter(
-            type=form_constants.FIELD_TYPE_CHECKBOX,
-            booleanfield__additional_form_content__isnull=False).values_list(
-            'booleanfield__additional_form_content__pk', flat=True))
-        additional_form_content = form_models.AdditionalFormContent.objects.filter(pk__in=additional_form_content_pks)
-        representation.extend(AdditionalFormContentSerializer(additional_form_content, many=True).data)
-        return representation
 
 
 class FormSerializer(BaseFormSerializer):
@@ -232,10 +201,16 @@ class OptionFieldSerializer(serializers.ModelSerializer):
 class BooleanFieldSerializer(serializers.ModelSerializer):
     contract = serializers.ReadOnlyField()
     mapping = serializers.CharField(required=False)
+    label = serializers.SerializerMethodField()
 
     class Meta:
         model = form_models.BooleanField
         fields = '__all__'
+
+    def get_label(self, boolean_field):
+        if boolean_field.additional_form_content:
+            return boolean_field.additional_form_content.additional_content_block
+        return boolean_field.label
 
     def create(self, validated_data):
         return form_models.BooleanField.clone_base_field(validated_data.get('form'),

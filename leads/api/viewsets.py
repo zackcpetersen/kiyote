@@ -18,17 +18,14 @@ from integrations.controllers.leadhoop.controller import LeadHoopController
 
 class BaseSubmissionView(views.APIView):
     def post(self, lead_controller, *args, **kwargs):
-        try:
-            stages_controller = LeadStageController(
-                lead=lead_controller.lead,
-                stages=lead_controller.synchronous_stage_order,
-                async_stages=lead_controller.async_stage_order)
-            successful, transactions = stages_controller.execute_stages()
-            lead_controller.stage_status['successful'] = successful
-            lead_controller.stage_status['transactions'] = transactions
-            return Response(status=200, data=lead_controller.stage_status)
-        except Exception as e:
-            raise SubmissionException(e)
+        stages_controller = LeadStageController(
+            lead=lead_controller.lead,
+            stages=lead_controller.synchronous_stage_order,
+            async_stages=lead_controller.async_stage_order)
+        successful, transactions = stages_controller.execute_stages()
+        lead_controller.stage_status['successful'] = successful
+        lead_controller.stage_status['transactions'] = transactions
+        return Response(status=200, data=lead_controller.stage_status)
 
 
 class SubmissionView(BaseSubmissionView):
@@ -80,6 +77,7 @@ class LeadRetrieveUpdateViewSet(viewsets.GenericViewSet,
         'campaign__contract__channel',
         'offer__product__product_group__brand',
         'offer__product__product_group__campus',
+        'offer__product__product_group__employmentlocation',
         'offer__contract__parent__client')
     serializer_class = lead_serializers.LeadPageSerializer
 
@@ -223,13 +221,6 @@ class RevenueTransactionViewset(viewsets.ReadOnlyModelViewSet):
 
     queryset = lead_models.RevenueTransaction.objects.all()
     serializer_class = lead_serializers.RevenueTransactionSerializer
-
-
-class LeadViewSet(viewsets.ReadOnlyModelViewSet):
-    permission_classes = [IsAdmin]
-
-    queryset = lead_models.Lead.objects.all()
-    serializer_class = lead_serializers.LeadSerializer
 
 
 class TestLeadTransactionViewset(viewsets.ReadOnlyModelViewSet):

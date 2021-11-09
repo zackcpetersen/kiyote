@@ -6,7 +6,7 @@ from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
 from contracts.mixins import InheritedFieldsMixin, InheritedInjectedFieldsMixin, \
     ScheduledStartMixin, StatusMixin
-from forms.models import Form
+from forms.models import AdditionalFormContent, Form
 from neutron.mixins import TimestampMixin, DeletionProtectionMixin
 
 
@@ -20,6 +20,11 @@ class Vertical(DeletionProtectionMixin, models.Model):
 
     def __str__(self):
         return self.name
+
+    def save(self, *args, **kwargs):
+        if self.form is None:
+            self.form = Form.objects.create()
+        super(Vertical, self).save(*args, **kwargs)
 
 
 class Tag(models.Model):
@@ -37,8 +42,6 @@ class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledSt
 
     parent = TreeForeignKey('self', on_delete=models.CASCADE, null=True,
                             blank=True, related_name='children')
-    vertical = models.ForeignKey(Vertical, on_delete=models.SET_NULL,
-                                 blank=True, null=True)
     tags = models.ManyToManyField('contracts.Tag', blank=True)
     watched_by = models.ManyToManyField('accounts.User', blank=True, related_name='%(class)ss')
 
@@ -68,6 +71,18 @@ class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledSt
         return self.inherited_status == contract_constants.STATUS_PAUSED
 
     # Adding this attr to mixins causes circular import
+    @property
+    def inherited_additional_form_content(self):
+        contract, class_name = self.get_contract_type()
+        ancestors = contract.get_ancestors(include_self=True)
+        inherited_additional_content_pks = ancestors.filter(
+            form__additional_form_content__isnull=False).values_list(
+            'form__additional_form_content__pk', flat=True)
+        if 'Offer' in class_name and self.form.additional_form_content.exists():
+            inherited_additional_content_pks |= self.form.additional_form_content.values_list(
+                'pk', flat=True)
+        return AdditionalFormContent.objects.filter(pk__in=inherited_additional_content_pks)
+
     @property
     def inherited_tags(self):
         contract, class_name = self.get_contract_type()

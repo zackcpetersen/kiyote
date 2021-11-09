@@ -1,4 +1,3 @@
-import base64
 import json
 import requests
 import urllib.parse
@@ -91,11 +90,6 @@ class BaseIntegrationController:
             self.errors.append({'post_request_timeout': str(e)})
         except Exception as e:
             self.errors.append({'post_request': str(e)})
-
-    @staticmethod
-    def base64_encode(raw_str):
-        byte_str = raw_str.encode('ascii')
-        return base64.b64encode(byte_str)
 
     def results_to_json(self, search_results):
         try:
