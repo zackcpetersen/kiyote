@@ -2,6 +2,7 @@ import copy
 
 from django import forms
 from django.core.validators import RegexValidator
+from mptt.querysets import TreeQuerySet
 
 from buyers.models import BuyerContract, Offer, OfferContract
 from contracts import constants as contract_constants
@@ -21,15 +22,9 @@ class SearchForm(forms.Form):
     vertical = forms.ModelChoiceField(queryset=Vertical.objects.all(), to_field_name='name')
     exclude_sister_brands_by_offer_id = forms.ModelMultipleChoiceField(
         queryset=Offer.objects.all(), required=False)
-    leadidtoken = forms.CharField(max_length=255)
     ip_address = forms.CharField(max_length=39)
     postal_code = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(
         scope=location_constants.SCOPE_POSTAL_CODE), to_field_name='code')
-    city = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(
-        scope=location_constants.SCOPE_CITY), to_field_name='code')
-    state = forms.ModelChoiceField(
-        queryset=Location.objects.filter(scope=location_constants.SCOPE_REGION),
-        to_field_name='code')
 
     def __init__(self, *args, **kwargs):
         # contract is passed into form from search aggregator -
@@ -38,18 +33,20 @@ class SearchForm(forms.Form):
             self.contract = kwargs.pop('contract')
         super(SearchForm, self).__init__(*args, **kwargs)
 
-    def clean(self):
-        if not self.errors:
-            postal = Location.validate_location(
-                self.data['postal_code'], [self.data['city'], self.data['state']])
-            self.cleaned_data['postal_code'] = postal.code
-            self.cleaned_data['city'] = self.data['city']
-            self.cleaned_data['state'] = self.data['state']
-
     def custom_clean(self):
-        # Override if vertical form data needs to return
-        # JSON serializable values instead of model instances
-        return self.cleaned_data
+        # Cleaning to remove full instances of model objs before saving into JSON field
+        # cannot save entire `Campaign` instance, only want the campaign.code
+        if self.cleaned_data:
+            save_data = copy.deepcopy(self.cleaned_data)
+            save_data['campaign'] = self.cleaned_data['campaign'].code
+            save_data['vertical'] = self.cleaned_data['vertical'].name
+            save_data['postal_code'] = self.cleaned_data['postal_code'].code
+            try:
+                save_data.pop('exclude_sister_brands_by_offer_id')
+            except KeyError:
+                pass
+            return save_data
+        raise forms.ValidationError('Form does not have cleaned data')
 
 
 class SearchEducationForm(SearchForm):
@@ -93,32 +90,47 @@ class SearchEducationForm(SearchForm):
     xxTrustedFormToken = forms.CharField(max_length=255, required=False)
     xxTrustedFormCertUrl = forms.CharField(max_length=255, required=False)
     optin_leadid = forms.CharField(max_length=255, required=False)
+    leadidtoken = forms.CharField(max_length=255)
     area_of_interest = forms.ChoiceField(
         choices=education_constants.AREAS_OF_INTEREST)
     degree_level = forms.ChoiceField(choices=education_constants.DEGREE_LEVEL)
     signup_url = forms.URLField(required=False)
     referrer_url = forms.CharField(max_length=255, required=False)
+    city = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(
+        scope=location_constants.SCOPE_CITY), to_field_name='code')
+    state = forms.ModelChoiceField(
+        queryset=Location.objects.filter(scope=location_constants.SCOPE_REGION),
+        to_field_name='code')
+
+    def clean(self):
+        if not self.errors:
+            postal = Location.validate_location(
+                self.data['postal_code'], [self.data['city'], self.data['state']])
+            self.cleaned_data['postal_code'] = postal
+            self.cleaned_data['city'] = self.data['city']
+            self.cleaned_data['state'] = self.data['state']
 
     def clean_birthdate(self):
         birthdate = self.cleaned_data.get('birthdate')
         if birthdate:
             return birthdate.strftime('%m/%d/%Y')
 
-    def custom_clean(self):
-        # Cleaning to remove full instances of model objs before saving into JSON field
-        # cannot save entire `Campaign` instance, only want the campaign.code
-        save_data = copy.deepcopy(self.cleaned_data)
-        save_data['campaign'] = save_data['campaign'].code
-        save_data['vertical'] = save_data['vertical'].name
-        try:
-            save_data.pop('exclude_sister_brands_by_offer_id')
-        except KeyError:
-            pass
-        return save_data
-
 
 class SearchEmploymentForm(SearchForm):
+    first_name = forms.CharField(max_length=255, validators=[RegexValidator(
+        regex=search_constants.NAME_REGEX,
+        message=search_constants.NAME_MESSAGE)])
+    last_name = forms.CharField(max_length=255, validators=[RegexValidator(
+        regex=search_constants.NAME_REGEX,
+        message=search_constants.NAME_MESSAGE)])
+    phone = forms.CharField(max_length=12, validators=[RegexValidator(
+        regex=search_constants.PHONE_REGEX,
+        message=search_constants.PHONE_MESSAGE)])
     work_type = forms.ChoiceField(choices=employment_constants.WORK_TYPE_OPTIONS)
+
+    def clean_postal_code(self):
+        if self.cleaned_data.get('postal_code'):
+            return self.cleaned_data['postal_code'].first()
 
 
 class CompleteOfferContentForm(forms.Form):

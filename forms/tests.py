@@ -105,7 +105,8 @@ class CreateFieldsApiTest(TenantTestCase):
                 "deliver": boolean_field.deliver,
                 "form": boolean_field.form.pk,
                 "base_field": boolean_field.base_field.pk,
-                'required': boolean_field.required
+                'required': boolean_field.required,
+                'additional_form_content': None
             })
 
     def test_api_option_field_create(self):
@@ -250,15 +251,18 @@ class CreateFieldsApiTest(TenantTestCase):
 
     def test_additional_form_content(self):
         test_form = form_models.Form.objects.create()
+
+        additional_content_double_opt = form_models.AdditionalFormContentDoubleOptIn.objects.create(
+            additional_content_block='By checking the box...')
+
         base_double_opt_in_bool = form_models.BaseBooleanField.objects.create(
             name='double_opt_in', label='Double Opt In',
             type=constants.FIELD_TYPE_CHECKBOX)
         double_opt_in_bool = form_models.BooleanField.clone_base_field(
             form=test_form, order=0,
             base_field=base_double_opt_in_bool)
-
-        form_models.AdditionalFormContentDoubleOptIn.objects.create(
-            additional_content_block='By checking the box...', boolean_field=double_opt_in_bool)
+        double_opt_in_bool.additional_form_content = additional_content_double_opt
+        double_opt_in_bool.save()
 
         form_models.AdditionalFormContent.objects.create(
             form=test_form, additional_content_block='By submitting...')
@@ -344,7 +348,8 @@ class CreateFieldsApiTest(TenantTestCase):
             "base_field": boolean_field.base_field.id,
             "label": "New Base Boolean Field",
             "required": True,
-            "type": "checkbox"
+            "type": "checkbox",
+            'additional_form_content': None
             }
         self.assertEqual(cloned_field_post_response.json(),expected_response)
 
@@ -441,7 +446,7 @@ class InjectedFieldTests(TenantTestCase):
         expected_fields = form_models.InjectedField.objects.filter(
             pk__in=[email_injected_field.pk, created_at_injected_field.pk])
 
-        actual_fields = child_buyer.form.get_inherited_injected_fields()
+        actual_fields = child_buyer.form.get_inherited_injected_fields
         self.assertEqual(list(expected_fields.values_list('pk', flat=True)),
                          list(actual_fields.values_list('pk', flat=True)))
 

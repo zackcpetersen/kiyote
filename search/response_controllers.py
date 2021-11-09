@@ -1,6 +1,6 @@
 class SearchResultController:
     """
-    Use these controllers as a template to standardize API offers to look the same as our own
+    Use these integration_controllers as a template to standardize API offers to look the same as our own
     Link them together to make this structure:
 
     SearchResultController.offers = SearchOfferController

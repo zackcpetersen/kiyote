@@ -1,8 +1,8 @@
 from rest_framework import serializers
 
 from buyers.models import Offer
-from forms.api.serializers import FormSerializer, FieldRelatedField
-from forms.models import Form
+from forms.api.serializers import AdditionalFormContentSerializer, FormSerializer, FieldRelatedField
+from forms.models import AdditionalFormContent, Field, Form
 from leads.forms import LeadDirectSubmissionForm
 from integrations.api.serializers import IntegrationSearchSerializer
 from neutron.utils import hash_obj
@@ -104,7 +104,7 @@ class CompleteOfferContentSerializer(serializers.Serializer):
             'offer_id': offer.id,
             'offer_name': offer.name,
             'offer_url': offer.contract.parent.offer_url_template,
-            'ppl': offer.contract.parent.rpl,
+            'ppl': offer.contract.parent.inherited_rpl,
             'product_id': offer.product.id,
             'status': offer.contract.status,
             'vertical_id': offer.contract.parent.vertical.id
@@ -220,17 +220,16 @@ class SearchFormRelatedSerializer(serializers.Serializer):
     custom_questions = serializers.SerializerMethodField()
 
     def get_custom_questions(self, forms):
-        return_fields = []
-        base_fields = []
+        inherited_fields = Field.objects.none()
+        additional_form_content = AdditionalFormContent.objects.none()
         for form in forms:
-            if hasattr(form, 'offercontract'):
-                fields = form.offercontract.inherited_fields
-                for field in fields:
-                    base_field = field.get_type_field.base_field.pk
-                    if base_field not in base_fields:
-                        base_fields.append(base_field)
-                        return_fields.append(FieldRelatedField(field).data)
-        return return_fields
+            inherited_fields |= form.get_inherited_fields
+            additional_form_content |= form.get_inherited_additional_form_content
+
+        fields = FieldRelatedField(inherited_fields.distinct(), many=True).data
+        additional_content = AdditionalFormContentSerializer(additional_form_content.distinct(), many=True).data
+
+        return fields + additional_content
 
 
 class SearchAPISerializer(serializers.Serializer):
