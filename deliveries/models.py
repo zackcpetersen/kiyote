@@ -53,6 +53,14 @@ class Deliveries(TimestampMixin, DeletionProtectionMixin, models.Model):
             return self.integrationdelivery
         raise NotImplementedError('You must use a subclassed delivery type')
 
+    @property
+    def get_delivery_contract(self):
+        contract = self.get_type_delivery()
+        if isinstance(contract, BuyerDelivery):
+            return contract.buyer_contract
+        elif isinstance(contract, IntegrationDelivery):
+            return contract.integration_contract
+
 
 class BuyerDelivery(Deliveries):
     buyer_contract = models.ForeignKey('buyers.BuyerContract',

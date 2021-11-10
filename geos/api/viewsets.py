@@ -29,7 +29,6 @@ class GeoView(views.APIView):
             geo_contract = geo.apiintegrationcontract
         else:
             raise GeoContractNotFoundException(geo)
-
         return geo_contract
 
 

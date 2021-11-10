@@ -344,18 +344,6 @@ class ContractGeosMixin(models.Model):
             return True, []
         return False, [GeoLocationNotFoundException(self, location)]
 
-    @staticmethod
-    def check_geo_database_ancestors(location, contract, vendability, exceptions):
-        ancestors = contract.get_ancestors(ascending=True, include_self=True)
-        for ancestor in ancestors:
-            if not ancestor.geo or ancestor.geo.check_location(
-                    location).exists():
-                vendability.append(True)
-            else:
-                vendability.append(False)
-                exceptions.append(GeoLocationNotFoundException(ancestor,
-                                                               location))
-
     def check_geo_elastic_ancestors(self, location):
         elastic = ElasticSearchWrapper()
         vendability = []
