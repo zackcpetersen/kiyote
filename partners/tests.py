@@ -195,7 +195,8 @@ class PartnerContractTests(TenantTestCase):
         """
         data = {
             'client': self.client.pk,
-            'name': 'Tertiary Partner Contract'
+            'name': 'Tertiary Partner Contract',
+            'vertical': self.vertical.name
         }
         partner_contract_response = self.c.post(self.partner_url, data=data)
         partner_contract = PartnerContract.objects.last()
