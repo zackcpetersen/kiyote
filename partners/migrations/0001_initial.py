@@ -74,7 +74,6 @@ class Migration(migrations.Migration):
                 ('pricing_tier_group', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='partners.pricingtiergroup')),
                 ('revenue_method', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to='deliveries.buyerdelivery')),
                 ('tags', models.ManyToManyField(blank=True, to='contracts.Tag')),
-                ('vertical', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='contracts.vertical')),
                 ('watched_by', models.ManyToManyField(blank=True, related_name='partnercontracts', to=settings.AUTH_USER_MODEL)),
             ],
             options={
