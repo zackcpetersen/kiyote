@@ -4,6 +4,7 @@ from rest_framework import serializers
 
 from buyers.models import BuyerContract, OfferContract
 from integrations.models import ApiIntegrationContract
+from forms import constants as form_constants
 from forms import models as form_models
 from buyers.models import BuyerContract, OfferContract
 
