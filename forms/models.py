@@ -1,7 +1,6 @@
 from django import forms as django_forms
 from django.core.validators import RegexValidator
 from django.db import models
-from django.db.models import Q
 
 from forms import constants
 from forms import exceptions as form_exceptions
