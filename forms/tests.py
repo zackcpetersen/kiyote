@@ -582,7 +582,8 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
             name='Parent',
             vertical=self.vertical
         )
-        self.partner_contract = PartnerContract.objects.create(client=self.client, name="Parent", status="active")
+        self.partner_contract = PartnerContract.objects.create(client=self.client, name="Parent",
+                                                               status="active", vertical=self.vertical)
         self.apiintegration_contract = ApiIntegrationContract.objects.create(client=self.client, order=0, name="Parent",
                                                                              vertical=self.vertical)
 
@@ -725,7 +726,8 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
         buyer_contract = BuyerContract.objects.create(client=self.client, name="Has Inherited", vertical=self.vertical,
                                                        parent=BuyerContract.objects.first())
         partner_contract = PartnerContract.objects.create(client=self.client, name="Has Inherited",
-                                                           parent=PartnerContract.objects.first())
+                                                          parent=PartnerContract.objects.first(),
+                                                          vertical=self.vertical)
         apiintegration_contract = ApiIntegrationContract.objects.create(client=self.client, order=0,
                                                                          name="Has Inherited", vertical=self.vertical,
                                                                          parent=ApiIntegrationContract.objects.first())
