@@ -77,7 +77,8 @@ class SearchAPITest(TenantTestCase):
             field=self.hs_grad_year_field, base_option=self.base_hs_grad_year_option_2)
 
         self.partner_contract = PartnerContract.objects.create(
-            client=self.client, name='Meatheads of Utah', channel=self.channel)
+            client=self.client, name='Meatheads of Utah',
+            channel=self.channel, vertical=self.vertical)
         self.contract_relation = ContractRelation.objects.create(
             buyer_contract=self.buyer_contract,
             partner_contract=self.partner_contract)
@@ -232,7 +233,8 @@ class SearchFilteringTests(TenantTestCase):
         self.buyer_contract.channels.add(self.channel)
 
         self.partner_contract = PartnerContract.objects.create(
-            client=self.client, name='Meatheads of Utah', channel=self.channel)
+            client=self.client, name='Meatheads of Utah',
+            channel=self.channel, vertical=self.vertical)
         self.campaign = Campaign.objects.create(
             contract=self.partner_contract, name='powerlift',
             code='123_powerlift')
@@ -311,7 +313,7 @@ class SearchFilteringTests(TenantTestCase):
     def test_minimum_rpl(self):
         partner_contract = PartnerContract.objects.create(
             client=self.client, name='Testing Corp', channel=self.channel,
-            minimum_rpl=12.50)
+            minimum_rpl=12.50, vertical=self.vertical)
         campaign = Campaign.objects.create(
             contract=partner_contract, name='testing-corp-web',
             code='123_testing_corp')
@@ -415,7 +417,8 @@ class SearchFullTest(TenantTestCase):
         # create partner_contract w/ campaign. create brand, product_group and
         # aoi/degree_level
         self.partner_contract = PartnerContract.objects.create(
-            client=self.client, name='Meatheads of Utah', channel=self.channel)
+            client=self.client, name='Meatheads of Utah',
+            channel=self.channel, vertical=self.vertical)
         self.campaign = Campaign.objects.create(
             contract=self.partner_contract, name='powerlift',
             code='123_powerlift')
@@ -786,7 +789,8 @@ class SearchCompleteOfferContentTest(TenantTestCase):
         # create partner_contract w/ campaign. create brand, product_group and
         # aoi/degree_level
         self.partner_contract = PartnerContract.objects.create(
-            client=self.client, name='Meatheads of Utah', channel=self.channel)
+            client=self.client, name='Meatheads of Utah',
+            channel=self.channel, vertical=self.vertical)
         self.campaign = Campaign.objects.create(
             contract=self.partner_contract, name='powerlift',
             code='123_powerlift')

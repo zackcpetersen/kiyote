@@ -48,11 +48,13 @@ class PartnerContractTests(TenantTestCase):
         # Create Partner Contracts
         self.partner_contract = PartnerContract.objects.create(
             client=self.client,
-            name='PC Main'
+            name='PC Main',
+            vertical=self.vertical
         )
         self.partner_contract_secondary = PartnerContract.objects.create(
             client=self.client,
-            name='PC Secondary'
+            name='PC Secondary',
+            vertical=self.vertical
         )
 
         # Create Contract Relations
@@ -368,7 +370,8 @@ class PartnerContractTests(TenantTestCase):
         # Test that descendant partner contract cannot add channel if anscestor has one
         # Create descendant partner contract
         desc_pc = PartnerContract.objects.create(
-            client=self.client, name='child pc', parent=self.partner_contract)
+            client=self.client, name='child pc',
+            parent=self.partner_contract, vertical=self.vertical)
 
         # get partner contract data for patch request
         desc_partner_contract_url = '{}{}/'.format(self.partner_url, desc_pc.pk)
@@ -496,7 +499,8 @@ class PartnerContractTests(TenantTestCase):
                     'inherited_tags': list(self.partner_contract.inherited_tags),
                     'watched_by': [],
                     'form': self.partner_contract.form.pk,
-                    'revenue_method': self.partner_contract.revenue_method}
+                    'revenue_method': self.partner_contract.revenue_method,
+                    'vertical': self.vertical.pk}
 
         self.assertDictEqual(partner_response.json(), expected)
 

@@ -74,7 +74,8 @@ class ApiIntegrationTests(TenantTestCase):
             client=self.api_client,
             name='Api Contract',
             status=contract_constants.STATUS_ACTIVE,
-            channel=self.api_channel)
+            channel=self.api_channel,
+            vertical=self.education_vertical)
         self.campaign = Campaign.objects.create(
             contract=self.partner_contract,
             name='Operation Quarantine Get-Swole',

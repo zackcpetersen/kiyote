@@ -470,34 +470,41 @@ class AnalyticsTests(TenantTestCase):
         return lead_count, sold_count
 
     def create_partner(self):
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.partner_client = Client.objects.create(name='Education Dynamics', slug='education_dynamics')
         self.partner_contract = PartnerContract.objects.create(client=self.partner_client,
                                                                name='Education Dynamics',
-                                                               status='active')
+                                                               status='active',
+                                                               vertical=self.vertical)
         self.partner_contract_child1 = PartnerContract.objects.create(client=self.partner_client,
                                                                       name='Education Dynamics Web',
                                                                       status='active',
-                                                                      parent=self.partner_contract)
+                                                                      parent=self.partner_contract,
+                                                                      vertical=self.vertical)
         self.partner_contract_child2 = PartnerContract.objects.create(
             client=self.partner_client,
             name='Education Dynamics Call',
             status='active',
-            parent=self.partner_contract)
+            parent=self.partner_contract,
+            vertical=self.vertical)
         self.partner_contract_descendant1 = PartnerContract.objects.create(
             client=self.partner_client,
             name='Education Dynamics Web Capped',
             status='active',
-            parent=self.partner_contract_child1)
+            parent=self.partner_contract_child1,
+            vertical=self.vertical)
         self.partner_contract_descendant2 = PartnerContract.objects.create(
             client=self.partner_client,
             name='Education Dynamics Web Uncapped',
             status='active',
-            parent=self.partner_contract_child1)
+            parent=self.partner_contract_child1,
+            vertical=self.vertical)
         self.partner_contract_deep_descendant1 = PartnerContract.objects.create(
             client=self.partner_client,
             name='Education Dynamics Web Capped Nested',
             status='active',
-            parent=self.partner_contract_descendant1)
+            parent=self.partner_contract_descendant1,
+            vertical=self.vertical)
         self.campaign_contract = Campaign.objects.create(
             contract=self.partner_contract,
             code='EDY-1ATQT7ZUF7',
@@ -529,7 +536,6 @@ class AnalyticsTests(TenantTestCase):
 
     def create_buyer(self):
         self.buyer_client = Client.objects.create(name='IEC', slug='iec')
-        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
             client=self.buyer_client,
             name='UEI',

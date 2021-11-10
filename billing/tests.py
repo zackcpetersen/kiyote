@@ -68,7 +68,8 @@ class BillingTests(TenantTestCase):
             client=self.client,
             name='Xero Partner',
             pricing_tier_group=self.tier_group,
-            billing_id='partner_bill'
+            billing_id='partner_bill',
+            vertical=self.vertical
         )
 
         self.campaign = Campaign.objects.create(

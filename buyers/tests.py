@@ -89,11 +89,13 @@ class BuyerContractTests(TenantTestCase):
         self.partner_contract = PartnerContract.objects.create(
             client=self.client,
             name='PC Main',
-            pricing_tier_group=self.tier_group
+            pricing_tier_group=self.tier_group,
+            vertical=self.vertical
         )
         self.partner_contract_secondary = PartnerContract.objects.create(
             client=self.client,
-            name='PC Secondary'
+            name='PC Secondary',
+            vertical=self.vertical
         )
 
         # Create Contract Relations
