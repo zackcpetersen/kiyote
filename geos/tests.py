@@ -171,7 +171,8 @@ class GeoVendabilityTests(TenantTestCase):
         self.pc1 = PartnerContract.objects.create(name='PartnerContract1',
                                                   client=self.client1,
                                                   parent=None,
-                                                  channel=self.channel)
+                                                  channel=self.channel,
+                                                  vertical=self.vertical)
         self.campaign1 = Campaign.objects.create(contract=self.pc1,
                                                  name='Campaign1',
                                                  code='campaign1')

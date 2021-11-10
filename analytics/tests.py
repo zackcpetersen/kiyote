@@ -95,9 +95,12 @@ class AnalyticsTests(TenantTestCase):
             campaign__contract__in=self.partner_contract.get_descendants(include_self=True))
         expected_descendant_lead_count = descendant_lead_filter.count()
         expected_descendant_sold_count = descendant_lead_filter.filter(sold_at__isnull=False).count()
-        expected_descendant_revenue = descendant_lead_filter.filter(revenue__isnull=False).aggregate(Sum('revenue', distinct=True)).get('revenue__sum')
-        expected_descendant_margin = descendant_lead_filter.filter(margin__isnull=False).aggregate(Sum('margin', distinct=True)).get('margin__sum')
-        expected_descendant_payout = descendant_lead_filter.filter(payout__isnull=False).aggregate(Sum('payout', distinct=True)).get('payout__sum')
+        expected_descendant_revenue = descendant_lead_filter.filter(revenue__isnull=False).aggregate(
+            Sum('revenue', distinct=True)).get('revenue__sum')
+        expected_descendant_margin = descendant_lead_filter.filter(margin__isnull=False).aggregate(
+            Sum('margin', distinct=True)).get('margin__sum')
+        expected_descendant_payout = descendant_lead_filter.filter(payout__isnull=False).aggregate(
+            Sum('payout', distinct=True)).get('payout__sum')
         expected_partner_contract = {
             'lead_count': 210,
             'sold_count': 210,
@@ -116,7 +119,8 @@ class AnalyticsTests(TenantTestCase):
                 'revenue': round(expected_descendant_revenue),
                 'margin': round(expected_descendant_margin),
                 'payout': round(expected_descendant_payout),
-                'scrub_rate': format((expected_descendant_lead_count - expected_descendant_sold_count) / expected_descendant_lead_count * 100, '.2f'),
+                'scrub_rate': format((expected_descendant_lead_count - expected_descendant_sold_count
+                                      ) / expected_descendant_lead_count * 100, '.2f'),
                 'margin_percent': format(expected_descendant_margin / expected_descendant_revenue, '.2f'),
             },
             'client_data': {'id': self.partner_client.id, 'name': 'Education Dynamics',
@@ -136,9 +140,12 @@ class AnalyticsTests(TenantTestCase):
             offer__contract__parent__in=self.buyer_contract.get_descendants(include_self=True))
         expected_descendant_lead_count = descendant_lead_filter.count()
         expected_descendant_sold_count = descendant_lead_filter.filter(sold_at__isnull=False).count()
-        expected_descendant_revenue = descendant_lead_filter.filter(revenue__isnull=False).aggregate(Sum('revenue', distinct=True)).get('revenue__sum')
-        expected_descendant_margin = descendant_lead_filter.filter(margin__isnull=False).aggregate(Sum('margin', distinct=True)).get('margin__sum')
-        expected_descendant_payout = descendant_lead_filter.filter(payout__isnull=False).aggregate(Sum('payout', distinct=True)).get('payout__sum')
+        expected_descendant_revenue = descendant_lead_filter.filter(revenue__isnull=False).aggregate(
+            Sum('revenue', distinct=True)).get('revenue__sum')
+        expected_descendant_margin = descendant_lead_filter.filter(margin__isnull=False).aggregate(
+            Sum('margin', distinct=True)).get('margin__sum')
+        expected_descendant_payout = descendant_lead_filter.filter(payout__isnull=False).aggregate(
+            Sum('payout', distinct=True)).get('payout__sum')
         expected_buyer_contract = {
             'lead_count': 210,
             'sold_count': 210,
@@ -157,7 +164,8 @@ class AnalyticsTests(TenantTestCase):
                 'revenue': round(expected_descendant_revenue),
                 'margin': round(expected_descendant_margin),
                 'payout': round(expected_descendant_payout),
-                'scrub_rate': format((expected_descendant_lead_count - expected_descendant_sold_count) / expected_descendant_lead_count * 100, '.2f'),
+                'scrub_rate': format((expected_descendant_lead_count - expected_descendant_sold_count
+                                      ) / expected_descendant_lead_count * 100, '.2f'),
                 'margin_percent': format(expected_descendant_margin / expected_descendant_revenue, '.2f'),
             },
             'client_data': {'id': self.buyer_client.id, 'name': 'IEC', 'slug': 'iec'},
@@ -423,7 +431,8 @@ class AnalyticsTests(TenantTestCase):
             self.assertEqual(data.get('city'), expected_lead_data.lead_data.get('city'))
             self.assertEqual(data.get('campaign_code'),
                              expected_lead_data.campaign.code if expected_lead_data.campaign else '')
-            self.assertEqual(data.get('offer_contract'), expected_lead_data.offer.name if expected_lead_data.offer else '')
+            self.assertEqual(data.get('offer_contract'),
+                             expected_lead_data.offer.name if expected_lead_data.offer else '')
 
     def test_analytics_user_client_permissions(self):
         """
@@ -470,34 +479,41 @@ class AnalyticsTests(TenantTestCase):
         return lead_count, sold_count
 
     def create_partner(self):
+        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.partner_client = Client.objects.create(name='Education Dynamics', slug='education_dynamics')
         self.partner_contract = PartnerContract.objects.create(client=self.partner_client,
                                                                name='Education Dynamics',
-                                                               status='active')
+                                                               status='active',
+                                                               vertical=self.vertical)
         self.partner_contract_child1 = PartnerContract.objects.create(client=self.partner_client,
                                                                       name='Education Dynamics Web',
                                                                       status='active',
-                                                                      parent=self.partner_contract)
+                                                                      parent=self.partner_contract,
+                                                                      vertical=self.vertical)
         self.partner_contract_child2 = PartnerContract.objects.create(
             client=self.partner_client,
             name='Education Dynamics Call',
             status='active',
-            parent=self.partner_contract)
+            parent=self.partner_contract,
+            vertical=self.vertical)
         self.partner_contract_descendant1 = PartnerContract.objects.create(
             client=self.partner_client,
             name='Education Dynamics Web Capped',
             status='active',
-            parent=self.partner_contract_child1)
+            parent=self.partner_contract_child1,
+            vertical=self.vertical)
         self.partner_contract_descendant2 = PartnerContract.objects.create(
             client=self.partner_client,
             name='Education Dynamics Web Uncapped',
             status='active',
-            parent=self.partner_contract_child1)
+            parent=self.partner_contract_child1,
+            vertical=self.vertical)
         self.partner_contract_deep_descendant1 = PartnerContract.objects.create(
             client=self.partner_client,
             name='Education Dynamics Web Capped Nested',
             status='active',
-            parent=self.partner_contract_descendant1)
+            parent=self.partner_contract_descendant1,
+            vertical=self.vertical)
         self.campaign_contract = Campaign.objects.create(
             contract=self.partner_contract,
             code='EDY-1ATQT7ZUF7',
@@ -529,7 +545,6 @@ class AnalyticsTests(TenantTestCase):
 
     def create_buyer(self):
         self.buyer_client = Client.objects.create(name='IEC', slug='iec')
-        self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.buyer_contract = BuyerContract.objects.create(
             client=self.buyer_client,
             name='UEI',

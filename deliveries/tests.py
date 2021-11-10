@@ -67,7 +67,7 @@ class DeliveryTests(TenantTestCase):
 
         # Create Partner Contracts
         self.partner_contract = PartnerContract.objects.create(
-            client=self.client, name='Meatheads United')
+            client=self.client, name='Meatheads United', vertical=self.vertical)
 
         # Create Campaign object
         self.campaign = Campaign.objects.create(

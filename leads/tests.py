@@ -88,7 +88,8 @@ class LeadTests(TenantTestCase):
 
         # Create Partner Contracts
         self.partner_contract = PartnerContract.objects.create(
-            client=self.client, name='Meatheads United', pricing_tier_group=self.tier_j)
+            client=self.client, name='Meatheads United',
+            pricing_tier_group=self.tier_j, vertical=self.vertical)
 
         # Create contract relation
         self.contract_relation = ContractRelation.objects.create(
