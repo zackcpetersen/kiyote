@@ -1,11 +1,9 @@
 from django.db import models
 
-from products import constants
-from products.exceptions import EducationProductAreaOfInterestException, \
-    EducationProductDegreeLevelException
-from products.models.core_models import BaseScalingImage, Product, ProductGroup
-# TODO I think AOI shouldn't live in search
-from search import constants as search_constants
+from products.constants import education_constants
+from products.constants import product_constants
+from products.exceptions import ProductException
+from products.models.core_models import Product, ProductGroup
 
 
 class Campus(ProductGroup):
@@ -18,8 +16,8 @@ class Campus(ProductGroup):
     state = models.CharField(max_length=100, null=True, blank=True)
     postal_code = models.CharField(max_length=15, null=True, blank=True)
     phone_type = models.CharField(max_length=100, null=True, blank=True,
-                                  choices=constants.PHONE_TYPE_CHOICES,
-                                  default=constants.PHONE_WORK)
+                                  choices=product_constants.PHONE_TYPE_CHOICES,
+                                  default=product_constants.PHONE_WORK)
     phone_number = models.CharField(max_length=100, null=True, blank=True)
     phone_extension = models.CharField(max_length=100, null=True, blank=True)
     description = models.CharField(max_length=9999, null=True, blank=True)
@@ -29,32 +27,26 @@ class Campus(ProductGroup):
 
 
 class EducationProduct(Product):
-    area_of_interest = models.CharField(max_length=255, choices=search_constants.AREAS_OF_INTEREST)
-    degree_level = models.CharField(max_length=255, choices=search_constants.DEGREE_LEVEL)
+    area_of_interest = models.CharField(max_length=255, choices=education_constants.AREAS_OF_INTEREST)
+    degree_level = models.CharField(max_length=255, choices=education_constants.DEGREE_LEVEL)
     description = models.CharField(max_length=9999, null=True, blank=True)
 
     def has_area_of_interest(self, area_of_interest):
-        if area_of_interest:
-            if self.area_of_interest == area_of_interest:
-                return True, []
-            return False, [EducationProductAreaOfInterestException(
-                self, area_of_interest)]
-        return True, []
+        if self.area_of_interest == area_of_interest:
+            return True, []
+        return False, [ProductException(self, 'area_of_interest', area_of_interest)]
 
     def has_degree_level(self, degree_level):
-        if degree_level:
-            if self.degree_level == degree_level:
-                return True, []
-            return False, [EducationProductDegreeLevelException(
-                self, degree_level)]
-        return True, []
+        if self.degree_level == degree_level:
+            return True, []
+        return False, [ProductException(self, 'degree_level', degree_level)]
 
     def is_vendable(self, data):
         has_area_of_interest, area_of_interest_exceptions = self.has_area_of_interest(data.get(
             'area_of_interest'))
-        has_degree_level, degreelvl_exceptions = self.has_degree_level(
+        has_degree_level, degree_level_exceptions = self.has_degree_level(
             data.get('degree_level'))
         vendability = all([has_area_of_interest, has_degree_level])
-        exceptions = area_of_interest_exceptions + degreelvl_exceptions
+        exceptions = area_of_interest_exceptions + degree_level_exceptions
 
         return vendability, exceptions

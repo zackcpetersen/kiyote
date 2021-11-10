@@ -4,8 +4,9 @@ from mptt.models import MPTTModel, TreeForeignKey
 from caps.mixins import ContractCapsMixin
 from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
-from contracts.mixins import ScheduledStartMixin, StatusMixin
-from forms.models import Field, Form, InjectedField
+from contracts.mixins import InheritedFieldsMixin, InheritedInjectedFieldsMixin, RevenueMethodMixin,\
+    ScheduledStartMixin, StatusMixin
+from forms.models import AdditionalFormContent, Form
 from neutron.mixins import TimestampMixin, DeletionProtectionMixin
 
 
@@ -20,6 +21,11 @@ class Vertical(DeletionProtectionMixin, models.Model):
     def __str__(self):
         return self.name
 
+    def save(self, *args, **kwargs):
+        if self.form is None:
+            self.form = Form.objects.create()
+        super(Vertical, self).save(*args, **kwargs)
+
 
 class Tag(models.Model):
     name = models.CharField(max_length=150)
@@ -28,15 +34,14 @@ class Tag(models.Model):
         return self.name
 
 
-class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledStartMixin, ContractCapsMixin, MPTTModel):
+class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledStartMixin, ContractCapsMixin,
+               InheritedFieldsMixin, InheritedInjectedFieldsMixin, MPTTModel):
     client = models.ForeignKey('clients.Client', on_delete=models.PROTECT,
                                related_name='%(class)ss')
     name = models.CharField(max_length=100, db_index=True)
 
     parent = TreeForeignKey('self', on_delete=models.CASCADE, null=True,
                             blank=True, related_name='children')
-    vertical = models.ForeignKey(Vertical, on_delete=models.SET_NULL,
-                                 blank=True, null=True)
     tags = models.ManyToManyField('contracts.Tag', blank=True)
     watched_by = models.ManyToManyField('accounts.User', blank=True, related_name='%(class)ss')
 
@@ -58,18 +63,6 @@ class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledSt
         return contract, class_name
 
     @property
-    def inherited_status(self):
-        """
-        Returns highest level inherited status if not active and if it differs from self.status
-        """
-        contract, class_name = self.get_contract_type()
-        inherited = contract.get_ancestors(include_self=True).exclude(
-            status=self.status).exclude(status=contract_constants.STATUS_ACTIVE)
-        if inherited.exists():
-            return inherited.first().status
-        return self.status
-
-    @property
     def active(self):
         return self.inherited_status == contract_constants.STATUS_ACTIVE
 
@@ -77,51 +70,18 @@ class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledSt
     def paused(self):
         return self.inherited_status == contract_constants.STATUS_PAUSED
 
+    # Adding this attr to mixins causes circular import
     @property
-    def inherited_revenue_method(self):
-        contract, class_name = self.get_contract_type()
-        if class_name in ['BuyerContract', 'ApiIntegrationContract']:
-            revenue_method_contract = contract.get_ancestors(include_self=True, ascending=True).filter(
-                revenue_method__isnull=False).first()
-            return revenue_method_contract.revenue_method if revenue_method_contract else None
-        msg = 'Only Buyer and Integration Contracts can have a revenue method'
-        raise contract_exceptions.InvalidContractTypeException(msg)
-
-    @property
-    def inherited_fields(self):
-        """
-        Returns all inherited fields (including fields on self.form) - if contract is an OfferContract,
-        this automatically grabs its parent and ancestor fields
-        """
-        contract, class_name = self.get_contract_type()
-        ancestors = contract.get_ancestors(include_self=True).prefetch_related('form__fields')
-        form_field_pks = []
-        for ancestor in ancestors:
-            if ancestor.form.fields.exists():
-                form_field_pks.append(ancestor.form.fields.values_list('pk', flat=True))
-        inherited_fields = Field.objects.filter(pk__in=form_field_pks)
-        if 'Buyer' in class_name:
-            inherited_fields = inherited_fields.order_by('form__buyercontract__level', 'order')
-        elif 'Partner' in class_name:
-            inherited_fields = inherited_fields.order_by('form__partnercontract__level', 'order')
-        elif 'Offer' in class_name and self.form.fields.exists():
-            inherited_fields |= self.form.fields.all().order_by('order')
-        return inherited_fields
-
-    @property
-    def inherited_injected_fields(self):
-        """
-        Returns all inherited injected fields including self
-        """
+    def inherited_additional_form_content(self):
         contract, class_name = self.get_contract_type()
         ancestors = contract.get_ancestors(include_self=True)
-        injected_field_pks = []
-        for ancestor in ancestors:
-            if ancestor.form.injected_fields.exists():
-                injected_field_pks.append(ancestor.form.injected_fields.values_list('pk', flat=True))
-        if 'Offer' in class_name and self.form.injected_fields.exists():
-            injected_field_pks.append(self.form.injected_fields.values_list('pk', flat=True))
-        return InjectedField.objects.filter(pk__in=injected_field_pks)
+        inherited_additional_content_pks = ancestors.filter(
+            form__additional_form_content__isnull=False).values_list(
+            'form__additional_form_content__pk', flat=True)
+        if 'Offer' in class_name and self.form.additional_form_content.exists():
+            inherited_additional_content_pks |= self.form.additional_form_content.values_list(
+                'pk', flat=True)
+        return AdditionalFormContent.objects.filter(pk__in=inherited_additional_content_pks)
 
     @property
     def inherited_tags(self):

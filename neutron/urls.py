@@ -24,6 +24,7 @@ from rest_framework.schemas import get_schema_view
 from accounts.api.urls import router as accounts_router
 from accounts.api.urls import urlpatterns as accounts_url_patterns
 from analytics.api.urls import urlpatterns as analytics_url_patterns
+from billing.api.urls import urlpatterns as billing_url_patterns
 from buyers.api.urls import router as buyers_router
 from buyers.api.urls import urlpatterns as buyer_url_patterns
 from caps.api.urls import router as caps_router
@@ -65,6 +66,7 @@ router.registry.extend(search_router.registry)
 
 api_url_patterns = accounts_url_patterns + \
                    analytics_url_patterns + \
+                   billing_url_patterns + \
                    buyer_url_patterns + \
                    caps_url_patterns + \
                    contract_relation_url_patterns + \
