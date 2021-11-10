@@ -37,8 +37,40 @@ class GeoAddLocationView(GeoView):
     def post(self, request):
         form = GeoAddLocationForm(request.data)
         if form.is_valid():
-            pass
-        return Response(status=400, data=form.errors)
+            geos = form.cleaned_data.get('geos')
+            valid_locations = form.cleaned_data.get('locations') if form.cleaned_data.get(
+                'locations') else form.cleaned_data.get('csv_file')
+            invalid_locations = form.cleaned_data.get('invalid_locations')
+            filtered_locations_to_add = Location.objects.none()
+            found_inherited_locations = Location.objects.none()
+
+            for geo in geos:
+                geo_contract = self.get_geo_contract(geo)
+                if form.cleaned_data.get('nuke_replace'):
+                    geo.locations.clear()
+                    geo_contract.inherit_geos = False
+                    geo_contract.save()
+
+                # Grab inherited locations, find if locations_to_add are in
+                # inherited locations, filter out found locations
+                if form.cleaned_data.get('inherit_geos') or geo_contract.inherit_geos:
+                    geo_contract.inherit_geos = True
+                    geo_contract.save()
+                    inherited_locations, found_inherited_locations, \
+                    filtered_locations_to_add = self.find_inherited_locations(
+                        geo_contract, valid_locations,
+                        filtered_locations_to_add,
+                        found_inherited_locations)
+                elif valid_locations:
+                    filtered_locations_to_add = valid_locations
+
+                # if state locations uploaded to add, grab descendant postals
+                state_descendant_locations = self.get_state_descendant_locations(
+                    filtered_locations_to_add)
+
+                # add both filtered and state descendant locations to geo
+                geo_contract.geo.locations.add(*filtered_locations_to_add)
+                geo_contract.geo.locations.add(*state_descendant_locations)
 
     def find_inherited_locations(self, geo_contract, locations_to_add,
                                  filtered_locations_to_add,
