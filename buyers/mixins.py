@@ -256,23 +256,73 @@ class ContractGeosMixin(models.Model):
             self.geo = Geo.objects.create()
         super(ContractGeosMixin, self).save(*args, **kwargs)
 
-    @property
-    def inherited_locations(self):
-        """
-        Returns queryset of Location objects
-        """
-        contract, class_name = self.get_contract_type()
-        location_pks = contract.get_ancestors(include_self=True).filter(
-            geo__locations__isnull=False).values_list('geo__locations__pk', flat=True)
-        inherited_locations = Location.objects.filter(pk__in=location_pks).annotate(
+    def get_locations(self, class_name, location_pks):
+        locations = Location.objects.filter(pk__in=location_pks).annotate(
             contract_id=models.F('geo__buyercontract__id'),
             contract_name=models.F('geo__buyercontract__name'))
 
         if class_name == 'OfferContract':
-            inherited_locations |= self.geo.locations.annotate(
+            locations |= self.geo.locations.annotate(
                 contract_id=models.F('geo__offercontract__id'),
                 contract_name=models.F('geo__offercontract__name'))
-        return inherited_locations
+        return locations
+
+    @property
+    def family_locations(self):
+        """
+        Check in case a parent contract DOES NOT include a location that a descendant contract does,
+        Descendant contract should still be vendable
+        """
+        if self.inherit_geos:
+            # Not calling get_family() because descendants need OfferContract
+            # locations too, see descendant_locations for more
+            locations = self.inherited_locations
+            locations |= self.descendant_locations
+            return locations
+        # DO NOT inherit geos, only return descendant locations
+        return self.descendant_locations
+
+    @property
+    def descendant_locations(self):
+        """
+        Return all descendant locations, including those found in offer contracts, buyer contracts, and self
+        """
+        contract, class_name = self.get_contract_type()
+        if class_name == 'OfferContract':
+            # Offer contracts do not have descendants, return self.geo.locations
+            location_pks = self.geo.locations.values_list('pk', flat=True)
+            return self.get_locations(class_name, location_pks)
+
+        descendant_contracts = contract.get_descendants(include_self=True)
+        # Add buyer contract descendant location pks
+        location_pks = descendant_contracts.filter(
+            geo__locations__isnull=False).values_list('geo__locations__pk', flat=True)
+        locations = self.get_locations(class_name, location_pks)
+
+        # Add descendant offer contract location pks too
+        buyers_with_descendant_offer_contracts = descendant_contracts.filter(
+            offer_contracts__isnull=False)
+        if buyers_with_descendant_offer_contracts.exists():
+            offer_contract_locations = buyers_with_descendant_offer_contracts.values_list(
+                'offer_contracts__geo__locations__pk', flat=True)
+            # Hard-coding OfferContract on purpose to force correct annotations,
+            # this will always be OfferContract instance
+            locations |= self.get_locations('OfferContract', offer_contract_locations)
+        return locations
+
+    @property
+    def inherited_locations(self):
+        """
+        Returns queryset of Location objects
+        If `inherit_geos` is False, this will only return self.geo.locations
+        """
+        contract, class_name = self.get_contract_type()
+        if self.inherit_geos:
+            location_pks = contract.get_ancestors(include_self=True).filter(
+                geo__locations__isnull=False).values_list('geo__locations__pk', flat=True)
+            return self.get_locations(class_name, location_pks)
+        location_pks = self.geo.locations.values_list('pk', flat=True)
+        return self.get_locations(class_name, location_pks)
 
     @property
     def inherited_location_contracts(self):
@@ -289,7 +339,7 @@ class ContractGeosMixin(models.Model):
         return self.has_location_database(location)
 
     def has_location_database(self, location):
-        location_exists = self.inherited_locations.filter(code=location).exists()
+        location_exists = self.family_locations.filter(code=location).exists()
         if location_exists or not self.inherited_locations.exists():
             return True, []
         return False, [GeoLocationNotFoundException(self, location)]
