@@ -113,7 +113,9 @@ class ContractDeliveriesMixin:
 
 
 class ContractVerticalMixin(models.Model):
-    vertical = models.ForeignKey('contracts.Vertical', on_delete=models.PROTECT)
+    vertical = models.ForeignKey('contracts.Vertical',
+                                 on_delete=models.PROTECT,
+                                 default=1)
 
     class Meta:
         abstract = True

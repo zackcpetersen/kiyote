@@ -1,15 +1,10 @@
-from django.conf import settings
 from django.db import models
-from django.db.models import Count, QuerySet
-from django.db.models.functions import TruncDay, TruncMonth
 from django.db.models.signals import m2m_changed, post_save, pre_save
 from django.dispatch import receiver
 
 from buyers import exceptions as buyer_exceptions
-from caps.mixins import ContractCapsMixin
-from caps.models import Caps
 from contracts import exceptions as contract_exceptions
-from forms.models import BooleanField, Form, OptionField, TextField
+from forms.models import BooleanField, Form, HiddenField, OptionField, TextField
 from geos import constants as geos_constants
 from geos.elastic.elasticsearch_wrapper import ElasticSearchWrapper
 from geos.exceptions import GeoLocationNotFoundException
@@ -28,55 +23,66 @@ from partners.models import Channel
 #     update_elastic_cache(geo.pk)
 
 
-def check_buyer_contract_dupe(instance, field_type):
+def check_buyer_contract_field_duplicate(instance, field_type):
     family = instance.form.buyercontract.get_family()
     duplicate_field = field_type.objects.filter(
         base_field=instance.base_field,
-        form__buyercontract__in=family).first()
-    if duplicate_field and duplicate_field != instance:
+        form__buyercontract__in=family
+    ).exclude(pk=instance.pk)
+    if duplicate_field.exists():
         raise contract_exceptions.ContractDuplicateFieldException(
             instance.form.buyercontract,
-            duplicate_field.form.buyercontract,
-            duplicate_field.base_field.name)
+            duplicate_field.first().form.buyercontract,
+            duplicate_field.first().base_field.name)
 
 
-def check_offer_contract_dupe(instance, field_type):
+def check_offer_contract_field_duplicate(instance, field_type):
     family = instance.form.offercontract.get_family()
     duplicate_field = field_type.objects.filter(
         base_field=instance.base_field,
-        form__offercontract__in=family).first()
-    if duplicate_field and duplicate_field != instance:
+        form__offercontract__in=family
+    ).exclude(pk=instance.pk)
+    if duplicate_field.exists():
         raise contract_exceptions.ContractDuplicateFieldException(
             instance.form.offercontract,
-            duplicate_field.form.offercontract,
-            duplicate_field.base_field.name)
+            duplicate_field.first().form.offercontract,
+            duplicate_field.first().base_field.name)
 
 
 @receiver(pre_save, sender=BooleanField)
 def check_duplicate_boolean_field(sender, instance, **kwargs):
     if hasattr(instance, 'form'):
         if hasattr(instance.form, 'buyercontract'):
-            check_buyer_contract_dupe(instance, BooleanField)
+            check_buyer_contract_field_duplicate(instance, BooleanField)
         elif hasattr(instance.form, 'offercontract'):
-            check_offer_contract_dupe(instance, BooleanField)
+            check_offer_contract_field_duplicate(instance, BooleanField)
 
 
 @receiver(pre_save, sender=OptionField)
 def check_duplicate_option_field(sender, instance, **kwargs):
     if hasattr(instance, 'form'):
         if hasattr(instance.form, 'buyercontract'):
-            check_buyer_contract_dupe(instance, OptionField)
+            check_buyer_contract_field_duplicate(instance, OptionField)
         elif hasattr(instance.form, 'offercontract'):
-            check_offer_contract_dupe(instance, OptionField)
+            check_offer_contract_field_duplicate(instance, OptionField)
 
 
 @receiver(pre_save, sender=TextField)
 def check_duplicate_text_field(sender, instance, **kwargs):
     if hasattr(instance, 'form'):
         if hasattr(instance.form, 'buyercontract'):
-            check_buyer_contract_dupe(instance, TextField)
+            check_buyer_contract_field_duplicate(instance, TextField)
         elif hasattr(instance.form, 'offercontract'):
-            check_offer_contract_dupe(instance, TextField)
+            check_offer_contract_field_duplicate(instance, TextField)
+
+
+@receiver(pre_save, sender=HiddenField)
+def check_duplicate_hidden_field(sender, instance, **kwargs):
+    if hasattr(instance, 'form'):
+        if hasattr(instance.form, 'buyercontract'):
+            check_buyer_contract_field_duplicate(instance, HiddenField)
+        elif hasattr(instance.form, 'offercontract'):
+            check_offer_contract_field_duplicate(instance, HiddenField)
 
 
 @receiver(pre_save, sender=Geo)
@@ -118,6 +124,8 @@ def remove_descendant_buyer_groups(sender, instance, **kwargs):
 
 pre_save.connect(check_duplicate_option_field, sender=OptionField)
 pre_save.connect(check_duplicate_text_field, sender=TextField)
+pre_save.connect(check_duplicate_boolean_field, sender=BooleanField)
+pre_save.connect(check_duplicate_hidden_field, sender=HiddenField)
 pre_save.connect(check_contract_family_locations, sender=Geo)
 pre_save.connect(check_buyer_contract_family_channels, sender='buyers.BuyerContract')
 pre_save.connect(check_ancestor_buyer_group, sender='buyers.BuyerContract')
@@ -136,23 +144,9 @@ class BuyerContractFormMixin(models.Model):
         abstract = True
 
     def save(self, *args, **kwargs):
-        if not self.form:
+        if self.form is None:
             self.form = Form.objects.create()
-            super(BuyerContractFormMixin, self).save(*args, **kwargs)
-        else:
-            super(BuyerContractFormMixin, self).save(*args, **kwargs)
-            self.check_inherited_form_rules()
-
-    def check_inherited_form_rules(self):
-        ancestors = self.get_ancestors()
-        base_form_fields = [field.get_type_field.base_field
-                            for field in self.form.fields.all()]
-        for ancestor in ancestors:
-            for ancestor_field in ancestor.form.fields.all():
-                if ancestor_field.get_type_field.base_field in base_form_fields:
-                    raise buyer_exceptions.ContractDuplicateFieldException(
-                        self, ancestor,
-                        ancestor_field.get_type_field.base_field.name)
+        super(BuyerContractFormMixin, self).save(*args, **kwargs)
 
     def search_form_is_valid(self, data, check_ancestors=True):
         if check_ancestors:
@@ -262,23 +256,73 @@ class ContractGeosMixin(models.Model):
             self.geo = Geo.objects.create()
         super(ContractGeosMixin, self).save(*args, **kwargs)
 
-    @property
-    def inherited_locations(self):
-        """
-        Returns queryset of Location objects
-        """
-        contract, class_name = self.get_contract_type()
-        location_pks = contract.get_ancestors(include_self=True).filter(
-            geo__locations__isnull=False).values_list('geo__locations__pk', flat=True)
-        inherited_locations = Location.objects.filter(pk__in=location_pks).annotate(
+    def get_locations(self, class_name, location_pks):
+        locations = Location.objects.filter(pk__in=location_pks).annotate(
             contract_id=models.F('geo__buyercontract__id'),
             contract_name=models.F('geo__buyercontract__name'))
 
         if class_name == 'OfferContract':
-            inherited_locations |= self.geo.locations.annotate(
+            locations |= self.geo.locations.annotate(
                 contract_id=models.F('geo__offercontract__id'),
                 contract_name=models.F('geo__offercontract__name'))
-        return inherited_locations
+        return locations
+
+    @property
+    def family_locations(self):
+        """
+        Check in case a parent contract DOES NOT include a location that a descendant contract does,
+        Descendant contract should still be vendable
+        """
+        if self.inherit_geos:
+            # Not calling get_family() because descendants need OfferContract
+            # locations too, see descendant_locations for more
+            locations = self.inherited_locations
+            locations |= self.descendant_locations
+            return locations
+        # DO NOT inherit geos, only return descendant locations
+        return self.descendant_locations
+
+    @property
+    def descendant_locations(self):
+        """
+        Return all descendant locations, including those found in offer contracts, buyer contracts, and self
+        """
+        contract, class_name = self.get_contract_type()
+        if class_name == 'OfferContract':
+            # Offer contracts do not have descendants, return self.geo.locations
+            location_pks = self.geo.locations.values_list('pk', flat=True)
+            return self.get_locations(class_name, location_pks)
+
+        descendant_contracts = contract.get_descendants(include_self=True)
+        # Add buyer contract descendant location pks
+        location_pks = descendant_contracts.filter(
+            geo__locations__isnull=False).values_list('geo__locations__pk', flat=True)
+        locations = self.get_locations(class_name, location_pks)
+
+        # Add descendant offer contract location pks too
+        buyers_with_descendant_offer_contracts = descendant_contracts.filter(
+            offer_contracts__isnull=False)
+        if buyers_with_descendant_offer_contracts.exists():
+            offer_contract_locations = buyers_with_descendant_offer_contracts.values_list(
+                'offer_contracts__geo__locations__pk', flat=True)
+            # Hard-coding OfferContract on purpose to force correct annotations,
+            # this will always be OfferContract instance
+            locations |= self.get_locations('OfferContract', offer_contract_locations)
+        return locations
+
+    @property
+    def inherited_locations(self):
+        """
+        Returns queryset of Location objects
+        If `inherit_geos` is False, this will only return self.geo.locations
+        """
+        contract, class_name = self.get_contract_type()
+        if self.inherit_geos:
+            location_pks = contract.get_ancestors(include_self=True).filter(
+                geo__locations__isnull=False).values_list('geo__locations__pk', flat=True)
+            return self.get_locations(class_name, location_pks)
+        location_pks = self.geo.locations.values_list('pk', flat=True)
+        return self.get_locations(class_name, location_pks)
 
     @property
     def inherited_location_contracts(self):
@@ -295,7 +339,7 @@ class ContractGeosMixin(models.Model):
         return self.has_location_database(location)
 
     def has_location_database(self, location):
-        location_exists = self.inherited_locations.filter(code=location).exists()
+        location_exists = self.family_locations.filter(code=location).exists()
         if location_exists or not self.inherited_locations.exists():
             return True, []
         return False, [GeoLocationNotFoundException(self, location)]
@@ -373,7 +417,7 @@ class SisterBrandMixin:
         # grab list of offer ids passed in exclude_sister_brands_by_offer_id
         exclude_sister_brands_by_offer_id = data.get(
             'exclude_sister_brands_by_offer_id')
-        if isinstance(exclude_sister_brands_by_offer_id, QuerySet):
+        if isinstance(exclude_sister_brands_by_offer_id, models.QuerySet):
             exclude_sister_brands_by_offer_id = list(
                 exclude_sister_brands_by_offer_id.values_list('pk', flat=True))
 
