@@ -43,7 +43,8 @@ class GeoForm(forms.Form):
 
 
 class GeoAddLocationForm(GeoForm):
-    geos = forms.ModelMultipleChoiceField(queryset=Geo.objects.all())
+    geos = forms.ModelMultipleChoiceField(queryset=Geo.objects.all(),
+                                          required=True)
     locations = forms.CharField(label='Locations', max_length=None,
                                 required=False)
     csv_file = forms.FileField(max_length=None, required=False)
