@@ -18,6 +18,7 @@ from buyers.response_parsers import BUYER_RESPONSE_PARSERS
 from caps.controllers import ContractCapsCalendarController
 from contracts import constants as contract_constants
 from forms import models as form_models
+from leads.forms import LeadDirectSubmissionForm
 from neutron.controllers.csv_controller import GenerateCSVController
 from neutron.views import ConstantsApiView
 from organizations.models import Domain
@@ -304,12 +305,19 @@ class FpiDownloadView(views.APIView):
                 formatted_fields.append(field_values)
         return formatted_fields
 
+    @staticmethod
+    def format_required_fields():
+        form = LeadDirectSubmissionForm()
+        form_fields = [field for field in form.fields]
+        return ['Required Fields for all submits:'] + form_fields
+
     def fpi_csv(self, contract_fields, contract):
         # TODO domain may have to change
+        required_fields = self.format_required_fields()
         posting_url = '{}/api/direct-submit/'.format(Domain.objects.get(is_primary=True).domain)
         rows = [['Post URL', posting_url], [''],
                 ['Please request campaign code from account executive'], [''],
-                ['Required Fields for all submits:', 'email', 'campaign', 'offer_contract'], ['']]
+                required_fields, ['']]
         for fields_and_locations in contract_fields:
             for header, items in fields_and_locations.items():
                 if items:

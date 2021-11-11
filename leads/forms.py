@@ -4,6 +4,8 @@ from django.forms.utils import ErrorDict
 from buyers.models import Offer, OfferContract
 from leads import constants as lead_constants
 from leads import models as lead_models
+from locations import constants as location_constants
+from locations.models import Location
 from partners.models import Campaign
 from search.models import ParentSearch
 
@@ -12,11 +14,16 @@ class LeadDirectSubmissionForm(forms.Form):
     offer_contract = forms.ModelChoiceField(queryset=OfferContract.objects.all())
     campaign = forms.ModelChoiceField(queryset=Campaign.objects.all(), to_field_name='code')
     email = forms.EmailField()
+    postal_code = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(
+        scope=location_constants.SCOPE_POSTAL_CODE), to_field_name='code')
 
     def clean_offer_contract(self):
         offer_contract = self.cleaned_data.get('offer_contract')
         self.cleaned_data['offer'] = offer_contract.offer
         return offer_contract
+
+    def clean_postal_code(self):
+        return self.cleaned_data.get('postal_code').first()
 
     def custom_clean(self):
         """
@@ -26,7 +33,8 @@ class LeadDirectSubmissionForm(forms.Form):
             **self.cleaned_data,
             'offer_contract': self.cleaned_data.get('offer_contract').id,
             'campaign': self.cleaned_data.get('campaign').code,
-            'offer': self.cleaned_data.get('offer').id}
+            'offer': self.cleaned_data.get('offer').id,
+            'postal_code': self.cleaned_data.get('postal_code').code}
 
 
 class LeadSubmitForm(forms.Form):

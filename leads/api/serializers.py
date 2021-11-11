@@ -220,12 +220,17 @@ class LeadDataSerializer(serializers.Serializer):
     offer_hash = serializers.CharField(required=False)
     offer = OfferSerializer(required=False)
     external_search = IntegrationSearchSerializer(required=False)
+    postal_code = serializers.SerializerMethodField()
     lead_data = serializers.DictField(required=False)
 
     def get_parent_search(self, lead_data):
         parent_search = lead_data.get('search_id')
         if parent_search:
             return ParentSearchSerializer(parent_search).data
+
+    def get_postal_code(self, lead_data):
+        postal = lead_data.get('postal_code')
+        return postal.code
 
 
 class LookUpByPhoneSerializer(serializers.ModelSerializer):
