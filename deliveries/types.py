@@ -79,6 +79,7 @@ class RawJsonHttpPostDelivery(HttpPostDelivery):
 
 class EmailDelivery(BaseDelivery):
     def deliver(self):
+        self.lead_data = self.preprocess()
         subject = self.delivery.headers.get('subject', '{} Lead'.format(self.delivery.buyer_contract.name))
         content = self.prepare_body(self.lead_data)
         self.request = 'To: {0}\nSubject: {1}\n{2}'.format(self.target, subject, content)
