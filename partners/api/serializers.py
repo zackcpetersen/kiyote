@@ -63,27 +63,24 @@ class CampaignCodeAlternateIdSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class PartnerContractSerializer(serializers.ModelSerializer):
-    client_data = serializers.SerializerMethodField()
+class PartnerContractBaseSerializer(serializers.ModelSerializer):
     caps = CapsSerializer(read_only=True)
     children = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
     campaigns = serializers.SerializerMethodField()
-    ancestors = serializers.SerializerMethodField()
-    alternate_ids = serializers.SerializerMethodField()
-    inherited_tags = TagSerializer(many=True, read_only=True)
 
     class Meta:
         model = PartnerContract
         exclude = ['lft', 'rght', 'tree_id', 'level']
 
     def get_campaigns(self, partner_contract):
-        return Campaign.objects.filter(
-            contract=partner_contract
-        ).distinct().values_list('pk', flat=True)
+        return partner_contract.campaign_set.values_list('pk',flat=True)
 
-    def get_ancestors(self, contract):
-        # Returns a DESCENDING list of contract ancestors
-        return PartnerIdNameSerializer(contract.get_ancestors(), many=True).data
+
+class PartnerContractSerializer(PartnerContractBaseSerializer):
+    client_data = serializers.SerializerMethodField()
+    inherited_tags = TagSerializer(many=True, read_only=True)
+    alternate_ids = serializers.SerializerMethodField()
+    ancestors = serializers.SerializerMethodField()
 
     def get_client_data(self, contract):
         return PartnerIdNameSlugSerializer(contract.client).data
@@ -91,6 +88,10 @@ class PartnerContractSerializer(serializers.ModelSerializer):
     def get_alternate_ids(self, contract):
         return CampaignCodeAlternateIdSerializer(contract.get_alternate_ids(),
                                                  many=True).data
+
+    def get_ancestors(self, contract):
+        # Returns a DESCENDING list of contract ancestors
+        return PartnerIdNameSerializer(contract.get_ancestors(), many=True).data
 
 
 class PartnerContractStatusSerializer(serializers.ModelSerializer):
