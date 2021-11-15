@@ -1,15 +1,21 @@
 from django.core.mail import send_mail
 from django.conf import settings
 
+from rest_framework.response import Response
+
 
 class EmailController:
     @staticmethod
     def send_email(subject, content, recipients):
-        send_mail(subject, content,
-                  settings.DEFAULT_FROM_EMAIL,
-                  recipients,  # Must be a [LIST] of emails
-                  auth_user=settings.DEFAULT_FROM_EMAIL,
-                  auth_password=settings.EMAIL_HOST_PASSWORD)
+        try:
+            email_request = send_mail(subject, content,
+                                      settings.DEFAULT_FROM_EMAIL,
+                                      recipients,  # Must be a [LIST] of emails
+                                      auth_user=settings.DEFAULT_FROM_EMAIL,
+                                      auth_password=settings.EMAIL_HOST_PASSWORD)
+            return email_request
+        except Exception as e:
+            return e
 
     @staticmethod
     def create_rand_pass_content(user, password):

@@ -101,24 +101,24 @@ class ContractDeliveriesMixin:
     """
     Only to be used with Buyer and Api Integration Contracts
     """
+
     def attempt_deliveries(self, lead_data):
         class_name = self.__class__.__name__
-        if class_name in ['BuyerContract', 'ApiIntegrationContract']:
-            output_deliveries = []
-            ancestor_deliveries = self.get_ancestors(ascending=True, include_self=True).filter(
-                deliveries__isnull=False).values_list('deliveries__pk', flat=True)
 
-            if class_name == 'BuyerContract':
-                deliveries = BuyerDelivery.objects.filter(pk__in=ancestor_deliveries).order_by('order')
-            else:
-                deliveries = IntegrationDelivery.objects.filter(pk__in=ancestor_deliveries).order_by('order')
+        output_deliveries = []
+        ancestor_deliveries = self.get_ancestors(ascending=True, include_self=True).filter(
+            deliveries__isnull=False).values_list('deliveries__pk', flat=True)
 
-            for delivery in deliveries:
-                testing = True if delivery.get_delivery_contract.inherited_status == contract_constants.STATUS_TESTING else False
-                delivery_instance = eval(delivery.type)(lead_data, delivery, testing=testing)
-                output_deliveries.append(delivery_instance.deliver())
-            return output_deliveries
-        raise NotImplementedError('Deliveries mixin can only be used on Buyer and Api Integration Contracts')
+        if class_name == 'BuyerContract':
+            deliveries = BuyerDelivery.objects.filter(pk__in=ancestor_deliveries).order_by('order')
+        else:
+            deliveries = IntegrationDelivery.objects.filter(pk__in=ancestor_deliveries).order_by('order')
+
+        for delivery in deliveries:
+            testing = True if delivery.get_delivery_contract.inherited_status == contract_constants.STATUS_TESTING else False
+            delivery_instance = eval(delivery.type)(lead_data, delivery, testing=testing)
+            output_deliveries.append(delivery_instance.deliver())
+        return output_deliveries
 
 
 class ContractVerticalMixin(models.Model):
