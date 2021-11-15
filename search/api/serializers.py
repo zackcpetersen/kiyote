@@ -1,8 +1,9 @@
 from rest_framework import serializers
 
 from buyers.models import Offer
-from forms.api.serializers import AdditionalFormContentSerializer, FormSerializer, FieldRelatedField
-from forms.models import AdditionalFormContent, Field, Form
+from forms.api.serializers import AdditionalFormContentSerializer, FormSerializer, \
+    FieldRelatedField, HiddenFieldSerializer
+from forms.models import AdditionalFormContent, Field, Form, HiddenField
 from leads.forms import LeadDirectSubmissionForm
 from integrations.api.serializers import IntegrationSearchSerializer
 from neutron.utils import hash_obj
@@ -217,19 +218,55 @@ class SearchProductRelatedSerializer(serializers.Serializer):
 
 
 class SearchFormRelatedSerializer(serializers.Serializer):
+    def __init__(self, *args, lead_data=None, **kwargs):
+        super(SearchFormRelatedSerializer, self).__init__(*args, **kwargs)
+        self.lead_data = lead_data
+
     custom_questions = serializers.SerializerMethodField()
 
     def get_custom_questions(self, forms):
         inherited_fields = Field.objects.none()
         additional_form_content = AdditionalFormContent.objects.none()
+        temp_hidden_fields = {'fields': [], 'mappings': []}
         for form in forms:
-            inherited_fields |= form.get_inherited_fields
+            initial_inherited_fields = form.get_inherited_fields
+            if initial_inherited_fields.exists():
+                inherited_fields |= self.create_hidden_fields(initial_inherited_fields, form, temp_hidden_fields)
             additional_form_content |= form.get_inherited_additional_form_content
 
         fields = FieldRelatedField(inherited_fields.distinct(), many=True).data
+        hidden_fields = HiddenFieldSerializer(temp_hidden_fields['fields'], many=True).data
         additional_content = AdditionalFormContentSerializer(additional_form_content.distinct(), many=True).data
 
-        return fields + additional_content
+        return fields + hidden_fields + additional_content
+
+    def create_hidden_fields(self, inherited_fields, form, temp_hidden_fields):
+        """
+        This method exists in an attempt to remove duplicate custom questions from being returned in search.
+        i.e. Custom form fields (related to an offer or buyer contract) that are also present in the search
+        form (email, phone, postal_code, etc..).
+        These custom form fields will still need to exist for direct submit and view offer on site, but we
+        do not want to ask the user to fill out duplicate info twice during search. We are using base_field
+        names to find and remove these duplicates.
+
+        Base field names MUST MATCH the search form or this will not work.
+        # TODO script to create base fields for required fields (email, phone, postal, etc..)
+        """
+        for field in inherited_fields:
+            base_field_name = field.get_type_field.base_field_name
+            field_value = self.lead_data.get(base_field_name)
+            field_mapping = field.mapping
+            if field_value and field_mapping not in temp_hidden_fields['mappings']:
+                # Intentionally NOT calling .objects.create()
+                # DO NOT SAVE to the database, this is a TEMPORARY field
+                temp_hidden_field = HiddenField(
+                    form=form, mapping=field_mapping,
+                    value=field_value, type='hidden',
+                    required=True)
+                temp_hidden_fields['fields'].append(temp_hidden_field)
+                temp_hidden_fields['mappings'].append(field_mapping)
+
+        return inherited_fields.exclude(mapping__in=temp_hidden_fields['mappings'])
 
 
 class SearchAPISerializer(serializers.Serializer):
@@ -260,9 +297,10 @@ class SearchAPISerializer(serializers.Serializer):
     id = serializers.IntegerField()
     offers = serializers.SerializerMethodField()
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, lead_data=None, **kwargs):
         super(SearchAPISerializer, self).__init__(*args, **kwargs)
         # Including this for `save_internal_results()` in search view
+        self.lead_data = lead_data or {}
         self.internal_offers = []
         self.offer_hashes = {}
 
@@ -306,8 +344,8 @@ class SearchAPISerializer(serializers.Serializer):
                         **dict(SearchFormRelatedSerializer(Form.objects.filter(
                             pk__in=brand.productgroup_set.filter(
                                 product__offer__in=vendable_offer_list, brand=brand
-                            ).distinct().values_list('product__offer__contract__form__pk', flat=True))
-                        ).data),
+                            ).distinct().values_list('product__offer__contract__form__pk', flat=True)),
+                            lead_data=self.lead_data).data),
                         'tags': list(offer.contract.inherited_tags.values_list('name', flat=True))
                     })
             else:
