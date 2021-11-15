@@ -300,7 +300,7 @@ class SearchAPISerializer(serializers.Serializer):
     def __init__(self, *args, lead_data=None, **kwargs):
         super(SearchAPISerializer, self).__init__(*args, **kwargs)
         # Including this for `save_internal_results()` in search view
-        self.lead_data = lead_data if lead_data else {}
+        self.lead_data = lead_data or {}
         self.internal_offers = []
         self.offer_hashes = {}
 
