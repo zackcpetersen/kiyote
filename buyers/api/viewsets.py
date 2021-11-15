@@ -308,8 +308,8 @@ class FpiDownloadView(views.APIView):
     @staticmethod
     def format_required_fields():
         form = LeadDirectSubmissionForm()
-        form_fields = [field for field in form.fields]
-        return ['Required Fields for all submits:'] + form_fields
+        form_fields = form.fields.keys()
+        return ['Required Fields for all submits:'] + list(form_fields)
 
     def fpi_csv(self, contract_fields, contract):
         # TODO domain may have to change
