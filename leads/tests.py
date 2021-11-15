@@ -24,6 +24,8 @@ from leads import exceptions as lead_exceptions
 from leads.forms import LeadDirectSubmissionForm
 from leads.models import CapTransaction, DeliveryTransaction, Lead, Reason, RegexPiece, ReasonMapping
 from leads.stages import *
+from locations.constants import SCOPE_POSTAL_CODE
+from locations.models import Location
 from neutron.test_utils import MockRequest
 from partners.models import Campaign, PartnerContract, PricingTier, PricingTierGroup
 from products.models.core_models import Brand, Product, ProductGroup
@@ -132,6 +134,8 @@ class LeadTests(TenantTestCase):
                 'submit_data': {'email': 'integration@contract.com'}
             }
         )
+
+        self.location_84102 = Location.objects.create(name='84102', code='84102', scope=SCOPE_POSTAL_CODE)
 
         self.user = User.objects.create_user(email='caps-test@gmail.com',
                                              first_name='zack',
@@ -578,9 +582,11 @@ class LeadTests(TenantTestCase):
 
     def test_direct_submission_lead_stage_controller(self):
         mock_request_data = QueryDict('', mutable=True)
+        postal = self.location_84102.code
         mock_request_data.update({'offer_contract': self.offer_contract.pk,
                                   'campaign': self.campaign.code,
-                                  'email': 'testingemail@gmail.com'})
+                                  'email': 'testingemail@gmail.com',
+                                  'postal_code': postal})
         request = MockRequest(data=mock_request_data, headers={})
         form = LeadDirectSubmissionForm(request.data)
         self.assertTrue(form.is_valid())
@@ -591,7 +597,8 @@ class LeadTests(TenantTestCase):
         lead_data = {'offer_contract': mock_request_data['offer_contract'],
                      'campaign': mock_request_data['campaign'],
                      'email': mock_request_data['email'],
-                     'offer': self.offer_contract.offer.pk}
+                     'offer': self.offer_contract.offer.pk,
+                     'postal_code': postal}
         self.assertEqual(new_lead.data['submit_data'], lead_data)
         self.assertEqual(controller.synchronous_stage_order, lead_constants.INTERNAL_SYNCHRONOUS_ORDER)
         self.assertEqual(controller.async_stage_order, lead_constants.INTERNAL_ASYNCHRONOUS_ORDER)
