@@ -1,5 +1,7 @@
 from django import forms
 
+import re
+
 from geos import exceptions as geo_exceptions
 from geos.models import Geo
 from geos.views import GeoCsvHandler
@@ -9,28 +11,25 @@ from locations.models import Location
 
 class GeoForm(forms.Form):
     def clean_locations(self, csv_locations=None):
-        form_locations = csv_locations if csv_locations else self.cleaned_data.get('locations')
+        locations = csv_locations or self.cleaned_data.get('locations')
         self.cleaned_data['invalid_locations'] = []
-        if form_locations:
-            converted_locations_delimiters = form_locations.replace("\n", ",")
-            location_codes = [loc.strip() for loc in
-                              converted_locations_delimiters.split(',')]
+        if locations:
+            all_locations = re.split(',|\n', locations)
             invalid_scopes = Location.objects.filter(
-                code__in=location_codes, scope__in=[
+                code__in=all_locations, scope__in=[
                     location_constants.SCOPE_PLANET,
                     location_constants.SCOPE_COUNTRY,
                     location_constants.SCOPE_CITY
                 ]).values_list('code', flat=True).order_by('code')
-            if invalid_scopes:
+            if invalid_scopes.exists():
                 raise geo_exceptions.GeoAddLocationByInvalidScopeException(
-                    list(invalid_scopes))
+                    invalid_scopes)
 
-            # Subtracting two sets to get difference and find invalid locations
-            valid_locations = Location.objects.filter(
-                code__in=location_codes).distinct()
-            invalid_location_codes = set(location_codes) - set(
-                valid_locations.values_list('code', flat=True))
-            self.cleaned_data['invalid_locations'] = invalid_location_codes if invalid_location_codes else []
+            valid_locations = Location.objects.filter(code__in=all_locations)
+            invalid_location_codes = list(set(all_locations) - set(
+                valid_locations.values_list('code', flat=True)))
+            self.cleaned_data['invalid_locations'] = invalid_location_codes
+
             if valid_locations:
                 return valid_locations
 
@@ -43,8 +42,8 @@ class GeoForm(forms.Form):
 
 
 class GeoAddLocationForm(GeoForm):
-    geos = forms.ModelMultipleChoiceField(queryset=Geo.objects.all(),
-                                          required=True)
+    geo = forms.ModelChoiceField(queryset=Geo.objects.all(),
+                                 required=True)
     locations = forms.CharField(label='Locations', max_length=None,
                                 required=False)
     csv_file = forms.FileField(max_length=None, required=False)
@@ -61,14 +60,11 @@ class GeoAddLocationForm(GeoForm):
             self.add_error('locations', msg)
             self.add_error('csv_file', msg)
         elif not locations and not csv_file and not self.data.get('locations') and not self.data.get('csv_file'):
-            if self.cleaned_data.get('inherit_geos'):
-                return self.cleaned_data
-            else:
-                msg = forms.ValidationError(
-                    'Must pass one of following: {}'.format(
-                        ['locations', 'csv_file']))
-                self.add_error('locations', msg)
-                self.add_error('csv_file', msg)
+            msg = forms.ValidationError(
+                'Must pass one of following: {}'.format(
+                    ['locations', 'csv_file']))
+            self.add_error('locations', msg)
+            self.add_error('csv_file', msg)
         else:
             return self.cleaned_data
 
