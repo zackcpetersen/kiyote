@@ -40,7 +40,7 @@ class AnalyticsTests(TenantTestCase):
         self.campus_secondary = None
         self.brand_main = None
         self.brand_secondary = None
-        self.start_date = datetime.datetime.now(tz=pytz.UTC) - datetime.timedelta(days=30)
+        self.start_date = datetime.datetime.now(tz=pytz.UTC) - datetime.timedelta(days=5)
         self.date_start = self.start_date.strftime('%Y-%m-%d')
         self.end_date = datetime.datetime.now(tz=pytz.UTC)
         seed(1)
@@ -79,8 +79,8 @@ class AnalyticsTests(TenantTestCase):
         self.dashboard_integration_url = '/api/dashboard/integration-contracts/'
 
         self.expected_dashboard_totals = {
-            'lead_count': 1470,
-            'sold_count': 1470,
+            'lead_count': 245,
+            'sold_count': 245,
             'revenue': 1085,
             'margin': 810,
             'payout': 75,
@@ -102,13 +102,13 @@ class AnalyticsTests(TenantTestCase):
         expected_descendant_payout = descendant_lead_filter.filter(payout__isnull=False).aggregate(
             Sum('payout', distinct=True)).get('payout__sum')
         expected_partner_contract = {
-            'lead_count': 210,
-            'sold_count': 210,
-            'revenue': 1085,
-            'margin': 810,
+            'lead_count': 35,
+            'sold_count': 35,
+            'revenue': 809,
+            'margin': 483,
             'payout': 75,
             'scrub_rate': '0.00',
-            'margin_percent': '0.75',
+            'margin_percent': '0.60',
             'name': 'Education Dynamics',
             'id': self.partner_contract.id,
             'parent': None,
@@ -147,13 +147,13 @@ class AnalyticsTests(TenantTestCase):
         expected_descendant_payout = descendant_lead_filter.filter(payout__isnull=False).aggregate(
             Sum('payout', distinct=True)).get('payout__sum')
         expected_buyer_contract = {
-            'lead_count': 210,
-            'sold_count': 210,
-            'revenue': 1085,
-            'margin': 810,
+            'lead_count': 35,
+            'sold_count': 35,
+            'revenue': 719,
+            'margin': 564,
             'payout': 75,
             'scrub_rate': '0.00',
-            'margin_percent': '0.75',
+            'margin_percent': '0.78',
             'name': 'UEI',
             'id': self.buyer_contract.id,
             'parent': None,
@@ -392,7 +392,7 @@ class AnalyticsTests(TenantTestCase):
         lead_ids = Lead.objects.filter(pk__range=(1, 4))
         all_leads = list(lead_emails.union(lead_ids).values_list('id', flat=True).order_by('id'))
 
-        lead_emails_invalid = list(lead_emails.values_list('data__email', flat=True))
+        lead_emails_invalid = list(lead_emails.values_list('data__lead_data__email', flat=True))
         lead_emails_invalid.extend(['yoyo@yahoo.com', 'suhhdude@aol.net'])
 
         lead_ids_invalid = list(lead_ids.values_list('id', flat=True))
@@ -446,8 +446,8 @@ class AnalyticsTests(TenantTestCase):
 
         self.c.force_login(non_admin_user)
         partner_response = self.analytics_endpoint(self.partner_client_url, {'start_date': self.date_start})
-        partner_expected = {'lead_count': 1470,
-                            'sold_count': 1470,
+        partner_expected = {'lead_count': 245,
+                            'sold_count': 245,
                             'revenue': 1085,
                             'margin': 810,
                             'payout': 75,
@@ -682,16 +682,18 @@ class AnalyticsTests(TenantTestCase):
                         payout=payout,
                         margin=margin,
                         data={
-                            'email': email,
-                            'first_name': choice(first_names),
-                            'last_name': choice(last_names),
-                            'address': address,
-                            'city': choice(cities),
-                            'state': choice(states),
-                            'postal_code': randint(11111, 99999),
-                            'phone': randint(1111111111, 9999999999),
-                            'year_birth': randint(1978, 2006),
-                            'hs_grad_year': randint(1995, 2021)
+                            'lead_data': {
+                                'email': email,
+                                'first_name': choice(first_names),
+                                'last_name': choice(last_names),
+                                'address': address,
+                                'city': choice(cities),
+                                'state': choice(states),
+                                'postal_code': randint(11111, 99999),
+                                'phone': randint(1111111111, 9999999999),
+                                'year_birth': randint(1978, 2006),
+                                'hs_grad_year': randint(1995, 2021)
+                            }
                         },
                         campaign=campaign,
                         offer=offer_contract.offer,
