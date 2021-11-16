@@ -30,13 +30,15 @@ class SearchView(views.APIView):
                 # Get Top Level Buyer_Contracts that are active
                 parent_buyer_contracts = BuyerContract.objects.filter(
                     parent__isnull=True, status=contract_constants.STATUS_ACTIVE)
+                # Check Internal and Api Offers
                 internal_offers, exceptions = self.find_internal_offers(vertical_form, parent_buyer_contracts)
                 api_offers, api_exceptions = self.find_api_offers(vertical_form, parent_search)
                 results = copy.deepcopy(integration_constants.API_STANDARDIZED_RESPONSE_TEMPLATE)
                 results['id'] = parent_search.pk
                 results['offers'].extend(internal_offers)
                 results['offers'].extend(api_offers)
-                serializer = search_serializers.SearchAPISerializer(results)
+                serializer = search_serializers.SearchAPISerializer(results, lead_data=vertical_form.custom_clean())
+                # Need to call serializer.data BEFORE passing the serializer into self.save_internal_results
                 response_data = serializer.data
                 if internal_offers:
                     self.save_internal_results(parent_search, serializer)

@@ -134,6 +134,7 @@ setup(
         "future==0.18.2; python_version >= '2.6' and python_version not in '3.0, 3.1, 3.2, 3.3'",
         "humanize==3.1.0",
         "idna==2.10; python_version >= '2.7' and python_version not in '3.0, 3.1, 3.2, 3.3'",
+        "ipython==7.28.0",
         "kombu==5.0.2; python_version >= '3.6'",
         "pillow==8.0.0",
         "pipenv==2020.8.13",

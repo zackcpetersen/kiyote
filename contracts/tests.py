@@ -80,11 +80,13 @@ class ContractTests(TenantTestCase):
         self.partner_contract = PartnerContract.objects.create(
             client=self.client,
             name='PC Main',
-            pricing_tier_group=self.tier_group
+            pricing_tier_group=self.tier_group,
+            vertical=self.vertical
         )
         self.partner_contract_secondary = PartnerContract.objects.create(
             client=self.client,
-            name='PC Secondary'
+            name='PC Secondary',
+            vertical=self.vertical
         )
 
         # Create Integration Contracts
@@ -586,7 +588,8 @@ class ContractTests(TenantTestCase):
 
         self.assertEqual(copy_request.json(), response_data)
         # Copy partner contract suppression to other buyer contract
-        new_partner_contract = PartnerContract.objects.create(client=self.client, name='PC Main')
+        new_partner_contract = PartnerContract.objects.create(
+            client=self.client, name='PC Main', vertical=self.vertical)
         contract_relation_caps = Caps.objects.create()
         new_contract_relation = ContractRelation.objects.create(partner_contract=new_partner_contract,
                                                                 buyer_contract=self.buyer_contract,
@@ -708,17 +711,20 @@ class ContractTests(TenantTestCase):
     def test_partner_contract_inherited_tags(self):
         sky_partner = PartnerContract.objects.create(
             client=self.client,
-            name="sky"
+            name="sky",
+            vertical=self.vertical
         )
         ground_partner = PartnerContract.objects.create(
             client=self.client,
             name="ground",
-            parent=sky_partner
+            parent=sky_partner,
+            vertical=self.vertical
         )
         underground_partner = PartnerContract.objects.create(
             client=self.client,
             name="underground",
-            parent=ground_partner
+            parent=ground_partner,
+            vertical=self.vertical
         )
         self.add_tags((self.tag0, self.tag1), (sky_partner,))
         self.add_tags((self.tag2, self.tag3), (ground_partner,))
@@ -794,7 +800,8 @@ class ContractTests(TenantTestCase):
         PartnerContract.objects.create(
             client=self.client,
             name='I am n3rdn1nja try and delete me',
-            channel=partner_contract_channel
+            channel=partner_contract_channel,
+            vertical=self.vertical
         )
         with self.assertRaises(ProtectedObjectDeleteException):
             partner_contract_channel.delete()
