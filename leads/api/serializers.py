@@ -4,6 +4,7 @@ from buyers.api.serializers import OfferSerializer
 from deliveries.api.serializers import DeliveryRelatedSerializer
 from integrations.api.serializers import IntegrationSearchSerializer
 from leads import models as lead_models
+from locations.models import Location
 from search.api.serializers import ParentSearchSerializer
 
 
@@ -229,8 +230,11 @@ class LeadDataSerializer(serializers.Serializer):
             return ParentSearchSerializer(parent_search).data
 
     def get_postal_code(self, lead_data):
-        postal = lead_data.get('postal_code')
-        return postal.code
+        postal = (lead_data.get('lead_data', {})).get('postal_code')
+        # Postal can be either str or Location instance
+        if isinstance(postal, Location):
+            return postal.code
+        return postal
 
 
 class LookUpByPhoneSerializer(serializers.ModelSerializer):
