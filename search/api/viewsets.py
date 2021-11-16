@@ -38,9 +38,11 @@ class SearchView(views.APIView):
                 results['offers'].extend(internal_offers)
                 results['offers'].extend(api_offers)
                 serializer = search_serializers.SearchAPISerializer(results, lead_data=vertical_form.custom_clean())
+                # Need to call serializer.data BEFORE passing the serializer into self.save_internal_results
+                response_data = serializer.data
                 if internal_offers:
                     self.save_internal_results(parent_search, serializer)
-                return Response(status=200, data=serializer.data)
+                return Response(status=200, data=response_data)
             return Response(status=400, data=vertical_form.errors)
         return Response(status=400, data=form.errors)
 
