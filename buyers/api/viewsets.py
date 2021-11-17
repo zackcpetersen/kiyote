@@ -40,7 +40,7 @@ class OfferContractViewSet(viewsets.ModelViewSet):
     """
     permission_classes = [IsAdmin]
 
-    queryset = OfferContract.objects.all()
+    queryset = OfferContract.objects.all().prefetch_related()
     serializer_class = OfferContractSerializer
 
 
