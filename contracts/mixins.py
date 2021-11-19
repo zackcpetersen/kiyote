@@ -5,6 +5,7 @@ from django.dispatch import receiver
 from buyers.exceptions import ContractIsBelowMinimumRpl
 from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
+from deliveries.models import BuyerDelivery, IntegrationDelivery
 from forms.models import Field, Form, InjectedField
 
 # LEAVE IMPORTED TYPES EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
@@ -103,20 +104,27 @@ class ContractDeliveriesMixin:
 
     def attempt_deliveries(self, lead_data):
         class_name = self.__class__.__name__
-        if class_name in ['BuyerContract', 'ApiIntegrationContract']:
-            deliveries = []
-            for ancestor in self.get_ancestors(ascending=True, include_self=True):
-                if ancestor.deliveries.exists():
-                    for delivery in ancestor.deliveries.all().order_by('order'):
-                        testing = True if ancestor.inherited_status == contract_constants.STATUS_TESTING else False
-                        delivery_instance = eval(delivery.type)(lead_data, delivery, testing=testing)
-                        deliveries.append(delivery_instance.deliver())
-            return deliveries
-        raise NotImplementedError('Deliveries mixin can only be used on Buyer and Api Integration Contracts')
+
+        output_deliveries = []
+        ancestor_deliveries = self.get_ancestors(ascending=True, include_self=True).filter(
+            deliveries__isnull=False).values_list('deliveries__pk', flat=True)
+
+        if class_name == 'BuyerContract':
+            deliveries = BuyerDelivery.objects.filter(pk__in=ancestor_deliveries).order_by('order')
+        else:
+            deliveries = IntegrationDelivery.objects.filter(pk__in=ancestor_deliveries).order_by('order')
+
+        for delivery in deliveries:
+            testing = True if delivery.get_delivery_contract.inherited_status == contract_constants.STATUS_TESTING else False
+            delivery_instance = eval(delivery.type)(lead_data, delivery, testing=testing)
+            output_deliveries.append(delivery_instance.deliver())
+        return output_deliveries
 
 
 class ContractVerticalMixin(models.Model):
-    vertical = models.ForeignKey('contracts.Vertical', on_delete=models.PROTECT)
+    vertical = models.ForeignKey('contracts.Vertical',
+                                 on_delete=models.PROTECT,
+                                 default=1)
 
     class Meta:
         abstract = True

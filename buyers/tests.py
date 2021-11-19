@@ -7,7 +7,7 @@ from django_tenants.test.client import TenantClient
 
 from accounts.models import User
 from buyers import exceptions as buyer_exceptions
-from buyers.models import BuyerContract, BuyerGroup, Offer, OfferUrl, \
+from buyers.models import BuyerContract, BuyerGroup, Offer, \
     OfferContract, Portal
 from caps.models import MonthCap, DayCap, Caps
 from clients.models import Client as ClientModel
@@ -89,11 +89,13 @@ class BuyerContractTests(TenantTestCase):
         self.partner_contract = PartnerContract.objects.create(
             client=self.client,
             name='PC Main',
-            pricing_tier_group=self.tier_group
+            pricing_tier_group=self.tier_group,
+            vertical=self.vertical
         )
         self.partner_contract_secondary = PartnerContract.objects.create(
             client=self.client,
-            name='PC Secondary'
+            name='PC Secondary',
+            vertical=self.vertical
         )
 
         # Create Contract Relations
@@ -528,16 +530,6 @@ class BuyerContractTests(TenantTestCase):
             self.buyer_contract_child.channel = channel
             self.buyer_contract_child.save()
 
-    def test_offer_url_create(self):
-        data = {
-            'buyer_contract': self.buyer_contract.pk,
-            'website_url': 'www.google.com',
-            'offer_uri': '/offer/{offer_id}/?campaign_code={campaign_code}'
-        }
-        self.c.post(self.offer_url_url, data)
-        offer_url = OfferUrl.objects.last()
-        self.assertEqual(offer_url.full_offer_url,
-                         self.buyer_contract.offer_url_template)
 
     def test_buyer_contract_form(self):
         base_field = BaseTextField.objects.create(
@@ -776,7 +768,7 @@ class BuyerContractTests(TenantTestCase):
         # Check that offer_urls are returned correctly in OfferContractSerializer
         response = self.c.get('{}{}/'.format(self.offer_contract_url, self.offer_contract.id),
                               content_type='application/json')
-        offer_contract_expected_urls = [{"name":portal_expected_name, "offer_url": portal_expected_url}]
+        offer_contract_expected_urls = [{"name":portal_expected_name, "base_url": self.portal.base_url, "url": portal_expected_url}]
         self.assertEqual(response.json().get('offer_urls'), offer_contract_expected_urls)
 
     def update_contract_status(self, contract, status):
@@ -806,5 +798,59 @@ class BuyerContractTests(TenantTestCase):
                                                       name='Grand Child Contract',
                                                       parent=child_contract,
                                                       vertical=self.vertical)
-        self.assertEqual(child_contract.inherited_rpl, round(parent_contract.rpl,2))
-        self.assertEqual(grand_child_contract.inherited_rpl, round(parent_contract.rpl,2))
+        self.assertEqual(child_contract.inherited_rpl, round(parent_contract.rpl, 2))
+        self.assertEqual(grand_child_contract.inherited_rpl, round(parent_contract.rpl, 2))
+
+    def test_has_location_database(self):
+        code_84102 = '84102'
+        code_84116 = '84116'
+        code_90210 = '90210'
+        location_84102 = Location.objects.create(code=code_84102)
+        location_84116 = Location.objects.create(code=code_84116)
+        location_90210 = Location.objects.create(code=code_90210)
+
+        self.buyer_contract.geo.locations.add(location_90210)
+
+        child_buyer = BuyerContract.objects.create(
+            client=self.client,
+            name='Home Workouts',
+            vertical=self.vertical,
+            parent=self.buyer_contract)
+        child_buyer.geo.locations.add(location_84102)
+
+        has_location, exceptions = child_buyer.has_location(code_84102)
+        self.assertTrue(has_location)
+
+        child_offer = OfferContract.objects.create(
+            client=self.client, name='Secondary Offer',
+            parent=child_buyer,
+            offer_data={'product_id': self.product_secondary.id})
+        child_offer.geo.locations.add(location_84116)
+
+        # test that child buyer has location returns true for location in descendants,
+        #  not in current geo or inheritance
+        has_location, exceptions = child_buyer.has_location(code_84116)
+        self.assertTrue(has_location)
+        has_location, exceptions = child_buyer.has_location(code_90210)
+        self.assertTrue(has_location)
+
+        # make sure inherit_geos=False is working
+        child_buyer.inherit_geos = False
+        child_buyer.save()
+        has_location, exceptions = child_buyer.has_location(code_90210)
+        self.assertFalse(has_location)
+
+        child_offer.inherit_geos = False
+        child_offer.save()
+        has_location, exceptions = child_offer.has_location(code_84102)
+        self.assertFalse(has_location)
+
+        # test that descendant_locations returns descendant offer contract locations also
+        has_location, exceptions = self.buyer_contract.has_location(code_84116)
+        self.assertTrue(has_location)
+
+        # test that turning off inherit_geos works
+        child_buyer.inherit_geos = False
+        child_buyer.save()
+        has_location, exceptions = child_buyer.has_location(code_90210)
+        self.assertFalse(has_location)

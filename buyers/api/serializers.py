@@ -3,7 +3,7 @@ from rest_framework import serializers
 from django.db import models
 
 from buyers.models import BuyerContract, BuyerGroup, OfferContract, \
-    Offer, OfferUrl, Portal
+    Offer, Portal
 from caps.api.serializers import CapsSerializer
 from contracts.api.serializers import TagSerializer
 from deliveries.api.serializers import BuyerDeliverySerializer
@@ -23,23 +23,6 @@ class OfferSerializer(serializers.ModelSerializer):
     class Meta:
         model = Offer
         fields = ['name', 'pk', 'contract', 'product', 'id']
-
-
-class OfferUrlSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = OfferUrl
-        fields = ['id', 'buyer_contract', 'website_url', 'offer_uri']
-
-
-class OfferUrlPortalSerializer(serializers.ModelSerializer):
-    offer_url = serializers.SerializerMethodField()
-
-    class Meta:
-        model = Portal
-        fields = ['name', 'offer_url']
-
-    def get_offer_url(self, portal):
-        return portal.url(offer_id=portal.offer_id)
 
 
 class OfferContractSerializer(serializers.ModelSerializer):
@@ -73,7 +56,7 @@ class OfferContractSerializer(serializers.ModelSerializer):
     def get_offer_urls(self, offercontract):
         portals = Portal.objects.all().annotate(offer_id=models.Value(
             offercontract.id, output_field=models.IntegerField()))
-        return OfferUrlPortalSerializer(portals, many=True).data
+        return PortalSerializer(portals, many=True).data
 
 
 class BuyerContractGroupSerializer(serializers.ModelSerializer):
@@ -91,39 +74,39 @@ class BuyerContractGroupSerializer(serializers.ModelSerializer):
         return contract.buyer_group.name
 
 
-class BuyerContractSerializer(serializers.ModelSerializer):
-    form = FormSerializer(read_only=True)
+class BuyerContractBaseSerializer(serializers.ModelSerializer):
     caps = CapsSerializer(read_only=True)
-    client_data = serializers.SerializerMethodField()
-    deliveries = BuyerDeliverySerializer(many=True, read_only=True)
     children = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
     offer_contracts = serializers.SerializerMethodField()
-    ancestor_buyer_group = BuyerContractGroupSerializer(read_only=True)
-    descendant_buyer_groups = BuyerContractGroupSerializer(many=True,
-                                                           read_only=True)
-    ancestors = serializers.SerializerMethodField()
-    inherited_tags = TagSerializer(read_only=True, many=True)
-    inherited_channels = serializers.SerializerMethodField()
-    inherited_rpl = serializers.ReadOnlyField()
 
     class Meta:
         model = BuyerContract
         exclude = ['lft', 'rght', 'tree_id', 'level']
 
+    def get_offer_contracts(self, buyer_contract):
+        return buyer_contract.offer_contracts.values_list('pk', flat=True)
+
+
+class BuyerContractSerializer(BuyerContractBaseSerializer):
+    form = FormSerializer(read_only=True)
+    client_data = serializers.SerializerMethodField()
+    deliveries = BuyerDeliverySerializer(many=True, read_only=True)
+    ancestor_buyer_group = BuyerContractGroupSerializer(read_only=True)
+    descendant_buyer_groups = BuyerContractGroupSerializer(many=True,
+                                                           read_only=True)
+    inherited_tags = TagSerializer(read_only=True, many=True)
+    inherited_channels = serializers.SerializerMethodField()
+    ancestors = serializers.SerializerMethodField()
+
     def get_inherited_channels(self, buyer_contract):
         return buyer_contract.inherited_channels.values_list('pk', flat=True)
 
-    def get_offer_contracts(self, buyer_contract):
-        return OfferContract.objects.filter(
-            parent=buyer_contract
-        ).values_list('pk', flat=True)
+    def get_client_data(self, contract):
+        return BuyerIdNameSlugSerializer(contract.client).data
 
     def get_ancestors(self, contract):
         # Returns a DESCENDING list of contract ancestors
         return BuyerIdNameSerializer(contract.get_ancestors(), many=True).data
-
-    def get_client_data(self, contract):
-        return BuyerIdNameSlugSerializer(contract.client).data
 
 
 class BuyerGroupSerializer(serializers.ModelSerializer):
@@ -171,6 +154,14 @@ class FpiBuyerSerializer(serializers.Serializer):
 
 
 class PortalSerializer(serializers.ModelSerializer):
+    url = serializers.SerializerMethodField()
+
     class Meta:
         model = Portal
-        fields = '__all__'
+        fields = ['name', 'base_url', 'url']
+
+    def get_url(self, portal):
+        if hasattr(portal, 'offer_id'):
+            return portal.url(portal.offer_id)
+        else:
+            return portal.base_url

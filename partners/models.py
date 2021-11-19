@@ -4,7 +4,7 @@ from django.db.models.signals import pre_save, post_save
 from django.dispatch import receiver
 
 from contracts.mixins import ContractBillingIdMixin
-from contracts.mixins import ContractFormMixin, ContractWarmCallMixin, RevenueMethodMixin
+from contracts.mixins import ContractFormMixin, ContractWarmCallMixin, ContractVerticalMixin, RevenueMethodMixin
 from contracts.models import Contract
 from neutron import utils as neutron_utils
 from neutron.mixins import DeletionProtectionMixin, TimestampMixin
@@ -71,7 +71,7 @@ class Channel(DeletionProtectionMixin, models.Model):
 
 class PartnerContract(PartnerContractSuppressionMixin, PartnerContractPingBackMixin,
                       ContractBillingIdMixin, ContractFormMixin, RevenueMethodMixin,
-                      ContractWarmCallMixin, Contract):
+                      ContractWarmCallMixin, ContractVerticalMixin, Contract):
     channel = models.ForeignKey('partners.Channel', on_delete=models.PROTECT,
                                 null=True, blank=True)
     pricing_tier_group = models.ForeignKey('partners.PricingTierGroup',
@@ -96,7 +96,6 @@ class PartnerContract(PartnerContractSuppressionMixin, PartnerContractPingBackMi
 
 class Campaign(TimestampMixin, DeletionProtectionMixin, models.Model):
     contract = models.ForeignKey(PartnerContract, on_delete=models.PROTECT)
-
     name = models.CharField(max_length=255, verbose_name='Campaign Name')
     code = models.CharField(max_length=255, unique=True)
     path = models.CharField(max_length=255, choices=partners_constants.PATH_CHOICES,

@@ -12,10 +12,24 @@ class ClientViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdmin]
 
     queryset = Client.objects.all().order_by('-created_at').prefetch_related(
-        'buyercontracts__offer_contracts__form__fields', 'buyercontracts__channels',
-        'buyercontracts__caps__monthcap_set', 'buyercontracts__caps__daycap_set',
-        'buyercontracts__form__fields', 'buyercontracts__form__additional_form_content',
-        'buyercontracts__deliveries', 'partnercontracts__caps__monthcap_set',
-        'partnercontracts__caps__daycap_set', 'apiintegrationcontracts__channels')
+        'buyercontracts__tags',
+        'buyercontracts__watched_by',
+        'buyercontracts__caps__monthcap_set',
+        'buyercontracts__caps__daycap_set',
+        'buyercontracts__children',
+        'buyercontracts__offer_contracts',
+        'partnercontracts__children',
+        'partnercontracts__tags',
+        'partnercontracts__caps__monthcap_set',
+        'partnercontracts__caps__daycap_set',
+        'partnercontracts__watched_by',
+        'apiintegrationcontracts__channels',
+        'apiintegrationcontracts__tags',
+        'apiintegrationcontracts__caps__monthcap_set',
+        'apiintegrationcontracts__caps__daycap_set',
+        'apiintegrationcontracts__apiintegration__leadcurrentapiintegration',
+        'apiintegrationcontracts__apiintegration__leadhoopapiintegration',
+        'apiintegrationcontracts__watched_by')
+
     serializer_class = ClientSerializer
     lookup_field = 'slug'

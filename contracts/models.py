@@ -4,7 +4,7 @@ from mptt.models import MPTTModel, TreeForeignKey
 from caps.mixins import ContractCapsMixin
 from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
-from contracts.mixins import InheritedFieldsMixin, InheritedInjectedFieldsMixin, RevenueMethodMixin,\
+from contracts.mixins import InheritedFieldsMixin, InheritedInjectedFieldsMixin, \
     ScheduledStartMixin, StatusMixin
 from forms.models import AdditionalFormContent, Form
 from neutron.mixins import TimestampMixin, DeletionProtectionMixin

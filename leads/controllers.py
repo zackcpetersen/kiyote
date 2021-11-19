@@ -67,7 +67,7 @@ class LeadCreationController:
             self.lead_data = self.parent_search.search_params
         if campaign:
             self.campaign = campaign
-            self.lead_data = form.data
+            self.lead_data = form.custom_clean()
 
         self.request = request
         lead_serializer = LeadDataSerializer({**self.form_data, 'lead_data': self.lead_data})

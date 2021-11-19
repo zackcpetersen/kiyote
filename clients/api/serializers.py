@@ -1,9 +1,9 @@
 from rest_framework import serializers
 
 from clients.models import Client
-from buyers.api.serializers import BuyerContractSerializer
-from integrations.api.serializers import ApiIntegrationContractSerializer
-from partners.api.serializers import PartnerContractSerializer
+from buyers.api.serializers import BuyerContractBaseSerializer
+from integrations.api.serializers import ApiIntegrationContractBaseSerializer
+from partners.api.serializers import PartnerContractBaseSerializer
 
 
 class BaseClientSerializer(serializers.ModelSerializer):
@@ -13,9 +13,9 @@ class BaseClientSerializer(serializers.ModelSerializer):
 
 
 class ClientSerializer(BaseClientSerializer):
-    buyercontracts = BuyerContractSerializer(many=True, read_only=True)
-    partnercontracts = PartnerContractSerializer(many=True, read_only=True)
-    apiintegrationcontracts = ApiIntegrationContractSerializer(many=True, read_only=True)
+    buyercontracts = BuyerContractBaseSerializer(many=True, read_only=True)
+    partnercontracts = PartnerContractBaseSerializer(many=True, read_only=True)
+    apiintegrationcontracts = ApiIntegrationContractBaseSerializer(many=True, read_only=True)
 
     class Meta:
         model = Client

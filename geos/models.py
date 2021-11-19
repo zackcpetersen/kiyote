@@ -1,5 +1,6 @@
 from django.db import models
 
+from geos.exceptions import GeoContractNotFoundException
 from locations.models import Location
 from locations import constants as locations_constants
 
