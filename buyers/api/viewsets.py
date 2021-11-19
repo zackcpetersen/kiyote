@@ -40,7 +40,9 @@ class OfferContractViewSet(viewsets.ModelViewSet):
     """
     permission_classes = [IsAdmin]
 
-    queryset = OfferContract.objects.all().prefetch_related()
+    queryset = OfferContract.objects.all().select_related('parent__client', 'offer').prefetch_related('tags', 'watched_by', 'caps__monthcap_set',
+                                                            'caps__daycap_set', 'form__injected_fields', 'form__additional_form_content',
+                                                            'form__buyercontract', 'form__apiintegrationcontract', 'form__fields',)
     serializer_class = OfferContractSerializer
 
 
@@ -58,7 +60,6 @@ class BuyerGroupViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows BuyerGroups to be viewed.
     """
-
     permission_classes = [IsAdmin]
 
     queryset = BuyerGroup.objects.all()
