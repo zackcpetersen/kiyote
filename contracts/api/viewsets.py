@@ -160,8 +160,6 @@ class TagViewSet(viewsets.ModelViewSet):
 
 
 class WatchedContractsViewSet(views.APIView):
-    permission_classes = [IsAdmin]
-
     def get(self, request):
         serializer = WatchedContractsSerializer(request.user)
         return Response(status=200, data=serializer.data)
