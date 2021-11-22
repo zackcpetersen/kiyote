@@ -185,7 +185,7 @@ class GeoSearchLocationsView(GeoView):
 
         if valid_locations:
             for location in valid_locations:
-                if location in search_locations:
+                if location in search_locations.all():
                     found_search_locations |= search_locations.filter(pk=location.pk)
                 else:
                     not_found_search_locations |= valid_locations.filter(pk=location.pk)
