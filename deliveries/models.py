@@ -46,6 +46,12 @@ class Deliveries(TimestampMixin, DeletionProtectionMixin, models.Model):
     type = models.CharField(max_length=255, choices=DELIVERY_METHODS)
     order = models.IntegerField(default=0)
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['target', 'type'],
+                                    name='unique_target_type_constraint')
+        ]
+
     def get_type_delivery(self):
         if hasattr(self, 'buyerdelivery'):
             return self.buyerdelivery
