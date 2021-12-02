@@ -107,7 +107,7 @@ class FormSerializer(BaseFormSerializer):
                 ancestors = contract.parent.get_ancestors(include_self=True)
             else:
                 ancestors = contract.get_ancestors()
-            forms = form_models.Form.objects.filter(pk__in=ancestors.values_list("form__pk", flat=True)) 
+            forms = form_models.Form.objects.filter(pk__in=ancestors.values_list("form__pk", flat=True))
             return BaseFormSerializer(forms, many=True).data
 
 
