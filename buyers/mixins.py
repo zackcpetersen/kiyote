@@ -404,7 +404,7 @@ class SisterBrandMixin:
     def sister_brands(self, data):
         # grab list of offer ids passed in exclude_sister_brands_by_offer_id
         exclude_sister_brands_by_offer_id = data.get(
-            'exclude_sister_brands_by_offer_id')
+            'exclude_sister_brands_by_offer_id', [])
         if isinstance(exclude_sister_brands_by_offer_id, models.QuerySet):
             exclude_sister_brands_by_offer_id = list(
                 exclude_sister_brands_by_offer_id.values_list('pk', flat=True))
