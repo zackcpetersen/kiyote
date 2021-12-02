@@ -22,7 +22,8 @@ class BillingDateForm(forms.Form):
         if not self.data.get('end_date'):
             start = self.cleaned_data['start_date']
             if start.month == 12:
-                first_day_next_month = start.replace(year=start.year +1, month=(start.month + 1) % 12)
+                first_day_next_month = start.replace(year=start.year +1,
+                                                     month=(start.month + 1) % 12)
             else:
                 first_day_next_month = start.replace(month=(start.month + 1) % 12)
             self.cleaned_data['end_date'] = first_day_next_month
