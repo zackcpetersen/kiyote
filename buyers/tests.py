@@ -907,16 +907,16 @@ class BuyerContractTests(TenantTestCase):
             }
         ]
 
-        l = []
+        bc_response = []
         for contract in buyer_contract_response.json():
             del contract["created_at"]
             del contract["updated_at"]
-            l.append(contract)
-        l1 = []
+            bc_response.append(contract)
+        p_response = []
         for contract in product_response.json():
             del contract["created_at"]
             del contract["updated_at"]
-            l1.append(contract)
+            p_response.append(contract)
 
-        self.assertEqual(l, buyer_product_expected_response)
-        self.assertEqual(l1, buyer_product_expected_response)
+        self.assertEqual(bc_response, buyer_product_expected_response)
+        self.assertEqual(p_response, buyer_product_expected_response)
