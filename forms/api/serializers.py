@@ -90,8 +90,7 @@ class BaseFormSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = form_models.Form
-        fields = ['id', 'buyer_contract', 'offer_contract', 'apiintegration_contract', 'fields',
-                  'injected_fields', 'additional_form_content']
+        fields = '__all__'
 
 
 class FormSerializer(BaseFormSerializer):
@@ -103,15 +102,12 @@ class FormSerializer(BaseFormSerializer):
 
     def get_inherited_forms(self, form):
         contract = form.get_contract_type
-
         if contract:
             if isinstance(contract, OfferContract):
                 ancestors = contract.parent.get_ancestors(include_self=True)
             else:
                 ancestors = contract.get_ancestors()
-
-            forms = form_models.Form.objects.filter(pk__in=ancestors.values_list("form__pk", flat=True))
-
+            forms = form_models.Form.objects.filter(pk__in=ancestors.values_list("form__pk", flat=True)) 
             return BaseFormSerializer(forms, many=True).data
 
 

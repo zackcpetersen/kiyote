@@ -9,7 +9,7 @@ from accounts.permissions import IsAdmin
 from buyers import forms as buyer_forms
 from buyers.api.serializers import BuyerContractSerializer, \
     BuyerContractStatusSerializer, BuyerGroupSerializer, OfferSerializer, \
-    OfferContractSerializer, OfferContractStatusSerializer, \
+    OfferContractBaseSerializer, OfferContractSerializer, OfferContractStatusSerializer, \
     FpiBuyerSerializer, PortalSerializer
 from buyers.models import BuyerContract, BuyerGroup, Offer, \
     OfferContract, Portal
@@ -34,6 +34,16 @@ class OfferViewSet(viewsets.ModelViewSet):
     serializer_class = OfferSerializer
 
 
+class BuyerProductOfferContract(views.APIView):
+    def get(self, request):
+        form = buyer_forms.BuyerProductOfferContractForm(request.GET)
+        if form.is_valid():
+            offer_contracts = form.cleaned_data.get('offer_contracts')
+            serializer = OfferContractBaseSerializer(offer_contracts, many=True)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+
 class OfferContractViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows offer contracts to be viewed.
@@ -42,7 +52,7 @@ class OfferContractViewSet(viewsets.ModelViewSet):
 
     queryset = OfferContract.objects.all().select_related('parent__client', 'offer').prefetch_related('tags', 'watched_by', 'caps__monthcap_set',
                                                             'caps__daycap_set', 'form__injected_fields', 'form__additional_form_content',
-                                                            'form__buyercontract', 'form__apiintegrationcontract', 'form__fields',)
+                                                            'form__buyercontract', 'form__partnercontract', 'form__apiintegrationcontract', 'form__fields', )
     serializer_class = OfferContractSerializer
 
 

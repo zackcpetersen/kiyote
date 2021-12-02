@@ -854,3 +854,69 @@ class BuyerContractTests(TenantTestCase):
         child_buyer.save()
         has_location, exceptions = child_buyer.has_location(code_90210)
         self.assertFalse(has_location)
+
+    def test_buyer_product_offer_contract(self):
+        buyer_contract = BuyerContract.objects.create(client=self.client,
+                                                      name='Home Workouts',
+                                                      vertical=self.vertical)
+        product = Product.objects.create(name='Quarantine Muscle Egg',
+                                         short_description='testing',
+                                         product_group=self.product_group)
+        offer_contract = OfferContract.objects.create(client=self.client,
+                                                      name='Swole Delivery To Your Utah Door',
+                                                      parent=buyer_contract,
+                                                      offer_data={'product_id': product.id}
+                                                      )
+        buyer_contract_url = '/api/buyer-product-offer-contracts/?buyer_contract={}'.format(buyer_contract.id)
+        product_url = '/api/buyer-product-offer-contracts/?product={}'.format(product.id)
+
+        buyer_contract_response = self.c.get(buyer_contract_url)
+        product_response = self.c.get(product_url)
+
+        buyer_product_expected_response = [
+            {
+                "id": offer_contract.id,
+                "offer": offer_contract.offer.id,
+                "caps": {
+                    "id": offer_contract.caps.id,
+                    "month_caps": [],
+                    "day_caps": []
+                },
+                "client_data": {
+                    "id": offer_contract.parent.client.id,
+                    "name": offer_contract.parent.client.name,
+                    "slug": offer_contract.parent.client.slug
+                },
+                "offer_urls": [{'name': 'Nether Portal', 'base_url': 'https://minecraft.com/{offer_id}',
+                                'url': 'https://minecraft.com/{}'.format(offer_contract.id)}],
+                "status": 'paused',
+                "activate_at": None,
+                "name": offer_contract.name,
+                "inherit_geos": True,
+                "offer_data": {
+                    "product_id": product.id
+                },
+                "priority": 0,
+                "client": offer_contract.parent.client.id,
+                "form": offer_contract.form.id,
+                "geo": offer_contract.geo.id,
+                "locations_hash": None,
+                "parent": offer_contract.parent.id,
+                "tags": [],
+                "watched_by": []
+            }
+        ]
+
+        l = []
+        for contract in buyer_contract_response.json():
+            del contract["created_at"]
+            del contract["updated_at"]
+            l.append(contract)
+        l1 = []
+        for contract in product_response.json():
+            del contract["created_at"]
+            del contract["updated_at"]
+            l1.append(contract)
+
+        self.assertEqual(l, buyer_product_expected_response)
+        self.assertEqual(l1, buyer_product_expected_response)
