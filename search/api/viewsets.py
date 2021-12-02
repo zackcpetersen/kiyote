@@ -96,7 +96,9 @@ class SearchView(views.APIView):
         minimum_rpl_check = Q(rpl__lt=partner_contract.minimum_rpl) if partner_contract.minimum_rpl else Q()
 
         # 4. Sister Brand Vendable
-        sister_brand_form_data = list(form_data.get('exclude_sister_brands_by_offer_id', []))
+        sister_brand_form_data = list(
+            form_data.get('exclude_sister_brands_by_offer_id').values_list('id', flat=True)) if form_data.get(
+            'exclude_sister_brands_by_offer_id') else []
         leads_with_offer = list(Lead.objects.filter(data__lead_data__email=email).values_list('offer__pk', flat=True))
         combined_offer_ids = sister_brand_form_data + leads_with_offer
         sister_brand_check = Q(offer_contracts__offer__pk__in=combined_offer_ids) if combined_offer_ids else Q()
@@ -193,7 +195,7 @@ class SearchView(views.APIView):
             }
             return vendable_offers, exceptions
 
-        return []
+        return [], []
 
     def find_internal_offers(self, vertical_form, parent_buyer_contracts):
         vertical_form_data = vertical_form.cleaned_data

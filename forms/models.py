@@ -332,10 +332,10 @@ class OptionField(Field):
             required=required)
 
     def generate_scrub_field(self):
-        return self.generate(options=self.options.filter(scrub=False), required=self.required)
+        return self.generate(options=self.options.filter(scrub=False).select_related('base_option'), required=self.required)
 
     def generate_search_field(self):
-        return self.generate(options=self.options.filter(scrub=False), required=False)
+        return self.generate(options=self.options.filter(scrub=False).select_related('base_option'), required=False)
 
     def generate_delivery_field(self, value):
         try:

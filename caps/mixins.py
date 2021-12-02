@@ -97,7 +97,7 @@ class ContractCapsMixin(models.Model):
     def get_traversal(self):
         class_name = self.__class__.__name__
         if class_name == 'OfferContract':
-            return Q(offer__contract__in=self)
+            return Q(offer__contract=self)
         elif class_name == 'ApiIntegrationContract':
             return Q(api_contract=self)
         elif class_name == 'PartnerContract':
