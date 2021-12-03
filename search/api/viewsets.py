@@ -36,7 +36,8 @@ class SearchView(views.APIView):
                 parent_search = self.create_parent_search(vertical_form)
                 # Get Top Level Buyer_Contracts that are active
                 internal_offers, exceptions = self.sift_contracts(vertical_form.cleaned_data)
-
+                # parent_buyer_contracts = BuyerContract.objects.filter(
+                #     parent__isnull=True, status=contract_constants.STATUS_ACTIVE)
                 # internal_offers, exceptions = self.find_internal_offers(vertical_form, parent_buyer_contracts)
                 api_offers, api_exceptions = self.find_api_offers(vertical_form, parent_search)
                 results = copy.deepcopy(integration_constants.API_STANDARDIZED_RESPONSE_TEMPLATE)

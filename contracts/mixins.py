@@ -170,7 +170,7 @@ class InheritedFieldsMixin:
         elif 'Partner' in class_name:
             inherited_fields = inherited_fields.order_by('form__partnercontract__level', 'order')
         elif 'Offer' in class_name and self.form.fields.exists():
-            inherited_fields = inherited_fields.order_by('form__offercontract__level', 'order')
+            inherited_fields |= self.form.fields.all().order_by('order')
         return inherited_fields.select_related(
             'textfield__base_field', 'optionfield__base_field', 'hiddenfield__base_field', 'booleanfield__base_field'
         ).prefetch_related('optionfield__options', 'optionfield__options__base_option')
