@@ -10,8 +10,7 @@ from contracts.models import Vertical
 from locations import constants as location_constants
 from locations.models import Location
 from partners.models import Campaign
-from products.constants import education_constants
-from products.constants import employment_constants
+from products.constants import education_constants, employment_constants, typeform_constants
 from search import constants as search_constants
 
 
@@ -165,3 +164,14 @@ class EducationOfferWhyForm(SearchEducationForm, BaseOfferWhyForm):
 
 class EmploymentOfferWhyForm(SearchEmploymentForm, BaseOfferWhyForm):
     pass
+
+
+class TypeFormCleaningForm(SearchForm):
+    employment_status = forms.MultipleChoiceField(choices=typeform_constants.EMPLOYMENT_CHOICES)
+    start_time = forms.ChoiceField(choices=typeform_constants.START_TIME)
+    work_values = forms.MultipleChoiceField(choices=typeform_constants.WORK_VALUES)
+    work_type = forms.MultipleChoiceField(choices=employment_constants.WORK_TYPE_OPTIONS)
+    hobbies_interests = forms.CharField(max_length=2000, required=False)
+
+    def clean_postal_code(self):
+        return self.handle_postal()
