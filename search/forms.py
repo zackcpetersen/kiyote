@@ -32,6 +32,12 @@ class SearchForm(forms.Form):
             self.contract = kwargs.pop('contract')
         super(SearchForm, self).__init__(*args, **kwargs)
 
+    def handle_postal(self):
+        postal = self.cleaned_data.get('postal_code')
+        if isinstance(postal, TreeQuerySet):
+            postal = postal.first()
+        return postal
+
     def custom_clean(self):
         # Cleaning to remove full instances of model objs before saving into JSON field
         # cannot save entire `Campaign` instance, only want the campaign.code
@@ -39,7 +45,7 @@ class SearchForm(forms.Form):
             save_data = copy.deepcopy(self.cleaned_data)
             save_data['campaign'] = self.cleaned_data['campaign'].code
             save_data['vertical'] = self.cleaned_data['vertical'].name
-            save_data['postal_code'] = self.cleaned_data['postal_code'].code
+            save_data['postal_code'] = self.handle_postal().code
             try:
                 save_data.pop('exclude_sister_brands_by_offer_id')
             except KeyError:
@@ -128,8 +134,7 @@ class SearchEmploymentForm(SearchForm):
     work_type = forms.ChoiceField(choices=employment_constants.WORK_TYPE_OPTIONS)
 
     def clean_postal_code(self):
-        if self.cleaned_data.get('postal_code'):
-            return self.cleaned_data['postal_code'].first()
+        return self.handle_postal()
 
 
 class CompleteOfferContentForm(forms.Form):
