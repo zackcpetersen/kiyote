@@ -302,7 +302,7 @@ class SearchFilteringTests(TenantTestCase):
 
     def test_sister_brands(self):
         data = copy.deepcopy(self.search_data)
-        data['exclude_sister_brands_by_offer_id'] = self.offer.pk
+        data['exclude_sister_brands_by_offer_id'] = [self.offer.pk]
 
         sister_brands_filtered_response = self.c.get('/api/search/', data)
 

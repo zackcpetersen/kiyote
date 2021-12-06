@@ -69,9 +69,10 @@ class OfferWhyView(SearchView):
         if form.is_valid():
             vertical_offer_why_form = self.get_vertical_form(form, contract_constants.VERTICAL_OFFER_WHY_FORMS)
             if vertical_offer_why_form.is_valid():
-                internal_offers, internal_exceptions = self.offer_why_internal(vertical_offer_why_form)
-                external_offers, external_exceptions = self.find_api_offers(vertical_offer_why_form)
-
+                controller = SearchController(vertical_offer_why_form)
+                buyer_contracts = self.find_buyers(vertical_offer_why_form)
+                internal_offers, internal_exceptions = controller.find_internal_offers(buyer_contracts)
+                external_offers, external_exceptions = controller.find_api_offers()
                 response = {'internal_offers': internal_offers.values('id', 'name'),
                             'internal_exceptions': self.serialize_exceptions(internal_exceptions),
                             'external_offers': external_offers.values('id', 'name'),
@@ -80,19 +81,18 @@ class OfferWhyView(SearchView):
             return Response(status=400, data=vertical_offer_why_form.errors)
         return Response(status=400, data=form.errors)
 
-    def offer_why_internal(self, form):
+    @staticmethod
+    def find_buyers(form):
         # If specific offer_contracts are passed, only check those. Else start at the top and check everything
         check_offer_contracts = form.cleaned_data.get('offer_contracts')
         if check_offer_contracts:
-            buyer_contracts = BuyerContract.objects.filter(
+            return BuyerContract.objects.filter(
                 offer_contracts__in=check_offer_contracts,
                 status=contract_constants.STATUS_ACTIVE)
-        else:
-            buyer_contracts = BuyerContract.objects.filter(
-                parent__isnull=True, status=contract_constants.STATUS_ACTIVE)
+        return BuyerContract.objects.filter(
+            parent__isnull=True, status=contract_constants.STATUS_ACTIVE)
 
-        internal_offers, exceptions = self.find_internal_offers(form, buyer_contracts)
-        return internal_offers, exceptions
+        # internal_offers, exceptions = self.find_internal_offers(form, buyer_contracts)
 
     def serialize_exceptions(self, exceptions):
         # Recursive method to serialize exceptions
