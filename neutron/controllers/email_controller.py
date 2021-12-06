@@ -8,12 +8,12 @@ class EmailController:
     @staticmethod
     def send_email(subject, content, recipients):
         try:
-            email_request = send_mail(subject, content,
-                                      settings.DEFAULT_FROM_EMAIL,
-                                      recipients,  # Must be a [LIST] of emails
-                                      auth_user=settings.DEFAULT_FROM_EMAIL,
-                                      auth_password=settings.EMAIL_HOST_PASSWORD)
-            return email_request
+            return send_mail(
+                subject, content,
+                settings.DEFAULT_FROM_EMAIL,
+                recipients,  # Must be a [LIST] of emails
+                auth_user=settings.DEFAULT_FROM_EMAIL,
+                auth_password=settings.EMAIL_HOST_PASSWORD)
         except Exception as e:
             return e
 
