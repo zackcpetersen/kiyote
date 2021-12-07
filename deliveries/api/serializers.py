@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from deliveries.models import BuyerDelivery, IntegrationDelivery
+from deliveries.models import Delivery, BuyerDelivery, IntegrationDelivery
 
 
 class DeliveryRelatedSerializer(serializers.Serializer):
@@ -14,6 +14,12 @@ class DeliveryRelatedSerializer(serializers.Serializer):
         return serializer.data
 
 
+class BaseDeliverySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Delivery
+        fields = '__all__'
+
+
 class BuyerDeliverySerializer(serializers.ModelSerializer):
     class Meta:
         model = BuyerDelivery
@@ -24,4 +30,3 @@ class IntegrationDeliverySerializer(serializers.ModelSerializer):
     class Meta:
         model = IntegrationDelivery
         fields = '__all__'
-

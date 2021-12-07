@@ -1,8 +1,15 @@
 from rest_framework import viewsets
 
 from accounts.permissions import IsAdmin
-from deliveries.models import BuyerDelivery, IntegrationDelivery
-from deliveries.api.serializers import BuyerDeliverySerializer, IntegrationDeliverySerializer
+from deliveries.models import Delivery, BuyerDelivery, IntegrationDelivery
+from deliveries.api.serializers import BaseDeliverySerializer, BuyerDeliverySerializer, IntegrationDeliverySerializer
+
+
+class BaseDeliveriesViewSet(viewsets.ModelViewSet):
+    permission_classes = [IsAdmin]
+
+    queryset = Delivery.objects.all()
+    serializer_class = BaseDeliverySerializer
 
 
 class BuyerDeliveriesViewSet(viewsets.ModelViewSet):

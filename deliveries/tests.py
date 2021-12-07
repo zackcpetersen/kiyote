@@ -13,7 +13,7 @@ from contracts import constants as contract_constants
 from contracts.models import Vertical
 from clients.models import Client
 from deliveries import constants as delivery_constants
-from deliveries.models import BuyerDelivery
+from deliveries.models import Delivery, BuyerDelivery
 from deliveries.types import HttpPostDelivery, MockHttpPostDelivery
 from leads import constants as leads_constants
 from leads.models import DeliveryTransaction
@@ -40,29 +40,33 @@ class DeliveryTests(TenantTestCase):
             client=self.client, name='Delivery Gyms', vertical=self.vertical)
 
         # Create Buyer Deliveries
-        self.delivery_main = BuyerDelivery.objects.create(
+        self.base_delivery = Delivery.objects.create(
             type='MockHttpPostDelivery',
-            response_parser='MockResponseParser',
             target='http://proton.neutroninteractive.com/api/v1/lead/submit/',
-            buyer_contract=self.buyer_contract
         )
-        self.delivery_secondary = BuyerDelivery.objects.create(
-            type='MockHttpPostDelivery',
+
+        self.buyer_delivery_main = BuyerDelivery.objects.create(
+            base_delivery=self.base_delivery,
             response_parser='MockResponseParser',
-            target='http://proton.neutroninteractive.com/api/v1/lead/submit/',
             buyer_contract=self.buyer_contract
         )
 
-        self.preprocessor_delivery = BuyerDelivery.objects.create(
-            type='MockHttpPostDelivery',
+        self.buyer_delivery_secondary = BuyerDelivery.objects.create(
+            base_delivery=self.base_delivery,
             response_parser='MockResponseParser',
-            target='http://proton.neutroninteractive.com/api/v1/lead/submit/',
-            buyer_contract=self.delivery_buyer_contract,
+            buyer_contract=self.buyer_contract
+        )
+
+        self.preprocesser_delivery = BuyerDelivery.objects.create(
+            base_delivery=self.base_delivery,
+            response_parser='MockResponseParser',
+            buyer_contract=self.buyer_contract,
             preprocessor='MockPreprocessor'
         )
 
+
         # Add revenue method
-        self.buyer_contract.revenue_method = self.delivery_main
+        self.buyer_contract.revenue_method = self.buyer_delivery_main
         self.buyer_contract.save()
 
         # Create Partner Contracts
@@ -102,7 +106,7 @@ class DeliveryTests(TenantTestCase):
         self.time = datetime(2020, 4, 20, 4, 20, 0, 0, tzinfo=pytz.UTC)
 
     def test_http_post_delivery(self):
-        delivery_type = eval(self.delivery_main.type)(self.lead, self.delivery_main)
+        delivery_type = eval(self.buyer_delivery_main.delivery.type)(self.lead, self.buyer_delivery_main)
         delivery = delivery_type.deliver()
 
         self.assertEqual(delivery.success, True)
