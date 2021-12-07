@@ -6,7 +6,7 @@ from django import forms as django_forms
 
 from celery.result import AsyncResult
 
-from deliveries.models import Deliveries
+from deliveries.models import Delivery
 from leads import constants as leads_constants
 from leads import exceptions as leads_exceptions
 from neutron.mixins import DeletionProtectionMixin
@@ -274,7 +274,7 @@ class PingBackTransaction(Transaction):
 class DeliveryTransaction(Transaction):
     request = models.JSONField(null=True, blank=True)
     response = models.JSONField(null=True, blank=True)
-    delivery = models.ForeignKey(Deliveries, on_delete=models.SET_NULL, blank=True, null=True)
+    delivery = models.ForeignKey(Delivery, on_delete=models.SET_NULL, blank=True, null=True)
     message = models.CharField(max_length=2054, blank=True, null=True)
 
 
@@ -284,7 +284,7 @@ class RevenueTransaction(Transaction):
 
 class ReasonMapping(DeletionProtectionMixin, models.Model):
     reason = models.ForeignKey('leads.Reason', on_delete=models.PROTECT)
-    delivery = models.ForeignKey('deliveries.Deliveries',
+    delivery = models.ForeignKey('deliveries.Delivery',
                                  on_delete=models.PROTECT,
                                  blank=True, null=True)
 
