@@ -120,7 +120,8 @@ class TypeformSubmitView(views.APIView):
             response_data = controller.search()
             email_subject = 'TypeForm Lead Results for {}'.format(form.cleaned_data.get('email'))
             if controller.internal_offers:
-                EmailController.send_email(email_subject, str(response_data),
+                content = search_serializers.ParentSearchSerializer(controller.parent_search).data
+                EmailController.send_email(email_subject, str(content),
                                            settings.TYPEFORM_EMAIL_RECIPIENTS)
             return Response(status=200)
         return Response(status=400, data=form.errors)
