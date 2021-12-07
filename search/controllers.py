@@ -328,14 +328,23 @@ class TypeFormMappingController:
         self.errors = []
 
     def map_fields(self):
-        for answer in self.data.get('form_response', {}).get('answers', {}):
+        self.map_hidden_fields()
+        self.map_standard_answers()
+        self.format_postal()
+
+    def map_standard_answers(self):
+        answers = self.data.get('form_response', {}).get('answers', {})
+        for answer in answers:
             answer_type = answer.get('type')
+            field_id = answer.get('field', {}).get('id')
             if answer_type == 'text':
                 mapped_field = answer.get('text')
             elif answer_type == 'choices':
-                mapped_field = answer.get('choices', {}).get('labels')
+                choices = answer.get('choices', {}).get('labels')
+                mapped_field = self.map_choices_field(choices, field_id)
             elif answer_type == 'choice':
-                mapped_field = answer.get('choice', {}).get('label')
+                choice = answer.get('choice', {}).get('label')
+                mapped_field = self.map_choice_field(choice, field_id)
             elif answer_type == 'email':
                 mapped_field = answer.get('email')
             elif answer_type == 'phone_number':
@@ -346,9 +355,24 @@ class TypeFormMappingController:
                 self.errors.append({'answer_field_type', 'unexpected answer type'})
                 return {}
 
-            field_id = answer.get('field', {}).get('id')
             self.mapped_data[typeform_constants.TYPEFORM_QUESTION_MAPPING.get(field_id)] = mapped_field
 
+    def map_choice_field(self, choice, field_id):
+        return typeform_constants.CHOICE_FIELD_MAPPINGS.get(field_id, {}).get(choice)
+
+    def map_choices_field(self, choices, field_id):
+        fields = []
+        for choice in choices:
+            fields.append(self.map_choice_field(choice, field_id))
+        return fields
+
+    def map_hidden_fields(self):
+        hidden_fields = self.data.get('form_response', {}).get('hidden')
+        if isinstance(hidden_fields, dict):
+            for key, value in hidden_fields.items():
+                self.mapped_data[key] = value
+
+    def format_postal(self):
         postal_code = self.mapped_data.get('postal_code')
-        if postal_code:
+        if postal_code and not isinstance(postal_code, list):
             self.mapped_data['postal_code'] = [postal_code]

@@ -112,22 +112,8 @@ class TypeformSubmitView(views.APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
-        # TODO TEMPORARY - remove this
-        from search.api.tmp import data as test_data
-        data = test_data
-
-
-        controller = TypeFormMappingController(data=data)  # request.data
+        controller = TypeFormMappingController(data=request.data)
         controller.map_fields()
-
-
-        # TODO TEMPORARY - remove this
-        from partners.models import Campaign
-        controller.mapped_data.update({'campaign': Campaign.objects.first().code,
-                                       'vertical': 'employment',
-                                       'ip_address': '127.0.0.1'})
-
-
         form = TypeFormCleaningForm(controller.mapped_data)
         if form.is_valid():
             controller = SearchController(form)

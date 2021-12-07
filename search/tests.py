@@ -17,6 +17,7 @@ from locations.models import Location
 from neutron.utils import hash_obj
 from partners.models import Campaign, Channel, PartnerContract, \
     PricingTierGroup, PricingTier
+from products.constants import typeform_constants
 from products.models.core_models import *
 from products.models.education_models import *
 from search.api.serializers import CompleteOfferContentSerializer, SearchAPISerializer
@@ -40,12 +41,17 @@ class SearchAPITest(TenantTestCase):
             name='84105', code='84105', parent=self.city,
             scope=location_constants.SCOPE_POSTAL_CODE,
             world=self.world)
+        self.postal_code_84102 = Location.objects.create(
+            name='84102', code='84102', parent=self.city,
+            scope=location_constants.SCOPE_POSTAL_CODE,
+            world=self.world)
 
         self.client = ClientModel.objects.create(
             name='Powerlifting Gyms', slug='powerlifting-gym')
 
         self.channel = Channel.objects.create(name='my channel')
         self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
+        self.employment_vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EMPLOYMENT)
         self.buyer_contract = BuyerContract.objects.create(
             client=self.client, name='Utah Gyms', vertical=self.vertical, status=contract_constants.STATUS_ACTIVE)
         self.buyer_contract.geo.locations.add(self.postal_code)
@@ -198,6 +204,12 @@ class SearchAPITest(TenantTestCase):
             ['BuyerChannelRestrictedException: Meatheads of Utah (1) - Channel Invalid (2)']],
             'offer_contract': [], 'product': []}
         self.assertEqual(offer_why_response.json().get('internal_exceptions'), expected)
+
+    def test_typeform_endpoint(self):
+        data = typeform_constants.EXAMPLE_TYPEFORM_REQUEST
+        data['form_response']['hidden']['campaign'] = self.campaign.code
+        response = self.c.post('/api/search/typeform/', data, content_type='application/json')
+        self.assertEqual(response.status_code, 200)
 
 
 class SearchFilteringTests(TenantTestCase):
