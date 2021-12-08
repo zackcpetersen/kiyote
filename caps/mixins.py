@@ -111,7 +111,7 @@ class ContractCapsMixin(models.Model):
                     campaign__contract__in=self.partner_contract.get_descendants(
                         include_self=True))
             elif self.integration_contract:
-                return Q(api_contract=self.integration_contract,  # todo how does lead relate to integration contract?
+                return Q(api_contract=self.integration_contract, 
                     campaign__contract__in=self.partner_contract.get_descendants(
                         include_self=True))
 
