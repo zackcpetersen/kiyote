@@ -403,19 +403,22 @@ class SisterBrandMixin:
 
     def sister_brands(self, data):
         # grab list of offer ids passed in exclude_sister_brands_by_offer_id
-        exclude_sister_brands_by_offer_id = data.get(
-            'exclude_sister_brands_by_offer_id')
-        if isinstance(exclude_sister_brands_by_offer_id, models.QuerySet):
-            exclude_sister_brands_by_offer_id = list(
-                exclude_sister_brands_by_offer_id.values_list('pk', flat=True))
+        sister_brands_to_exclude = data.get(
+            'exclude_sister_brands_by_offer_id', [])
+
+        if isinstance(sister_brands_to_exclude, models.QuerySet):
+            sister_brands_to_exclude = list(
+                sister_brands_to_exclude.values_list('pk', flat=True))
+        elif isinstance(sister_brands_to_exclude, str):
+            sister_brands_to_exclude = list(sister_brands_to_exclude)
 
         # check for previously submitted leads by user
         if data.get('email'):
             submitted_leads = Lead.objects.filter(
-                data__email=data.get('email'))
+                data__lead_data__email=data.get('email'))
 
             # extend list of offer ids with any previously submitted lead offer
-            exclude_sister_brands_by_offer_id.extend(
+            sister_brands_to_exclude.extend(
                 submitted_leads.values_list('offer__pk', flat=True))
 
         # determine if self is sister contract from
@@ -423,10 +426,10 @@ class SisterBrandMixin:
         # buyer_contracts
         if hasattr(self, 'offer_contracts'):
             if self in self.__class__.objects.filter(
-                    offer_contracts__offer__pk__in=exclude_sister_brands_by_offer_id):
+                    offer_contracts__offer__pk__in=sister_brands_to_exclude):
                 return self
         # offer_contracts
         elif hasattr(self, 'offer'):
             if self in self.__class__.objects.filter(
-                    offer__pk__in=exclude_sister_brands_by_offer_id):
+                    offer__pk__in=sister_brands_to_exclude):
                 return self

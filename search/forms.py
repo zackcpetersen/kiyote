@@ -10,8 +10,7 @@ from contracts.models import Vertical
 from locations import constants as location_constants
 from locations.models import Location
 from partners.models import Campaign
-from products.constants import education_constants
-from products.constants import employment_constants
+from products.constants import education_constants, employment_constants, typeform_constants
 from search import constants as search_constants
 from search import models as search_models
 
@@ -36,10 +35,18 @@ class SearchForm(forms.Form):
             self.contract = kwargs.pop('contract')
         super(SearchForm, self).__init__(*args, **kwargs)
 
+
     def clean_parent_search(self):
         # grab all search fields (search_params) from the parent search
         # and return them as a dictionary
         pass
+
+    def handle_postal(self):
+        postal = self.cleaned_data.get('postal_code')
+        if isinstance(postal, TreeQuerySet):
+            postal = postal.first()
+        return postal
+
 
     def custom_clean(self):
         # Cleaning to remove full instances of model objs before saving into JSON field
@@ -48,7 +55,7 @@ class SearchForm(forms.Form):
             save_data = copy.deepcopy(self.cleaned_data)
             save_data['campaign'] = self.cleaned_data['campaign'].code
             save_data['vertical'] = self.cleaned_data['vertical'].name
-            save_data['postal_code'] = self.cleaned_data['postal_code'].code
+            save_data['postal_code'] = self.handle_postal().code
             try:
                 save_data.pop('exclude_sister_brands_by_offer_id')
             except KeyError:
@@ -137,8 +144,7 @@ class SearchEmploymentForm(SearchForm):
     work_type = forms.ChoiceField(choices=employment_constants.WORK_TYPE_OPTIONS)
 
     def clean_postal_code(self):
-        if self.cleaned_data.get('postal_code'):
-            return self.cleaned_data['postal_code'].first()
+        return self.handle_postal()
 
 
 class CompleteOfferContentForm(forms.Form):
@@ -173,3 +179,14 @@ class EducationOfferWhyForm(SearchEducationForm, BaseOfferWhyForm):
 
 class EmploymentOfferWhyForm(SearchEmploymentForm, BaseOfferWhyForm):
     pass
+
+
+class TypeFormCleaningForm(SearchForm):
+    employment_status = forms.MultipleChoiceField(choices=typeform_constants.EMPLOYMENT_CHOICES)
+    start_time = forms.ChoiceField(choices=typeform_constants.START_TIME)
+    work_values = forms.MultipleChoiceField(choices=typeform_constants.WORK_VALUES)
+    work_type = forms.MultipleChoiceField(choices=employment_constants.WORK_TYPE_OPTIONS)
+    hobbies_interests = forms.CharField(max_length=2000, required=False)
+
+    def clean_postal_code(self):
+        return self.handle_postal()
