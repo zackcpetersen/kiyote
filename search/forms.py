@@ -13,6 +13,7 @@ from partners.models import Campaign
 from products.constants import education_constants
 from products.constants import employment_constants
 from search import constants as search_constants
+from search import models as search_models
 
 
 class SearchForm(forms.Form):
@@ -25,6 +26,8 @@ class SearchForm(forms.Form):
     ip_address = forms.CharField(max_length=39)
     postal_code = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(
         scope=location_constants.SCOPE_POSTAL_CODE), to_field_name='code')
+    parent_search = forms.ModelChoiceField(queryset=search_models.ParentSearch.objects.all(),
+                                           required=False)
 
     def __init__(self, *args, **kwargs):
         # contract is passed into form from search aggregator -
@@ -32,6 +35,11 @@ class SearchForm(forms.Form):
         if kwargs.get('contract'):
             self.contract = kwargs.pop('contract')
         super(SearchForm, self).__init__(*args, **kwargs)
+
+    def clean_parent_search(self):
+        # grab all search fields (search_params) from the parent search
+        # and return them as a dictionary
+        pass
 
     def custom_clean(self):
         # Cleaning to remove full instances of model objs before saving into JSON field
