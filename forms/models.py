@@ -11,7 +11,6 @@ from forms import exceptions as form_exceptions
 from neutron.mixins import DeletionProtectionMixin, TimestampMixin
 
 
-# TODO test all of these signals
 @receiver(pre_save, sender='forms.OptionField')
 def check_option_field_total_weight(instance, **kwargs):
     option_fields_excluding_self = instance.form.get_inherited_fields.filter(
