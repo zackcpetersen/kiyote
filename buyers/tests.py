@@ -715,10 +715,10 @@ class BuyerContractTests(TenantTestCase):
             field=base_option_hs_grad_year, label='2001', value='2001')
         Option.clone_base_option(
             field=option_filed_hs_grad_year, order=3, base_option=base_option_2000,
-            score=option_filed_hs_grad_year.score)
+            score=option_filed_hs_grad_year.weight)
         Option.clone_base_option(
             field=option_filed_hs_grad_year, order=3, base_option=base_option_2001,
-            score=option_filed_hs_grad_year.score)
+            score=option_filed_hs_grad_year.weight)
 
         # add locations to buyer and offer contract
         location_ut = Location.objects.create(
