@@ -34,7 +34,7 @@ def check_options_total_score(instance, **kwargs):
 
 @receiver(pre_save, sender='forms.BaseOption')
 def check_base_option_total_score(instance, **kwargs):
-    base_options_excluding_self = instance.field.base_options.exclde(pk=instance.pk)
+    base_options_excluding_self = instance.field.base_options.exclude(pk=instance.pk)
     check_option_score(instance, base_options_excluding_self)
 
 
