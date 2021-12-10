@@ -1,3 +1,6 @@
+import json
+
+from django.core.validators import MaxValueValidator
 from django.db import models
 from django.db.models.signals import m2m_changed, post_save, pre_save
 from django.dispatch import receiver
@@ -139,6 +142,9 @@ post_save.connect(remove_descendant_buyer_groups, sender='buyers.BuyerContract')
 class BuyerContractFormMixin(models.Model):
     form = models.OneToOneField(Form, null=True, blank=True,
                                 on_delete=models.SET_NULL)
+    minimum_score = models.PositiveSmallIntegerField(
+        default=0, validators=[MaxValueValidator(100)],
+        help_text='Select a value between 0-100')
 
     class Meta:
         abstract = True
@@ -147,6 +153,38 @@ class BuyerContractFormMixin(models.Model):
         if self.form is None:
             self.form = Form.objects.create()
         super(BuyerContractFormMixin, self).save(*args, **kwargs)
+
+    @property
+    def inherited_min_score(self):
+        first_contract_with_score = self.get_ancestors(
+            ascending=True, include_self=True).filter(minimum_score__gt=0).first()
+        if first_contract_with_score:
+            return first_contract_with_score.minimum_score
+        return self.minimum_score
+
+    def calculate_form_score(self, data):
+        option_fields = self.form.get_inherited_fields.filter(
+            required=True,
+            optionfield__isnull=False,
+            optionfield__weight__gt=0,
+            optionfield__options__isnull=False,
+            optionfield__base_field__name__in=data.keys()
+        ).distinct()
+        form_score = 0
+        # TODO do we need it to be required? probably
+        for field in option_fields:
+            option_field = field.optionfield
+            base_field_name = option_field.base_field.name
+            try:
+                user_options = json.loads(data.get(base_field_name))
+            except json.JSONDecoder:
+                user_options = data.get(base_field_name)
+            form_score += (option_field.weight * sum(option_field.options.filter(
+                base_option__value__in=user_options).values_list('score', flat=True)))
+
+        if form_score >= self.minimum_score:
+            return True, []
+        return False, [buyer_exceptions.FormScoreException(form_score, self.minimum_score)]
 
     def search_form_is_valid(self, data, check_ancestors=True):
         if check_ancestors:

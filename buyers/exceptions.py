@@ -86,3 +86,10 @@ class ValidProductRequiredException(APIException):
 
     def __init__(self, product_id):
         self.detail = '{} is not a valid product'.format(product_id)
+
+
+class FormScoreException(APIException):
+    status_code = 409
+
+    def __init__(self, form_score, minimum_score):
+        self.detail = 'Score: {} is less than required minimum score: {}'.format(form_score, minimum_score)

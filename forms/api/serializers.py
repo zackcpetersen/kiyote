@@ -195,6 +195,7 @@ class OptionFieldSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         return form_models.OptionField.clone_base_field(validated_data.get('form'),
                                                         validated_data.get('order'),
+                                                        validated_data.get('weight'),
                                                         validated_data.get('base_field'))
 
 

@@ -1,10 +1,30 @@
 from django import forms as django_forms
-from django.core.validators import RegexValidator
+from django.core.validators import RegexValidator, MaxValueValidator, MinValueValidator
 from django.db import models
+from django.db.models.signals import pre_save
+from django.dispatch import receiver
 
 from forms import constants
 from forms import exceptions as form_exceptions
 from neutron.mixins import DeletionProtectionMixin, TimestampMixin
+
+
+@receiver(pre_save, sender='forms.OptionField')
+def check_option_field_total_weight(instance, **kwargs):
+    # TODO pre_save probably wont let us check ancestors - gonna have to do post save and revert the change if there is an issue
+    option_fields_excluding_self = instance.form.get_inherited_fields.filter(
+        optionfield_isnull=False).exclude(pk=instance.pk)
+    total_weight = sum(option_fields_excluding_self.values_list('weight', flat=True))
+    if (total_weight + instance.weight) > 1:
+        raise form_exceptions.OptionFieldWeightException(total_weight)
+
+
+@receiver(pre_save, sender='forms.Option')
+def check_options_total_score(instance, **kwargs):
+    options_excluding_self = instance.field.options.exclude(pk=instance.pk)
+    total_score = sum(options_excluding_self.values_list('score', flat=True))
+    if (total_score + instance.score) > 100:
+        raise form_exceptions.OptionScoreException(total_score)
 
 
 class BaseField(TimestampMixin, DeletionProtectionMixin, models.Model):
@@ -59,6 +79,14 @@ class BaseTextField(BaseField):
 class BaseOptionField(BaseField):
     type = models.CharField(
         choices=constants.OPTION_FIELD_TYPE_CHOICES, max_length=255)
+    weight = models.DecimalField(max_length=3,
+                                 decimal_places=2,
+                                 max_digits=2,
+                                 default=0.00,
+                                 validators=[MinValueValidator(0), MaxValueValidator(1)],
+                                 help_text='Used to set the weighted value of '
+                                           'a field against others in a contract. '
+                                           'Should be a two point decimal (i.e. .20)')
 
     def generate(self):
         return django_forms.ChoiceField(
@@ -77,6 +105,12 @@ class BaseOption(DeletionProtectionMixin, models.Model):
     label = models.CharField(max_length=255, default='')
     value = models.CharField(max_length=255, default='')
     order = models.PositiveIntegerField(default=999)
+    score = models.PositiveSmallIntegerField(
+        default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+        help_text='Score must total 100 between all options.\n'
+                  'We recommend to create all options and then '
+                  'set each score')
 
     def __str__(self):
         return 'BaseOption: {} for {}'.format(self.value, self.field)
@@ -300,6 +334,14 @@ class TextField(Field):
 class OptionField(Field):
     base_field = models.ForeignKey('forms.BaseOptionField',
                                    on_delete=models.PROTECT)
+    weight = models.DecimalField(max_length=3,
+                                 decimal_places=2,
+                                 max_digits=2,
+                                 default=0.00,
+                                 validators=[MinValueValidator(0), MaxValueValidator(1)],
+                                 help_text='Used to set the weighted value of '
+                                           'a field against others in a contract. '
+                                           'Should be a two point decimal (i.e. .20)')
 
     def __str__(self):
         return 'OptionField: {} - {} Mapping: {} for {}'.format(self.pk,
@@ -346,14 +388,16 @@ class OptionField(Field):
                                       required=self.required)
 
     @classmethod
-    def clone_base_field(cls, form, order, base_field):
+    def clone_base_field(cls, form, order, weight, base_field):
         if not isinstance(base_field, BaseOptionField):
             raise ValueError('base_field parameter must be an instance of '
                              'BaseOptionField')
 
         field = cls.objects.create(base_field=base_field, form=form,
-                                   label=base_field.label, mapping=base_field.name,
-                                   type=base_field.type, order=order)
+                                   label=base_field.label,
+                                   mapping=base_field.name,
+                                   type=base_field.type, order=order,
+                                   weight=weight)
 
         base_options = BaseOption.objects.filter(field=base_field)
 
@@ -377,6 +421,12 @@ class Option(models.Model):
     mapping = models.CharField(max_length=255, null=True, blank=True)
     scrub = models.BooleanField(default=False)
     hide = models.BooleanField(default=False)
+    score = models.PositiveSmallIntegerField(
+        default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+        help_text='Score must total 100 between all options.\n'
+                  'We recommend to create all options and then '
+                  'set each score')
 
     class Meta:
         ordering = ['order']
@@ -391,7 +441,7 @@ class Option(models.Model):
                                                            self.field)
 
     @classmethod
-    def clone_base_option(cls, field, order, base_option):
+    def clone_base_option(cls, field, order, score, base_option):
         if not isinstance(base_option, BaseOption):
             raise ValueError('base_option parameter must be an instance of '
                              'BaseOption')
@@ -399,6 +449,7 @@ class Option(models.Model):
         option = cls.objects.create(field=field,
                                     base_option=base_option,
                                     order=order,
+                                    score=score,
                                     label=base_option.label,
                                     mapping=base_option.value)
 
