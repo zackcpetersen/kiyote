@@ -16,6 +16,7 @@ from contracts import exceptions as contract_exceptions
 from contracts.models import ContractRelation, Vertical
 from deliveries.models import BuyerDelivery
 from forms import constants as form_constants
+from forms import exceptions as form_exceptions
 from forms.models import BaseOption, BaseOptionField, BaseTextField, Option, OptionField, TextField
 from leads.models import Lead
 from locations import constants as location_constants
@@ -857,3 +858,74 @@ class BuyerContractTests(TenantTestCase):
         child_buyer.save()
         has_location, exceptions = child_buyer.has_location(code_90210)
         self.assertFalse(has_location)
+
+    def test_form_scoring(self):
+        base_option_field_weighted_1 = BaseOptionField.objects.create(
+            type=form_constants.FIELD_TYPE_SELECT,
+            weight=.5, name='weighted_option_1',
+            label='Weighted Option 1', required=True)
+        base_option_field_weighted_2 = BaseOptionField.objects.create(
+            type=form_constants.FIELD_TYPE_SELECT,
+            weight=.5, name='weighted_option_2',
+            label='Weighted Option 2', required=True)
+        base_option_field_weighted_3 = BaseOptionField.objects.create(
+            type=form_constants.FIELD_TYPE_SELECT,
+            weight=.01, name='should\'t get created',
+            label='This field will never live')
+
+        base_option_score_25 = BaseOption.objects.create(field=base_option_field_weighted_1,
+                                                         label='Score 25', value='score_25', score=25)
+        base_option_score_75 = BaseOption.objects.create(field=base_option_field_weighted_1,
+                                                         label='Score 75', value='score_75', score=75)
+        base_option_score_100 = BaseOption.objects.create(field=base_option_field_weighted_2,
+                                                          label='Score 100', value='score_100', score=100)
+
+        # assert that total score for options in a single option field cannot exceed 100
+        with self.assertRaises(form_exceptions.OptionScoreException):
+            BaseOption.objects.create(field=base_option_field_weighted_1,
+                                      label='not gonna make it', value='no_score', score=1)
+
+        # clone base_option_field into new offer contract form
+        my_offer_contract = OfferContract.objects.create(
+            client=self.client,
+            name='Weighted Tests',
+            parent=self.buyer_contract,
+            offer_data={'product_id': self.product.id},
+            minimum_score=50)
+        option_field_weighted_1 = OptionField.clone_base_field(
+            my_offer_contract.form, 1,
+            base_option_field_weighted_1, weight=base_option_field_weighted_1.weight)
+        option_field_weighted_1.required = True
+        option_field_weighted_1.save()
+
+        option_field_weighted_2 = OptionField.clone_base_field(
+            my_offer_contract.form, 2,
+            base_option_field_weighted_2, weight=base_option_field_weighted_2.weight)
+        option_field_weighted_2.required = True
+        option_field_weighted_2.save()
+
+        # assert that total weight for a single form cannot exceed 1.00
+        with self.assertRaises(form_exceptions.OptionFieldWeightException):
+            OptionField.clone_base_field(
+                my_offer_contract.form, 3, base_option_field_weighted_3,
+                weight=base_option_field_weighted_3.weight)
+
+        # pass data into `passing_form_score` and make sure score is returned correctly
+        data = {option_field_weighted_1.base_field_name: '["score_75"]'}
+        score_passing, exceptions = my_offer_contract.passing_form_score(data)
+        # score should be 37.5 (75 x .5) - minimum is 50, should not pass
+        self.assertFalse(score_passing)
+        data = {option_field_weighted_1.base_field_name: '["score_75", "score_25"]'}
+        score_passing, exceptions = my_offer_contract.passing_form_score(data)
+        # updated data to add 25 score bringing the total to 50 ((25 x .5) + 37.5 = 50) - should pass
+        self.assertTrue(score_passing)
+
+    def test_inherited_minimum_score(self):
+        # set minimum score on a buyer & offer
+        self.offer_contract.parent.minimum_score = 70
+        self.offer_contract.parent.save()
+        self.assertEqual(self.offer_contract.inherited_minimum_score,
+                         self.offer_contract.parent.minimum_score)
+        self.offer_contract.minimum_score = 50
+        self.offer_contract.save()
+        self.assertEqual(self.offer_contract.inherited_minimum_score, 50)

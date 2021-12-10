@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django import forms as django_forms
 from django.core.validators import RegexValidator, MaxValueValidator, MinValueValidator
 from django.db import models
@@ -15,7 +17,7 @@ def check_option_field_total_weight(instance, **kwargs):
     option_fields_excluding_self = instance.form.get_inherited_fields.filter(
         optionfield__isnull=False).exclude(pk=instance.pk)
     total_weight = sum(option_fields_excluding_self.values_list('optionfield__weight', flat=True))
-    instance.weight = instance.weight or 0
+    instance.weight = Decimal(instance.weight) or 0
     if (total_weight + instance.weight) > 1 and instance.weight > 0:
         raise form_exceptions.OptionFieldWeightException(total_weight)
 

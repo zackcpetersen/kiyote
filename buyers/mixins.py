@@ -156,10 +156,12 @@ class BuyerContractFormMixin(models.Model):
 
     @property
     def inherited_minimum_score(self):
-        first_contract_with_score = self.get_ancestors(
-            ascending=True, include_self=True).filter(minimum_score__gt=0).first()
-        if first_contract_with_score:
-            return first_contract_with_score.minimum_score
+        contract, class_name = self.get_contract_type()
+        if not (class_name == 'OfferContract' and self.minimum_score):
+            first_contract_with_score = contract.get_ancestors(
+                ascending=True, include_self=True).filter(minimum_score__gt=0).first()
+            if first_contract_with_score:
+                return first_contract_with_score.minimum_score
         return self.minimum_score
 
     def passing_form_score(self, data):
@@ -174,7 +176,7 @@ class BuyerContractFormMixin(models.Model):
         form_score = 0
         for field in option_fields:
             option_field = field.optionfield
-            base_field_name = option_field.base_field.name
+            base_field_name = option_field.base_field_name
             try:
                 user_options = json.loads(data.get(base_field_name))
             except json.JSONDecoder:
