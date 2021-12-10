@@ -706,15 +706,18 @@ class BuyerContractTests(TenantTestCase):
         base_option_hs_grad_year = BaseOptionField.objects.create(
             name='hs_grad_year', label='HS Grad Year', type=form_constants.FIELD_TYPE_SELECT)
         option_filed_hs_grad_year = OptionField.clone_base_field(
-            form=buyer_contract_form, order=4, base_field=base_option_hs_grad_year)
+            form=buyer_contract_form, order=4, base_field=base_option_hs_grad_year,
+            weight=base_option_hs_grad_year.weight)
         base_option_2000 = BaseOption.objects.create(
             field=base_option_hs_grad_year, label='2000', value='2000')
         base_option_2001 = BaseOption.objects.create(
             field=base_option_hs_grad_year, label='2001', value='2001')
         Option.clone_base_option(
-            field=option_filed_hs_grad_year, order=3, base_option=base_option_2000)
+            field=option_filed_hs_grad_year, order=3, base_option=base_option_2000,
+            score=option_filed_hs_grad_year.score)
         Option.clone_base_option(
-            field=option_filed_hs_grad_year, order=3, base_option=base_option_2001)
+            field=option_filed_hs_grad_year, order=3, base_option=base_option_2001,
+            score=option_filed_hs_grad_year.score)
 
         # add locations to buyer and offer contract
         location_ut = Location.objects.create(
