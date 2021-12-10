@@ -155,14 +155,15 @@ class BuyerContractFormMixin(models.Model):
         super(BuyerContractFormMixin, self).save(*args, **kwargs)
 
     @property
-    def inherited_min_score(self):
+    def inherited_minimum_score(self):
         first_contract_with_score = self.get_ancestors(
             ascending=True, include_self=True).filter(minimum_score__gt=0).first()
         if first_contract_with_score:
             return first_contract_with_score.minimum_score
         return self.minimum_score
 
-    def calculate_form_score(self, data):
+    def passing_form_score(self, data):
+        # TODO do we need the optionfield to be required? probably
         option_fields = self.form.get_inherited_fields.filter(
             required=True,
             optionfield__isnull=False,
@@ -171,7 +172,6 @@ class BuyerContractFormMixin(models.Model):
             optionfield__base_field__name__in=data.keys()
         ).distinct()
         form_score = 0
-        # TODO do we need it to be required? probably
         for field in option_fields:
             option_field = field.optionfield
             base_field_name = option_field.base_field.name
@@ -179,10 +179,11 @@ class BuyerContractFormMixin(models.Model):
                 user_options = json.loads(data.get(base_field_name))
             except json.JSONDecoder:
                 user_options = data.get(base_field_name)
-            form_score += (option_field.weight * sum(option_field.options.filter(
-                base_option__value__in=user_options).values_list('score', flat=True)))
+            if user_options and isinstance(user_options, list):
+                form_score += (option_field.weight * sum(option_field.options.filter(
+                    base_option__value__in=user_options).values_list('score', flat=True)))
 
-        if form_score >= self.minimum_score:
+        if form_score >= self.inherited_minimum_score:
             return True, []
         return False, [buyer_exceptions.FormScoreException(form_score, self.minimum_score)]
 

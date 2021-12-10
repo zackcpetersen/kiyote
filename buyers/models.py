@@ -175,7 +175,7 @@ class OfferContract(BuyerContractFormMixin, ContractSuppressionMixin, ContractGe
         is_sister_brand, sister_brand_exceptions = self.is_sister_brand(data)
         is_form_valid, forms_exceptions = self.search_form_is_valid(
             data, check_ancestors=False)
-        passing_score, score_exceptions = self.calculate_form_score(data)
+        passing_score, score_exceptions = self.passing_form_score(data)
         has_location, geos_exceptions = self.has_location(postal_code)
         vendability = all([is_form_valid,
                            not is_capped,

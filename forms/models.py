@@ -9,22 +9,33 @@ from forms import exceptions as form_exceptions
 from neutron.mixins import DeletionProtectionMixin, TimestampMixin
 
 
+# TODO test all of these signals
 @receiver(pre_save, sender='forms.OptionField')
 def check_option_field_total_weight(instance, **kwargs):
-    # TODO pre_save probably wont let us check ancestors - gonna have to do post save and revert the change if there is an issue
     option_fields_excluding_self = instance.form.get_inherited_fields.filter(
-        optionfield_isnull=False).exclude(pk=instance.pk)
-    total_weight = sum(option_fields_excluding_self.values_list('weight', flat=True))
-    if (total_weight + instance.weight) > 1:
+        optionfield__isnull=False).exclude(pk=instance.pk)
+    total_weight = sum(option_fields_excluding_self.values_list('optionfield__weight', flat=True))
+    instance.weight = instance.weight or 0
+    if (total_weight + instance.weight) > 1 and instance.weight > 0:
         raise form_exceptions.OptionFieldWeightException(total_weight)
 
+
+def check_option_score(option, options_excluding_self):
+    total_score = sum(options_excluding_self.values_list('score', flat=True))
+    option.score = option.score or 0
+    if (total_score + option.score) > 100 and option.score > 0:
+        raise form_exceptions.OptionScoreException(total_score)
 
 @receiver(pre_save, sender='forms.Option')
 def check_options_total_score(instance, **kwargs):
     options_excluding_self = instance.field.options.exclude(pk=instance.pk)
-    total_score = sum(options_excluding_self.values_list('score', flat=True))
-    if (total_score + instance.score) > 100:
-        raise form_exceptions.OptionScoreException(total_score)
+    check_option_score(instance, options_excluding_self)
+
+
+@receiver(pre_save, sender='forms.BaseOption')
+def check_base_option_total_score(instance, **kwargs):
+    base_options_excluding_self = instance.field.base_options.exclde(pk=instance.pk)
+    check_option_score(instance, base_options_excluding_self)
 
 
 class BaseField(TimestampMixin, DeletionProtectionMixin, models.Model):
@@ -79,9 +90,8 @@ class BaseTextField(BaseField):
 class BaseOptionField(BaseField):
     type = models.CharField(
         choices=constants.OPTION_FIELD_TYPE_CHOICES, max_length=255)
-    weight = models.DecimalField(max_length=3,
-                                 decimal_places=2,
-                                 max_digits=2,
+    weight = models.DecimalField(decimal_places=2,
+                                 max_digits=3,
                                  default=0.00,
                                  validators=[MinValueValidator(0), MaxValueValidator(1)],
                                  help_text='Used to set the weighted value of '
@@ -334,9 +344,8 @@ class TextField(Field):
 class OptionField(Field):
     base_field = models.ForeignKey('forms.BaseOptionField',
                                    on_delete=models.PROTECT)
-    weight = models.DecimalField(max_length=3,
-                                 decimal_places=2,
-                                 max_digits=2,
+    weight = models.DecimalField(decimal_places=2,
+                                 max_digits=3,
                                  default=0.00,
                                  validators=[MinValueValidator(0), MaxValueValidator(1)],
                                  help_text='Used to set the weighted value of '
@@ -388,7 +397,7 @@ class OptionField(Field):
                                       required=self.required)
 
     @classmethod
-    def clone_base_field(cls, form, order, weight, base_field):
+    def clone_base_field(cls, form, order, base_field, weight):
         if not isinstance(base_field, BaseOptionField):
             raise ValueError('base_field parameter must be an instance of '
                              'BaseOptionField')
@@ -402,8 +411,7 @@ class OptionField(Field):
         base_options = BaseOption.objects.filter(field=base_field)
 
         for base_option in base_options:
-            option = Option.clone_base_option(field, base_option.order,
-                                              base_option)
+            option = Option.clone_base_option(field, base_option.order, base_option, base_option.score)
             field.options.add(option)
 
         return field
@@ -441,7 +449,7 @@ class Option(models.Model):
                                                            self.field)
 
     @classmethod
-    def clone_base_option(cls, field, order, score, base_option):
+    def clone_base_option(cls, field, order, base_option, score):
         if not isinstance(base_option, BaseOption):
             raise ValueError('base_option parameter must be an instance of '
                              'BaseOption')
