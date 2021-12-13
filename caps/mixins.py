@@ -105,10 +105,15 @@ class ContractCapsMixin(models.Model):
         elif class_name == 'BuyerContract':
             return Q(offer__contract__parent__in=self.get_descendants(include_self=True))
         elif class_name == 'ContractRelation':
-            return Q(offer__contract__parent__in=self.buyer_contract.get_descendants(
-                include_self=True),
-                campaign__contract__in=self.partner_contract.get_descendants(
-                    include_self=True))
+            if self.buyer_contract:
+                return Q(offer__contract__parent__in=self.buyer_contract.get_descendants(
+                    include_self=True),
+                    campaign__contract__in=self.partner_contract.get_descendants(
+                        include_self=True))
+            elif self.integration_contract:
+                return Q(api_contract=self.integration_contract, 
+                    campaign__contract__in=self.partner_contract.get_descendants(
+                        include_self=True))
 
     # count of all leads from a given month cap
     def month_cap_leads_count(self, month_cap):
