@@ -932,13 +932,3 @@ class BuyerContractTests(TenantTestCase):
         score_passing, exceptions = my_offer_contract.passing_form_score(data)
         # updated data to add 25 score bringing the total to 50 ((25 x .5) + 37.5 = 50) - should pass
         self.assertTrue(score_passing)
-
-    def test_inherited_minimum_score(self):
-        # set minimum score on a buyer & offer
-        self.offer_contract.parent.minimum_score = 70
-        self.offer_contract.parent.save()
-        self.assertEqual(self.offer_contract.inherited_minimum_score,
-                         self.offer_contract.parent.minimum_score)
-        self.offer_contract.minimum_score = 50
-        self.offer_contract.save()
-        self.assertEqual(self.offer_contract.inherited_minimum_score, 50)
