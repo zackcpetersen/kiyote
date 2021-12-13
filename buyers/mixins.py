@@ -153,6 +153,14 @@ class BuyerContractFormMixin(models.Model):
         if self.form is None:
             self.form = Form.objects.create()
         super(BuyerContractFormMixin, self).save(*args, **kwargs)
+        # If a contract does not have option fields with weight and options with scores it cannot have a minimum score
+        if hasattr(self, 'minimum_score') and self.minimum_score:
+            weighted_option_fields_with_scores = self.inherited_fields.filter(
+                optionfield__isnull=False, optionfield__weight__gt=0, optionfield__options__score__gt=0)
+            if not weighted_option_fields_with_scores.exists():
+                self.minimum_score = 0
+                self.save()
+                raise buyer_exceptions.MinimumScoreException(self)
 
     @property
     def inherited_minimum_score(self):
@@ -165,29 +173,30 @@ class BuyerContractFormMixin(models.Model):
         return self.minimum_score
 
     def passing_form_score(self, data):
-        # TODO do we need the optionfield to be required? probably
-        option_fields = self.form.get_inherited_fields.filter(
-            required=True,
-            optionfield__isnull=False,
-            optionfield__weight__gt=0,
-            optionfield__options__isnull=False,
-            optionfield__base_field__name__in=data.keys()
-        ).distinct()
-        form_score = 0
-        for field in option_fields:
-            option_field = field.optionfield
-            base_field_name = option_field.base_field_name
-            try:
-                user_options = json.loads(data.get(base_field_name))
-            except json.JSONDecoder:
-                user_options = data.get(base_field_name)
-            if user_options and isinstance(user_options, list):
-                form_score += (option_field.weight * sum(option_field.options.filter(
-                    base_option__value__in=user_options).values_list('score', flat=True)))
+        if self.inherited_minimum_score:
+            # TODO do we need the optionfield to be required? probably
+            option_fields = self.form.get_inherited_fields.filter(
+                required=True,
+                optionfield__isnull=False,
+                optionfield__weight__gt=0,
+                optionfield__options__isnull=False,
+                optionfield__base_field__name__in=data.keys()
+            ).distinct()
+            form_score = 0
+            for field in option_fields:
+                option_field = field.optionfield
+                base_field_name = option_field.base_field_name
+                try:
+                    user_options = json.loads(data.get(base_field_name))
+                except json.JSONDecoder:
+                    user_options = data.get(base_field_name)
+                if user_options and isinstance(user_options, list):
+                    form_score += (option_field.weight * sum(option_field.options.filter(
+                        base_option__value__in=user_options).values_list('score', flat=True)))
 
-        if form_score >= self.inherited_minimum_score:
-            return True, []
-        return False, [buyer_exceptions.FormScoreException(form_score, self.minimum_score)]
+            if form_score < self.inherited_minimum_score:
+                return False, [buyer_exceptions.FormScoreException(form_score, self.minimum_score)]
+        return True, []
 
     def search_form_is_valid(self, data, check_ancestors=True):
         if check_ancestors:

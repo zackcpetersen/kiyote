@@ -860,6 +860,15 @@ class BuyerContractTests(TenantTestCase):
         self.assertFalse(has_location)
 
     def test_form_scoring(self):
+        # assert that minimum score cannot be set on a contract without weighted option fields and options with scores
+        with self.assertRaises(buyer_exceptions.MinimumScoreException):
+            OfferContract.objects.create(
+                client=self.client,
+                name='Weighted Tests',
+                parent=self.buyer_contract,
+                offer_data={'product_id': self.product.id},
+                minimum_score=50)
+
         base_option_field_weighted_1 = BaseOptionField.objects.create(
             type=form_constants.FIELD_TYPE_SELECT,
             weight=.5, name='weighted_option_1',
@@ -891,7 +900,7 @@ class BuyerContractTests(TenantTestCase):
             name='Weighted Tests',
             parent=self.buyer_contract,
             offer_data={'product_id': self.product.id},
-            minimum_score=50)
+            minimum_score=0)
         option_field_weighted_1 = OptionField.clone_base_field(
             my_offer_contract.form, 1,
             base_option_field_weighted_1, weight=base_option_field_weighted_1.weight)
@@ -903,6 +912,10 @@ class BuyerContractTests(TenantTestCase):
             base_option_field_weighted_2, weight=base_option_field_weighted_2.weight)
         option_field_weighted_2.required = True
         option_field_weighted_2.save()
+
+        # set offercontract score now that it has option fields
+        my_offer_contract.minimum_score = 50
+        my_offer_contract.save()
 
         # assert that total weight for a single form cannot exceed 1.00
         with self.assertRaises(form_exceptions.OptionFieldWeightException):
