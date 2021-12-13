@@ -25,14 +25,10 @@ class OfferSerializer(serializers.ModelSerializer):
         fields = ['name', 'pk', 'contract', 'product', 'id']
 
 
-class OfferContractSerializer(serializers.ModelSerializer):
-    client_data = serializers.SerializerMethodField(read_only=True)
-    form = FormSerializer(read_only=True)
-    caps = CapsSerializer(read_only=True)
+class OfferContractBaseSerializer(serializers.ModelSerializer):
     offer = serializers.SerializerMethodField(required=False)
-    buyer_ancestors = serializers.SerializerMethodField()
-    parent_data = serializers.SerializerMethodField()
-    inherited_tags = TagSerializer(many=True, read_only=True)
+    caps = CapsSerializer(read_only=True)
+    client_data = serializers.SerializerMethodField(read_only=True)
     offer_urls = serializers.SerializerMethodField()
 
     class Meta:
@@ -43,20 +39,27 @@ class OfferContractSerializer(serializers.ModelSerializer):
         if hasattr(offercontract, 'offer'):
             return offercontract.offer.id
 
-    def get_parent_data(self, offercontract):
-        return BuyerIdNameSerializer(offercontract.parent).data
-
     def get_client_data(self, offercontract):
         return BuyerIdNameSlugSerializer(offercontract.parent.client).data
-
-    def get_buyer_ancestors(self, offercontract):
-        return BuyerIdNameSerializer(offercontract.parent.get_ancestors(
-            include_self=True), many=True).data
 
     def get_offer_urls(self, offercontract):
         portals = Portal.objects.all().annotate(offer_id=models.Value(
             offercontract.id, output_field=models.IntegerField()))
         return PortalSerializer(portals, many=True).data
+
+
+class OfferContractSerializer(OfferContractBaseSerializer):
+    form = FormSerializer(read_only=True)
+    buyer_ancestors = serializers.SerializerMethodField()
+    parent_data = serializers.SerializerMethodField()
+    inherited_tags = TagSerializer(many=True, read_only=True)
+
+    def get_parent_data(self, offercontract):
+        return BuyerIdNameSerializer(offercontract.parent).data
+
+    def get_buyer_ancestors(self, offercontract):
+        return BuyerIdNameSerializer(offercontract.parent.get_ancestors(
+            include_self=True), many=True).data
 
 
 class BuyerContractGroupSerializer(serializers.ModelSerializer):
