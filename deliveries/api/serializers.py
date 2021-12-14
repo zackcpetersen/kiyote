@@ -1,4 +1,4 @@
-from rest_framework import serializers
+from rest_framework import serializers, validators
 
 from deliveries.models import BuyerDelivery, IntegrationDelivery
 
@@ -18,10 +18,18 @@ class BuyerDeliverySerializer(serializers.ModelSerializer):
     class Meta:
         model = BuyerDelivery
         fields = '__all__'
+        validators = [
+            validators.UniqueTogetherValidator(queryset=BuyerDelivery.objects.all(),
+                                               fields=['target', 'type'])
+        ]
 
 
 class IntegrationDeliverySerializer(serializers.ModelSerializer):
     class Meta:
         model = IntegrationDelivery
         fields = '__all__'
+        validators = [
+            validators.UniqueTogetherValidator(queryset=IntegrationDelivery.objects.all(),
+                                               fields=['target', 'type'])
+        ]
 
