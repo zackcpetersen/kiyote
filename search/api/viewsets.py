@@ -9,6 +9,7 @@ from accounts.permissions import IsAdmin
 from buyers.models import BuyerContract
 from contracts import constants as contract_constants
 from neutron.controllers.email_controller import EmailController
+from neutron.utils import dict_to_query_dict
 from search.api import serializers as search_serializers
 from search.controllers import SearchController, TypeFormMappingController
 from search.forms import CompleteOfferContentForm, SearchForm, TypeFormCleaningForm
@@ -67,14 +68,10 @@ class OfferWhyView(SearchView):
     permission_classes = [IsAdmin]
 
     def get(self, request):
-        parent_search_pk = request.GET.get('parent_search')
-        parent_search, error = self.clean_parent_search(parent_search_pk)
-        if parent_search:
-            data = {**request.GET.dict(), **parent_search.search_params}
-            form = SearchForm(data=data)
-        else:
-            form = SearchForm(data=request.GET)
-            # where do we want to return the clean_parent_search error?
+        data = self.get_parent_search(request.GET) or request.GET
+        if isinstance(data, Response):
+            return Response(status=400, data=data.data)
+        form = SearchForm(data=data)
         if form.is_valid():
             vertical_offer_why_form = self.get_vertical_form(form, contract_constants.VERTICAL_OFFER_WHY_FORMS)
             if vertical_offer_why_form.is_valid():
@@ -90,18 +87,26 @@ class OfferWhyView(SearchView):
             return Response(status=400, data=vertical_offer_why_form.errors)
         return Response(status=400, data=form.errors)
 
+    def get_parent_search(self, request_params):
+        parent_search_pk = request_params.get('parent_search')
+        if parent_search_pk:
+            parent_search, error = self.clean_parent_search(parent_search_pk)
+            if error:
+                return Response(status=400, data=error)
+            if parent_search:
+                return dict_to_query_dict({**request_params.dict(), **parent_search.search_params})
+        return None
+
     @staticmethod
     def clean_parent_search(parent_search_pk):
-        if parent_search_pk:
-            try:
-                parent_search_pk = int(parent_search_pk)
-            except ValueError:
-                return None, 'parent_search must be an integer.'
-            parent_search = ParentSearch.objects.filter(pk=parent_search_pk)
-            if parent_search:
-                return parent_search.first(), None
-            return None, 'Invalid parent_search pk.'
-        return None, []
+        try:
+            parent_search_pk = int(parent_search_pk)
+        except ValueError:
+            return None, 'parent_search must be an integer.'
+        parent_search = ParentSearch.objects.filter(pk=parent_search_pk)
+        if parent_search:
+            return parent_search.first(), None
+        return None, 'Invalid parent_search pk.'
 
     @staticmethod
     def find_buyers(form):
