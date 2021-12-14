@@ -21,7 +21,6 @@ from products.constants import typeform_constants
 from products.models.core_models import *
 from products.models.education_models import *
 from search import models as search_models
-from search import constants as search_constants
 from search.api.serializers import CompleteOfferContentSerializer, SearchAPISerializer
 
 
