@@ -33,5 +33,7 @@ urlpatterns = [
     path('response-parsers/buyers/',
          buyer_views.BuyerResponseParserView.as_view()),
     path('preprocessors/buyers/',
-         buyer_views.BuyerPreprocessorView.as_view())
+         buyer_views.BuyerPreprocessorView.as_view()),
+    path('buyer-product-offer-contracts/',
+         buyer_views.BuyerProductOfferContract.as_view())
 ]

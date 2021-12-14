@@ -86,3 +86,10 @@ class ValidProductRequiredException(APIException):
 
     def __init__(self, product_id):
         self.detail = '{} is not a valid product'.format(product_id)
+
+
+class BuyerProductRequiredException(APIException):
+    status_code = 409
+
+    def __init__(self):
+        self.detail = 'Buyer contract or Product is required for this view.'
