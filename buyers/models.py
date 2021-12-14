@@ -170,20 +170,16 @@ class OfferContract(BuyerContractFormMixin, ContractSuppressionMixin, ContractGe
         return '{} - {}'.format(self.__class__.__name__, self.parent)
 
     def is_vendable(self, data, postal_code, partner_contract):
-        is_suppressed, suppression_exceptions = self.is_suppressed(
-            partner_contract, check_ancestors=False)
         is_capped, caps_exceptions = self.is_capped()
         is_sister_brand, sister_brand_exceptions = self.is_sister_brand(data)
         is_form_valid, forms_exceptions = self.search_form_is_valid(
             data, check_ancestors=False)
         has_location, geos_exceptions = self.has_location(postal_code)
         vendability = all([is_form_valid,
-                           not is_suppressed,
                            not is_capped,
                            not is_sister_brand,
                            has_location])
-        exceptions = forms_exceptions + suppression_exceptions + \
-                     caps_exceptions + sister_brand_exceptions + geos_exceptions
+        exceptions = forms_exceptions + caps_exceptions + sister_brand_exceptions + geos_exceptions
         return vendability, exceptions
 
 
