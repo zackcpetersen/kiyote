@@ -35,18 +35,11 @@ class SearchForm(forms.Form):
             self.contract = kwargs.pop('contract')
         super(SearchForm, self).__init__(*args, **kwargs)
 
-
-    def clean_parent_search(self):
-        # grab all search fields (search_params) from the parent search
-        # and return them as a dictionary
-        pass
-
     def handle_postal(self):
         postal = self.cleaned_data.get('postal_code')
         if isinstance(postal, TreeQuerySet):
             postal = postal.first()
         return postal
-
 
     def custom_clean(self):
         # Cleaning to remove full instances of model objs before saving into JSON field

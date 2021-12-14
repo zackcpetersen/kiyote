@@ -20,6 +20,8 @@ from partners.models import Campaign, Channel, PartnerContract, \
 from products.constants import typeform_constants
 from products.models.core_models import *
 from products.models.education_models import *
+from search import models as search_models
+from search import constants as search_constants
 from search.api.serializers import CompleteOfferContentSerializer, SearchAPISerializer
 
 
@@ -204,6 +206,41 @@ class SearchAPITest(TenantTestCase):
             ['BuyerChannelRestrictedException: Meatheads of Utah (1) - Channel Invalid (2)']],
             'offer_contract': [], 'product': []}
         self.assertEqual(offer_why_response.json().get('internal_exceptions'), expected)
+
+        # OfferWhy using only parent_search
+        params = {'campaign':self.campaign.code,
+                  'vertical':'education',
+                  'email':'jakslddasdd@gmail.com',
+                  'leadidtoken':'5CEB86DD-954A-96AC-FC57-47813E9DC426',
+                  'first_name':'zack',
+                  'last_name':'petersen',
+                  'phone':'4894046968',
+                  'address':'123 tall st.',
+                  'postal_code':self.postal_code.code,
+                  'city':self.city.code,
+                  'state':self.state.code,
+                  'education_level':'associates',
+                  'hs_grad_year':'2014',
+                  'birthdate':'09/08/1995',
+                  'gender':'M',
+                  'learning_location_preference':'both',
+                  'start_date':'less_than_1_month',
+                  'how_likely_to_enroll':'very_likely',
+                  'signup_url':'http://degreeconnector.com/co.html',
+                  'area_of_interest':'9',
+                  'ip_address':'173.165.135.98',
+                  'optin_leadid':'5B0C4D5A-BA87-92F7-ED10-BD3E01972188',
+                  'is_registered_nurse': False,
+                  'degree_level':'associates',
+                  'referrer_url':'collegeoverview.com'}
+        parent_search = search_models.ParentSearch.objects.create(
+            vertical=self.vertical,
+            search_params=self.search_data,
+            campaign=self.campaign)
+
+        offer_why_response = self.c.get(offer_why_endpoint, {'parent_search':
+                                                             search_models.ParentSearch.objects.last().pk})
+        self.assertEqual(offer_why_response.json(), {})
 
     def test_typeform_endpoint(self):
         data = typeform_constants.EXAMPLE_TYPEFORM_REQUEST

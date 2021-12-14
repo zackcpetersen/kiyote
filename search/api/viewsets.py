@@ -1,3 +1,5 @@
+import copy
+
 from django.conf import settings
 from rest_framework import views, viewsets
 from rest_framework.permissions import AllowAny
@@ -65,7 +67,14 @@ class OfferWhyView(SearchView):
     permission_classes = [IsAdmin]
 
     def get(self, request):
-        form = SearchForm(request.GET)
+        parent_search_pk = request.GET.get('parent_search')
+        parent_search, error = self.clean_parent_search(parent_search_pk)
+        if parent_search:
+            data = {**request.GET.dict(), **parent_search.search_params}
+            form = SearchForm(data=data)
+        else:
+            form = SearchForm(data=request.GET)
+            # where do we want to return the clean_parent_search error?
         if form.is_valid():
             vertical_offer_why_form = self.get_vertical_form(form, contract_constants.VERTICAL_OFFER_WHY_FORMS)
             if vertical_offer_why_form.is_valid():
@@ -80,6 +89,19 @@ class OfferWhyView(SearchView):
                 return Response(status=200, data=response)
             return Response(status=400, data=vertical_offer_why_form.errors)
         return Response(status=400, data=form.errors)
+
+    @staticmethod
+    def clean_parent_search(parent_search_pk):
+        if parent_search_pk:
+            try:
+                parent_search_pk = int(parent_search_pk)
+            except ValueError:
+                return None, 'parent_search must be an integer.'
+            parent_search = ParentSearch.objects.filter(pk=parent_search_pk)
+            if parent_search:
+                return parent_search.first(), None
+            return None, 'Invalid parent_search pk.'
+        return None, []
 
     @staticmethod
     def find_buyers(form):
