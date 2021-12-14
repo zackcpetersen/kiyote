@@ -281,6 +281,7 @@ class FpiDownloadView(views.APIView):
                     'id': type_field.id,
                     'label': type_field.label,
                     'mapping': type_field.mapping,
+                    'name (submit field)': type_field.base_field.name,
                     'type': type_field.type,
                     'requried': type_field.required,
                     'offer_contract_ids': offer_contracts,
