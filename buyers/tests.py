@@ -115,7 +115,7 @@ class BuyerContractTests(TenantTestCase):
         self.delivery_secondary = BuyerDelivery.objects.create(
             type='MockHttpPostDelivery',
             response_parser='MockResponseParser',
-            target='https://www.literally-doesnt-matter.com/',
+            target='https://www.literally-doesnt-matter1.com/',
             buyer_contract=self.buyer_contract
         )
 
