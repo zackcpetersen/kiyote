@@ -30,6 +30,7 @@ class LeadDirectSubmissionForm(forms.Form):
         Returning instance ids instead of full instances so data can be serialized into JSON
         """
         return {
+            **self.data.dict(),
             **self.cleaned_data,
             'offer_contract': self.cleaned_data.get('offer_contract').id,
             'campaign': self.cleaned_data.get('campaign').code,

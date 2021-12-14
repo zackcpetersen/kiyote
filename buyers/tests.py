@@ -116,7 +116,7 @@ class BuyerContractTests(TenantTestCase):
         self.delivery_secondary = BuyerDelivery.objects.create(
             type='MockHttpPostDelivery',
             response_parser='MockResponseParser',
-            target='https://www.literally-doesnt-matter.com/',
+            target='https://www.literally-doesnt-matter1.com/',
             buyer_contract=self.buyer_contract
         )
 
@@ -932,3 +932,70 @@ class BuyerContractTests(TenantTestCase):
         score_passing, exceptions = my_offer_contract.passing_form_score(data)
         # updated data to add 25 score bringing the total to 50 ((25 x .5) + 37.5 = 50) - should pass
         self.assertTrue(score_passing)
+
+    def test_buyer_product_offer_contract(self):
+        buyer_contract = BuyerContract.objects.create(client=self.client,
+                                                      name='Home Workouts',
+                                                      vertical=self.vertical)
+        product = Product.objects.create(name='Quarantine Muscle Egg',
+                                         short_description='testing',
+                                         product_group=self.product_group)
+        offer_contract = OfferContract.objects.create(client=self.client,
+                                                      name='Swole Delivery To Your Utah Door',
+                                                      parent=buyer_contract,
+                                                      offer_data={'product_id': product.id}
+                                                      )
+        buyer_contract_url = '/api/buyer-product-offer-contracts/?buyer_contract={}'.format(buyer_contract.id)
+        product_url = '/api/buyer-product-offer-contracts/?product={}'.format(product.id)
+
+        buyer_contract_response = self.c.get(buyer_contract_url)
+        product_response = self.c.get(product_url)
+
+        buyer_product_expected_response = [
+            {
+                "id": offer_contract.id,
+                "offer": offer_contract.offer.id,
+                "caps": {
+                    "id": offer_contract.caps.id,
+                    "month_caps": [],
+                    "day_caps": []
+                },
+                "client_data": {
+                    "id": offer_contract.parent.client.id,
+                    "name": offer_contract.parent.client.name,
+                    "slug": offer_contract.parent.client.slug
+                },
+                "offer_urls": [{'name': 'Nether Portal', 'base_url': 'https://minecraft.com/{offer_id}',
+                                'url': 'https://minecraft.com/{}'.format(offer_contract.id)}],
+                "status": 'paused',
+                "activate_at": None,
+                "name": offer_contract.name,
+                "inherit_geos": True,
+                "minimum_score": 0,
+                "offer_data": {
+                    "product_id": product.id
+                },
+                "priority": 0,
+                "client": offer_contract.parent.client.id,
+                "form": offer_contract.form.id,
+                "geo": offer_contract.geo.id,
+                "locations_hash": None,
+                "parent": offer_contract.parent.id,
+                "tags": [],
+                "watched_by": []
+            }
+        ]
+
+        bc_response = []
+        for contract in buyer_contract_response.json():
+            del contract["created_at"]
+            del contract["updated_at"]
+            bc_response.append(contract)
+        p_response = []
+        for contract in product_response.json():
+            del contract["created_at"]
+            del contract["updated_at"]
+            p_response.append(contract)
+
+        self.assertEqual(bc_response, buyer_product_expected_response)
+        self.assertEqual(p_response, buyer_product_expected_response)

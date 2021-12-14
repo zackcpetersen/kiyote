@@ -245,7 +245,7 @@ class LeadExportSerializer(serializers.ModelSerializer):
         return lead.lead_data.get('scrub_reason')
 
     def get_is_sold(self, lead):
-        return lead.lead_data.get('is_sold')
+        return bool(lead.lead_data.get('sold_at'))
 
     def get_buyer_client(self, lead):
         if lead.buyer_client:

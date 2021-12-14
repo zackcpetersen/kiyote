@@ -79,7 +79,7 @@ class Lead(DeletionProtectionMixin, models.Model):
 
     @property
     def lead_data(self):
-        return self.data.get('lead_data') if self.data.get('lead_data') else self.data
+        return self.data.get('lead_data') or self.data
 
     # With larger querysets, select_related is very helpful for these properties
     @property

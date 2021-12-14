@@ -9,13 +9,9 @@ class LocationSerializer(serializers.ModelSerializer):
         fields = ['code', 'name']
 
 
-class InheritedLocationSerializer(serializers.ModelSerializer):
+class ContractIdNameSerializer(serializers.Serializer):
     contract_id = serializers.SerializerMethodField()
     contract_name = serializers.SerializerMethodField()
-
-    class Meta:
-        model = Location
-        fields = ['code', 'name', 'contract_id', 'contract_name']
 
     @staticmethod
     def get_contract_id(location):
@@ -26,6 +22,12 @@ class InheritedLocationSerializer(serializers.ModelSerializer):
     def get_contract_name(location):
         if hasattr(location, 'contract_name'):
             return location.contract_name
+
+
+class LocationContractSerializer(ContractIdNameSerializer, serializers.ModelSerializer):
+    class Meta:
+        model = Location
+        fields = ['code', 'name', 'contract_id', 'contract_name']
 
 
 class InheritedLocationContractSerializer(serializers.Serializer):
@@ -60,8 +62,7 @@ class ValidInvalidInheritedLocationsSerializer(ValidInvalidLocationsSerializer):
 
     @staticmethod
     def get_inherited_locations(locations):
-        return InheritedLocationSerializer(
-            locations.get('inherited_locations'), many=True).data
+        return LocationContractSerializer(locations.get('inherited_locations'), many=True).data
 
 
 class ValidInvalidWrongContractLocationsSerializer(
@@ -75,7 +76,7 @@ class ValidInvalidWrongContractLocationsSerializer(
 
 
 class FoundNotFoundInvalidLocationsSerializer(serializers.Serializer):
-    found_locations = InheritedLocationSerializer(many=True)
+    found_locations = LocationContractSerializer(many=True)
     not_found_locations = LocationSerializer(many=True)
     invalid_locations = serializers.SerializerMethodField()
 
