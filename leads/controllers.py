@@ -93,8 +93,7 @@ class LeadCreationController:
             self.synchronous_stage_order = lead_constants.INTERNAL_SYNCHRONOUS_ORDER
             self.async_stage_order = lead_constants.INTERNAL_ASYNCHRONOUS_ORDER
             self.lead.offer = self.form_data['offer']
-            form_data = form.data.dict() if isinstance(form.data, QueryDict) else form.data
-            lead_data = {**form_data, **form.custom_clean()}
+            lead_data = {**form.data, **form.custom_clean()}
         self.lead.data['submit_data'] = lead_data
         self.lead.save()
 
