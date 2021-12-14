@@ -1,37 +1,66 @@
+"""
+### These fields should be set in the "Block References" section
+### in settings on each new typeform that gets created
+----- REQUIRED -----
+work_interests (work_type)
+zip_code (postal_code)
+phone_number (phone)
+f_name (first_name)
+l_name (last_name)
+email_address (email)
+current_state (state)
+current_city (city)
+
+----- MISC -----
+job_title
+career_satisfaction
+work_values
+employment_status
+hobbies_interests
+start_time
+full_part_time
+21_or_older
+
+----- TRUCKING SPECIFIC -----
+current_cdl
+license_types
+driving_interests
+trailer_experience
+hazmat_endorsement
+moving_violations
+preventable_accidents
+dui
+"""
+
+START_TIME = 'start_time'
+WORK_TYPE = 'work_type'
+WORK_VALUES = 'work_values'
+EMPLOYMENT_STATUS = 'employment_status'
+CAREER_SATISFACTION = 'career_satisfaction'
+FULL_PART_TIME = 'full_part_time'
+
+CURRENT_CDL = 'current_cdl'
+LICENSE_TYPES = 'license_types'
+DRIVING_INTERESTS = 'driving_interests'
+TRAILER_EXPERIENCE = 'trailer_experience'
+HAZMAT_ENDORSEMENT = 'hazmat_endorsement'
+DUI = 'dui'
+
+
 TYPEFORM_QUESTION_MAPPING = {
-    'C6dD1LSt2IUp': 'name',
-    'G9vj89Sqrbnk': 'email',
-    '9gXg6oC96uzc': 'phone',
-    'ztgFMWkLHliD': 'postal_code',
-    'eOmF0I40g2vp': 'employment_status',
-    '5ON6oWHIe8Fp': 'start_time',
-    'PI85XSFMwDWR': 'work_values',
-    'r1pEsRFGad15': 'work_type',
-    't4kgrExtOckI': 'hobbies_interests'
+    'f_name': 'first_name',
+    'l_name': 'last_name',
+    'email_address': 'email',
+    'phone_number': 'phone',
+    'zip_code': 'postal_code',
+    'current_city': 'city',
+    'current_state': 'state',
+    'work_interests': 'work_type'
 }
 
 CHOICE_FIELD_MAPPINGS = {
-    # Work Values
-    'PI85XSFMwDWR': {
-        'Competitive Pay': 'pay',
-        'Benefits (insurance, 401k, etc)': 'benefits',
-        'Paid time off': 'paid_time_off',
-        'Culture': 'culture',
-        'Growth opportunities': 'growth',
-        'Working with a Team': 'team',
-        'Working Individually': 'individual'
-    },
-    # Employment Status
-    'eOmF0I40g2vp': {
-        'Job Seeking': 'job_seeking',
-        'In School': 'student',
-        'Retired': 'retired',
-        'Caregiver': 'caregiver',
-        'Unemployed': 'unemployed',
-        'Employed': 'employed'
-    },
-    # Work Types
-    'r1pEsRFGad15': {
+
+    WORK_TYPE: {
         'Caregiver': 'caregiver',
         'Cashier': 'cashier',
         'Catering': 'catering',
@@ -52,275 +81,429 @@ CHOICE_FIELD_MAPPINGS = {
         'Transportation': 'transportation',
         'Warehouse': 'warehouse'
     },
-    '5ON6oWHIe8Fp': {
+    WORK_VALUES: {
+        'Competitive Pay': 'pay',
+        'Benefits (insurance, 401k, etc)': 'benefits',
+        'Paid time off': 'paid_time_off',
+        'Culture': 'culture',
+        'Growth opportunities': 'growth',
+        'Working with a Team': 'team',
+        'Working Individually': 'individual'
+    },
+    EMPLOYMENT_STATUS: {
+        'Job Seeking': 'job_seeking',
+        'In School': 'student',
+        'Retired': 'retired',
+        'Caregiver': 'caregiver',
+        'Unemployed': 'unemployed',
+        'Employed': 'employed'
+    },
+    START_TIME: {
         'Now': 'now',
         'Within 1 month': 'less_than_1_month',
         '1-3 months': '1_to_3_months',
         '3-6 months': '3_to_6_months',
         '6+ months': 'more_than_6_months'
-    }
+    },
+    FULL_PART_TIME: {
+        'Full Time': 'full_time',
+        'Part Time': 'part_time'
+    },
+    # TRUCKING SPECIFIC
+    # CURRENT_CDL: {
+    #     'Yes': True,
+    #     'No': False
+    # },
+    LICENSE_TYPES: {
+        'Class A': 'class_a',
+        'Class B': 'class_b',
+        'Class C': 'class_c',
+    },
+    DRIVING_INTERESTS: {
+        'Company Driver': 'company_driver',
+        'Lease Purchase': 'lease_purchase',
+        'Owner Operator': 'owner_operator',
+        'Team': 'team'
+    },
+    TRAILER_EXPERIENCE: {
+        'Auto Hauling': 'auto_hauling',
+        'Double/Triples': 'double_triples',
+        'Drop Deck': 'drop_deck',
+        'Dry Van': 'dry_van',
+        'Flatbed': 'flatbed',
+        'HHG': 'hhg',
+        'Reefer': 'reefer',
+        'Specialized': 'specialized',
+        'Tanker': 'tanker',
+        'None': None,
+        'Other': 'other',
+    },
+    # HAZMAT_ENDORSEMENT: {
+    #     'Yes': True,
+    #     'No': False
+    # },
+    # DUI: {
+    #     'Yes': True,
+    #     'No': False
+    # },
 }
 
-EMPLOYMENT_CHOICES = (
-    ('job_seeking', 'Job Seeking'),
-    ('student', 'Student'),
-    ('retired', 'Retired'),
-    ('caregiver', 'Caregiver'),
-    ('unemployed', 'Unemployed'),
-    ('employed', 'Employed')
-)
-
-WORK_VALUES = (
-    ('pay', 'Pay'),
-    ('benefits', 'Benefits'),
-    ('paid_time_off', 'Paid Time Off'),
-    ('culture', 'Culture'),
-    ('growth', 'Growth'),
-    ('team', 'Working with a team'),
-    ('individual', 'Working on your own'),
-    ('other', 'Other'),
-)
-
-START_TIME = (
-    ('now', 'Now'),
-    ('less_than_1_month', 'Less than one month'),
-    ('1_to_3_months', 'One to three months'),
-    ('3_to_6_months', 'Three to six months'),
-    ('more_than_6_months', 'More than six months'),
-)
+# EMPLOYMENT_CHOICES = (
+#     ('job_seeking', 'Job Seeking'),
+#     ('student', 'Student'),
+#     ('retired', 'Retired'),
+#     ('caregiver', 'Caregiver'),
+#     ('unemployed', 'Unemployed'),
+#     ('employed', 'Employed')
+# )
+#
+# WORK_VALUES = (
+#     ('pay', 'Pay'),
+#     ('benefits', 'Benefits'),
+#     ('paid_time_off', 'Paid Time Off'),
+#     ('culture', 'Culture'),
+#     ('growth', 'Growth'),
+#     ('team', 'Working with a team'),
+#     ('individual', 'Working on your own'),
+#     ('other', 'Other'),
+# )
+#
+# START_TIME = (
+#     ('now', 'Now'),
+#     ('less_than_1_month', 'Less than one month'),
+#     ('1_to_3_months', 'One to three months'),
+#     ('3_to_6_months', 'Three to six months'),
+#     ('more_than_6_months', 'More than six months'),
+# )
 
 EXAMPLE_TYPEFORM_REQUEST = {
-    "event_id": "01FP8ZFNHWQ6Q11V10J56D4W30",
+    "event_id": "01FPXCQA06PNGGG7GXR77AVAEN",
     "event_type": "form_response",
     "form_response": {
-        "form_id": "Vg8Qvxns",
-        "token": "01FP8ZFNHWQ6Q11V10J56D4W30",
-        "landed_at": "2021-12-06T22:57:58Z",
-        "submitted_at": "2021-12-06T22:57:58Z",
+        "form_id": "q6FtPG8j",
+        "token": "01FPXCQA06PNGGG7GXR77AVAEN",
+        "landed_at": "2021-12-14T21:14:09Z",
+        "submitted_at": "2021-12-14T21:14:09Z",
         "hidden": {
-            "address": "123 tall st",
-            "area_of_interest": "9",
-            "campaign": '',
-            "city": "salt lake city",
+            "address": "hidden_value",
+            "area_of_interest": "hidden_value",
+            "campaign": "hidden_value",
+            "city": "hidden_value",
             "education_level": "hidden_value",
-            "email": "my_email@email.com",
-            "first_name": "tester",
-            "gender": "m",
-            "hs_grad_year": "2014",
-            "last_name": "testerson",
-            "phone": "4804206969",
-            "postal_code": "84102",
-            "siteflavor": "careerspeed",
-            "state": "ut",
-            "work_type": "transportation",
-            "ip_address": "127.0.0.1",
-            "vertical": "employment"
+            "email": "hidden_value",
+            "first_name": "hidden_value",
+            "gender": "hidden_value",
+            "hs_grad_year": "hidden_value",
+            "ip_address": "hidden_value",
+            "last_name": "hidden_value",
+            "phone": "hidden_value",
+            "postal_code": "hidden_value",
+            "siteflavor": "hidden_value",
+            "state": "hidden_value",
+            "vertical": "hidden_value",
+            "work_type": "hidden_value"
         },
         "definition": {
-            "id": "Vg8Qvxns",
-            "title": "Generic JobSeeker Email",
+            "id": "q6FtPG8j",
+            "title": "Driver Career Partner Path",
             "fields": [
                 {
-                    "id": "PI85XSFMwDWR",
-                    "title": "What do you value in a job opportunity?",
+                    "id": "lMtP0hVBSqkZ",
+                    "title": "Do you have a CDL?",
+                    "type": "yes_no",
+                    "ref": "current_cdl",
+                    "properties": {}
+                },
+                {
+                    "id": "tTQUZOV6zJMN",
+                    "title": "What license types do you have?",
                     "type": "multiple_choice",
                     "allow_multiple_selections": True,
-                    "allow_other_choice": True,
-                    "ref": "3c46a167-6df8-45d0-82a6-2474c69acb48",
+                    "ref": "license_types",
                     "properties": {},
                     "choices": [
                         {
-                            "id": "04ZcclEO1Oly",
+                            "id": "0r3XvbHaE0IF",
+                            "label": "Class A"
+                        },
+                        {
+                            "id": "mHfpML692Jwj",
+                            "label": "Class B"
+                        },
+                        {
+                            "id": "jCCw0zIcrsF6",
+                            "label": "Class C"
+                        }
+                    ]
+                },
+                {
+                    "id": "pGxd5fiPOB6U",
+                    "title": "What type of driving work are you interested in?",
+                    "type": "multiple_choice",
+                    "allow_multiple_selections": True,
+                    "ref": "driving_interests",
+                    "properties": {},
+                    "choices": [
+                        {
+                            "id": "qgUKMbl29R9d",
+                            "label": "Company Driver"
+                        },
+                        {
+                            "id": "ii3Y7IObqp9Y",
+                            "label": "Lease Purchase"
+                        },
+                        {
+                            "id": "kxGdRldfueNG",
+                            "label": "Owner Operator"
+                        },
+                        {
+                            "id": "IFABJFgQCZEQ",
+                            "label": "Team"
+                        }
+                    ]
+                },
+                {
+                    "id": "HPNo1UFwnnBC",
+                    "title": "What trailer experience do you have?",
+                    "type": "multiple_choice",
+                    "allow_multiple_selections": True,
+                    "allow_other_choice": True,
+                    "ref": "trailer_experience",
+                    "properties": {},
+                    "choices": [
+                        {
+                            "id": "VRbx9E3J2bib",
+                            "label": "Auto Hauling"
+                        },
+                        {
+                            "id": "G4eeGX6B1ogi",
+                            "label": "Double/Triples"
+                        },
+                        {
+                            "id": "ObBQLJswtKaD",
+                            "label": "Drop Deck"
+                        },
+                        {
+                            "id": "Fp6vAQisqQBL",
+                            "label": "Dry Van"
+                        },
+                        {
+                            "id": "2MO6rkZrR2nL",
+                            "label": "Flatbed"
+                        },
+                        {
+                            "id": "Y2VpiJ5pmTtX",
+                            "label": "HHG"
+                        },
+                        {
+                            "id": "RLN7Z9RHoSfb",
+                            "label": "Reefer"
+                        },
+                        {
+                            "id": "NrJ3Dx3uD5DS",
+                            "label": "Specialized"
+                        },
+                        {
+                            "id": "vA252go6WrlA",
+                            "label": "Tanker"
+                        },
+                        {
+                            "id": "Z4FWHfikNoAH",
+                            "label": "None"
+                        }
+                    ]
+                },
+                {
+                    "id": "ZFUM3MtJwo1w",
+                    "title": "Do you have a hazmat endorsement?",
+                    "type": "yes_no",
+                    "ref": "hazmat_endorsement",
+                    "properties": {}
+                },
+                {
+                    "id": "o9mNJbfZZ4i3",
+                    "title": "How many moving violations have you had in the past 3 years?",
+                    "type": "number",
+                    "ref": "moving_violations",
+                    "properties": {}
+                },
+                {
+                    "id": "UNeQsifzcBYq",
+                    "title": "How many preventable accidents in the past year?",
+                    "type": "number",
+                    "ref": "preventable_accidents",
+                    "properties": {}
+                },
+                {
+                    "id": "bGeOV1SeEvwr",
+                    "title": "Have you ever had a DWI/DUI?",
+                    "type": "yes_no",
+                    "ref": "dui",
+                    "properties": {}
+                },
+                {
+                    "id": "SGvBniQuIKiW",
+                    "title": "What do you value in a career opportunity?",
+                    "type": "multiple_choice",
+                    "allow_multiple_selections": True,
+                    "allow_other_choice": True,
+                    "ref": "work_values",
+                    "properties": {},
+                    "choices": [
+                        {
+                            "id": "aVgm9mjrytyZ",
                             "label": "Competitive Pay"
                         },
                         {
-                            "id": "QDDV1APXluPQ",
+                            "id": "AEXNe4C8s7Rc",
                             "label": "Benefits (insurance, 401k, etc)"
                         },
                         {
-                            "id": "m5Za2YyEfS2k",
+                            "id": "KayKJBxLYePC",
                             "label": "Paid time off"
                         },
                         {
-                            "id": "MI5rSpemkNXV",
+                            "id": "W1jxjPBFUxPI",
                             "label": "Culture"
                         },
                         {
-                            "id": "LLOHPWz7uJ6Z",
+                            "id": "CKLahrQkBGxs",
                             "label": "Growth opportunities"
                         },
                         {
-                            "id": "hDC5Y3dSpkyb",
+                            "id": "VMSthaMwP0MA",
                             "label": "Working with a Team"
                         },
                         {
-                            "id": "w356rlErMDKO",
+                            "id": "bai3D2HiAQVX",
                             "label": "Working Individually"
                         }
                     ]
                 },
                 {
-                    "id": "eOmF0I40g2vp",
+                    "id": "2sEIrAPBwfyv",
                     "title": "What is your current employment status?",
                     "type": "multiple_choice",
                     "allow_multiple_selections": True,
-                    "ref": "01FNWF4SNB268VAKVDC5TK2XKJ",
+                    "ref": "employment_status",
                     "properties": {},
                     "choices": [
                         {
-                            "id": "FiZR1eo1FyhJ",
+                            "id": "AdqGOweW3lu1",
                             "label": "Job Seeking"
                         },
                         {
-                            "id": "NJ1cQBXdjxnK",
+                            "id": "QKHejbAW4Ymo",
                             "label": "In School"
                         },
                         {
-                            "id": "j72hKzoToUVa",
+                            "id": "JyCk4gE8wZCJ",
                             "label": "Retired"
                         },
                         {
-                            "id": "0EnOILj5ZJcq",
+                            "id": "ocg8mgUvcYvp",
                             "label": "Caregiver"
                         },
                         {
-                            "id": "Yl5xIUukrfmd",
+                            "id": "fmlGDs9yXglm",
                             "label": "Unemployed"
                         },
                         {
-                            "id": "Ut9ZDhq9H5cl",
+                            "id": "tWHog2i48wiT",
                             "label": "Employed"
                         }
                     ]
                 },
                 {
-                    "id": "r1pEsRFGad15",
-                    "title": "What type of work interests you?",
-                    "type": "multiple_choice",
-                    "allow_multiple_selections": True,
-                    "allow_other_choice": True,
-                    "ref": "e52b9d6a-22fe-47b9-bbed-040f9e5be4a3",
-                    "properties": {},
-                    "choices": [
-                        {
-                            "id": "aod6rH4170Nl",
-                            "label": "Caregiver"
-                        },
-                        {
-                            "id": "eVRhojoV2GMc",
-                            "label": "Cashier"
-                        },
-                        {
-                            "id": "EiWdJz3goi7X",
-                            "label": "Catering"
-                        },
-                        {
-                            "id": "2YUbTaw4QYXO",
-                            "label": "Cleaning"
-                        },
-                        {
-                            "id": "SVqpXDj8zCew",
-                            "label": "Construction"
-                        },
-                        {
-                            "id": "t4cbBvDEDgJF",
-                            "label": "Customer Service"
-                        },
-                        {
-                            "id": "X98pU0eIqL8E",
-                            "label": "Delivery Driver"
-                        },
-                        {
-                            "id": "V9JZb514krnQ",
-                            "label": "Electrical"
-                        },
-                        {
-                            "id": "vzMs9L7iTSCv",
-                            "label": "Events"
-                        },
-                        {
-                            "id": "aaYQ0i7ESsnt",
-                            "label": "General Labor"
-                        },
-                        {
-                            "id": "RrXaQrKV71EG",
-                            "label": "Hairstylist"
-                        },
-                        {
-                            "id": "Vc526xxPL1iG",
-                            "label": "HVAC"
-                        },
-                        {
-                            "id": "ayQ0wfGs7Vdi",
-                            "label": "Mechanic"
-                        },
-                        {
-                            "id": "0KDNMhAMMoMD",
-                            "label": "Medical"
-                        },
-                        {
-                            "id": "A7cAYO99lrSi",
-                            "label": "Plumbing"
-                        },
-                        {
-                            "id": "BqqmFoOmyliW",
-                            "label": "Restaurant"
-                        },
-                        {
-                            "id": "J6hRj5qGem9C",
-                            "label": "Retail"
-                        },
-                        {
-                            "id": "5SMYYH27L8pY",
-                            "label": "Transportation"
-                        },
-                        {
-                            "id": "XiyMNS1lPzzC",
-                            "label": "Warehouse"
-                        }
-                    ]
-                },
-                {
-                    "id": "t4kgrExtOckI",
-                    "title": "Tell us about your passion, what motivates you?\nWhat are your hobbies/interests?",
-                    "type": "long_text",
-                    "ref": "b45a90b8-343c-46d8-8c98-52b58a91c69e",
+                    "id": "Dofw5qVx7gCt",
+                    "title": "Are you 21 years of age or older?",
+                    "type": "yes_no",
+                    "ref": "21_or_older",
                     "properties": {}
                 },
                 {
-                    "id": "5ON6oWHIe8Fp",
-                    "title": "If presented with the ideal job opportunity, \nhow soon would you like to start working? ",
+                    "id": "yNKWUJSkTIi5",
+                    "title": "What's your first name?",
+                    "type": "short_text",
+                    "ref": "f_name",
+                    "properties": {}
+                },
+                {
+                    "id": "qvPp8UDRhzkQ",
+                    "title": "Tell us about your passion, {{field:f_name}}\nWhat motivates you?\nWhat are your hobbies/interests?",
+                    "type": "long_text",
+                    "ref": "hobbies_interests",
+                    "properties": {}
+                },
+                {
+                    "id": "DiX1Gvs2nf6T",
+                    "title": "If presented with the ideal career opportunity, \nhow soon would you like to start working? ",
                     "type": "multiple_choice",
-                    "ref": "b377e919-e255-43ef-8b9a-147b62b01f73",
+                    "ref": "start_time",
                     "properties": {},
                     "choices": [
                         {
-                            "id": "ewjSbdbhQyGr",
+                            "id": "VAtbpgGssQVy",
                             "label": "Now"
                         },
                         {
-                            "id": "Ie0Cpob6bOFu",
+                            "id": "jKTU2KgUqcJt",
                             "label": "Within 1 month"
                         },
                         {
-                            "id": "ZIZoWknAz7ZK",
+                            "id": "ec4Nx8QycqE6",
                             "label": "1-3 months"
                         },
                         {
-                            "id": "jwNpIYAkb4dF",
+                            "id": "AN1IFHAmtObT",
                             "label": "3-6 months"
                         },
                         {
-                            "id": "9gDZZ0euO62q",
+                            "id": "s1TaT5lwgPdq",
                             "label": "6+ months"
                         }
                     ]
                 },
                 {
-                    "id": "9gXg6oC96uzc",
-                    "title": "What's your phone number? ",
+                    "id": "cVCzFl8jr8Ma",
+                    "title": "What's your last name, {{field:f_name}}?",
+                    "type": "short_text",
+                    "ref": "l_name",
+                    "properties": {}
+                },
+                {
+                    "id": "NyCnCz9KtvZ3",
+                    "title": "What state are you located in?",
+                    "type": "dropdown",
+                    "ref": "current_state",
+                    "properties": {}
+                },
+                {
+                    "id": "UhaoIU9x5lj3",
+                    "title": "What city are you located in?",
+                    "type": "short_text",
+                    "ref": "current_city",
+                    "properties": {}
+                },
+                {
+                    "id": "D7AxdLRVGVEL",
+                    "title": "What's your 5 digit zip code?",
+                    "type": "short_text",
+                    "ref": "zip_code",
+                    "properties": {}
+                },
+                {
+                    "id": "yB33BVieSfso",
+                    "title": "Whats the best email to reach you at?",
+                    "type": "email",
+                    "ref": "email_address",
+                    "properties": {}
+                },
+                {
+                    "id": "qtIZL3tiZ79H",
+                    "title": "What's the best phone number to reach you at, {{field:f_name}}? ",
                     "type": "phone_number",
-                    "ref": "c0ffe08e-d78a-48e9-9c13-8be32800763c",
+                    "ref": "phone_number",
                     "properties": {}
                 }
             ],
@@ -339,22 +522,109 @@ EXAMPLE_TYPEFORM_REQUEST = {
                 "state",
                 "education_level",
                 "gender",
-                "hs_grad_year"
+                "hs_grad_year",
+                "ip_address",
+                "vertical"
             ]
         },
         "answers": [
             {
+                "type": "boolean",
+                "boolean": True,
+                "field": {
+                    "id": "lMtP0hVBSqkZ",
+                    "type": "yes_no",
+                    "ref": "current_cdl"
+                }
+            },
+            {
                 "type": "choices",
                 "choices": {
                     "labels": [
-                        "Competitive Pay",
-                        "Culture"
+                        "Class A",
+                        "Class B",
+                        "Class C"
                     ]
                 },
                 "field": {
-                    "id": "PI85XSFMwDWR",
+                    "id": "tTQUZOV6zJMN",
                     "type": "multiple_choice",
-                    "ref": "3c46a167-6df8-45d0-82a6-2474c69acb48"
+                    "ref": "license_types"
+                }
+            },
+            {
+                "type": "choices",
+                "choices": {
+                    "labels": [
+                        "Company Driver"
+                    ]
+                },
+                "field": {
+                    "id": "pGxd5fiPOB6U",
+                    "type": "multiple_choice",
+                    "ref": "driving_interests"
+                }
+            },
+            {
+                "type": "choices",
+                "choices": {
+                    "labels": [
+                        "Flatbed"
+                    ]
+                },
+                "field": {
+                    "id": "HPNo1UFwnnBC",
+                    "type": "multiple_choice",
+                    "ref": "trailer_experience"
+                }
+            },
+            {
+                "type": "boolean",
+                "boolean": True,
+                "field": {
+                    "id": "ZFUM3MtJwo1w",
+                    "type": "yes_no",
+                    "ref": "hazmat_endorsement"
+                }
+            },
+            {
+                "type": "number",
+                "number": 42,
+                "field": {
+                    "id": "o9mNJbfZZ4i3",
+                    "type": "number",
+                    "ref": "moving_violations"
+                }
+            },
+            {
+                "type": "number",
+                "number": 42,
+                "field": {
+                    "id": "UNeQsifzcBYq",
+                    "type": "number",
+                    "ref": "preventable_accidents"
+                }
+            },
+            {
+                "type": "boolean",
+                "boolean": True,
+                "field": {
+                    "id": "bGeOV1SeEvwr",
+                    "type": "yes_no",
+                    "ref": "dui"
+                }
+            },
+            {
+                "type": "choices",
+                "choices": {
+                    "labels": [
+                        "Competitive Pay"
+                    ]
+                },
+                "field": {
+                    "id": "SGvBniQuIKiW",
+                    "type": "multiple_choice",
+                    "ref": "work_values"
                 }
             },
             {
@@ -365,32 +635,36 @@ EXAMPLE_TYPEFORM_REQUEST = {
                     ]
                 },
                 "field": {
-                    "id": "eOmF0I40g2vp",
+                    "id": "2sEIrAPBwfyv",
                     "type": "multiple_choice",
-                    "ref": "01FNWF4SNB268VAKVDC5TK2XKJ"
+                    "ref": "employment_status"
                 }
             },
             {
-                "type": "choices",
-                "choices": {
-                    "labels": [
-                        "Transportation",
-                        "Delivery Driver"
-                    ]
-                },
+                "type": "boolean",
+                "boolean": True,
                 "field": {
-                    "id": "r1pEsRFGad15",
-                    "type": "multiple_choice",
-                    "ref": "e52b9d6a-22fe-47b9-bbed-040f9e5be4a3"
+                    "id": "Dofw5qVx7gCt",
+                    "type": "yes_no",
+                    "ref": "21_or_older"
                 }
             },
             {
                 "type": "text",
                 "text": "Lorem ipsum dolor",
                 "field": {
-                    "id": "t4kgrExtOckI",
+                    "id": "yNKWUJSkTIi5",
+                    "type": "short_text",
+                    "ref": "f_name"
+                }
+            },
+            {
+                "type": "text",
+                "text": "Lorem ipsum dolor",
+                "field": {
+                    "id": "qvPp8UDRhzkQ",
                     "type": "long_text",
-                    "ref": "b45a90b8-343c-46d8-8c98-52b58a91c69e"
+                    "ref": "hobbies_interests"
                 }
             },
             {
@@ -399,18 +673,65 @@ EXAMPLE_TYPEFORM_REQUEST = {
                     "label": "Now"
                 },
                 "field": {
-                    "id": "5ON6oWHIe8Fp",
+                    "id": "DiX1Gvs2nf6T",
                     "type": "multiple_choice",
-                    "ref": "b377e919-e255-43ef-8b9a-147b62b01f73"
+                    "ref": "start_time"
+                }
+            },
+            {
+                "type": "text",
+                "text": "Lorem ipsum dolor",
+                "field": {
+                    "id": "cVCzFl8jr8Ma",
+                    "type": "short_text",
+                    "ref": "l_name"
+                }
+            },
+            {
+                "type": "choice",
+                "choice": {
+                    "label": "ut"
+                },
+                "field": {
+                    "id": "NyCnCz9KtvZ3",
+                    "type": "dropdown",
+                    "ref": "current_state"
+                }
+            },
+            {
+                "type": "text",
+                "text": "salt lake city",
+                "field": {
+                    "id": "UhaoIU9x5lj3",
+                    "type": "short_text",
+                    "ref": "current_city"
+                }
+            },
+            {
+                "type": "text",
+                "text": "84102",
+                "field": {
+                    "id": "D7AxdLRVGVEL",
+                    "type": "short_text",
+                    "ref": "zip_code"
+                }
+            },
+            {
+                "type": "email",
+                "email": "an_account@example.com",
+                "field": {
+                    "id": "yB33BVieSfso",
+                    "type": "email",
+                    "ref": "email_address"
                 }
             },
             {
                 "type": "phone_number",
                 "phone_number": "+34123456789",
                 "field": {
-                    "id": "9gXg6oC96uzc",
+                    "id": "qtIZL3tiZ79H",
                     "type": "phone_number",
-                    "ref": "c0ffe08e-d78a-48e9-9c13-8be32800763c"
+                    "ref": "phone_number"
                 }
             }
         ]

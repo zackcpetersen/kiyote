@@ -171,12 +171,12 @@ class EmploymentOfferWhyForm(SearchEmploymentForm, BaseOfferWhyForm):
     pass
 
 
-class TypeFormCleaningForm(SearchForm):
-    employment_status = forms.MultipleChoiceField(choices=typeform_constants.EMPLOYMENT_CHOICES)
-    start_time = forms.ChoiceField(choices=typeform_constants.START_TIME)
-    work_values = forms.MultipleChoiceField(choices=typeform_constants.WORK_VALUES)
-    work_type = forms.MultipleChoiceField(choices=employment_constants.WORK_TYPE_OPTIONS)
-    hobbies_interests = forms.CharField(max_length=2000, required=False)
-
-    def clean_postal_code(self):
-        return self.handle_postal()
+# class TypeFormCleaningForm(SearchForm):
+#     employment_status = forms.MultipleChoiceField(choices=typeform_constants.EMPLOYMENT_CHOICES)
+#     start_time = forms.ChoiceField(choices=typeform_constants.START_TIME)
+#     work_values = forms.MultipleChoiceField(choices=typeform_constants.WORK_VALUES)
+#     work_type = forms.MultipleChoiceField(choices=employment_constants.WORK_TYPE_OPTIONS)
+#     hobbies_interests = forms.CharField(max_length=2000, required=False)
+#
+#     def clean_postal_code(self):
+#         return self.handle_postal()

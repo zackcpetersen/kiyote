@@ -9,7 +9,7 @@ from contracts import constants as contract_constants
 from neutron.controllers.email_controller import EmailController
 from search.api import serializers as search_serializers
 from search.controllers import SearchController, TypeFormMappingController
-from search.forms import CompleteOfferContentForm, SearchForm, TypeFormCleaningForm
+from search.forms import CompleteOfferContentForm, SearchForm
 from search.models import InternalSearch, ParentSearch
 
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
@@ -114,7 +114,7 @@ class TypeformSubmitView(views.APIView):
     def post(self, request):
         controller = TypeFormMappingController(data=request.data)
         controller.map_fields()
-        form = TypeFormCleaningForm(controller.mapped_data)
+        form = SearchEmploymentForm(controller.mapped_data)
         if form.is_valid():
             controller = SearchController(form)
             response_data = controller.search()

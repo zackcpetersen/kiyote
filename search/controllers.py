@@ -336,34 +336,38 @@ class TypeFormMappingController:
         answers = self.data.get('form_response', {}).get('answers', {})
         for answer in answers:
             answer_type = answer.get('type')
-            field_id = answer.get('field', {}).get('id')
-            if answer_type == 'text':
-                mapped_field = answer.get('text')
-            elif answer_type == 'choices':
-                choices = answer.get('choices', {}).get('labels')
-                mapped_field = self.map_choices_field(choices, field_id)
-            elif answer_type == 'choice':
-                choice = answer.get('choice', {}).get('label')
-                mapped_field = self.map_choice_field(choice, field_id)
-            elif answer_type == 'email':
-                mapped_field = answer.get('email')
-            elif answer_type == 'phone_number':
-                mapped_field = answer.get('phone_number')
-            elif answer_type == 'number':
-                mapped_field = answer.get('number')
-            else:
-                self.errors.append({'answer_field_type', 'unexpected answer type'})
-                return {}
+            field_ref = answer.get('field', {}).get('ref')
+            if field_ref:
+                if answer_type == 'text':
+                    mapped_field = answer.get('text')
+                elif answer_type == 'choices':
+                    choices = answer.get('choices', {}).get('labels')
+                    mapped_field = self.map_choices_field(choices, field_ref)
+                elif answer_type == 'choice':
+                    choice = answer.get('choice', {}).get('label')
+                    mapped_field = self.map_choice_field(choice, field_ref)
+                elif answer_type == 'email':
+                    mapped_field = answer.get('email')
+                elif answer_type == 'phone_number':
+                    mapped_field = answer.get('phone_number')
+                elif answer_type == 'number':
+                    mapped_field = answer.get('number')
+                elif answer_type == 'boolean':
+                    mapped_field = answer.get('boolean')
+                else:
+                    self.errors.append({'answer_field_type', 'unexpected answer type'})
+                    return {}
 
-            self.mapped_data[typeform_constants.TYPEFORM_QUESTION_MAPPING.get(field_id)] = mapped_field
+                internal_mapping = typeform_constants.TYPEFORM_QUESTION_MAPPING.get(field_ref) or field_ref
+                self.mapped_data[internal_mapping] = mapped_field
 
-    def map_choice_field(self, choice, field_id):
-        return typeform_constants.CHOICE_FIELD_MAPPINGS.get(field_id, {}).get(choice)
+    def map_choice_field(self, choice, field_ref):
+        return typeform_constants.CHOICE_FIELD_MAPPINGS.get(field_ref, {}).get(choice)
 
-    def map_choices_field(self, choices, field_id):
+    def map_choices_field(self, choices, field_ref):
         fields = []
         for choice in choices:
-            fields.append(self.map_choice_field(choice, field_id))
+            fields.append(self.map_choice_field(choice, field_ref))
         return fields
 
     def map_hidden_fields(self):
