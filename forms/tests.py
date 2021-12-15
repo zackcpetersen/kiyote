@@ -156,6 +156,10 @@ class CreateFieldsApiTest(TenantTestCase):
                 'inactive_options': option_field.inactive_options,
                 'label': option_field.label,
                 'mapping': option_field.mapping,
+                'order': option_field.order,
+                'type': option_field.type,
+                'required': option_field.required,
+                'weight': str(option_field.weight),
                 'options': [
                     {
                         'base_option': {
@@ -163,7 +167,8 @@ class CreateFieldsApiTest(TenantTestCase):
                             'id': option1.base_option.id,
                             'label': option1.base_option.label,
                             'order': option1.base_option.order,
-                            'value': option1.base_option.value
+                            'value': option1.base_option.value,
+                            'score': option1.base_option.score,
                         },
                         'field': option1.field.pk,
                         'hide': option1.hide,
@@ -171,7 +176,8 @@ class CreateFieldsApiTest(TenantTestCase):
                         'label': option1.label,
                         'mapping': option1.mapping,
                         'order': option1.order,
-                        'scrub': option1.scrub
+                        'scrub': option1.scrub,
+                        'score': option1.score,
                     },
                     {
                         'base_option': {
@@ -179,7 +185,8 @@ class CreateFieldsApiTest(TenantTestCase):
                             'id': option2.base_option.id,
                             'label': option2.base_option.label,
                             'order': option2.base_option.order,
-                            'value': option2.base_option.value
+                            'value': option2.base_option.value,
+                            'score': option2.base_option.score
                         },
                         'field': option2.field.pk,
                         'hide': option2.hide,
@@ -187,12 +194,10 @@ class CreateFieldsApiTest(TenantTestCase):
                         'label': option2.label,
                         'mapping': option2.mapping,
                         'order': option2.order,
-                        'scrub': option2.scrub
+                        'scrub': option2.scrub,
+                        'score': option2.score
                     },
                 ],
-                'order': option_field.order,
-                'type': option_field.type,
-                'required': option_field.required
             }
         )
 

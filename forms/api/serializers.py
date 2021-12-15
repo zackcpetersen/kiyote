@@ -173,9 +173,11 @@ class OptionPostSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
     def create(self, validated_data):
+        base_option = validated_data.get('base_option')
         return form_models.Option.clone_base_option(validated_data.get('field'),
                                                     validated_data.get('order'),
-                                                    validated_data.get('base_option'))
+                                                    base_option,
+                                                    base_option.score)
 
 
 class OptionFieldSerializer(serializers.ModelSerializer):
@@ -189,9 +191,11 @@ class OptionFieldSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
     def create(self, validated_data):
+        base_field = validated_data.get('base_field')
         return form_models.OptionField.clone_base_field(validated_data.get('form'),
                                                         validated_data.get('order'),
-                                                        validated_data.get('base_field'))
+                                                        base_field,
+                                                        base_field.weight)
 
 
 class BooleanFieldSerializer(serializers.ModelSerializer):

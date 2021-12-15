@@ -16,6 +16,7 @@ from contracts import exceptions as contract_exceptions
 from contracts.models import ContractRelation, Vertical
 from deliveries.models import BuyerDelivery
 from forms import constants as form_constants
+from forms import exceptions as form_exceptions
 from forms.models import BaseOption, BaseOptionField, BaseTextField, Option, OptionField, TextField
 from leads.models import Lead
 from locations import constants as location_constants
@@ -706,15 +707,18 @@ class BuyerContractTests(TenantTestCase):
         base_option_hs_grad_year = BaseOptionField.objects.create(
             name='hs_grad_year', label='HS Grad Year', type=form_constants.FIELD_TYPE_SELECT)
         option_filed_hs_grad_year = OptionField.clone_base_field(
-            form=buyer_contract_form, order=4, base_field=base_option_hs_grad_year)
+            form=buyer_contract_form, order=4, base_field=base_option_hs_grad_year,
+            weight=base_option_hs_grad_year.weight)
         base_option_2000 = BaseOption.objects.create(
             field=base_option_hs_grad_year, label='2000', value='2000')
         base_option_2001 = BaseOption.objects.create(
             field=base_option_hs_grad_year, label='2001', value='2001')
         Option.clone_base_option(
-            field=option_filed_hs_grad_year, order=3, base_option=base_option_2000)
+            field=option_filed_hs_grad_year, order=3, base_option=base_option_2000,
+            score=option_filed_hs_grad_year.weight)
         Option.clone_base_option(
-            field=option_filed_hs_grad_year, order=3, base_option=base_option_2001)
+            field=option_filed_hs_grad_year, order=3, base_option=base_option_2001,
+            score=option_filed_hs_grad_year.weight)
 
         # add locations to buyer and offer contract
         location_ut = Location.objects.create(
@@ -855,6 +859,81 @@ class BuyerContractTests(TenantTestCase):
         has_location, exceptions = child_buyer.has_location(code_90210)
         self.assertFalse(has_location)
 
+    def test_form_scoring(self):
+        # assert that minimum score cannot be set on a contract
+        # without weighted option fields and options with scores
+        with self.assertRaises(buyer_exceptions.MinimumScoreException):
+            OfferContract.objects.create(
+                client=self.client,
+                name='Weighted Tests',
+                parent=self.buyer_contract,
+                offer_data={'product_id': self.product.id},
+                minimum_score=50)
+
+        base_option_field_weighted_1 = BaseOptionField.objects.create(
+            type=form_constants.FIELD_TYPE_SELECT,
+            weight=.5, name='weighted_option_1',
+            label='Weighted Option 1', required=True)
+        base_option_field_weighted_2 = BaseOptionField.objects.create(
+            type=form_constants.FIELD_TYPE_SELECT,
+            weight=.5, name='weighted_option_2',
+            label='Weighted Option 2', required=True)
+        base_option_field_weighted_3 = BaseOptionField.objects.create(
+            type=form_constants.FIELD_TYPE_SELECT,
+            weight=.01, name='should\'t get created',
+            label='This field will never live')
+
+        base_option_score_25 = BaseOption.objects.create(field=base_option_field_weighted_1,
+                                                         label='Score 25', value='score_25', score=25)
+        base_option_score_75 = BaseOption.objects.create(field=base_option_field_weighted_1,
+                                                         label='Score 75', value='score_75', score=75)
+        base_option_score_100 = BaseOption.objects.create(field=base_option_field_weighted_2,
+                                                          label='Score 100', value='score_100', score=100)
+
+        # assert that total score for options in a single option field cannot exceed 100
+        with self.assertRaises(form_exceptions.OptionScoreException):
+            BaseOption.objects.create(field=base_option_field_weighted_1,
+                                      label='not gonna make it', value='no_score', score=1)
+
+        # clone base_option_field into new offer contract form
+        my_offer_contract = OfferContract.objects.create(
+            client=self.client,
+            name='Weighted Tests',
+            parent=self.buyer_contract,
+            offer_data={'product_id': self.product.id},
+            minimum_score=0)
+        option_field_weighted_1 = OptionField.clone_base_field(
+            my_offer_contract.form, 1,
+            base_option_field_weighted_1, weight=base_option_field_weighted_1.weight)
+        option_field_weighted_1.required = True
+        option_field_weighted_1.save()
+
+        option_field_weighted_2 = OptionField.clone_base_field(
+            my_offer_contract.form, 2,
+            base_option_field_weighted_2, weight=base_option_field_weighted_2.weight)
+        option_field_weighted_2.required = True
+        option_field_weighted_2.save()
+
+        # set offercontract score now that it has option fields
+        my_offer_contract.minimum_score = 50
+        my_offer_contract.save()
+
+        # assert that total weight for a single form cannot exceed 1.00
+        with self.assertRaises(form_exceptions.OptionFieldWeightException):
+            OptionField.clone_base_field(
+                my_offer_contract.form, 3, base_option_field_weighted_3,
+                weight=base_option_field_weighted_3.weight)
+
+        # pass data into `passing_form_score` and make sure score is returned correctly
+        data = {option_field_weighted_1.base_field_name: '["score_75"]'}
+        score_passing, exceptions = my_offer_contract.passing_form_score(data)
+        # score should be 37.5 (75 x .5) - minimum is 50, should not pass
+        self.assertFalse(score_passing)
+        data = {option_field_weighted_1.base_field_name: '["score_75", "score_25"]'}
+        score_passing, exceptions = my_offer_contract.passing_form_score(data)
+        # updated data to add 25 score bringing the total to 50 ((25 x .5) + 37.5 = 50) - should pass
+        self.assertTrue(score_passing)
+
     def test_buyer_product_offer_contract(self):
         buyer_contract = BuyerContract.objects.create(client=self.client,
                                                       name='Home Workouts',
@@ -893,6 +972,7 @@ class BuyerContractTests(TenantTestCase):
                 "activate_at": None,
                 "name": offer_contract.name,
                 "inherit_geos": True,
+                "minimum_score": 0,
                 "offer_data": {
                     "product_id": product.id
                 },

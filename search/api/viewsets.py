@@ -12,7 +12,7 @@ from neutron.controllers.email_controller import EmailController
 from neutron.utils import dict_to_query_dict
 from search.api import serializers as search_serializers
 from search.controllers import SearchController, TypeFormMappingController
-from search.forms import CompleteOfferContentForm, SearchForm, TypeFormCleaningForm
+from search.forms import CompleteOfferContentForm, SearchForm
 from search.models import InternalSearch, ParentSearch
 
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
@@ -119,8 +119,6 @@ class OfferWhyView(SearchView):
         return BuyerContract.objects.filter(
             parent__isnull=True, status=contract_constants.STATUS_ACTIVE)
 
-        # internal_offers, exceptions = self.find_internal_offers(form, buyer_contracts)
-
     def serialize_exceptions(self, exceptions):
         # Recursive method to serialize exceptions
         if isinstance(exceptions, list):
@@ -141,13 +139,14 @@ class TypeformSubmitView(views.APIView):
     def post(self, request):
         controller = TypeFormMappingController(data=request.data)
         controller.map_fields()
-        form = TypeFormCleaningForm(controller.mapped_data)
+        form = SearchEmploymentForm(controller.mapped_data)
         if form.is_valid():
             controller = SearchController(form)
             response_data = controller.search()
             email_subject = 'TypeForm Lead Results for {}'.format(form.cleaned_data.get('email'))
             if controller.internal_offers:
-                EmailController.send_email(email_subject, str(response_data),
+                content = search_serializers.ParentSearchSerializer(controller.parent_search).data
+                EmailController.send_email(email_subject, str(content),
                                            settings.TYPEFORM_EMAIL_RECIPIENTS)
             return Response(status=200)
         return Response(status=400, data=form.errors)
