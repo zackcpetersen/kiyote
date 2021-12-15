@@ -78,7 +78,7 @@ def check_duplicate_text_field(sender, instance, **kwargs):
 
 @receiver(pre_save, sender=HiddenField)
 def check_duplicate_hidden_field(sender, instance, **kwargs):
-    if hasattr(instance, 'form'):
+    if hasattr(instance, 'form') and instance.base_field:
         if hasattr(instance.form, 'buyercontract'):
             check_buyer_contract_field_duplicate(instance, HiddenField)
         elif hasattr(instance.form, 'offercontract'):

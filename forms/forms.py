@@ -64,12 +64,14 @@ class UsedBaseFieldForm(forms.Form):
             descendants = buyercontract.get_descendants(include_self=True)
             for contract in descendants:
                 for offer_contract in contract.offer_contracts.all():
-                    fields = [field.get_type_field.base_field.pk for field in offer_contract.form.fields.all() if
+                    fields = [field.get_type_field.base_field.pk for field in offer_contract.form.fields.filter(
+                        hiddenfield__base_field__isnull=False) if
                               offer_contract.form]
                     self.append_fields(offer_contract, fields)
         elif hasattr(form, 'offercontract'):
             contracts = form.offercontract.parent.get_ancestors(include_self=True)
-            fields = [field.get_type_field.base_field.pk for field in form.fields.all()]
+            fields = [field.get_type_field.base_field.pk for field in form.fields.filter(
+                hiddenfield__base_field__isnull=False)]
             self.append_fields(form.offercontract, fields)
         elif hasattr(form, 'apiintegrationcontract'):
             contracts = []
@@ -77,14 +79,16 @@ class UsedBaseFieldForm(forms.Form):
             self.append_fields(form.apiintegrationcontract, fields)
         elif hasattr(form, 'vertical'):
             contracts = []
-            fields = [field.get_type_field.base_field.pk for field in form.fields.all()]
+            fields = [field.get_type_field.base_field.pk for field in form.fields.filter(
+                hiddenfield__base_field__isnull=False)]
             self.append_fields(form.vertical, fields)
         else:
             raise form_exceptions.VerticalOrApiOrBuyerOrOfferContractRequiredException(form)
 
         for contract in contracts:
             if contract.form.fields.exists():
-                fields = [field.get_type_field.base_field.pk for field in contract.form.fields.all()]
+                fields = [field.get_type_field.base_field.pk for field in
+                          contract.form.fields.filter(hiddenfield__base_field__isnull=False)]
                 self.append_fields(contract, fields)
 
     def append_fields(self, contract, fields):
