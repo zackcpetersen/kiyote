@@ -169,6 +169,7 @@ class LeadTests(TenantTestCase):
         expected = (
             lead_constants.GEOS,
             lead_constants.FORMS,
+            lead_constants.SCORING,
             lead_constants.CHANNELS,
             lead_constants.DUPES,
             lead_constants.CAPS,

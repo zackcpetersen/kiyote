@@ -225,6 +225,7 @@ CELERY_TASK_ROUTES = {
     'leads.stages.GroupStage.process': {'queue': 'submits'},
     'leads.stages.PingBackStage.process': {'queue': 'submits'},
     'leads.stages.RevenueStage.process': {'queue': 'submits'},
+    'leads.stages.ScoringStage.process': {'queue': 'submits'},
     'leads.stages.SuppressionStage.process': {'queue': 'submits'},
 }
 

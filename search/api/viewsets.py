@@ -92,8 +92,6 @@ class OfferWhyView(SearchView):
         return BuyerContract.objects.filter(
             parent__isnull=True, status=contract_constants.STATUS_ACTIVE)
 
-        # internal_offers, exceptions = self.find_internal_offers(form, buyer_contracts)
-
     def serialize_exceptions(self, exceptions):
         # Recursive method to serialize exceptions
         if isinstance(exceptions, list):
