@@ -169,10 +169,10 @@ class BuyerContractFormMixin(models.Model):
     def inherited_minimum_score(self):
         contract, class_name = self.get_contract_type()
         if not (class_name == 'OfferContract' and self.minimum_score):
-            first_contract_with_score = contract.get_ancestors(
+            lowest_contract_with_score = contract.get_ancestors(
                 ascending=True, include_self=True).filter(minimum_score__gt=0).first()
-            if first_contract_with_score:
-                return first_contract_with_score.minimum_score
+            if lowest_contract_with_score:
+                return lowest_contract_with_score.minimum_score
         return self.minimum_score
 
     def passing_form_score(self, data):
