@@ -153,6 +153,9 @@ class BuyerContractFormMixin(models.Model):
         if self.form is None:
             self.form = Form.objects.create()
         super(BuyerContractFormMixin, self).save(*args, **kwargs)
+        self.check_minimum_score()
+
+    def check_minimum_score(self):
         # If a contract does not have option fields with weight and options with scores it cannot have a minimum score
         if hasattr(self, 'minimum_score') and self.minimum_score:
             weighted_option_fields_with_scores = self.inherited_fields.filter(
