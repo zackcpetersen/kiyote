@@ -20,6 +20,7 @@ class BaseField(TimestampMixin, DeletionProtectionMixin, models.Model):
                                    max_length=510, null=True, blank=True)
     required = models.BooleanField(default=False)
     override_id = models.CharField(max_length=255, blank=True, null=True)
+    name_mutable = models.BooleanField(default=False)
 
     @property
     def get_base_type_field(self):
