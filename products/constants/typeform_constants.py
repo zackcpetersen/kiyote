@@ -1,3 +1,6 @@
+from locations import constants as location_constants
+from locations.models import Location
+
 """
 ### These fields should be set in the "Block References" section
 ### in settings on each new typeform that gets created
@@ -38,6 +41,7 @@ WORK_VALUES = 'work_values'
 EMPLOYMENT_STATUS = 'employment_status'
 CAREER_SATISFACTION = 'career_satisfaction'
 FULL_PART_TIME = 'full_part_time'
+STATE = 'state'
 
 CURRENT_CDL = 'current_cdl'
 LICENSE_TYPES = 'license_types'
@@ -59,7 +63,6 @@ TYPEFORM_QUESTION_MAPPING = {
 }
 
 CHOICE_FIELD_MAPPINGS = {
-
     WORK_TYPE: {
         'Caregiver': 'caregiver',
         'Cashier': 'cashier',
@@ -110,10 +113,6 @@ CHOICE_FIELD_MAPPINGS = {
         'Part Time': 'part_time'
     },
     # TRUCKING SPECIFIC
-    # CURRENT_CDL: {
-    #     'Yes': True,
-    #     'No': False
-    # },
     LICENSE_TYPES: {
         'Class A': 'class_a',
         'Class B': 'class_b',
@@ -138,43 +137,9 @@ CHOICE_FIELD_MAPPINGS = {
         'None': None,
         'Other': 'other',
     },
-    # HAZMAT_ENDORSEMENT: {
-    #     'Yes': True,
-    #     'No': False
-    # },
-    # DUI: {
-    #     'Yes': True,
-    #     'No': False
-    # },
+    STATE: {loc: loc for loc in Location.objects.filter(
+        scope=location_constants.SCOPE_REGION).values_list('code', flat=True)}
 }
-
-# EMPLOYMENT_CHOICES = (
-#     ('job_seeking', 'Job Seeking'),
-#     ('student', 'Student'),
-#     ('retired', 'Retired'),
-#     ('caregiver', 'Caregiver'),
-#     ('unemployed', 'Unemployed'),
-#     ('employed', 'Employed')
-# )
-#
-# WORK_VALUES = (
-#     ('pay', 'Pay'),
-#     ('benefits', 'Benefits'),
-#     ('paid_time_off', 'Paid Time Off'),
-#     ('culture', 'Culture'),
-#     ('growth', 'Growth'),
-#     ('team', 'Working with a team'),
-#     ('individual', 'Working on your own'),
-#     ('other', 'Other'),
-# )
-#
-# START_TIME = (
-#     ('now', 'Now'),
-#     ('less_than_1_month', 'Less than one month'),
-#     ('1_to_3_months', 'One to three months'),
-#     ('3_to_6_months', 'Three to six months'),
-#     ('more_than_6_months', 'More than six months'),
-# )
 
 EXAMPLE_TYPEFORM_REQUEST = {
     "event_id": "01FPXCQA06PNGGG7GXR77AVAEN",
@@ -185,23 +150,23 @@ EXAMPLE_TYPEFORM_REQUEST = {
         "landed_at": "2021-12-14T21:14:09Z",
         "submitted_at": "2021-12-14T21:14:09Z",
         "hidden": {
-            "address": "hidden_value",
-            "area_of_interest": "hidden_value",
-            "campaign": "hidden_value",
-            "city": "hidden_value",
+            "address": "123 tall st",
+            "area_of_interest": 9,
+            "campaign": "",
+            "city": "salt lake city",
             "education_level": "hidden_value",
-            "email": "hidden_value",
-            "first_name": "hidden_value",
-            "gender": "hidden_value",
-            "hs_grad_year": "hidden_value",
-            "ip_address": "hidden_value",
-            "last_name": "hidden_value",
-            "phone": "hidden_value",
-            "postal_code": "hidden_value",
-            "siteflavor": "hidden_value",
-            "state": "hidden_value",
-            "vertical": "hidden_value",
-            "work_type": "hidden_value"
+            "email": "my_email@gmail.com",
+            "first_name": "fredrick",
+            "gender": "m",
+            "hs_grad_year": "2017",
+            "ip_address": "127.0.0.1",
+            "last_name": "douglas",
+            "phone": "4804206969",
+            "postal_code": "84102",
+            "siteflavor": "careerspeed",
+            "state": "ut",
+            "vertical": "employment",
+            "work_type": "transportation"
         },
         "definition": {
             "id": "q6FtPG8j",

@@ -337,19 +337,21 @@ class TypeFormMappingController:
         for answer in answers:
             answer_type = answer.get('type')
             field_ref = answer.get('field', {}).get('ref')
-            if field_ref:
+            internal_mapping = typeform_constants.TYPEFORM_QUESTION_MAPPING.get(field_ref) or field_ref
+            if internal_mapping:
                 if answer_type == 'text':
                     mapped_field = answer.get('text')
                 elif answer_type == 'choices':
                     choices = answer.get('choices', {}).get('labels')
-                    mapped_field = self.map_choices_field(choices, field_ref)
+                    mapped_field = self.map_choices_field(choices, internal_mapping)
                 elif answer_type == 'choice':
                     choice = answer.get('choice', {}).get('label')
-                    mapped_field = self.map_choice_field(choice, field_ref)
+                    mapped_field = self.map_choice_field(choice, internal_mapping)
                 elif answer_type == 'email':
                     mapped_field = answer.get('email')
                 elif answer_type == 'phone_number':
-                    mapped_field = answer.get('phone_number')
+                    phone = answer.get('phone_number')
+                    mapped_field = self.format_phone(phone)
                 elif answer_type == 'number':
                     mapped_field = answer.get('number')
                 elif answer_type == 'boolean':
@@ -358,7 +360,6 @@ class TypeFormMappingController:
                     self.errors.append({'answer_field_type', 'unexpected answer type'})
                     return {}
 
-                internal_mapping = typeform_constants.TYPEFORM_QUESTION_MAPPING.get(field_ref) or field_ref
                 self.mapped_data[internal_mapping] = mapped_field
 
     def map_choice_field(self, choice, field_ref):
@@ -375,6 +376,13 @@ class TypeFormMappingController:
         if isinstance(hidden_fields, dict):
             for key, value in hidden_fields.items():
                 self.mapped_data[key] = value
+
+    @staticmethod
+    def format_phone(phone):
+        # Django form only wants 10 digit phone - this returns the last 10 digits of a string
+        phone_len = len(phone)
+        slice_amount = phone_len - 10
+        return phone[slice_amount:phone_len]
 
     def format_postal(self):
         postal_code = self.mapped_data.get('postal_code')
