@@ -39,6 +39,11 @@ ADMINS = [
 ]
 SERVER_EMAIL = 'dev@neutroninteractive.com'
 
+TYPEFORM_EMAIL_RECIPIENTS = ['felicia@neutroninteractive.com',
+                             'ryank@neutroninteractive.com',
+                             'zack@neutroninteractive.com',
+                             'kevin@neutroninteractive.com']
+
 ALLOWED_HOSTS = ['*']
 
 # Django Tenants Database Settings
