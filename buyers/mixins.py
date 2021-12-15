@@ -174,9 +174,7 @@ class BuyerContractFormMixin(models.Model):
 
     def passing_form_score(self, data):
         if self.inherited_minimum_score:
-            # TODO do we need the optionfield to be required? probably
             option_fields = self.form.get_inherited_fields.filter(
-                required=True,
                 optionfield__isnull=False,
                 optionfield__weight__gt=0,
                 optionfield__options__isnull=False,

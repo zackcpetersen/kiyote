@@ -860,7 +860,8 @@ class BuyerContractTests(TenantTestCase):
         self.assertFalse(has_location)
 
     def test_form_scoring(self):
-        # assert that minimum score cannot be set on a contract without weighted option fields and options with scores
+        # assert that minimum score cannot be set on a contract
+        # without weighted option fields and options with scores
         with self.assertRaises(buyer_exceptions.MinimumScoreException):
             OfferContract.objects.create(
                 client=self.client,
