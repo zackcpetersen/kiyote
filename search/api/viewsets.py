@@ -69,8 +69,8 @@ class OfferWhyView(SearchView):
 
     def get(self, request):
         data = self.get_parent_search(request.GET) or request.GET
-        if isinstance(data, Response):
-            return Response(status=400, data=data.data)
+        if isinstance(data, str):
+            return Response(status=400, data=data)
         form = SearchForm(data=data)
         if form.is_valid():
             vertical_offer_why_form = self.get_vertical_form(form, contract_constants.VERTICAL_OFFER_WHY_FORMS)
@@ -92,7 +92,7 @@ class OfferWhyView(SearchView):
         if parent_search_pk:
             parent_search, error = self.clean_parent_search(parent_search_pk)
             if error:
-                return Response(status=400, data=error)
+                return error
             if parent_search:
                 return dict_to_query_dict({**request_params.dict(), **parent_search.search_params})
         return None
