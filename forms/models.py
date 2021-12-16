@@ -220,7 +220,7 @@ class Form(models.Model):
 
     def generate_search_form(self, data=None):
         django_form = django_forms.Form(data=data)
-        for field in self.get_inherited_fields:
+        for field in self.fields.all():
             generated_field = field.generate_search_field()
             django_form.fields[field.get_type_field.base_field.name] = generated_field
         return django_form
