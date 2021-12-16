@@ -69,7 +69,9 @@ class OfferWhyView(SearchView):
 
     def get(self, request):
         data = self.get_parent_search(request.GET) or request.GET
-        if isinstance(data, str):
+        # data can either be a str (custom error)
+        # or a dict - if it is an error, return 400
+        if not isinstance(data, dict):
             return Response(status=400, data=data)
         form = SearchForm(data=data)
         if form.is_valid():
