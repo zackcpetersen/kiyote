@@ -46,6 +46,6 @@ class OptionScoreException(APIException):
     def __init__(self, total_score):
         max_score = 100 - total_score
         self.detail = {
-            'score': 'Please select a lower score - total score for all options must not ' \
+            'score': 'Please select a lower score - total score for all options must not '
                      'exceed 100. The max score this option can be is {}'.format(max_score)
         }
