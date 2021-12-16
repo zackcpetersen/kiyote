@@ -39,8 +39,9 @@ def sync_offer_offercontract(sender, instance, **kwargs):
 
 @receiver(pre_save, sender='buyers.BuyerContract')
 def check_buyer_inherit_geos(sender, instance, **kwargs):
-    # If not creating and if the field being changed is inherit_geos
-    if instance.id is not None and (instance.inherit_geos != BuyerContract.objects.get(id=instance.id).inherit_geos):
+    # If not creating and if the field being changed is inherit_geos, also if inherit_geos is getting set to True
+    if instance.id is not None and (instance.inherit_geos != BuyerContract.objects.get(
+            id=instance.id).inherit_geos) and instance.inherit_geos:
         ancestors = instance.get_ancestors().filter(inherit_geos=False)
         if ancestors:
             raise AncestorInheritGeosException()
@@ -52,7 +53,8 @@ def check_buyer_inherit_geos(sender, instance, **kwargs):
 
 @receiver(pre_save, sender='buyers.OfferContract')
 def check_offer_inherit_geos(sender, instance, **kwargs):
-    if instance.id is not None and (instance.inherit_geos != OfferContract.objects.get(id=instance.id).inherit_geos):
+    if instance.id is not None and (instance.inherit_geos != OfferContract.objects.get(
+            id=instance.id).inherit_geos) and instance.inherit_geos:
         ancestors = instance.parent.get_ancestors(include_self=True).filter(inherit_geos=False).exists()
         if ancestors:
             raise AncestorInheritGeosException()
