@@ -15,12 +15,13 @@ class FormStage(StageInterface):
     @app.task(name="leads.stages.FormStage.process")
     def process(lead_pk, transaction_group_uuid):
         lead = Lead.objects.get(pk=lead_pk)
-        transaction = FormTransaction(type=TRANSACTION_FORMS,
+        transaction = FormTransaction(
+            type=TRANSACTION_FORMS,
             lead=lead, status=TRANSACTION_STATUS_INITIALIZED,
             group_uuid=transaction_group_uuid)
-        buyer_contract = lead.offer.contract
+        offer_contract = lead.offer.contract
         lead_data = lead.data.get('submit_data') or lead.lead_data
-        is_valid, exceptions = buyer_contract.scrub_form_is_valid(
+        is_valid, exceptions = offer_contract.scrub_form_is_valid(
             lead_data, check_ancestors=True)
         if is_valid:
             transaction.response = "Form Valid."

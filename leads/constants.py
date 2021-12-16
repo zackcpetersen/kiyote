@@ -19,6 +19,7 @@ TRANSACTION_CHANNELS = 'channels'
 TRANSACTION_DUPES = 'dupes'
 TRANSACTION_BUYER_GROUP = 'buyer_groups'
 TRANSACTION_FORMS = 'forms'
+TRANSACTION_SCORING = 'scoring'
 TRANSACTION_CAPS = 'caps'
 TRANSACTION_SUPPRESSIONS = 'suppressions'
 TRANSACTION_GEOS = 'geos'
@@ -31,6 +32,7 @@ TRANSACTION_TYPE_CHOICES = [
     (TRANSACTION_DUPES, 'DuplicateTransaction'),
     (TRANSACTION_BUYER_GROUP, 'BuyerGroupTransaction'),
     (TRANSACTION_FORMS, 'FormTransaction'),
+    (TRANSACTION_SCORING, 'ScoringTransaction'),
     (TRANSACTION_CAPS, 'CapTransaction'),
     (TRANSACTION_SUPPRESSIONS, 'SuppressionTransaction'),
     (TRANSACTION_GEOS, 'GeoTransaction'),
@@ -42,15 +44,16 @@ TRANSACTION_TYPE_CHOICES = [
 # all stages
 GEOS = (0, TRANSACTION_GEOS, 'Geos Check', 'GeoStage')
 FORMS = (1, TRANSACTION_FORMS, 'Forms Check', 'FormStage')
-CHANNELS = (2, TRANSACTION_CHANNELS, 'Channels Check', 'ChannelStage')
-DUPES = (3, TRANSACTION_DUPES, 'Duplicates Check', 'DuplicateStage')
-CAPS = (3, TRANSACTION_CAPS, 'Caps Check', 'CapStage')
-BUYER_GROUP = (5, TRANSACTION_BUYER_GROUP, 'Buyer Group Duplicate Check', 'BuyerGroupStage')
-SUPPRESSIONS = (6, TRANSACTION_SUPPRESSIONS, 'Suppressions Check', 'SuppressionStage')
-TEST_EMAIL = (7, TRANSACTION_TEST_EMAIL, 'Test Email Check', 'TestEmailStage')
-DELIVERIES = (8, TRANSACTION_DELIVERIES, 'Lead Delivery', 'DeliveryStage')
-REVENUE = (9, TRANSACTION_REVENUE, 'Revenue', 'RevenueStage')
-PING_BACK = (10, TRANSACTION_PING_BACK, 'Ping Back', 'PingBackStage')
+SCORING = (2, TRANSACTION_SCORING, 'Scoring Check', 'ScoringStage')
+CHANNELS = (3, TRANSACTION_CHANNELS, 'Channels Check', 'ChannelStage')
+DUPES = (4, TRANSACTION_DUPES, 'Duplicates Check', 'DuplicateStage')
+CAPS = (5, TRANSACTION_CAPS, 'Caps Check', 'CapStage')
+BUYER_GROUP = (6, TRANSACTION_BUYER_GROUP, 'Buyer Group Duplicate Check', 'BuyerGroupStage')
+SUPPRESSIONS = (7, TRANSACTION_SUPPRESSIONS, 'Suppressions Check', 'SuppressionStage')
+TEST_EMAIL = (8, TRANSACTION_TEST_EMAIL, 'Test Email Check', 'TestEmailStage')
+DELIVERIES = (9, TRANSACTION_DELIVERIES, 'Lead Delivery', 'DeliveryStage')
+REVENUE = (10, TRANSACTION_REVENUE, 'Revenue', 'RevenueStage')
+PING_BACK = (11, TRANSACTION_PING_BACK, 'Ping Back', 'PingBackStage')
 
 INTEGRATION_STAGE_ORDER = (
     CHANNELS,
@@ -72,6 +75,7 @@ INTEGRATION_ASYNCHRONOUS_ORDER = sorted(set(INTEGRATION_STAGE_ORDER) - set(INTEG
 INTERNAL_STAGE_ORDER = (
     GEOS,
     FORMS,
+    SCORING,
     CHANNELS,
     DUPES,
     CAPS,
@@ -86,6 +90,7 @@ INTERNAL_STAGE_ORDER = (
 INTERNAL_SYNCHRONOUS_ORDER = (
     GEOS,
     FORMS,
+    SCORING,
     CHANNELS,
     DUPES,
     CAPS,

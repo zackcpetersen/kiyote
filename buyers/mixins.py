@@ -1,3 +1,6 @@
+import json
+
+from django.core.validators import MaxValueValidator
 from django.db import models
 from django.db.models.signals import m2m_changed, post_save, pre_save
 from django.dispatch import receiver
@@ -140,6 +143,9 @@ post_save.connect(remove_descendant_buyer_groups, sender='buyers.BuyerContract')
 class BuyerContractFormMixin(models.Model):
     form = models.OneToOneField(Form, null=True, blank=True,
                                 on_delete=models.SET_NULL)
+    minimum_score = models.PositiveSmallIntegerField(
+        default=0, validators=[MaxValueValidator(100)],
+        help_text='Select a value between 0-100')
 
     class Meta:
         abstract = True
@@ -148,6 +154,51 @@ class BuyerContractFormMixin(models.Model):
         if self.form is None:
             self.form = Form.objects.create()
         super(BuyerContractFormMixin, self).save(*args, **kwargs)
+        self.check_minimum_score()
+
+    def check_minimum_score(self):
+        # If a contract does not have option fields with weight and options with scores it cannot have a minimum score
+        if hasattr(self, 'minimum_score') and self.minimum_score:
+            weighted_option_fields_with_scores = self.inherited_fields.filter(
+                optionfield__isnull=False, optionfield__weight__gt=0, optionfield__options__score__gt=0)
+            if not weighted_option_fields_with_scores.exists():
+                self.minimum_score = 0
+                self.save()
+                raise buyer_exceptions.MinimumScoreException(self)
+
+    @property
+    def inherited_minimum_score(self):
+        contract, class_name = self.get_contract_type()
+        if not (class_name == 'OfferContract' and self.minimum_score):
+            lowest_contract_with_score = contract.get_ancestors(
+                ascending=True, include_self=True).filter(minimum_score__gt=0).first()
+            if lowest_contract_with_score:
+                return lowest_contract_with_score.minimum_score
+        return self.minimum_score
+
+    def passing_form_score(self, data):
+        if self.inherited_minimum_score:
+            option_fields = self.form.get_inherited_fields.filter(
+                optionfield__isnull=False,
+                optionfield__weight__gt=0,
+                optionfield__options__isnull=False,
+                optionfield__base_field__name__in=data.keys()
+            ).distinct()
+            form_score = 0
+            for field in option_fields:
+                option_field = field.optionfield
+                base_field_name = option_field.base_field_name
+                try:
+                    user_options = json.loads(data.get(base_field_name))
+                except json.JSONDecoder:
+                    user_options = data.get(base_field_name)
+                if user_options and isinstance(user_options, list):
+                    form_score += (option_field.weight * sum(option_field.options.filter(
+                        base_option__value__in=user_options).values_list('score', flat=True)))
+
+            if form_score < self.inherited_minimum_score:
+                return False, [buyer_exceptions.FormScoreException(form_score, self.minimum_score)]
+        return True, []
 
     def search_form_is_valid(self, data, check_ancestors=True):
         if check_ancestors:
@@ -404,19 +455,22 @@ class SisterBrandMixin:
 
     def sister_brands(self, data):
         # grab list of offer ids passed in exclude_sister_brands_by_offer_id
-        exclude_sister_brands_by_offer_id = data.get(
+        sister_brands_to_exclude = data.get(
             'exclude_sister_brands_by_offer_id', [])
-        if isinstance(exclude_sister_brands_by_offer_id, models.QuerySet):
-            exclude_sister_brands_by_offer_id = list(
-                exclude_sister_brands_by_offer_id.values_list('pk', flat=True))
+
+        if isinstance(sister_brands_to_exclude, models.QuerySet):
+            sister_brands_to_exclude = list(
+                sister_brands_to_exclude.values_list('pk', flat=True))
+        elif isinstance(sister_brands_to_exclude, str):
+            sister_brands_to_exclude = list(sister_brands_to_exclude)
 
         # check for previously submitted leads by user
         if data.get('email'):
             submitted_leads = Lead.objects.filter(
-                data__email=data.get('email'))
+                data__lead_data__email=data.get('email'))
 
             # extend list of offer ids with any previously submitted lead offer
-            exclude_sister_brands_by_offer_id.extend(
+            sister_brands_to_exclude.extend(
                 submitted_leads.values_list('offer__pk', flat=True))
 
         # determine if self is sister contract from
@@ -424,10 +478,10 @@ class SisterBrandMixin:
         # buyer_contracts
         if hasattr(self, 'offer_contracts'):
             if self in self.__class__.objects.filter(
-                    offer_contracts__offer__pk__in=exclude_sister_brands_by_offer_id):
+                    offer_contracts__offer__pk__in=sister_brands_to_exclude):
                 return self
         # offer_contracts
         elif hasattr(self, 'offer'):
             if self in self.__class__.objects.filter(
-                    offer__pk__in=exclude_sister_brands_by_offer_id):
+                    offer__pk__in=sister_brands_to_exclude):
                 return self

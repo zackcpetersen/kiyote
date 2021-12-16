@@ -282,6 +282,13 @@ class RevenueTransaction(Transaction):
     response = models.JSONField(null=True, blank=True)
 
 
+class ScoringTransaction(Transaction):
+    score = models.DecimalField(max_digits=3, decimal_places=2, default=0.00)
+    offer_contract = models.ForeignKey('buyers.OfferContract',
+                                       blank=True, null=True,
+                                       on_delete=models.SET_NULL)
+
+
 class ReasonMapping(DeletionProtectionMixin, models.Model):
     reason = models.ForeignKey('leads.Reason', on_delete=models.PROTECT)
     delivery = models.ForeignKey('deliveries.Deliveries',
