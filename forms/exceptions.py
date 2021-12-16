@@ -34,8 +34,12 @@ class OptionFieldWeightException(APIException):
 
     def __init__(self, total_weight):
         max_weight = 1 - total_weight
-        self.detail = 'Please select a lower weight - total weight for all option fields (including ' \
-                      'inherited) must not exceed 1. The max weight this field can be is {}'.format(max_weight)
+        # self.detail = 'Please select a lower weight - total weight for all option fields (including ' \
+        #               'inherited) must not exceed 1. The max weight this field can be is {}'.format(max_weight)
+        self.detail = {
+            'weight': 'Please select a lower weight - total weight for all option fields (including inherited) '
+                      'must not exceed 1. The max weight this field can be is {}'.format(max_weight)
+        }
 
 
 class OptionScoreException(APIException):
