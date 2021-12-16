@@ -42,10 +42,11 @@ class SearchForm(forms.Form):
         # Cleaning to remove full instances of model objs before saving into JSON field
         # cannot save entire `Campaign` instance, only want the campaign.code
         if self.cleaned_data:
-            save_data = copy.deepcopy(self.cleaned_data)
-            save_data['campaign'] = self.cleaned_data['campaign'].code
-            save_data['vertical'] = self.cleaned_data['vertical'].name
-            save_data['postal_code'] = self.handle_postal().code
+            save_data = {**self.data,
+                         **self.cleaned_data,
+                         'campaign': self.cleaned_data['campaign'].code,
+                         'vertical': self.cleaned_data['vertical'].name,
+                         'postal_code': self.handle_postal().code}
             try:
                 save_data.pop('exclude_sister_brands_by_offer_id')
             except KeyError:
