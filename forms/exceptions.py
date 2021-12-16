@@ -30,7 +30,7 @@ class FieldDoesNotExistException(APIException):
 
 
 class OptionFieldWeightException(APIException):
-    status_code = 409
+    status_code = 400
 
     def __init__(self, total_weight):
         max_weight = 1 - total_weight
@@ -39,7 +39,7 @@ class OptionFieldWeightException(APIException):
 
 
 class OptionScoreException(APIException):
-    status_code = 409
+    status_code = 400
 
     def __init__(self, total_score):
         max_score = 100 - total_score
