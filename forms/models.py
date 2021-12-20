@@ -27,6 +27,7 @@ def check_option_score(option, options_excluding_self):
     if (total_score + option.score) > 100 and option.score > 0:
         raise form_exceptions.OptionScoreException(total_score)
 
+
 @receiver(pre_save, sender='forms.Option')
 def check_options_total_score(instance, **kwargs):
     options_excluding_self = instance.field.options.exclude(pk=instance.pk)
@@ -52,6 +53,13 @@ def check_option_field_choice_type(instance, **kwargs):
 @receiver(pre_save, sender='forms.BaseOptionField')
 def check_base_option_field_choice_type(instance, **kwargs):
     check_multi_select_radio(instance)
+
+
+pre_save.connect(check_option_field_total_weight, sender='forms.OptionField')
+pre_save.connect(check_options_total_score, sender='forms.Option')
+pre_save.connect(check_base_option_total_score, sender='forms.BaseOption')
+pre_save.connect(check_option_field_choice_type, sender='forms.OptionField')
+pre_save.connect(check_base_option_field_choice_type, sender='forms.BaseOptionField')
 
 
 class BaseField(TimestampMixin, DeletionProtectionMixin, models.Model):
