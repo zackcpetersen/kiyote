@@ -12,6 +12,7 @@ from locations.models import Location
 from partners.models import Campaign
 from products.constants import education_constants, employment_constants, typeform_constants
 from search import constants as search_constants
+from search import models as search_models
 
 
 class SearchForm(forms.Form):
@@ -24,6 +25,8 @@ class SearchForm(forms.Form):
     ip_address = forms.CharField(max_length=39)
     postal_code = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(
         scope=location_constants.SCOPE_POSTAL_CODE), to_field_name='code')
+    parent_search = forms.ModelChoiceField(queryset=search_models.ParentSearch.objects.all(),
+                                           required=False)
 
     def __init__(self, *args, **kwargs):
         # contract is passed into form from search aggregator -
