@@ -136,6 +136,7 @@ class FpiFieldSerializer(serializers.Serializer):
     mapping = serializers.CharField()
     type = serializers.CharField()
     offer_contract_ids = serializers.ListField()
+    multi_select = serializers.BooleanField(required=False)
     options = serializers.ListField(required=False)
 
 
