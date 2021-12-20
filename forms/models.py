@@ -6,7 +6,7 @@ from django.db import models
 from django.db.models.signals import pre_save
 from django.dispatch import receiver
 
-from forms import constants
+from forms import constants as forms_constants
 from forms import exceptions as form_exceptions
 from neutron.mixins import DeletionProtectionMixin, TimestampMixin
 
@@ -37,6 +37,21 @@ def check_options_total_score(instance, **kwargs):
 def check_base_option_total_score(instance, **kwargs):
     base_options_excluding_self = instance.field.base_options.exclude(pk=instance.pk)
     check_option_score(instance, base_options_excluding_self)
+
+
+def check_multi_select_radio(option_field):
+    if option_field.type == forms_constants.FIELD_TYPE_RADIO and option_field.multi_select:
+        raise form_exceptions.MultiSelectRadioException()
+
+
+@receiver(pre_save, sender='forms.OptionField')
+def check_option_field_choice_type(instance, **kwargs):
+    check_multi_select_radio(instance)
+
+
+@receiver(pre_save, sender='forms.BaseOptionField')
+def check_base_option_field_choice_type(instance, **kwargs):
+    check_multi_select_radio(instance)
 
 
 class BaseField(TimestampMixin, DeletionProtectionMixin, models.Model):
@@ -77,7 +92,7 @@ class BaseField(TimestampMixin, DeletionProtectionMixin, models.Model):
 
 class BaseTextField(BaseField):
     type = models.CharField(
-        max_length=255, choices=constants.TEXT_FIELD_TYPE_CHOICES)
+        max_length=255, choices=forms_constants.TEXT_FIELD_TYPE_CHOICES)
 
     def generate(self):
         return django_forms.CharField(label=self.label,
@@ -90,7 +105,7 @@ class BaseTextField(BaseField):
 
 class BaseOptionField(BaseField):
     type = models.CharField(
-        choices=constants.OPTION_FIELD_TYPE_CHOICES, max_length=255)
+        choices=forms_constants.OPTION_FIELD_TYPE_CHOICES, max_length=255)
     weight = models.DecimalField(decimal_places=2,
                                  max_digits=3,
                                  default=0.00,
@@ -99,8 +114,6 @@ class BaseOptionField(BaseField):
                                            'a field against others in a contract. '
                                            'Should be a two point decimal (i.e. .20)')
     multi_select = models.BooleanField(default=False)
-
-    # TODO pre_save signal to not allow radio types to be multi-select
 
     def get_choices(self):
         return ((base_option['value'], base_option['label']) for base_option in
@@ -140,7 +153,7 @@ class BaseOption(DeletionProtectionMixin, models.Model):
 
 class BaseBooleanField(BaseField):
     type = models.CharField(
-        max_length=255, choices=constants.BOOLEAN_FIELD_TYPE_CHOICES)
+        max_length=255, choices=forms_constants.BOOLEAN_FIELD_TYPE_CHOICES)
 
     def generate(self):
         return django_forms.BooleanField(label=self.label,
@@ -153,7 +166,7 @@ class BaseBooleanField(BaseField):
 
 class BaseHiddenField(BaseField):
     type = models.CharField(
-        max_length=255, choices=constants.HIDDEN_FIELD_TYPE_CHOICES)
+        max_length=255, choices=forms_constants.HIDDEN_FIELD_TYPE_CHOICES)
 
     def generate(self):
         return django_forms.CharField(max_length=1020, required=self.required)
@@ -388,7 +401,7 @@ class OptionField(Field):
 
     @staticmethod
     def get_choices(options):
-        return ((option['mapping'], option['label']) for option in options.values('mapping', 'value'))
+        return ((option['mapping'], option['label']) for option in options.values('mapping', 'label'))
 
     def generate(self, options=None, required=True):
         options = options if options else self.options.all()

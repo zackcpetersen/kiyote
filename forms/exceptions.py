@@ -45,3 +45,8 @@ class OptionScoreException(APIException):
         max_score = 100 - total_score
         self.detail = 'Please select a lower score - total score for all options must not ' \
                       'exceed 100. The max score this option can be is {}'.format(max_score)
+
+
+class MultiSelectRadioException(APIException):
+    status_code = 409
+    default_detail = 'OptionFields with type "Radio" cannot be multi-select. Please choose "Select" instead'

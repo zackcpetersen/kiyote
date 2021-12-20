@@ -13,6 +13,7 @@ from contracts import exceptions as contract_exceptions
 from contracts.models import Vertical
 from forms.api.serializers import BooleanFieldSerializer, FormSerializer, HiddenFieldSerializer
 from forms import constants
+from forms import exceptions as form_exceptions
 from forms import models as form_models
 from forms.api.serializers import CreatedAtInjectedFieldSerializer
 from integrations.models import ApiIntegrationContract
@@ -160,6 +161,7 @@ class CreateFieldsApiTest(TenantTestCase):
                 'type': option_field.type,
                 'required': option_field.required,
                 'weight': str(option_field.weight),
+                'multi_select': False,
                 'options': [
                     {
                         'base_option': {
@@ -386,6 +388,64 @@ class CreateFieldsApiTest(TenantTestCase):
             }
         ]
         self.assertEqual(response.json(), expected_data)
+
+    def test_multi_select_option_fields(self):
+        # create base option field with multi select
+        base_multi_select_option = form_models.BaseOptionField.objects.create(
+            name='multi_select_base_option',
+            label='Multi Select Base Option',
+            description='The first multi select field the world has ever seen (at least proton)',
+            multi_select=True,
+            type=constants.FIELD_TYPE_SELECT)
+
+        # assert that radio's can't be multi select
+        with self.assertRaises(form_exceptions.MultiSelectRadioException):
+            form_models.BaseOptionField.objects.create(
+                name='multi_select_base_option_radio',
+                label='Multi Select Base Option Radio',
+                description='Can\'t make a multi select with a radio :(',
+                multi_select=True,
+                type=constants.FIELD_TYPE_RADIO)
+
+        # create base options
+        base_option_1 = form_models.BaseOption.objects.create(
+            field=base_multi_select_option,
+            label="My first base option",
+            value="base-option-1",
+            order=0, score=33)
+        base_option_2 = form_models.BaseOption.objects.create(
+            field=base_multi_select_option,
+            label="My second base option",
+            value="base-option-2",
+            order=0, score=33)
+        base_option_3 = form_models.BaseOption.objects.create(
+            field=base_multi_select_option,
+            label="My third base option",
+            value="base-option-3",
+            order=0, score=33)
+
+        # create buyer for form
+        my_buyer = BuyerContract.objects.create(
+            client=self.client,
+            name='Multi Select Buyer',
+            vertical=self.vertical)
+
+        # clone base option field
+        multi_select_option_field = form_models.OptionField.clone_base_field(
+            my_buyer.form, 0, base_multi_select_option, 1)
+
+        # check form is_vendable with options not passed as list
+        data = {multi_select_option_field.base_field_name: multi_select_option_field.options.first().mapping}
+        valid, exceptions = my_buyer.search_form_is_valid(data)
+        self.assertFalse(valid)
+
+        # check form is vendable with options passed as a list
+        data = {
+            multi_select_option_field.base_field_name:
+                list(multi_select_option_field.options.values_list('mapping', flat=True))
+        }
+        valid, exceptions = my_buyer.search_form_is_valid(data)
+        self.assertTrue(valid)
 
 
 class InjectedFieldTests(TenantTestCase):
