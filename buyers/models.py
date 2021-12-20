@@ -38,14 +38,18 @@ def sync_offer_offercontract(sender, instance, **kwargs):
         instance_offer.save()
 
 
+
 @receiver(pre_save, sender='buyers.BuyerContract')
 def check_buyer_inherit_geos(sender, instance, **kwargs):
-    # If not creating and if the field being changed is inherit_geos, also if inherit_geos is getting set to True
-    if instance.id is not None and (instance.inherit_geos != BuyerContract.objects.get(
-            id=instance.id).inherit_geos) and instance.inherit_geos:
+    # Check if it's an existing Contract and if it's changing inherit_geos. If it is check ancestors
+    # to see if any ancestors have inherit_geos set to False.
+    saving_and_changing_inherit_geos = (instance.id and (instance.inherit_geos != BuyerContract.objects.get(
+            id=instance.id).inherit_geos) and instance.inherit_geos)
+    if saving_and_changing_inherit_geos:
         ancestors = instance.get_ancestors().filter(inherit_geos=False)
         if ancestors:
             raise AncestorInheritGeosException()
+    # For Handling Creation of New Contracts
     elif instance.inherit_geos and instance.parent:
         parent_ancestors = instance.parent.get_ancestors(include_self=True).filter(inherit_geos=False)
         if parent_ancestors:
@@ -54,8 +58,10 @@ def check_buyer_inherit_geos(sender, instance, **kwargs):
 
 @receiver(pre_save, sender='buyers.OfferContract')
 def check_offer_inherit_geos(sender, instance, **kwargs):
-    if instance.id is not None and (instance.inherit_geos != OfferContract.objects.get(
-            id=instance.id).inherit_geos) and instance.inherit_geos:
+    # Same as check_buyer_inherit_geos method but for OfferContract
+    saving_and_changing_inherit_geos = (instance.id and (instance.inherit_geos != OfferContract.objects.get(
+            id=instance.id).inherit_geos) and instance.inherit_geos)
+    if saving_and_changing_inherit_geos:
         ancestors = instance.parent.get_ancestors(include_self=True).filter(inherit_geos=False).exists()
         if ancestors:
             raise AncestorInheritGeosException()
