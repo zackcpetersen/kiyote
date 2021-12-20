@@ -12,6 +12,7 @@ from locations.models import Location
 from partners.models import Campaign
 from products.constants import education_constants, employment_constants, typeform_constants
 from search import constants as search_constants
+from search import models as search_models
 
 
 class SearchForm(forms.Form):
@@ -24,6 +25,8 @@ class SearchForm(forms.Form):
     ip_address = forms.CharField(max_length=39)
     postal_code = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(
         scope=location_constants.SCOPE_POSTAL_CODE), to_field_name='code')
+    parent_search = forms.ModelChoiceField(queryset=search_models.ParentSearch.objects.all(),
+                                           required=False)
 
     def __init__(self, *args, **kwargs):
         # contract is passed into form from search aggregator -
@@ -42,10 +45,11 @@ class SearchForm(forms.Form):
         # Cleaning to remove full instances of model objs before saving into JSON field
         # cannot save entire `Campaign` instance, only want the campaign.code
         if self.cleaned_data:
-            save_data = copy.deepcopy(self.cleaned_data)
-            save_data['campaign'] = self.cleaned_data['campaign'].code
-            save_data['vertical'] = self.cleaned_data['vertical'].name
-            save_data['postal_code'] = self.handle_postal().code
+            save_data = {**self.data,
+                         **self.cleaned_data,
+                         'campaign': self.cleaned_data['campaign'].code,
+                         'vertical': self.cleaned_data['vertical'].name,
+                         'postal_code': self.handle_postal().code}
             try:
                 save_data.pop('exclude_sister_brands_by_offer_id')
             except KeyError:

@@ -363,6 +363,8 @@ class TypeFormMappingController:
                 self.mapped_data[internal_mapping] = mapped_field
 
     def map_choice_field(self, choice, field_ref):
+        if field_ref == 'state':
+            return choice
         return typeform_constants.CHOICE_FIELD_MAPPINGS.get(field_ref, {}).get(choice)
 
     def map_choices_field(self, choices, field_ref):

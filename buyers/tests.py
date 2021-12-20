@@ -83,7 +83,13 @@ class BuyerContractTests(TenantTestCase):
             client=self.client,
             name='Home Workouts',
             buyer_group=self.buyer_group,
-            vertical=self.vertical
+            vertical=self.vertical,
+        )
+        self.no_geo_inherit_contract = BuyerContract.objects.create(
+            client=self.client,
+            name='No Inherit',
+            vertical=self.vertical,
+            inherit_geos=False
         )
 
         # Create Partner Contracts
@@ -531,7 +537,6 @@ class BuyerContractTests(TenantTestCase):
             self.buyer_contract_child.channel = channel
             self.buyer_contract_child.save()
 
-
     def test_buyer_contract_form(self):
         base_field = BaseTextField.objects.create(
             name='phone1', label='Phone 1', type='text')
@@ -772,7 +777,8 @@ class BuyerContractTests(TenantTestCase):
         # Check that offer_urls are returned correctly in OfferContractSerializer
         response = self.c.get('{}{}/'.format(self.offer_contract_url, self.offer_contract.id),
                               content_type='application/json')
-        offer_contract_expected_urls = [{"name":portal_expected_name, "base_url": self.portal.base_url, "url": portal_expected_url}]
+        offer_contract_expected_urls = [
+            {"name": portal_expected_name, "base_url": self.portal.base_url, "url": portal_expected_url}]
         self.assertEqual(response.json().get('offer_urls'), offer_contract_expected_urls)
 
     def update_contract_status(self, contract, status):
@@ -799,9 +805,9 @@ class BuyerContractTests(TenantTestCase):
                                                       parent=parent_contract,
                                                       vertical=self.vertical)
         grand_child_contract = BuyerContract.objects.create(client=self.client,
-                                                      name='Grand Child Contract',
-                                                      parent=child_contract,
-                                                      vertical=self.vertical)
+                                                            name='Grand Child Contract',
+                                                            parent=child_contract,
+                                                            vertical=self.vertical)
         self.assertEqual(child_contract.inherited_rpl, round(parent_contract.rpl, 2))
         self.assertEqual(grand_child_contract.inherited_rpl, round(parent_contract.rpl, 2))
 
@@ -1001,3 +1007,51 @@ class BuyerContractTests(TenantTestCase):
 
         self.assertEqual(bc_response, buyer_product_expected_response)
         self.assertEqual(p_response, buyer_product_expected_response)
+
+    def test_inherit_geo_exception(self):
+        """
+         Ensure a contract cannot be created or updated with inherit_geos=True if an ancestor has inherit_geos=False
+        """
+        # Check for Buyer Contracts
+        with self.assertRaises(buyer_exceptions.AncestorInheritGeosException):
+            self.buyer_contract_inherit_geos = BuyerContract.objects.create(
+                client=self.client,
+                name='Inherit Geos',
+                vertical=self.vertical,
+                parent=self.no_geo_inherit_contract
+            )
+
+        self.buyer_contract_inherit_geos = BuyerContract.objects.create(
+            client=self.client,
+            name='Inherit Geos',
+            vertical=self.vertical,
+            parent=self.no_geo_inherit_contract,
+            inherit_geos=False
+        )
+
+        self.buyer_contract_inherit_geos.inherit_geos = True
+        with self.assertRaises(buyer_exceptions.AncestorInheritGeosException):
+            self.buyer_contract_inherit_geos.save()
+
+        # Check for Offer Contracts
+        self.buyer_contract_inherit_geos.refresh_from_db()
+        with self.assertRaises(buyer_exceptions.AncestorInheritGeosException):
+            self.offer_contract_inherit = OfferContract.objects.create(
+                client=self.client,
+                name='Offer Trying to Inherit',
+                parent=self.buyer_contract_inherit_geos,
+                offer_data={'product_id': self.product_secondary.id}
+            )
+
+        self.offer_contract_inherit = OfferContract.objects.create(
+            client=self.client,
+            name='Offer Trying to Inherit',
+            parent=self.buyer_contract_inherit_geos,
+            offer_data={'product_id': self.product_secondary.id},
+            inherit_geos=False
+        )
+
+        self.offer_contract_inherit.refresh_from_db()
+        self.offer_contract_inherit.inherit_geos = True
+        with self.assertRaises(buyer_exceptions.AncestorInheritGeosException):
+            self.offer_contract_inherit.save()

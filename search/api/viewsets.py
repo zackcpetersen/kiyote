@@ -1,3 +1,5 @@
+import copy
+
 from django.conf import settings
 from rest_framework import views, viewsets
 from rest_framework.permissions import AllowAny
@@ -7,6 +9,7 @@ from accounts.permissions import IsAdmin
 from buyers.models import BuyerContract
 from contracts import constants as contract_constants
 from neutron.controllers.email_controller import EmailController
+from neutron.utils import dict_to_query_dict
 from search.api import serializers as search_serializers
 from search.controllers import SearchController, TypeFormMappingController
 from search.forms import CompleteOfferContentForm, SearchForm
@@ -65,7 +68,12 @@ class OfferWhyView(SearchView):
     permission_classes = [IsAdmin]
 
     def get(self, request):
-        form = SearchForm(request.GET)
+        data = self.get_parent_search(request.GET) or request.GET
+        # data can either be a str (custom error)
+        # or a dict - if it is an error, return 400
+        if not isinstance(data, dict):
+            return Response(status=400, data=data)
+        form = SearchForm(data=data)
         if form.is_valid():
             vertical_offer_why_form = self.get_vertical_form(form, contract_constants.VERTICAL_OFFER_WHY_FORMS)
             if vertical_offer_why_form.is_valid():
@@ -80,6 +88,27 @@ class OfferWhyView(SearchView):
                 return Response(status=200, data=response)
             return Response(status=400, data=vertical_offer_why_form.errors)
         return Response(status=400, data=form.errors)
+
+    def get_parent_search(self, request_params):
+        parent_search_pk = request_params.get('parent_search')
+        if parent_search_pk:
+            parent_search, error = self.clean_parent_search(parent_search_pk)
+            if error:
+                return error
+            if parent_search:
+                return dict_to_query_dict({**request_params.dict(), **parent_search.search_params})
+        return None
+
+    @staticmethod
+    def clean_parent_search(parent_search_pk):
+        try:
+            parent_search_pk = int(parent_search_pk)
+        except ValueError:
+            return None, 'parent_search must be an integer.'
+        parent_search = ParentSearch.objects.filter(pk=parent_search_pk)
+        if parent_search:
+            return parent_search.first(), None
+        return None, 'Invalid parent_search pk.'
 
     @staticmethod
     def find_buyers(form):

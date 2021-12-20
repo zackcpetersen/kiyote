@@ -4,6 +4,8 @@ import string
 import random
 from itertools import zip_longest
 
+from django.http import QueryDict
+
 
 def chunk(iterable, chunksize):
     for segment in zip_longest(*[iter(iterable)] * chunksize, fillvalue=None):
@@ -47,3 +49,9 @@ def csv_parse_to_dict(csv_field, extra_fields=None, is_file=False):
             csv_dict_list.append({**row, **extra_fields})
         return csv_dict_list
     return csv_parser
+
+
+def dict_to_query_dict(dictionary):
+    query_dict = QueryDict('', mutable=True)
+    query_dict.update(dictionary)
+    return query_dict
