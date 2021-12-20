@@ -125,6 +125,7 @@ def remove_descendant_buyer_groups(sender, instance, **kwargs):
         descendants.update(buyer_group=None)
 
 
+
 pre_save.connect(check_duplicate_option_field, sender=OptionField)
 pre_save.connect(check_duplicate_text_field, sender=TextField)
 pre_save.connect(check_duplicate_boolean_field, sender=BooleanField)

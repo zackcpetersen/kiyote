@@ -8,7 +8,6 @@ import sys
 import re
 import subprocess
 
-
 packages = []
 
 package_dirs = [
@@ -40,6 +39,7 @@ for pkgdir in package_dirs:
 is_build = len(sys.argv) > 1 and sys.argv[1] == "sdist"
 
 print("IS BUILD BABAY 1  {}".format(is_build))
+
 
 def get_version():
     # Skip VERSION.txt if building a package.
@@ -96,6 +96,8 @@ if job_url and build_number:
 else:
     url = "https://github.com/neutroninteractive/neutron"
 
+# To generate new requirements for install_requires run pipenv lock -r > requirements.txt
+
 setup(
     name="Neutron",
     version=version,
@@ -105,53 +107,5 @@ setup(
     author_email="backend@neutroninteractive.com",
     include_package_data=True,
     packages=packages,
-    install_requires=[
-        "amqp==5.0.1; python_version >= '3.6'",
-        "appdirs==1.4.4",
-        "asgiref==3.2.10; python_version >= '3.5'",
-        "billiard==3.6.3.0",
-        "boto3==1.16.0",
-        "celery==5.0.5",
-        "certifi==2020.6.20",
-        "chardet==3.0.4",
-        "distlib==0.3.1",
-        "django==3.1.2",
-        "django-celery-beat==2.0.0",
-        "django-cors-headers==3.5.0",
-        "django-debug-toolbar==3.1.1",
-        "django-js-asset==1.2.2",
-        "django-mptt==0.11.0",
-        "django-rest-auth==0.9.5",
-        "django-storages==1.10.1",
-        "django-tenants==3.2.1",
-        "djangorestframework==3.12.1",
-        "ElasticMock==1.5.1",
-        "elasticsearch==7.9.1",
-        "elasticsearch-dsl==7.3.0",
-        "filelock==3.0.12",
-        "flower==1.0.0",
-        "freezegun==1.0.0",
-        "future==0.18.2; python_version >= '2.6' and python_version not in '3.0, 3.1, 3.2, 3.3'",
-        "humanize==3.1.0",
-        "idna==2.10; python_version >= '2.7' and python_version not in '3.0, 3.1, 3.2, 3.3'",
-        "ipython==7.28.0",
-        "kombu==5.0.2; python_version >= '3.6'",
-        "pillow==8.0.0",
-        "pipenv==2020.8.13",
-        "psycopg2==2.8.6",
-        "python-dateutil==2.8.1",
-        "pytz==2020.1",
-        "pyyaml==5.3.1",
-        "redis==3.5.3",
-        "requests==2.24.0",
-        "six==1.15.0; python_version >= '2.7' and python_version not in '3.0, 3.1, 3.2, 3.3'",
-        "sqlparse==0.4.1; python_version >= '3.5'",
-        "tenant-schemas-celery==1.0.0",
-        "tornado==6.0.4; python_full_version >= '3.5.2'",
-        "uritemplate==3.0.1",
-        "urllib3==1.25.11; python_version != '3.4'",
-        "vine==5.0.0; python_version >= '3.6'",
-        "virtualenv==20.0.35; python_version >= '2.7' and python_version not in '3.0, 3.1, 3.2, 3.3'",
-        "virtualenv-clone==0.5.4; python_version >= '2.7' and python_version not in '3.0, 3.1, 3.2, 3.3'",
-    ],
+    install_requires=[line for line in open("requirements.txt", "r")]
 )

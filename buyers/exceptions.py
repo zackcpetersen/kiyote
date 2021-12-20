@@ -87,6 +87,12 @@ class ValidProductRequiredException(APIException):
     def __init__(self, product_id):
         self.detail = '{} is not a valid product'.format(product_id)
 
+class AncestorInheritGeosException(APIException):
+    status_code = 409
+
+    def __init__(self):
+        self.detail = 'Cannot set inherit_geos to True if an ancestor has inherit_geos False'
+
 
 class FormScoreException(APIException):
     status_code = 409

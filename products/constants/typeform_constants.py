@@ -136,9 +136,7 @@ CHOICE_FIELD_MAPPINGS = {
         'Tanker': 'tanker',
         'None': None,
         'Other': 'other',
-    },
-    STATE: {loc: loc for loc in Location.objects.filter(
-        scope=location_constants.SCOPE_REGION).values_list('code', flat=True)}
+    }
 }
 
 EXAMPLE_TYPEFORM_REQUEST = {

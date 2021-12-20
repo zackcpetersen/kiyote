@@ -20,6 +20,7 @@ from partners.models import Campaign, Channel, PartnerContract, \
 from products.constants import typeform_constants
 from products.models.core_models import *
 from products.models.education_models import *
+from search import models as search_models
 from search.api.serializers import CompleteOfferContentSerializer, SearchAPISerializer
 
 
@@ -204,6 +205,31 @@ class SearchAPITest(TenantTestCase):
             ['BuyerChannelRestrictedException: Meatheads of Utah (1) - Channel Invalid (2)']],
             'offer_contract': [], 'product': []}
         self.assertEqual(offer_why_response.json().get('internal_exceptions'), expected)
+
+        # OfferWhy using only parent_search
+        parent_search = search_models.ParentSearch.objects.create(
+            vertical=self.vertical,
+            search_params=self.search_data,
+            campaign=self.campaign)
+        offer_why_response = self.c.get(offer_why_endpoint, {'parent_search':
+                                                             search_models.ParentSearch.objects.last().pk})
+        expected_response = {'internal_offers': [{'id': self.offer_contract.pk,
+                                                  'name': self.offer_contract.name}],
+                             'internal_exceptions':  expected,
+                             'external_offers': [],
+                             'external_exceptions': []}
+        self.assertEqual(offer_why_response.json(), expected_response)
+
+        # OfferWhy error testing
+        offer_why_response = self.c.get(offer_why_endpoint, {'parent_search':
+                                                                 '$'})
+        expected_response = 'parent_search must be an integer.'
+        self.assertEqual(offer_why_response.json(), expected_response)
+
+        offer_why_response = self.c.get(offer_why_endpoint, {'parent_search':
+                                                                 search_models.ParentSearch.objects.last().pk + 1})
+        expected_response = 'Invalid parent_search pk.'
+        self.assertEqual(offer_why_response.json(), expected_response)
 
     def test_typeform_endpoint(self):
         data = typeform_constants.EXAMPLE_TYPEFORM_REQUEST

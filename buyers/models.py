@@ -8,7 +8,7 @@ from mptt.models import TreeForeignKey
 
 from buyers import constants as buyer_constants
 from buyers.exceptions import BuyerGroupDuplicateLeadException, OfferDataRequiredException, \
-    ValidProductRequiredException
+    ValidProductRequiredException, AncestorInheritGeosException
 from buyers.mixins import BuyerContractChannelMixin, BuyerContractFormMixin, \
     ContractSuppressionMixin, ContractGeosMixin, SisterBrandMixin
 from contracts.mixins import ContractBillingIdMixin, ContractDeliveriesMixin, ContractVerticalMixin, \
@@ -38,6 +38,40 @@ def sync_offer_offercontract(sender, instance, **kwargs):
         instance_offer.save()
 
 
+
+@receiver(pre_save, sender='buyers.BuyerContract')
+def check_buyer_inherit_geos(sender, instance, **kwargs):
+    # Check if it's an existing Contract and if it's changing inherit_geos. If it is check ancestors
+    # to see if any ancestors have inherit_geos set to False.
+    saving_and_changing_inherit_geos = (instance.id and (instance.inherit_geos != BuyerContract.objects.get(
+            id=instance.id).inherit_geos) and instance.inherit_geos)
+    if saving_and_changing_inherit_geos:
+        ancestors = instance.get_ancestors().filter(inherit_geos=False)
+        if ancestors:
+            raise AncestorInheritGeosException()
+    # For Handling Creation of New Contracts
+    elif instance.inherit_geos and instance.parent:
+        parent_ancestors = instance.parent.get_ancestors(include_self=True).filter(inherit_geos=False)
+        if parent_ancestors:
+            raise AncestorInheritGeosException()
+
+
+@receiver(pre_save, sender='buyers.OfferContract')
+def check_offer_inherit_geos(sender, instance, **kwargs):
+    # Same as check_buyer_inherit_geos method but for OfferContract
+    saving_and_changing_inherit_geos = (instance.id and (instance.inherit_geos != OfferContract.objects.get(
+            id=instance.id).inherit_geos) and instance.inherit_geos)
+    if saving_and_changing_inherit_geos:
+        ancestors = instance.parent.get_ancestors(include_self=True).filter(inherit_geos=False).exists()
+        if ancestors:
+            raise AncestorInheritGeosException()
+    elif instance.inherit_geos:
+        instance.parent.refresh_from_db()
+        parent_ancestors = instance.parent.get_ancestors(include_self=True).filter(inherit_geos=False).exists()
+        if parent_ancestors:
+            raise AncestorInheritGeosException()
+
+
 @receiver(post_save, sender='buyers.OfferContract')
 def create_offer(sender, instance, **kwargs):
     if not hasattr(instance, 'offer'):
@@ -49,6 +83,8 @@ def create_offer(sender, instance, **kwargs):
 
 
 pre_save.connect(sync_offer_offercontract, sender='buyers.OfferContract')
+pre_save.connect(check_buyer_inherit_geos, sender='buyers.BuyerContract')
+pre_save.connect(check_offer_inherit_geos, sender='buyers.OfferContract')
 post_save.connect(create_offer, sender='buyers.OfferContract')
 
 
