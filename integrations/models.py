@@ -23,8 +23,8 @@ class ApiIntegrationContract(integration_mixins.ApiIntegrationContractChannelMix
                              ContractDeliveriesMixin, ContractFormMixin,
                              ContractSuppressionMixin, ContractVerticalMixin, Contract):
     order = models.PositiveIntegerField()
-    # revenue_method = models.ForeignKey('deliveries.IntegrationDelivery', null=True,
-    #                                    blank=True, on_delete=models.SET_NULL)
+    revenue_method = models.ForeignKey('deliveries.IntegrationDelivery', null=True,
+                                       blank=True, on_delete=models.SET_NULL)
     rpl = models.DecimalField(max_digits=20, decimal_places=2, default=0.00)
 
     def is_vendable(self, data, partner_contract):
