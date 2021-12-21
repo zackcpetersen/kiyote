@@ -16,6 +16,7 @@ from contracts import exceptions as contract_exceptions
 from contracts.models import ContractRelation, Vertical
 from deliveries.models import BuyerDelivery
 from forms import constants as form_constants
+from forms import exceptions as form_exceptions
 from forms.models import BaseOption, BaseOptionField, BaseTextField, Option, OptionField, TextField
 from leads.models import Lead
 from locations import constants as location_constants
@@ -82,7 +83,13 @@ class BuyerContractTests(TenantTestCase):
             client=self.client,
             name='Home Workouts',
             buyer_group=self.buyer_group,
-            vertical=self.vertical
+            vertical=self.vertical,
+        )
+        self.no_geo_inherit_contract = BuyerContract.objects.create(
+            client=self.client,
+            name='No Inherit',
+            vertical=self.vertical,
+            inherit_geos=False
         )
 
         # Create Partner Contracts
@@ -115,7 +122,7 @@ class BuyerContractTests(TenantTestCase):
         self.delivery_secondary = BuyerDelivery.objects.create(
             type='MockHttpPostDelivery',
             response_parser='MockResponseParser',
-            target='https://www.literally-doesnt-matter.com/',
+            target='https://www.literally-doesnt-matter1.com/',
             buyer_contract=self.buyer_contract
         )
 
@@ -530,7 +537,6 @@ class BuyerContractTests(TenantTestCase):
             self.buyer_contract_child.channel = channel
             self.buyer_contract_child.save()
 
-
     def test_buyer_contract_form(self):
         base_field = BaseTextField.objects.create(
             name='phone1', label='Phone 1', type='text')
@@ -706,15 +712,18 @@ class BuyerContractTests(TenantTestCase):
         base_option_hs_grad_year = BaseOptionField.objects.create(
             name='hs_grad_year', label='HS Grad Year', type=form_constants.FIELD_TYPE_SELECT)
         option_filed_hs_grad_year = OptionField.clone_base_field(
-            form=buyer_contract_form, order=4, base_field=base_option_hs_grad_year)
+            form=buyer_contract_form, order=4, base_field=base_option_hs_grad_year,
+            weight=base_option_hs_grad_year.weight)
         base_option_2000 = BaseOption.objects.create(
             field=base_option_hs_grad_year, label='2000', value='2000')
         base_option_2001 = BaseOption.objects.create(
             field=base_option_hs_grad_year, label='2001', value='2001')
         Option.clone_base_option(
-            field=option_filed_hs_grad_year, order=3, base_option=base_option_2000)
+            field=option_filed_hs_grad_year, order=3, base_option=base_option_2000,
+            score=option_filed_hs_grad_year.weight)
         Option.clone_base_option(
-            field=option_filed_hs_grad_year, order=3, base_option=base_option_2001)
+            field=option_filed_hs_grad_year, order=3, base_option=base_option_2001,
+            score=option_filed_hs_grad_year.weight)
 
         # add locations to buyer and offer contract
         location_ut = Location.objects.create(
@@ -768,7 +777,8 @@ class BuyerContractTests(TenantTestCase):
         # Check that offer_urls are returned correctly in OfferContractSerializer
         response = self.c.get('{}{}/'.format(self.offer_contract_url, self.offer_contract.id),
                               content_type='application/json')
-        offer_contract_expected_urls = [{"name":portal_expected_name, "base_url": self.portal.base_url, "url": portal_expected_url}]
+        offer_contract_expected_urls = [
+            {"name": portal_expected_name, "base_url": self.portal.base_url, "url": portal_expected_url}]
         self.assertEqual(response.json().get('offer_urls'), offer_contract_expected_urls)
 
     def update_contract_status(self, contract, status):
@@ -795,9 +805,9 @@ class BuyerContractTests(TenantTestCase):
                                                       parent=parent_contract,
                                                       vertical=self.vertical)
         grand_child_contract = BuyerContract.objects.create(client=self.client,
-                                                      name='Grand Child Contract',
-                                                      parent=child_contract,
-                                                      vertical=self.vertical)
+                                                            name='Grand Child Contract',
+                                                            parent=child_contract,
+                                                            vertical=self.vertical)
         self.assertEqual(child_contract.inherited_rpl, round(parent_contract.rpl, 2))
         self.assertEqual(grand_child_contract.inherited_rpl, round(parent_contract.rpl, 2))
 
@@ -854,3 +864,193 @@ class BuyerContractTests(TenantTestCase):
         child_buyer.save()
         has_location, exceptions = child_buyer.has_location(code_90210)
         self.assertFalse(has_location)
+
+    def test_form_scoring(self):
+        # assert that minimum score cannot be set on a contract
+        # without weighted option fields and options with scores
+        with self.assertRaises(buyer_exceptions.MinimumScoreException):
+            OfferContract.objects.create(
+                client=self.client,
+                name='Weighted Tests',
+                parent=self.buyer_contract,
+                offer_data={'product_id': self.product.id},
+                minimum_score=50)
+
+        base_option_field_weighted_1 = BaseOptionField.objects.create(
+            type=form_constants.FIELD_TYPE_SELECT,
+            weight=.5, name='weighted_option_1',
+            label='Weighted Option 1', required=True)
+        base_option_field_weighted_2 = BaseOptionField.objects.create(
+            type=form_constants.FIELD_TYPE_SELECT,
+            weight=.5, name='weighted_option_2',
+            label='Weighted Option 2', required=True)
+        base_option_field_weighted_3 = BaseOptionField.objects.create(
+            type=form_constants.FIELD_TYPE_SELECT,
+            weight=.01, name='should\'t get created',
+            label='This field will never live')
+
+        base_option_score_25 = BaseOption.objects.create(field=base_option_field_weighted_1,
+                                                         label='Score 25', value='score_25', score=25)
+        base_option_score_75 = BaseOption.objects.create(field=base_option_field_weighted_1,
+                                                         label='Score 75', value='score_75', score=75)
+        base_option_score_100 = BaseOption.objects.create(field=base_option_field_weighted_2,
+                                                          label='Score 100', value='score_100', score=100)
+
+        # assert that total score for options in a single option field cannot exceed 100
+        with self.assertRaises(form_exceptions.OptionScoreException):
+            BaseOption.objects.create(field=base_option_field_weighted_1,
+                                      label='not gonna make it', value='no_score', score=1)
+
+        # clone base_option_field into new offer contract form
+        my_offer_contract = OfferContract.objects.create(
+            client=self.client,
+            name='Weighted Tests',
+            parent=self.buyer_contract,
+            offer_data={'product_id': self.product.id},
+            minimum_score=0)
+        option_field_weighted_1 = OptionField.clone_base_field(
+            my_offer_contract.form, 1,
+            base_option_field_weighted_1, weight=base_option_field_weighted_1.weight)
+        option_field_weighted_1.required = True
+        option_field_weighted_1.save()
+
+        option_field_weighted_2 = OptionField.clone_base_field(
+            my_offer_contract.form, 2,
+            base_option_field_weighted_2, weight=base_option_field_weighted_2.weight)
+        option_field_weighted_2.required = True
+        option_field_weighted_2.save()
+
+        # set offercontract score now that it has option fields
+        my_offer_contract.minimum_score = 50
+        my_offer_contract.save()
+
+        # assert that total weight for a single form cannot exceed 1.00
+        with self.assertRaises(form_exceptions.OptionFieldWeightException):
+            OptionField.clone_base_field(
+                my_offer_contract.form, 3, base_option_field_weighted_3,
+                weight=base_option_field_weighted_3.weight)
+
+        # pass data into `passing_form_score` and make sure score is returned correctly
+        data = {option_field_weighted_1.base_field_name: '["score_75"]'}
+        score_passing, exceptions = my_offer_contract.passing_form_score(data)
+        # score should be 37.5 (75 x .5) - minimum is 50, should not pass
+        self.assertFalse(score_passing)
+        data = {option_field_weighted_1.base_field_name: '["score_75", "score_25"]'}
+        score_passing, exceptions = my_offer_contract.passing_form_score(data)
+        # updated data to add 25 score bringing the total to 50 ((25 x .5) + 37.5 = 50) - should pass
+        self.assertTrue(score_passing)
+
+    def test_buyer_product_offer_contract(self):
+        buyer_contract = BuyerContract.objects.create(client=self.client,
+                                                      name='Home Workouts',
+                                                      vertical=self.vertical)
+        product = Product.objects.create(name='Quarantine Muscle Egg',
+                                         short_description='testing',
+                                         product_group=self.product_group)
+        offer_contract = OfferContract.objects.create(client=self.client,
+                                                      name='Swole Delivery To Your Utah Door',
+                                                      parent=buyer_contract,
+                                                      offer_data={'product_id': product.id}
+                                                      )
+        buyer_contract_url = '/api/buyer-product-offer-contracts/?buyer_contract={}'.format(buyer_contract.id)
+        product_url = '/api/buyer-product-offer-contracts/?product={}'.format(product.id)
+
+        buyer_contract_response = self.c.get(buyer_contract_url)
+        product_response = self.c.get(product_url)
+
+        buyer_product_expected_response = [
+            {
+                "id": offer_contract.id,
+                "offer": offer_contract.offer.id,
+                "caps": {
+                    "id": offer_contract.caps.id,
+                    "month_caps": [],
+                    "day_caps": []
+                },
+                "client_data": {
+                    "id": offer_contract.parent.client.id,
+                    "name": offer_contract.parent.client.name,
+                    "slug": offer_contract.parent.client.slug
+                },
+                "offer_urls": [{'name': 'Nether Portal', 'base_url': 'https://minecraft.com/{offer_id}',
+                                'url': 'https://minecraft.com/{}'.format(offer_contract.id)}],
+                "status": 'paused',
+                "activate_at": None,
+                "name": offer_contract.name,
+                "inherit_geos": True,
+                "minimum_score": 0,
+                "offer_data": {
+                    "product_id": product.id
+                },
+                "priority": 0,
+                "client": offer_contract.parent.client.id,
+                "form": offer_contract.form.id,
+                "geo": offer_contract.geo.id,
+                "locations_hash": None,
+                "parent": offer_contract.parent.id,
+                "tags": [],
+                "watched_by": []
+            }
+        ]
+
+        bc_response = []
+        for contract in buyer_contract_response.json():
+            del contract["created_at"]
+            del contract["updated_at"]
+            bc_response.append(contract)
+        p_response = []
+        for contract in product_response.json():
+            del contract["created_at"]
+            del contract["updated_at"]
+            p_response.append(contract)
+
+        self.assertEqual(bc_response, buyer_product_expected_response)
+        self.assertEqual(p_response, buyer_product_expected_response)
+
+    def test_inherit_geo_exception(self):
+        """
+         Ensure a contract cannot be created or updated with inherit_geos=True if an ancestor has inherit_geos=False
+        """
+        # Check for Buyer Contracts
+        with self.assertRaises(buyer_exceptions.AncestorInheritGeosException):
+            self.buyer_contract_inherit_geos = BuyerContract.objects.create(
+                client=self.client,
+                name='Inherit Geos',
+                vertical=self.vertical,
+                parent=self.no_geo_inherit_contract
+            )
+
+        self.buyer_contract_inherit_geos = BuyerContract.objects.create(
+            client=self.client,
+            name='Inherit Geos',
+            vertical=self.vertical,
+            parent=self.no_geo_inherit_contract,
+            inherit_geos=False
+        )
+
+        self.buyer_contract_inherit_geos.inherit_geos = True
+        with self.assertRaises(buyer_exceptions.AncestorInheritGeosException):
+            self.buyer_contract_inherit_geos.save()
+
+        # Check for Offer Contracts
+        self.buyer_contract_inherit_geos.refresh_from_db()
+        with self.assertRaises(buyer_exceptions.AncestorInheritGeosException):
+            self.offer_contract_inherit = OfferContract.objects.create(
+                client=self.client,
+                name='Offer Trying to Inherit',
+                parent=self.buyer_contract_inherit_geos,
+                offer_data={'product_id': self.product_secondary.id}
+            )
+
+        self.offer_contract_inherit = OfferContract.objects.create(
+            client=self.client,
+            name='Offer Trying to Inherit',
+            parent=self.buyer_contract_inherit_geos,
+            offer_data={'product_id': self.product_secondary.id},
+            inherit_geos=False
+        )
+
+        self.offer_contract_inherit.refresh_from_db()
+        self.offer_contract_inherit.inherit_geos = True
+        with self.assertRaises(buyer_exceptions.AncestorInheritGeosException):
+            self.offer_contract_inherit.save()

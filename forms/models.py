@@ -1,10 +1,42 @@
+from decimal import Decimal
+
 from django import forms as django_forms
-from django.core.validators import RegexValidator
+from django.core.validators import RegexValidator, MaxValueValidator, MinValueValidator
 from django.db import models
+from django.db.models.signals import pre_save
+from django.dispatch import receiver
 
 from forms import constants
 from forms import exceptions as form_exceptions
 from neutron.mixins import DeletionProtectionMixin, TimestampMixin
+
+
+@receiver(pre_save, sender='forms.OptionField')
+def check_option_field_total_weight(instance, **kwargs):
+    option_fields_excluding_self = instance.form.get_inherited_fields.filter(
+        optionfield__isnull=False).exclude(pk=instance.pk)
+    total_weight = sum(option_fields_excluding_self.values_list('optionfield__weight', flat=True))
+    instance.weight = Decimal(instance.weight) or 0
+    if (total_weight + instance.weight) > 1 and instance.weight > 0:
+        raise form_exceptions.OptionFieldWeightException(total_weight)
+
+
+def check_option_score(option, options_excluding_self):
+    total_score = sum(options_excluding_self.values_list('score', flat=True))
+    option.score = option.score or 0
+    if (total_score + option.score) > 100 and option.score > 0:
+        raise form_exceptions.OptionScoreException(total_score)
+
+@receiver(pre_save, sender='forms.Option')
+def check_options_total_score(instance, **kwargs):
+    options_excluding_self = instance.field.options.exclude(pk=instance.pk)
+    check_option_score(instance, options_excluding_self)
+
+
+@receiver(pre_save, sender='forms.BaseOption')
+def check_base_option_total_score(instance, **kwargs):
+    base_options_excluding_self = instance.field.base_options.exclude(pk=instance.pk)
+    check_option_score(instance, base_options_excluding_self)
 
 
 class BaseField(TimestampMixin, DeletionProtectionMixin, models.Model):
@@ -59,6 +91,13 @@ class BaseTextField(BaseField):
 class BaseOptionField(BaseField):
     type = models.CharField(
         choices=constants.OPTION_FIELD_TYPE_CHOICES, max_length=255)
+    weight = models.DecimalField(decimal_places=2,
+                                 max_digits=3,
+                                 default=0.00,
+                                 validators=[MinValueValidator(0), MaxValueValidator(1)],
+                                 help_text='Used to set the weighted value of '
+                                           'a field against others in a contract. '
+                                           'Should be a two point decimal (i.e. .20)')
 
     def generate(self):
         return django_forms.ChoiceField(
@@ -77,6 +116,12 @@ class BaseOption(DeletionProtectionMixin, models.Model):
     label = models.CharField(max_length=255, default='')
     value = models.CharField(max_length=255, default='')
     order = models.PositiveIntegerField(default=999)
+    score = models.PositiveSmallIntegerField(
+        default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+        help_text='Score must total 100 between all options.\n'
+                  'We recommend to create all options and then '
+                  'set each score')
 
     def __str__(self):
         return 'BaseOption: {} for {}'.format(self.value, self.field)
@@ -300,6 +345,13 @@ class TextField(Field):
 class OptionField(Field):
     base_field = models.ForeignKey('forms.BaseOptionField',
                                    on_delete=models.PROTECT)
+    weight = models.DecimalField(decimal_places=2,
+                                 max_digits=3,
+                                 default=0.00,
+                                 validators=[MinValueValidator(0), MaxValueValidator(1)],
+                                 help_text='Used to set the weighted value of '
+                                           'a field against others in a contract. '
+                                           'Should be a two point decimal (i.e. .20)')
 
     def __str__(self):
         return 'OptionField: {} - {} Mapping: {} for {}'.format(self.pk,
@@ -332,10 +384,10 @@ class OptionField(Field):
             required=required)
 
     def generate_scrub_field(self):
-        return self.generate(options=self.options.filter(scrub=False), required=self.required)
+        return self.generate(options=self.options.filter(scrub=False).select_related('base_option'), required=self.required)
 
     def generate_search_field(self):
-        return self.generate(options=self.options.filter(scrub=False), required=False)
+        return self.generate(options=self.options.filter(scrub=False).select_related('base_option'), required=False)
 
     def generate_delivery_field(self, value):
         try:
@@ -346,20 +398,21 @@ class OptionField(Field):
                                       required=self.required)
 
     @classmethod
-    def clone_base_field(cls, form, order, base_field):
+    def clone_base_field(cls, form, order, base_field, weight):
         if not isinstance(base_field, BaseOptionField):
             raise ValueError('base_field parameter must be an instance of '
                              'BaseOptionField')
 
         field = cls.objects.create(base_field=base_field, form=form,
-                                   label=base_field.label, mapping=base_field.name,
-                                   type=base_field.type, order=order)
+                                   label=base_field.label,
+                                   mapping=base_field.name,
+                                   type=base_field.type, order=order,
+                                   weight=weight)
 
         base_options = BaseOption.objects.filter(field=base_field)
 
         for base_option in base_options:
-            option = Option.clone_base_option(field, base_option.order,
-                                              base_option)
+            option = Option.clone_base_option(field, base_option.order, base_option, base_option.score)
             field.options.add(option)
 
         return field
@@ -377,6 +430,12 @@ class Option(models.Model):
     mapping = models.CharField(max_length=255, null=True, blank=True)
     scrub = models.BooleanField(default=False)
     hide = models.BooleanField(default=False)
+    score = models.PositiveSmallIntegerField(
+        default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+        help_text='Score must total 100 between all options.\n'
+                  'We recommend to create all options and then '
+                  'set each score')
 
     class Meta:
         ordering = ['order']
@@ -391,7 +450,7 @@ class Option(models.Model):
                                                            self.field)
 
     @classmethod
-    def clone_base_option(cls, field, order, base_option):
+    def clone_base_option(cls, field, order, base_option, score):
         if not isinstance(base_option, BaseOption):
             raise ValueError('base_option parameter must be an instance of '
                              'BaseOption')
@@ -399,6 +458,7 @@ class Option(models.Model):
         option = cls.objects.create(field=field,
                                     base_option=base_option,
                                     order=order,
+                                    score=score,
                                     label=base_option.label,
                                     mapping=base_option.value)
 

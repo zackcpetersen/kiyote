@@ -3,6 +3,7 @@ from leads.stages.channel_stage import ChannelStage
 from leads.stages.delivery_stage import DeliveryStage
 from leads.stages.duplicate_stage import DuplicateStage
 from leads.stages.form_stage import FormStage
+from leads.stages.scoring_stage import ScoringStage
 from leads.stages.geo_stage import GeoStage
 from leads.stages.group_stage import BuyerGroupStage
 from leads.stages.pingback_stage import PingBackStage
