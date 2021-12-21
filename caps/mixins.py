@@ -34,7 +34,7 @@ class ContractCapsMixin(models.Model):
         exceptions = []
 
         contract, class_name = self.get_contract_type()
-        ancestors = contract.get_ancestors(include_self=True).prefetch_related('caps__monthcap_set', 'caps__daycap_set')
+        ancestors = contract.get_ancestors(include_self=True).select_related('caps').prefetch_related('caps__monthcap_set', 'caps__daycap_set')
 
         if class_name == 'OfferContract' and self.caps:
             month_results, month_exceptions = self.month_cap_is_capped(date=date)
@@ -97,7 +97,7 @@ class ContractCapsMixin(models.Model):
     def get_traversal(self):
         class_name = self.__class__.__name__
         if class_name == 'OfferContract':
-            return Q(offer__contract__in=self.get_descendants(include_self=True))
+            return Q(offer__contract=self)
         elif class_name == 'ApiIntegrationContract':
             return Q(api_contract=self)
         elif class_name == 'PartnerContract':
@@ -105,10 +105,15 @@ class ContractCapsMixin(models.Model):
         elif class_name == 'BuyerContract':
             return Q(offer__contract__parent__in=self.get_descendants(include_self=True))
         elif class_name == 'ContractRelation':
-            return Q(offer__contract__parent__in=self.buyer_contract.get_descendants(
-                include_self=True),
-                campaign__contract__in=self.partner_contract.get_descendants(
-                    include_self=True))
+            if self.buyer_contract:
+                return Q(offer__contract__parent__in=self.buyer_contract.get_descendants(
+                    include_self=True),
+                    campaign__contract__in=self.partner_contract.get_descendants(
+                        include_self=True))
+            elif self.integration_contract:
+                return Q(api_contract=self.integration_contract, 
+                    campaign__contract__in=self.partner_contract.get_descendants(
+                        include_self=True))
 
     # count of all leads from a given month cap
     def month_cap_leads_count(self, month_cap):

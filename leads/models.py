@@ -79,7 +79,7 @@ class Lead(DeletionProtectionMixin, models.Model):
 
     @property
     def lead_data(self):
-        return self.data.get('lead_data') if self.data.get('lead_data') else self.data
+        return self.data.get('lead_data') or self.data
 
     # With larger querysets, select_related is very helpful for these properties
     @property
@@ -280,6 +280,13 @@ class DeliveryTransaction(Transaction):
 
 class RevenueTransaction(Transaction):
     response = models.JSONField(null=True, blank=True)
+
+
+class ScoringTransaction(Transaction):
+    score = models.DecimalField(max_digits=3, decimal_places=2, default=0.00)
+    offer_contract = models.ForeignKey('buyers.OfferContract',
+                                       blank=True, null=True,
+                                       on_delete=models.SET_NULL)
 
 
 class ReasonMapping(DeletionProtectionMixin, models.Model):

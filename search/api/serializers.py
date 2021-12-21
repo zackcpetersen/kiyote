@@ -250,7 +250,6 @@ class SearchFormRelatedSerializer(serializers.Serializer):
         names to find and remove these duplicates.
 
         Base field names MUST MATCH the search form or this will not work.
-        # TODO script to create base fields for required fields (email, phone, postal, etc..)
         """
         for field in inherited_fields:
             base_field_name = field.get_type_field.base_field_name

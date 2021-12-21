@@ -87,6 +87,27 @@ class ValidProductRequiredException(APIException):
     def __init__(self, product_id):
         self.detail = '{} is not a valid product'.format(product_id)
 
+class AncestorInheritGeosException(APIException):
+    status_code = 409
+
+    def __init__(self):
+        self.detail = 'Cannot set inherit_geos to True if an ancestor has inherit_geos False'
+
+
+class FormScoreException(APIException):
+    status_code = 409
+
+    def __init__(self, form_score, minimum_score):
+        self.detail = 'Score: {} is less than required minimum score: {}'.format(form_score, minimum_score)
+
+
+class MinimumScoreException(APIException):
+    status_code = 409
+
+    def __init__(self, contract):
+        self.detail = 'Contract: {} must have at least 1 option field with a weight and 1 ' \
+                      'option with a score before you can set a minimum score'.format(contract)
+
 
 class BuyerProductRequiredException(APIException):
     status_code = 409

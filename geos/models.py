@@ -25,3 +25,16 @@ class Geo(models.Model):
     def check_location(self, location):
         code = location.code if isinstance(location, Location) else location
         return self.locations.filter(code=code)
+
+    @property
+    def get_geo_contract(self):
+        if hasattr(self, 'buyercontract'):
+            geo_contract = self.buyercontract
+        elif hasattr(self, 'offercontract'):
+            geo_contract = self.offercontract
+        elif hasattr(self, 'apiintegrationcontract'):
+            geo_contract = self.apiintegrationcontract
+        else:
+            raise GeoContractNotFoundException(self)
+        return geo_contract
+    

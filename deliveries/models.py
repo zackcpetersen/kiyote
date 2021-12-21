@@ -39,25 +39,16 @@ post_save.connect(auto_add_buyer_delivery_contract_revenue_method,
                   sender='deliveries.BuyerDelivery')
 
 
-class Delivery(TimestampMixin, DeletionProtectionMixin, models.Model):
+class BaseDelivery(TimestampMixin, DeletionProtectionMixin, models.Model):
     target = models.CharField(max_length=255)
     test_target = models.CharField(max_length=255, blank=True, null=True)
     type = models.CharField(max_length=255, choices=DELIVERY_METHODS)
-    #
-    # def get_type_delivery(self):
-    #     if hasattr(self, 'buyerdelivery'):
-    #         return self.buyerdelivery
-    #     elif hasattr(self, 'integrationdelivery'):
-    #         return self.integrationdelivery
-    #     raise NotImplementedError('You must use a subclassed delivery type')
 
-    # @property
-    # def get_delivery_contract(self):
-    #     contract = self.get_type_delivery()
-    #     if isinstance(contract, BuyerDelivery):
-    #         return contract.buyer_contract
-    #     elif isinstance(contract, IntegrationDelivery):
-    #         return contract.integration_contract
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['target', 'type'],
+                                    name='unique_target_type_constraint')
+        ]
 
 
 class BuyerDelivery(models.Model):

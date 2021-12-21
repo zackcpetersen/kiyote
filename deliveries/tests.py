@@ -4,7 +4,9 @@ from datetime import datetime
 
 import pytz
 from django_tenants.test.cases import TenantTestCase
+from django_tenants.test.client import TenantClient
 
+from accounts.models import User
 from buyers.constants import MOCK_PREPROCESSOR_RESPONSE
 from buyers.models import BuyerContract, Offer, OfferContract
 from buyers.preprocessors import MockPreprocessor
@@ -13,7 +15,7 @@ from contracts import constants as contract_constants
 from contracts.models import Vertical
 from clients.models import Client
 from deliveries import constants as delivery_constants
-from deliveries.models import Delivery, BuyerDelivery
+from deliveries.models import BaseDelivery, BuyerDelivery
 from deliveries.types import HttpPostDelivery, MockHttpPostDelivery
 from leads import constants as leads_constants
 from leads.models import DeliveryTransaction
@@ -40,7 +42,7 @@ class DeliveryTests(TenantTestCase):
             client=self.client, name='Delivery Gyms', vertical=self.vertical)
 
         # Create Buyer Deliveries
-        self.base_delivery = Delivery.objects.create(
+        self.base_delivery = BaseDelivery.objects.create(
             type='MockHttpPostDelivery',
             target='http://proton.neutroninteractive.com/api/v1/lead/submit/',
         )
@@ -105,6 +107,18 @@ class DeliveryTests(TenantTestCase):
 
         self.time = datetime(2020, 4, 20, 4, 20, 0, 0, tzinfo=pytz.UTC)
 
+        self.buyer_delivery_endpoint = '/api/buyer-deliveries/'
+
+        self.user = User.objects.create_user(
+            email='my-email@gmail.com',
+            first_name='test',
+            last_name='test',
+            password='test',
+            is_admin=True)
+
+        self.c = TenantClient(self.tenant)
+        self.c.force_login(self.user)
+
     def test_http_post_delivery(self):
         delivery_type = eval(self.buyer_delivery_main.delivery.type)(self.lead, self.buyer_delivery_main)
         delivery = delivery_type.deliver()
@@ -165,6 +179,19 @@ class DeliveryTests(TenantTestCase):
         self.assertEqual(transaction.response, json.dumps(delivery_constants.response))
         self.assertEqual(transaction.completed_at, self.time)
         self.assertEqual(transaction.status, leads_constants.TRANSACTION_STATUS_SUCCESS)
+
+    def test_type_target_unique_together(self):
+        data = {
+            'type': 'HttpPostDelivery',
+            'response_parser': 'Sparkroom',
+            'target': 'totesfake.com',
+            'buyer_contract': self.buyer_contract.pk
+        }
+
+        self.c.post(self.buyer_delivery_endpoint, data)
+        fail_resp = self.c.post(self.buyer_delivery_endpoint, data)
+
+        self.assertEqual(fail_resp.json(), {'non_field_errors': ['The fields target, type must make a unique set.']})
 
 
 class ResponseDict(dict):
