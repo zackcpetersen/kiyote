@@ -305,7 +305,9 @@ class SearchFilteringTests(TenantTestCase):
 
         # This is for testing is_vendable on buyer_contract
         self.buyer_contract_secondary = BuyerContract.objects.create(client=self.client, name='VASA Fitness',
-                                                                     status=contract_constants.STATUS_ACTIVE)
+                                                                     status=contract_constants.STATUS_ACTIVE,
+                                                                     vertical=self.vertical
+                                                                     )
         self.secondary_contract_relation = ContractRelation.objects.create(
             suppressed=True, buyer_contract=self.buyer_contract_secondary,
             partner_contract=self.partner_contract)
