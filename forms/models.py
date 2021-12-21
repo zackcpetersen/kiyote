@@ -6,7 +6,7 @@ from django.db import models
 from django.db.models.signals import pre_save
 from django.dispatch import receiver
 
-from forms import constants
+from forms import constants as forms_constants
 from forms import exceptions as form_exceptions
 from neutron.mixins import DeletionProtectionMixin, TimestampMixin
 
@@ -27,6 +27,7 @@ def check_option_score(option, options_excluding_self):
     if (total_score + option.score) > 100 and option.score > 0:
         raise form_exceptions.OptionScoreException(total_score)
 
+
 @receiver(pre_save, sender='forms.Option')
 def check_options_total_score(instance, **kwargs):
     options_excluding_self = instance.field.options.exclude(pk=instance.pk)
@@ -37,6 +38,28 @@ def check_options_total_score(instance, **kwargs):
 def check_base_option_total_score(instance, **kwargs):
     base_options_excluding_self = instance.field.base_options.exclude(pk=instance.pk)
     check_option_score(instance, base_options_excluding_self)
+
+
+def check_multi_select_radio(option_field):
+    if option_field.type == forms_constants.FIELD_TYPE_RADIO and option_field.multi_select:
+        raise form_exceptions.MultiSelectRadioException()
+
+
+@receiver(pre_save, sender='forms.OptionField')
+def check_option_field_choice_type(instance, **kwargs):
+    check_multi_select_radio(instance)
+
+
+@receiver(pre_save, sender='forms.BaseOptionField')
+def check_base_option_field_choice_type(instance, **kwargs):
+    check_multi_select_radio(instance)
+
+
+pre_save.connect(check_option_field_total_weight, sender='forms.OptionField')
+pre_save.connect(check_options_total_score, sender='forms.Option')
+pre_save.connect(check_base_option_total_score, sender='forms.BaseOption')
+pre_save.connect(check_option_field_choice_type, sender='forms.OptionField')
+pre_save.connect(check_base_option_field_choice_type, sender='forms.BaseOptionField')
 
 
 class BaseField(TimestampMixin, DeletionProtectionMixin, models.Model):
@@ -77,7 +100,7 @@ class BaseField(TimestampMixin, DeletionProtectionMixin, models.Model):
 
 class BaseTextField(BaseField):
     type = models.CharField(
-        max_length=255, choices=constants.TEXT_FIELD_TYPE_CHOICES)
+        max_length=255, choices=forms_constants.TEXT_FIELD_TYPE_CHOICES)
 
     def generate(self):
         return django_forms.CharField(label=self.label,
@@ -90,7 +113,7 @@ class BaseTextField(BaseField):
 
 class BaseOptionField(BaseField):
     type = models.CharField(
-        choices=constants.OPTION_FIELD_TYPE_CHOICES, max_length=255)
+        choices=forms_constants.OPTION_FIELD_TYPE_CHOICES, max_length=255)
     weight = models.DecimalField(decimal_places=2,
                                  max_digits=3,
                                  default=0.00,
@@ -98,11 +121,20 @@ class BaseOptionField(BaseField):
                                  help_text='Used to set the weighted value of '
                                            'a field against others in a contract. '
                                            'Should be a two point decimal (i.e. .20)')
+    multi_select = models.BooleanField(default=False)
+
+    def get_choices(self):
+        return ((base_option['value'], base_option['label']) for base_option in
+                self.base_options.values('value', 'label'))
 
     def generate(self):
+        if self.multi_select:
+            return django_forms.MultipleChoiceField(choices=self.get_choices(),
+                                                    label=self.label,
+                                                    help_text=self.description,
+                                                    required=self.required)
         return django_forms.ChoiceField(
-            choices=[(base_option.value, base_option.label)
-                     for base_option in self.base_options.all()],
+            choices=self.get_choices(),
             label=self.label,
             help_text=self.description, required=self.required)
 
@@ -129,7 +161,7 @@ class BaseOption(DeletionProtectionMixin, models.Model):
 
 class BaseBooleanField(BaseField):
     type = models.CharField(
-        max_length=255, choices=constants.BOOLEAN_FIELD_TYPE_CHOICES)
+        max_length=255, choices=forms_constants.BOOLEAN_FIELD_TYPE_CHOICES)
 
     def generate(self):
         return django_forms.BooleanField(label=self.label,
@@ -142,7 +174,7 @@ class BaseBooleanField(BaseField):
 
 class BaseHiddenField(BaseField):
     type = models.CharField(
-        max_length=255, choices=constants.HIDDEN_FIELD_TYPE_CHOICES)
+        max_length=255, choices=forms_constants.HIDDEN_FIELD_TYPE_CHOICES)
 
     def generate(self):
         return django_forms.CharField(max_length=1020, required=self.required)
@@ -220,7 +252,7 @@ class Form(models.Model):
 
     def generate_search_form(self, data=None):
         django_form = django_forms.Form(data=data)
-        for field in self.get_inherited_fields:
+        for field in self.fields.all():
             generated_field = field.generate_search_field()
             django_form.fields[field.get_type_field.base_field.name] = generated_field
         return django_form
@@ -352,6 +384,7 @@ class OptionField(Field):
                                  help_text='Used to set the weighted value of '
                                            'a field against others in a contract. '
                                            'Should be a two point decimal (i.e. .20)')
+    multi_select = models.BooleanField(default=False)
 
     def __str__(self):
         return 'OptionField: {} - {} Mapping: {} for {}'.format(self.pk,
@@ -374,11 +407,20 @@ class OptionField(Field):
             })
         return inactive_options
 
+    @staticmethod
+    def get_choices(options):
+        return ((option['mapping'], option['label']) for option in options.values('mapping', 'label'))
+
     def generate(self, options=None, required=True):
         options = options if options else self.options.all()
+        if self.multi_select:
+            return django_forms.MultipleChoiceField(
+                choices=self.get_choices(options),
+                label=self.label,
+                help_text=self.base_field.description,
+                required=required)
         return django_forms.ChoiceField(
-            choices=[(option.base_option.value, option.label)
-                     for option in options],
+            choices=self.get_choices(options),
             label=self.label,
             help_text=self.base_field.description,
             required=required)
@@ -407,7 +449,8 @@ class OptionField(Field):
                                    label=base_field.label,
                                    mapping=base_field.name,
                                    type=base_field.type, order=order,
-                                   weight=weight)
+                                   weight=weight,
+                                   multi_select=base_field.multi_select)
 
         base_options = BaseOption.objects.filter(field=base_field)
 

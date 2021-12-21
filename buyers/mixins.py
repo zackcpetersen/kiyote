@@ -176,6 +176,14 @@ class BuyerContractFormMixin(models.Model):
                 return lowest_contract_with_score.minimum_score
         return self.minimum_score
 
+    @staticmethod
+    def handle_single_vs_multi_select_field(option_field, user_options):
+        if option_field.multi_select:
+            traversal = models.Q(base_option__value__in=user_options)
+        else:
+            traversal = models.Q(base_option__value=user_options)
+        return sum(option_field.options.filter(traversal).values_list('score', flat=True))
+
     def passing_form_score(self, data):
         if self.inherited_minimum_score:
             option_fields = self.form.get_inherited_fields.filter(
@@ -193,8 +201,8 @@ class BuyerContractFormMixin(models.Model):
                 except json.JSONDecoder:
                     user_options = data.get(base_field_name)
                 if user_options and isinstance(user_options, list):
-                    form_score += (option_field.weight * sum(option_field.options.filter(
-                        base_option__value__in=user_options).values_list('score', flat=True)))
+                    field_score = self.handle_single_vs_multi_select_field(option_field, user_options)
+                    form_score += (option_field.weight * field_score)
 
             if form_score < self.inherited_minimum_score:
                 return False, [buyer_exceptions.FormScoreException(form_score, self.minimum_score)]

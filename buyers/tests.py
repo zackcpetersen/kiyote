@@ -879,6 +879,7 @@ class BuyerContractTests(TenantTestCase):
         base_option_field_weighted_1 = BaseOptionField.objects.create(
             type=form_constants.FIELD_TYPE_SELECT,
             weight=.5, name='weighted_option_1',
+            multi_select=True,
             label='Weighted Option 1', required=True)
         base_option_field_weighted_2 = BaseOptionField.objects.create(
             type=form_constants.FIELD_TYPE_SELECT,
