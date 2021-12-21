@@ -145,10 +145,6 @@ class IntegrationSearch(TimestampMixin, models.Model):
     errors = models.JSONField(blank=True, null=True)
     data = models.JSONField(default=dict)
 
-    # TODO this should probably be abstract
-    # class Meta:
-    #     abstract = True
-
     @property
     def get_search_integration_type(self):
         if hasattr(self, 'leadhoopintegrationsearch'):
