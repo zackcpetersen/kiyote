@@ -979,6 +979,7 @@ class BuyerContractTests(TenantTestCase):
                 "activate_at": None,
                 "name": offer_contract.name,
                 "inherit_geos": True,
+                "inherited_minimum_score": 0,
                 "minimum_score": 0,
                 "offer_data": {
                     "product_id": product.id
