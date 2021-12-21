@@ -79,7 +79,8 @@ class OfferWhyView(SearchView):
             if vertical_offer_why_form.is_valid():
                 controller = SearchController(vertical_offer_why_form)
                 buyer_contracts = self.find_buyers(vertical_offer_why_form)
-                internal_offers, internal_exceptions = controller.find_internal_offers(buyer_contracts)
+                internal_offers, internal_exceptions = controller.find_internal_offers(buyer_contracts,
+                                                                                       exit_on_exception=False)
                 external_offers, external_exceptions = controller.find_api_offers()
                 response = {'internal_offers': internal_offers.values('id', 'name'),
                             'internal_exceptions': self.serialize_exceptions(internal_exceptions),

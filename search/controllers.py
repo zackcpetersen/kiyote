@@ -188,7 +188,7 @@ class SearchController:
 
         return [], []
 
-    def find_internal_offers(self, parent_buyer_contracts):
+    def find_internal_offers(self, parent_buyer_contracts, exit_on_exception=True):
         vertical_form_data = self.vertical_form.cleaned_data
         # Get all descendants from top level BuyerContracts
         all_possible_descendants = BuyerContract.objects.get_queryset_descendants(
@@ -210,7 +210,9 @@ class SearchController:
         vendable_offer_contracts, buyer_exceptions, offer_contract_exceptions = self.find_vendable_offer_contracts(
             form_data=self.vertical_form.data, buyer_contracts=prefetch_descendants,
             postal_code=vertical_form_data['postal_code'],
-            partner_contract=vertical_form_data['campaign'].contract)
+            partner_contract=vertical_form_data['campaign'].contract,
+            exit_on_exception=exit_on_exception,
+        )
 
         # Find Vendable Offers from those vendable_offer_contracts
         vendable_offers, product_exceptions = self.find_offers(
@@ -223,19 +225,19 @@ class SearchController:
         return vendable_offers, exceptions
 
     @staticmethod
-    def find_vendable_offer_contracts(form_data, buyer_contracts, postal_code, partner_contract):
+    def find_vendable_offer_contracts(form_data, buyer_contracts, postal_code, partner_contract,
+                                      exit_on_exception=True):
         vendable_offer_contract_pks = []
         buyer_contract_exceptions = []
         offer_contract_exceptions = []
         # Checks if buyer_contract is vendable, if it is check if it's offer_contracts are vendable
         for buyer_contract in buyer_contracts:
             is_buyer_contract_vendable, buyer_contract_exception = buyer_contract.is_vendable(
-                form_data, postal_code, partner_contract)
+                form_data, postal_code, partner_contract, exit_on_exception=exit_on_exception)
             if is_buyer_contract_vendable:
                 for offer_contract in buyer_contract.offer_contracts.all():
                     is_offer_contract_vendable, offer_contract_exception = offer_contract.is_vendable(
-                        form_data, postal_code,
-                        partner_contract)
+                        form_data, postal_code, exit_on_exception=exit_on_exception)
                     if is_offer_contract_vendable:
                         vendable_offer_contract_pks.append(offer_contract.pk)
                     else:
