@@ -271,7 +271,8 @@ class OfferContract(BuyerContractFormMixin, ContractSuppressionMixin, ContractGe
             },
             {
                 'method': self.passing_form_score,
-                'args': [data]
+                'args': [data],
+                'required': False,
             },
             {
                 'method': self.search_form_is_valid,
@@ -283,12 +284,13 @@ class OfferContract(BuyerContractFormMixin, ContractSuppressionMixin, ContractGe
 
         for vendable in vendable_method_checks:
             arguments = vendable.get('args', [])
+            required = vendable.get('required', True)
             if arguments:
                 response, exception = vendable['method'](*arguments)
             else:
                 response, exception = vendable['method']()
 
-            if exception and exit_on_exception:
+            if exception and exit_on_exception and required:
                 return False, []
             else:
                 exceptions.extend(exception)
