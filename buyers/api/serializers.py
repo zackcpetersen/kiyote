@@ -30,6 +30,7 @@ class OfferContractBaseSerializer(serializers.ModelSerializer):
     caps = CapsSerializer(read_only=True)
     client_data = serializers.SerializerMethodField(read_only=True)
     offer_urls = serializers.SerializerMethodField()
+    inherited_minimum_score = serializers.ReadOnlyField()
 
     class Meta:
         model = OfferContract
@@ -81,6 +82,7 @@ class BuyerContractBaseSerializer(serializers.ModelSerializer):
     caps = CapsSerializer(read_only=True)
     children = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
     offer_contracts = serializers.SerializerMethodField()
+    inherited_minimum_score = serializers.ReadOnlyField()
 
     class Meta:
         model = BuyerContract
