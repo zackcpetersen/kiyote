@@ -79,7 +79,7 @@ class SerializeExceptions:
             return str(exceptions)
 
 
-class OfferWhyView(SearchView, SerializeExceptions):
+class OfferWhyView(SerializeExceptions, SearchView):
     permission_classes = [IsAdmin]
 
     def get(self, request):
@@ -138,7 +138,7 @@ class OfferWhyView(SearchView, SerializeExceptions):
             parent__isnull=True, status=contract_constants.STATUS_ACTIVE)
 
 
-class TypeFormBaseView(views.APIView, SerializeExceptions):
+class TypeFormBaseView(SerializeExceptions, views.APIView):
     permission_classes = [AllowAny]
 
     def map_fields(self, request):
