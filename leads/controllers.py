@@ -18,38 +18,43 @@ class LeadStageController:
         self.stages = stages
         self.async_stages = async_stages
         self.transaction_group_uuid = str(uuid.uuid4())
+        self.successful_transactions = []
+        self.failed_transactions = []
 
     def execute_stages(self):
-        successful = []
-        failed_transactions = []
-
         if self.stages:
-            for order, stage_name, stage_description, stage_class_name in self.stages:
-                stage = eval(stage_class_name)
-                success, transaction = stage.process(self.lead.pk, self.transaction_group_uuid)
-                successful.append(success)
-                if not success:
-                    failed_transactions.append(transaction)
+            self.execute_synchronous_stages()
 
-        if (all(successful) or successful == []) and self.async_stages:
-            """
-            Can ignore warning `Expected type 'Signature', got 'list' instead`
-            IDE raises here - a list instead of a Signature is the only way I
-            know of to do this based on variable async_stages
+        if (all(self.successful_transactions) or self.successful_transactions == []) and self.async_stages:
+            self.execute_async_stages()
 
-            This chains each async stage in celery so that they run in
-            order and one only runs after the previous was successful
+        return all(self.successful_transactions), self.failed_transactions
 
-            To debug through stage code, use the code block above and
-            pass stages you'd like to debug through to self.stages
-            https://docs.celeryproject.org/en/stable/userguide/canvas.html#chains
-            """
-            chain([eval(stage[3]).process.si(
-                lead_pk=self.lead.pk,
-                transaction_group_uuid=self.transaction_group_uuid)
-                for stage in self.async_stages]).apply_async()
+    def execute_synchronous_stages(self):
+        for order, stage_name, stage_description, stage_class_name in self.stages:
+            stage = eval(stage_class_name)
+            success, transaction = stage.process(self.lead.pk, self.transaction_group_uuid)
+            self.successful_transactions.append(success)
+            if not success:
+                self.failed_transactions.append(transaction)
 
-        return all(successful), failed_transactions
+    def execute_async_stages(self):
+        """
+        Can ignore warning below `Expected type 'Signature', got 'list' instead`
+        that IDE raises here - a list instead of a Signature is the only way I
+        know of to do this based on variable async_stages
+
+        This chains each async stage in celery so that they run in
+        order and one only runs after the previous was successful
+
+        To debug through stage code, use 'execute_synchronous_stages'
+        and pass stages you'd like to debug through to self.stages
+        https://docs.celeryproject.org/en/stable/userguide/canvas.html#chains
+        """
+        chain([eval(stage[3]).process.si(
+            lead_pk=self.lead.pk,
+            transaction_group_uuid=self.transaction_group_uuid)
+            for stage in self.async_stages]).apply_async()
 
 
 class LeadCreationController:
@@ -93,8 +98,7 @@ class LeadCreationController:
             self.synchronous_stage_order = lead_constants.INTERNAL_SYNCHRONOUS_ORDER
             self.async_stage_order = lead_constants.INTERNAL_ASYNCHRONOUS_ORDER
             self.lead.offer = self.form_data['offer']
-            form_data = form.data.dict() if isinstance(form.data, QueryDict) else form.data
-            lead_data = {**form_data, **form.custom_clean()}
+            lead_data = {**form.data, **form.custom_clean()}
         self.lead.data['submit_data'] = lead_data
         self.lead.save()
 

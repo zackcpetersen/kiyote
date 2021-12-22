@@ -17,6 +17,7 @@ from contracts import constants as contract_constants
 from contracts.models import ContractRelation, Vertical
 from deliveries import constants as delivery_constants
 from deliveries.models import BuyerDelivery, IntegrationDelivery
+from forms import models as form_models
 from integrations.models import ApiIntegrationContract, LeadHoopIntegrationSearch, LeadHoopApiIntegration
 from leads.controllers import LeadCreationController, LeadStageController
 from leads import constants as lead_constants
@@ -27,7 +28,7 @@ from leads.stages import *
 from locations.constants import SCOPE_POSTAL_CODE
 from locations.models import Location
 from neutron.test_utils import MockRequest
-from partners.models import Campaign, PartnerContract, PricingTier, PricingTierGroup
+from partners.models import Campaign, Channel, PartnerContract, PricingTier, PricingTierGroup
 from products.models.core_models import Brand, Product, ProductGroup
 from search.models import ParentSearch
 
@@ -40,6 +41,7 @@ class LeadTests(TenantTestCase):
 
         # Create BuyerContracts
         self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
+        self.channel = Channel.objects.create(name="Test")
         self.buyer_contract = BuyerContract.objects.create(
             client=self.client, name='Utah Gyms', vertical=self.vertical)
 
@@ -167,6 +169,7 @@ class LeadTests(TenantTestCase):
         expected = (
             lead_constants.GEOS,
             lead_constants.FORMS,
+            lead_constants.SCORING,
             lead_constants.CHANNELS,
             lead_constants.DUPES,
             lead_constants.CAPS,
@@ -784,3 +787,69 @@ class LeadTests(TenantTestCase):
         }
 
         self.assertEqual(response, correct_response)
+
+    def test_direct_submit_lead_creation_controller(self):
+        direct_submit_url = '/api/direct-submit/'
+
+        # self.partner_contract and self.buyer_contract
+        # must be related to self.channel for this test
+        self.partner_contract.channel = self.channel
+        self.buyer_contract.channels.add(self.channel)
+        self.partner_contract.save()
+        self.buyer_contract.save()
+
+        first_name_base_field = form_models.BaseTextField.objects.create(type='FIELD_TYPE_TEXT',
+                                                                         name='first_name',
+                                                                         label='FirstName',
+                                                                         required=True)
+        last_name_base_field = form_models.BaseTextField.objects.create(type='FIELD_TYPE_TEXT',
+                                                                        name='last_name',
+                                                                        label='LastName',
+                                                                        required=True)
+        city_base_field = form_models.BaseTextField.objects.create(type='FIELD_TYPE_TEXT',
+                                                                   name='city',
+                                                                   label='City',
+                                                                   required=True)
+        state_base_field = form_models.BaseTextField.objects.create(type='FIELD_TYPE_TEXT',
+                                                                    name='state',
+                                                                    label='State',
+                                                                    required=True)
+        first_name_field = form_models.TextField.objects.create(form=self.buyer_contract.form,
+                                                                label=first_name_base_field.label,
+                                                                mapping='FirstName',
+                                                                order=0,
+                                                                base_field=first_name_base_field)
+        last_name_field = form_models.TextField.objects.create(form=self.buyer_contract.form,
+                                                               label=last_name_base_field.label,
+                                                               mapping='LastName',
+                                                               order=0,
+                                                               base_field=last_name_base_field)
+        city = form_models.TextField.objects.create(form=self.buyer_contract.form,
+                                                    label=city_base_field.label,
+                                                    mapping='City',
+                                                    order=0,
+                                                    base_field=city_base_field)
+        state = form_models.TextField.objects.create(form=self.buyer_contract.form,
+                                                     label=state_base_field.label,
+                                                     mapping='State',
+                                                     order=0,
+                                                     base_field=state_base_field)
+
+        post_data = {'offer_contract': self.offer_contract.pk,
+                     'email': 'mygmail@gmail.com',
+                     'postal_code': '84102',
+                     'first_name': 'Sunny',
+                     'last_name': 'Timmy',
+                     'campaign': self.campaign.code,
+                     'city': 'Salt Lake City',
+                     'state': 'Utah'
+                     }
+        direct_submit_response = self.c.post(direct_submit_url, post_data)
+        expected_response = {"lead_id": Lead.objects.last().pk,
+                             "successful": True,
+                             "transactions": []}
+        self.assertEqual(direct_submit_response.json(), expected_response)
+        self.buyer_contract.channels.remove(self.channel)
+        self.partner_contract.channel = None
+        self.buyer_contract.save()
+        self.partner_contract.save()

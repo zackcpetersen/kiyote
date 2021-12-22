@@ -292,12 +292,14 @@ class FpiDownloadView(views.APIView):
                     'id': type_field.id,
                     'label': type_field.label,
                     'mapping': type_field.mapping,
+                    'name (submit field)': type_field.base_field.name,
                     'type': type_field.type,
                     'requried': type_field.required,
                     'offer_contract_ids': offer_contracts,
                     'options': None
                 }
                 if isinstance(type_field, form_models.OptionField):
+                    field_values['multi_select'] = type_field.multi_select
                     field_values['options'] = list(type_field.options.filter(hide=False).values(
                         'label', 'mapping', will_reject=F('scrub')))
                 elif isinstance(type_field, form_models.BooleanField):
