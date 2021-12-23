@@ -198,7 +198,7 @@ class BuyerContractFormMixin(models.Model):
                 base_field_name = option_field.base_field_name
                 try:
                     user_options = json.loads(data.get(base_field_name))
-                except Exception:
+                except (json.JSONDecodeError, TypeError):
                     user_options = data.get(base_field_name)
                 if user_options and isinstance(user_options, list):
                     field_score = self.handle_single_vs_multi_select_field(option_field, user_options)
