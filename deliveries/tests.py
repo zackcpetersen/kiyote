@@ -107,7 +107,7 @@ class DeliveryTests(TenantTestCase):
 
         self.time = datetime(2020, 4, 20, 4, 20, 0, 0, tzinfo=pytz.UTC)
 
-        self.buyer_delivery_endpoint = '/api/buyer-deliveries/'
+        self.base_delivery_endpoint = '/api/base-deliveries/'
 
         self.user = User.objects.create_user(
             email='my-email@gmail.com',
@@ -120,7 +120,7 @@ class DeliveryTests(TenantTestCase):
         self.c.force_login(self.user)
 
     def test_http_post_delivery(self):
-        delivery_type = eval(self.buyer_delivery_main.delivery.type)(self.lead, self.buyer_delivery_main)
+        delivery_type = eval(self.buyer_delivery_main.base_delivery.type)(self.lead, self.buyer_delivery_main)
         delivery = delivery_type.deliver()
 
         self.assertEqual(delivery.success, True)
@@ -129,15 +129,15 @@ class DeliveryTests(TenantTestCase):
 
     def test_http_post_test_delivery(self):
         test_target = 'https://www.google.com'
-        self.delivery_main.test_target = test_target
-        self.delivery_main.save()
-        delivery_type = eval(self.delivery_main.type)(self.lead, self.delivery_main)
+        self.buyer_delivery_main.base_delivery.test_target = test_target
+        self.buyer_delivery_main.save()
+        delivery_type = eval(self.buyer_delivery_main.base_delivery.type)(self.lead, self.buyer_delivery_main)
         delivery = delivery_type.deliver()
 
-        self.assertEqual(delivery.delivery.test_target, test_target)
+        self.assertEqual(delivery.delivery.base_delivery.test_target, test_target)
 
     def test_preprocessor_response(self):
-        delivery = eval(self.preprocessor_delivery.type)(self.lead.data, self.preprocessor_delivery).deliver()
+        delivery = eval(self.preprocesser_delivery.base_delivery.type)(self.lead.data, self.preprocesser_delivery).deliver()
         self.assertEqual(delivery.lead_data, MOCK_PREPROCESSOR_RESPONSE)
 
     def test_delivery_stage(self):
@@ -183,13 +183,11 @@ class DeliveryTests(TenantTestCase):
     def test_type_target_unique_together(self):
         data = {
             'type': 'HttpPostDelivery',
-            'response_parser': 'Sparkroom',
             'target': 'totesfake.com',
-            'buyer_contract': self.buyer_contract.pk
         }
 
-        self.c.post(self.buyer_delivery_endpoint, data)
-        fail_resp = self.c.post(self.buyer_delivery_endpoint, data)
+        self.c.post(self.base_delivery_endpoint, data)
+        fail_resp = self.c.post(self.base_delivery_endpoint, data)
 
         self.assertEqual(fail_resp.json(), {'non_field_errors': ['The fields target, type must make a unique set.']})
 
