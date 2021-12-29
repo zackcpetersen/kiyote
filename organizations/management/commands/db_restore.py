@@ -345,7 +345,7 @@ class Command(BaseCommand):
             response_parser=LeadHoopResponseParser)
         self.degree_scout_delivery = IntegrationDelivery.objects.create(
             base_delivery=self.degree_scout_base_delivery,
-            type=RawJsonHttpPostDelivery.label(), integration_contract=self.integration_contract_degreescout,
+            integration_contract=self.integration_contract_degreescout,
             response_parser=LeadCurrentResponseParser)
 
     def create_billing(self):
