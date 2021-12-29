@@ -11,8 +11,8 @@ from neutron.mixins import DeletionProtectionMixin, TimestampMixin
 
 @receiver(pre_save, sender='deliveries.IntegrationDelivery')
 def auto_add_integration_delivery_target(sender, instance, **kwargs):
-    if not instance.target and hasattr(instance, 'integration_contract'):
-        instance.target = instance.integration_contract.apiintegration.submit_url
+    if not instance.base_delivery.target and hasattr(instance, 'integration_contract'):
+        instance.base_delivery.target = instance.integration_contract.apiintegration.submit_url
 
 
 def set_revenue_method(contract, delivery):
