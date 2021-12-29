@@ -12,7 +12,7 @@ from buyers.models import BuyerContract, OfferContract
 from clients.models import Client
 from contracts import constants as contract_constants
 from contracts.models import Vertical
-from deliveries.models import IntegrationDelivery, Delivery
+from deliveries.models import IntegrationDelivery, BaseDelivery
 from deliveries.types import HttpPostDelivery, RawJsonHttpPostDelivery
 from integrations.controllers.leadhoop import constants as leadhoop_constants
 from integrations.controllers.leadhoop.example_search_response import astoria_search_response
@@ -328,12 +328,12 @@ class Command(BaseCommand):
             submit_url='https://leadcurrentcrm.com/onesearch/xapiv3/submit/',
             access_key='6e296fe9-635f-48d0-a480-42eae54984d3')
 
-        self.provide_base_delivery = Delivery.objects.create(target='https://provide.com',
-                                                             type=HttpPostDelivery.label())
-        self.astoria_base_delivery = Delivery.objects.create(target='https://astoria.com',
-                                                             type=HttpPostDelivery.label())
-        self.degree_scout_base_delivery = Delivery.objects.create(target='https://degreescout.com',
-                                                                  type=RawJsonHttpPostDelivery.label())
+        self.provide_base_delivery = BaseDelivery.objects.create(target='https://provide.com',
+                                                                 type=HttpPostDelivery.label())
+        self.astoria_base_delivery = BaseDelivery.objects.create(target='https://astoria.com',
+                                                                 type=HttpPostDelivery.label())
+        self.degree_scout_base_delivery = BaseDelivery.objects.create(target='https://degreescout.com',
+                                                                      type=RawJsonHttpPostDelivery.label())
 
         self.provide_delivery = IntegrationDelivery.objects.create(
             base_delivery=self.provide_base_delivery,
