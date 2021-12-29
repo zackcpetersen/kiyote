@@ -18,23 +18,20 @@ class BaseDeliverySerializer(serializers.ModelSerializer):
     class Meta:
         model = BaseDelivery
         fields = '__all__'
+        validators = [
+            validators.UniqueTogetherValidator(queryset=BaseDelivery.objects.all(),
+                                               fields=['target', 'type'])
+        ]
 
 
 class BuyerDeliverySerializer(serializers.ModelSerializer):
     class Meta:
         model = BuyerDelivery
         fields = '__all__'
-        validators = [
-            validators.UniqueTogetherValidator(queryset=BuyerDelivery.objects.all(),
-                                               fields=['target', 'type'])
-        ]
+
 
 
 class IntegrationDeliverySerializer(serializers.ModelSerializer):
     class Meta:
         model = IntegrationDelivery
         fields = '__all__'
-        validators = [
-            validators.UniqueTogetherValidator(queryset=IntegrationDelivery.objects.all(),
-                                               fields=['target', 'type'])
-        ]

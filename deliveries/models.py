@@ -65,8 +65,6 @@ class BuyerDelivery(models.Model):
         verbose_name_plural = 'Buyer Deliveries'
 
 
-
-
 class IntegrationDelivery(models.Model):
     base_delivery = models.ForeignKey('deliveries.BaseDelivery', on_delete=models.PROTECT)
     integration_contract = models.ForeignKey('integrations.ApiIntegrationContract',
