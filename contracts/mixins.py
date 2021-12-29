@@ -101,7 +101,6 @@ class ContractDeliveriesMixin:
     """
     Only to be used with Buyer and Api Integration Contracts
     """
-
     def attempt_deliveries(self, lead_data):
         class_name = self.__class__.__name__
 
@@ -110,13 +109,16 @@ class ContractDeliveriesMixin:
             deliveries__isnull=False).values_list('deliveries__pk', flat=True)
 
         if class_name == 'BuyerContract':
-            deliveries = BuyerDelivery.objects.filter(pk__in=ancestor_deliveries).order_by('order')
+            deliveries = BuyerDelivery.objects.filter(pk__in=ancestor_deliveries)
         else:
-            deliveries = IntegrationDelivery.objects.filter(pk__in=ancestor_deliveries).order_by('order')
+            deliveries = IntegrationDelivery.objects.filter(pk__in=ancestor_deliveries)
 
         for delivery in deliveries:
-            testing = True if delivery.get_delivery_contract.inherited_status == contract_constants.STATUS_TESTING else False
-            delivery_instance = eval(delivery.type)(lead_data, delivery, testing=testing)
+            if class_name == 'BuyerContract':
+                testing = delivery.buyer_contract.inherited_status == contract_constants.STATUS_TESTING
+            else:
+                testing = delivery.integration_contract.inherited_status == contract_constants.STATUS_TESTING
+            delivery_instance = eval(delivery.base_delivery.type)(lead_data, delivery, testing=testing)
             output_deliveries.append(delivery_instance.deliver())
         return output_deliveries
 
