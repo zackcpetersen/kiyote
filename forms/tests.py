@@ -829,5 +829,9 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
         # create basefield with name_mutable false
         # try to change name of the two basefields
         # assertequal the custom error
-        form_models.Base
-        pass
+        base_text_field = form_models.BaseTextField.objects.create(name='first_name',
+                                                 label='First Name',
+                                                 type='text',
+                                                  name_mutable=False)
+        self.assertEqual(base_text_field.update(name = 'last_name'), {})
+

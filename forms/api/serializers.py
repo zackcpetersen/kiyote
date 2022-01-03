@@ -124,8 +124,8 @@ class NameField(serializers.Field):
 
 # Base Field Serializers
 class BaseFieldSerializer(serializers.ModelSerializer):
-    name_mutable = serializers.BooleanField()
-    name = serializers.ReadOnlyField(source=NameField)
+    name_mutable = serializers.ReadOnlyField()
+    name = NameField()
 
     class Meta:
         model = form_models.BaseField
