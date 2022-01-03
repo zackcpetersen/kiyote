@@ -253,3 +253,15 @@ class BulkCreateOptionsView(views.APIView):
             serializer = form_serializers.BaseOptionSerializer(parsed_csv_list, many=True)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
+
+
+class BulkUpdateFormFieldsView(views.APIView):
+    permission_classes = [IsAdmin]
+
+    def post(self, request):
+        # i think we do a for loop around this?
+        # [ { 'form': pk, 'attr_name': new_value, ...}]
+        form = form_forms.BuyerContractCreateFieldsForm(data=request.data, files=request.FILES)
+
+        if form.is_valid():
+            form_pk = form.cleaned_data['form']
