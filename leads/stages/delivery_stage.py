@@ -17,17 +17,25 @@ class DeliveryStage(StageInterface):
     def process(lead_pk, transaction_group_uuid):
         lead = Lead.objects.get(pk=lead_pk)
         contract = lead.get_revenue_method_contract()
+        contract, class_name = contract.get_contract_type()
         submitting_contract = contract if isinstance(contract, ApiIntegrationContract) else lead.offer.contract
         deliveries = lead.get_deliveries(submitting_contract=submitting_contract, delivery_contract=contract, lead=lead)
         delivery_transaction_pks = []
         revenue_transaction = None
 
         for delivery in deliveries:
-            transaction = DeliveryTransaction.objects.create(
-                type=TRANSACTION_DELIVERIES, lead=lead,
-                status=TRANSACTION_STATUS_INITIALIZED,
-                group_uuid=transaction_group_uuid,
-                delivery=delivery.delivery)
+            if class_name == 'BuyerContract':
+                transaction = DeliveryTransaction.objects.create(
+                    type=TRANSACTION_DELIVERIES, lead=lead,
+                    status=TRANSACTION_STATUS_INITIALIZED,
+                    group_uuid=transaction_group_uuid,
+                    buyer_delivery=delivery.delivery)
+            else:
+                transaction = DeliveryTransaction.objects.create(
+                    type=TRANSACTION_DELIVERIES, lead=lead,
+                    status=TRANSACTION_STATUS_INITIALIZED,
+                    group_uuid=transaction_group_uuid,
+                    integration_delivery=delivery.delivery)
 
             transaction.response = delivery.parsed_response
             transaction.request = delivery.request

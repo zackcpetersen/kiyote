@@ -2,6 +2,7 @@ from django import forms
 from django.forms.utils import ErrorDict
 
 from buyers.models import Offer, OfferContract
+from deliveries.models import BaseDelivery
 from leads import constants as lead_constants
 from leads import models as lead_models
 from locations import constants as location_constants
@@ -93,7 +94,7 @@ class RestartStagesForm(forms.Form):
 
 class ReasonMappingRegexPieceForm(forms.Form):
     reason = forms.ModelChoiceField(queryset=lead_models.Reason.objects.all())
-    delivery = forms.ModelChoiceField(queryset=lead_models.Deliveries.objects.all())
+    base_delivery = forms.ModelChoiceField(queryset=BaseDelivery.objects.all())
     regex = forms.JSONField()
 
     def clean(self):

@@ -8,7 +8,7 @@ from buyers.models import BuyerContract, Offer, OfferContract, BuyerGroup
 from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
 from contracts.models import ContractRelation, Tag, Vertical
-from deliveries.models import BuyerDelivery
+from deliveries.models import BuyerDelivery, BaseDelivery
 from forms import constants as form_constants
 from forms.models import BaseOptionField, BaseOption, \
     OptionField, Option, BaseTextField, TextField, Form
@@ -841,9 +841,13 @@ class SearchCompleteOfferContentTest(TenantTestCase):
         # self.buyer_contract.caps = []
 
         # create buyer delivery (revenue_method)
-        self.buyer_delivery = BuyerDelivery.objects.create(
-            type='HttpPostDelivery', response_parser='Proton',
+        self.buyer_base_delivery = BaseDelivery.objects.create(
+            type='HttpPostDelivery',
             target='http://staging-web1.aws.nihosts.net:3000/api/v1/lead/submit/',
+        )
+        self.buyer_delivery = BuyerDelivery.objects.create(
+            response_parser='Proton',
+            base_delivery=self.buyer_base_delivery,
             buyer_contract=self.buyer_contract)
         self.buyer_contract.revenue_method = self.buyer_delivery
         self.buyer_contract.save()
