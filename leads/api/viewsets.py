@@ -110,9 +110,9 @@ class ReasonMappingRegexPieceView(views.APIView):
         form = ReasonMappingRegexPieceForm(data=request.data)
         if form.is_valid():
             reason = form.cleaned_data.get('reason')
-            delivery = form.cleaned_data.get('delivery')
+            delivery = form.cleaned_data.get('base_delivery')
             reason_mapping = lead_models.ReasonMapping.objects.create(reason=reason,
-                                                                      delivery=delivery)
+                                                                      base_delivery=delivery)
             bulk_create_regex_pieces = form.cleaned_data.get('regex_pieces')
 
             for regex_piece in bulk_create_regex_pieces:

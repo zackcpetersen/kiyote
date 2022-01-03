@@ -12,7 +12,7 @@ from neutron.controllers.email_controller import EmailController
 class BaseDelivery:
     def __init__(self, lead_data, delivery, timeout=5, testing=False):
         self.lead_data = lead_data
-        self.target = delivery.target
+        self.target = delivery.base_delivery.target
         self.response_parser = delivery.response_parser
         self.delivery = delivery
         self.response = None
