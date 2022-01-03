@@ -16,7 +16,7 @@ from clients.models import Client
 from contracts import constants as contract_constants
 from contracts.models import ContractRelation, Vertical
 from deliveries import constants as delivery_constants
-from deliveries.models import BuyerDelivery, IntegrationDelivery
+from deliveries.models import BuyerDelivery, IntegrationDelivery, BaseDelivery
 from forms import models as form_models
 from integrations.models import ApiIntegrationContract, LeadHoopIntegrationSearch, LeadHoopApiIntegration
 from leads.controllers import LeadCreationController, LeadStageController
@@ -365,10 +365,13 @@ class LeadTests(TenantTestCase):
         self.assertEqual(reason_response.status_code, 201)
 
         # create delivery
-        delivery = BuyerDelivery.objects.create(
+        base_delivery = BaseDelivery.objects.create(
             type='MockHttpPostDelivery',
-            response_parser='MockResponseParser',
             target='localhost:8000/api/submit/',
+        )
+        delivery = BuyerDelivery.objects.create(
+            base_delivery=base_delivery,
+            response_parser='MockResponseParser',
             buyer_contract=self.buyer_contract
         )
 
@@ -429,10 +432,13 @@ class LeadTests(TenantTestCase):
             description='Integration lead was successful'
         )
 
-        integration_delivery = IntegrationDelivery.objects.create(
+        base_delivery = BaseDelivery.objects.create(
             type='MockHttpPostDelivery',
-            response_parser='MockResponseParser',
             target='localhost:8000/api/submit/',
+        )
+        integration_delivery = IntegrationDelivery.objects.create(
+            base_delivery=base_delivery,
+            response_parser='MockResponseParser',
             integration_contract=self.integration_contract
         )
 
@@ -448,14 +454,14 @@ class LeadTests(TenantTestCase):
 
         reason_mapping = ReasonMapping.objects.create(
             reason=successful_reason,
-            delivery=integration_delivery
+            base_delivery=integration_delivery.base_delivery
         )
 
         mapping_url = '/api/reason-mapping/'
         reason_pk = reason_mapping.pk
         mapping_data = {
             'reason': reason_pk,
-            'delivery': integration_delivery.id
+            'base_delivery': integration_delivery.base_delivery.id
         }
         reason_mapping_response = self.c.post(mapping_url, mapping_data)
         self.assertEqual(reason_mapping_response.status_code, 201)
@@ -503,10 +509,13 @@ class LeadTests(TenantTestCase):
         self.assertFalse(failed_delivery.lead.reason)
 
         # create buyer delivery
-        buyer_delivery = BuyerDelivery.objects.create(
+        base_delivery = BaseDelivery.objects.create(
             type='MockHttpPostDelivery',
-            response_parser='MockResponseParser',
             target='localhost:8000/api/submit/',
+        )
+        buyer_delivery = BuyerDelivery.objects.create(
+            base_delivery=base_delivery,
+            response_parser='MockResponseParser',
             buyer_contract=self.buyer_contract
         )
 
@@ -519,11 +528,11 @@ class LeadTests(TenantTestCase):
 
         successful_mapping = ReasonMapping.objects.create(
             reason=successful_reason,
-            delivery=buyer_delivery
+            base_delivery=base_delivery
         )
         failed_mapping = ReasonMapping.objects.create(
             reason=failed_reason,
-            delivery=buyer_delivery
+            base_delivery=base_delivery
         )
 
         # create regex pieces that match success delivery response
@@ -645,10 +654,13 @@ class LeadTests(TenantTestCase):
 
     def test_reason_mapping_regex_piece_endpoint(self):
         reason = Reason.objects.create()
-        delivery = BuyerDelivery.objects.create(
+        base_delivery = BaseDelivery.objects.create(
             type='MockHttpPostDelivery',
-            response_parser='MockResponseParser',
             target='localhost:8000/api/submit/',
+        )
+        delivery = BuyerDelivery.objects.create(
+            base_delivery=base_delivery,
+            response_parser='MockResponseParser',
             buyer_contract=self.buyer_contract
         )
 
@@ -656,7 +668,7 @@ class LeadTests(TenantTestCase):
 
         correct_json = {
             "reason": Reason.objects.last().id,
-            "delivery": BuyerDelivery.objects.last().id,
+            "base_delivery": BaseDelivery.objects.last().id,
             "regex": [
                 {
                     "regex_type": "{}",
@@ -673,7 +685,7 @@ class LeadTests(TenantTestCase):
 
         type_missing_json = {
             "reason": Reason.objects.last().id,
-            "delivery": BuyerDelivery.objects.last().id,
+            "base_delivery": BaseDelivery.objects.last().id,
             "regex": [
                 {
                     "regex_type": "",
@@ -690,7 +702,7 @@ class LeadTests(TenantTestCase):
 
         pattern_missing_json = {
             "reason": Reason.objects.last().id,
-            "delivery": BuyerDelivery.objects.last().id,
+            "base_delivery": BaseDelivery.objects.last().id,
             "regex": [
                 {
                     "regex_type": "{}",
@@ -731,7 +743,7 @@ class LeadTests(TenantTestCase):
                 }
             ],
             "reason": ReasonMapping.objects.last().reason.id,
-            "delivery": ReasonMapping.objects.last().delivery.id
+            "base_delivery": ReasonMapping.objects.last().base_delivery.id
         }
 
         type_missing_json_response = {
@@ -754,7 +766,7 @@ class LeadTests(TenantTestCase):
 
         order_type_not_unique_json = {
             "reason": Reason.objects.last().id,
-            "delivery": BuyerDelivery.objects.last().id,
+            "base_delivery": BaseDelivery.objects.last().id,
             "regex": [
                 {
                     "regex_type": "{}",
