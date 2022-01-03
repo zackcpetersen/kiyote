@@ -135,7 +135,7 @@ class SearchEmploymentForm(SearchForm):
     phone = forms.CharField(max_length=12, validators=[RegexValidator(
         regex=search_constants.PHONE_REGEX,
         message=search_constants.PHONE_MESSAGE)])
-    work_type = forms.ChoiceField(choices=employment_constants.WORK_TYPE_OPTIONS)
+    work_type = forms.MultipleChoiceField(choices=employment_constants.WORK_TYPE_OPTIONS)
 
     def clean_postal_code(self):
         return self.handle_postal()
