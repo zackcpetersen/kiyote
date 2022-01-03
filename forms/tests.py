@@ -822,3 +822,12 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
         self.assertEqual(partner_inherited_forms, partner_form_json['inherited_forms'])
         self.assertEqual(apiintegration_inherited_forms, apiintegration_form_json['inherited_forms'])
         self.assertEqual(offer_inherited_forms, offer_form_json['inherited_forms'])
+
+    def test_name_mutable(self):
+        # create basefield with name_mutable default
+        # change name_mutable to false
+        # create basefield with name_mutable false
+        # try to change name of the two basefields
+        # assertequal the custom error
+        form_models.Base
+        pass

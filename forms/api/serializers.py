@@ -115,8 +115,24 @@ class FormSerializer(BaseFormSerializer):
             return BaseFormSerializer(forms, many=True).data
 
 
+class NameField(serializers.Field):
+    def get_attribute(self, instance):
+        if instance.name_mutable:
+            return instance.name
+        return form_models.BaseField.objects.filter(pk=instance.pk).first().name
+
+
 # Base Field Serializers
-class BaseHiddenFieldSerializer(serializers.ModelSerializer):
+class BaseFieldSerializer(serializers.ModelSerializer):
+    name_mutable = serializers.BooleanField()
+    name = serializers.ReadOnlyField(source=NameField)
+
+    class Meta:
+        model = form_models.BaseField
+        fields = '__all__'
+
+
+class BaseHiddenFieldSerializer(BaseFieldSerializer):
     class Meta:
         model = form_models.BaseHiddenField
         fields = '__all__'
@@ -128,7 +144,7 @@ class BaseOptionSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class BaseOptionFieldSerializer(serializers.ModelSerializer):
+class BaseOptionFieldSerializer(BaseFieldSerializer):
     base_options = BaseOptionSerializer(many=True, read_only=True)
 
     class Meta:
@@ -136,13 +152,13 @@ class BaseOptionFieldSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class BaseTextFieldSerializer(serializers.ModelSerializer):
+class BaseTextFieldSerializer(BaseFieldSerializer):
     class Meta:
         model = form_models.BaseTextField
         fields = '__all__'
 
 
-class BaseBooleanFieldSerializer(serializers.ModelSerializer):
+class BaseBooleanFieldSerializer(BaseFieldSerializer):
     class Meta:
         model = form_models.BaseBooleanField
         fields = '__all__'

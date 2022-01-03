@@ -16,15 +16,16 @@ from search import constants as search_constants
 
 
 class SearchForm(forms.Form):
-    email = forms.EmailField(max_length=255)
+    email = forms.EmailField(max_length=255, label='Email')
     campaign = forms.ModelChoiceField(queryset=Campaign.objects.all().select_related('contract'),
-                                      to_field_name='code')
-    vertical = forms.ModelChoiceField(queryset=Vertical.objects.all(), to_field_name='name')
+                                      to_field_name='code', label='Campaign')
+    vertical = forms.ModelChoiceField(queryset=Vertical.objects.all(), to_field_name='name',
+                                      label='Vertical')
     exclude_sister_brands_by_offer_id = forms.ModelMultipleChoiceField(
-        queryset=Offer.objects.all(), required=False)
-    ip_address = forms.CharField(max_length=39)
+        queryset=Offer.objects.all(), required=False, label='Exclude Sister Brands by Offer ID')
+    ip_address = forms.CharField(max_length=39, label='IP Address')
     postal_code = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(
-        scope=location_constants.SCOPE_POSTAL_CODE), to_field_name='code')
+        scope=location_constants.SCOPE_POSTAL_CODE), to_field_name='code', label='Postal Code')
 
     def __init__(self, *args, **kwargs):
         # contract is passed into form from search aggregator -
