@@ -379,6 +379,9 @@ class TypeFormMappingController:
         hidden_fields = self.data.get('form_response', {}).get('hidden')
         if isinstance(hidden_fields, dict):
             for key, value in hidden_fields.items():
+                # work_type must be a list
+                if key == 'work_type' and not isinstance(value, list):
+                    value = [value]
                 self.mapped_data[key] = value
 
     @staticmethod
