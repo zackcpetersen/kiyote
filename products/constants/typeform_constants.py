@@ -86,7 +86,7 @@ CHOICE_FIELD_MAPPINGS = {
     },
     WORK_VALUES: {
         'Competitive Pay': 'pay',
-        'Benefits (insurance, 401k, etc)': 'benefits',
+        'Benefits (health insurance, 401k, etc)': 'benefits',
         'Paid time off': 'paid_time_off',
         'Culture': 'culture',
         'Growth opportunities': 'growth',
