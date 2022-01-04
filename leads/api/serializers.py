@@ -94,7 +94,6 @@ class PingBackTransactionSerializer(serializers.ModelSerializer):
 
 
 class DeliveryTransactionSerializer(serializers.ModelSerializer):
-    delivery = DeliveryRelatedSerializer()
 
     class Meta:
         model = lead_models.DeliveryTransaction

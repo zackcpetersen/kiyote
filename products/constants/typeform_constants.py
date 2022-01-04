@@ -164,7 +164,7 @@ EXAMPLE_TYPEFORM_REQUEST = {
             "siteflavor": "careerspeed",
             "state": "ut",
             "vertical": "employment",
-            "work_type": "transportation"
+            "work_type": ["transportation"]
         },
         "definition": {
             "id": "q6FtPG8j",
