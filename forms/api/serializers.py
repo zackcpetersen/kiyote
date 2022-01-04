@@ -21,6 +21,7 @@ class FieldRelatedField(serializers.Serializer):
             serializer = HiddenFieldSerializer(field.get_type_field)
         else:
             raise serializers.ValidationError('Unexpected subclass type of Field object')
+        # call is_valid()
         return serializer.data
 
 
@@ -267,3 +268,22 @@ class UsedBaseFieldSerializer(serializers.Serializer):
     def get_apiintegration_contract(self, data):
         if isinstance(data.get('contract'), ApiIntegrationContract):
             return ContractParentIdNameSerializer(data['contract']).data
+
+
+class FieldsBulkUpdateRelatedSerializer(serializers.Serializer):
+    def to_representation(self, object):
+        # i think we need to override to_representation here
+        # since we want to call different serializers based
+        # on the field that we get to be updated
+        print(object)
+        # when does this get called?
+        pass
+
+
+class FormFieldBulkUpdateSerializer(serializers.ModelSerializer):
+        fields = FieldsBulkUpdateRelatedSerializer(many=True, read_only=True)
+
+        class Meta:
+            model = form_models.Field
+            optional_fields = '__all__'
+

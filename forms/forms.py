@@ -102,7 +102,3 @@ class BulkOptionCreateForm(forms.Form):
     base_field = forms.ModelChoiceField(queryset=BaseOptionField.objects.all())
     csv_file = forms.FileField()
 
-
-class FormFieldBulkUpdateForm(forms.Form):
-    forms = forms.ModelMultipleChoiceField(queryset=Form.objects.all())
-    # variable number of attributes to be updated
