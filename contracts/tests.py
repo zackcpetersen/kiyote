@@ -13,7 +13,7 @@ from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
 from contracts.models import ContractRelation, Tag, Vertical
-from deliveries.models import BuyerDelivery
+from deliveries.models import BuyerDelivery, BaseDelivery
 from leads.models import Lead
 from neutron.exceptions import ProtectedObjectDeleteException
 from partners.models import Campaign, PartnerContract, PricingTierGroup, \
@@ -135,16 +135,19 @@ class ContractTests(TenantTestCase):
         )
 
         # Create Buyer Deliveries
-        self.delivery_main = BuyerDelivery.objects.create(
+        self.base_delivery_main = BaseDelivery.objects.create(
             type='MockHttpPostDelivery',
-            response_parser='MockResponseParser',
             target='https://www.literally-doesnt-matter.com/',
+        )
+
+        self.delivery_main = BuyerDelivery.objects.create(
+            base_delivery=self.base_delivery_main,
+            response_parser='MockResponseParser',
             buyer_contract=self.buyer_contract
         )
         self.delivery_secondary = BuyerDelivery.objects.create(
-            type='MockHttpPostDelivery',
+            base_delivery=self.base_delivery_main,
             response_parser='MockResponseParser',
-            target='https://www.literally-doesnt-matter1.com/',
             buyer_contract=self.buyer_contract
         )
 

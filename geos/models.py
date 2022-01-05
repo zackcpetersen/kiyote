@@ -37,4 +37,3 @@ class Geo(models.Model):
         else:
             raise GeoContractNotFoundException(self)
         return geo_contract
-    

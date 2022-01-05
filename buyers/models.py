@@ -39,13 +39,12 @@ def sync_offer_offercontract(sender, instance, **kwargs):
         instance_offer.save()
 
 
-
 @receiver(pre_save, sender='buyers.BuyerContract')
 def check_buyer_inherit_geos(sender, instance, **kwargs):
     # Check if it's an existing Contract and if it's changing inherit_geos. If it is check ancestors
     # to see if any ancestors have inherit_geos set to False.
     saving_and_changing_inherit_geos = (instance.id and (instance.inherit_geos != BuyerContract.objects.get(
-            id=instance.id).inherit_geos) and instance.inherit_geos)
+        id=instance.id).inherit_geos) and instance.inherit_geos)
     if saving_and_changing_inherit_geos:
         ancestors = instance.get_ancestors().filter(inherit_geos=False)
         if ancestors:
@@ -61,7 +60,7 @@ def check_buyer_inherit_geos(sender, instance, **kwargs):
 def check_offer_inherit_geos(sender, instance, **kwargs):
     # Same as check_buyer_inherit_geos method but for OfferContract
     saving_and_changing_inherit_geos = (instance.id and (instance.inherit_geos != OfferContract.objects.get(
-            id=instance.id).inherit_geos) and instance.inherit_geos)
+        id=instance.id).inherit_geos) and instance.inherit_geos)
     if saving_and_changing_inherit_geos:
         ancestors = instance.parent.get_ancestors(include_self=True).filter(inherit_geos=False).exists()
         if ancestors:
@@ -137,36 +136,83 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin, Contract
             return self.parent.get_ancestors(include_self=True).filter(buyer_group__isnull=False).first()
         return self if self.buyer_group else None
 
-    def is_vendable(self, data, postal_code, partner_contract):
-        is_suppressed, suppression_exceptions = self.is_suppressed(
-            partner_contract, check_ancestors=False)
-        buyer_contract_is_capped, buyer_contract_caps_exceptions = self.is_capped()
-        contract_relation_is_capped, contract_relation_caps_exceptions = self.get_contract_relation_caps(
-            partner_contract)
-        is_sister_brand, sister_brand_exceptions = self.is_sister_brand(data)
-        is_below_minimum_rpl, minimum_rpl_exceptions = self.is_below_minimum_rpl(
-            partner_contract, self.inherited_rpl)
-        is_form_valid, forms_exceptions = self.search_form_is_valid(
-            data, check_ancestors=False)
-        has_location, geos_exceptions = self.has_location(postal_code)
-        buyer_group_dupe, buyer_group_exceptions = self.check_leads_in_buyer_group(
-            data.get('email'))
-        channel_allowed, channel_exceptions = self.check_channels(
-            partner_contract)
-        vendability = all([is_form_valid,
-                           not is_suppressed,
-                           not buyer_contract_is_capped,
-                           not contract_relation_is_capped,
-                           not is_sister_brand,
-                           not is_below_minimum_rpl,
-                           not buyer_group_dupe,
-                           has_location,
-                           channel_allowed])
-        exceptions = forms_exceptions + suppression_exceptions + \
-                     buyer_contract_caps_exceptions + contract_relation_caps_exceptions + \
-                     sister_brand_exceptions + minimum_rpl_exceptions + geos_exceptions + buyer_group_exceptions + \
-                     channel_exceptions
-        return vendability, exceptions
+    def is_vendable(self, data, postal_code, partner_contract, exit_on_exception=True):
+        """
+        Runs checks on a buyer contract to evaluate if it's vendable with the incoming form_data,
+        if exit_on_exception is set to False it'll get a full list of all exceptions that cause the contract
+        to not be vendable.
+
+        :param data: (dict) The form data coming from search
+        :param postal_code: (model instance) postal_code from the search
+        :param partner_contract: (model instance) a partner_contract object
+        :param exit_on_exception: (bool) whether to return all exceptions or exit on any exception
+
+        :return: If the contract is vendable and/or exceptions
+        """
+        vendable_method_checks = [
+            {
+                'method': self.check_channels,
+                'args': [partner_contract],
+            },
+            {
+                'method': self.is_suppressed,
+                'args': [partner_contract, False],
+            },
+            {
+                'method': self.is_below_minimum_rpl,
+                'args': [partner_contract, self.inherited_rpl],
+            },
+            {
+                'method': self.is_capped,
+                'args': None,
+            },
+            {
+                'method': self.get_contract_relation_caps,
+                'args': [partner_contract],
+            },
+            {
+                'method': self.is_sister_brand,
+                'args': [data],
+            },
+            {
+                'method': self.check_leads_in_buyer_group,
+                'args': [data.get('email')],
+            },
+            {
+                'method': self.has_location,
+                'args': [postal_code],
+            },
+            {
+                'method': self.search_form_is_valid,
+                'args': [data, False],
+            },
+        ]
+
+        exceptions = []
+
+        # Run through checks here
+        for vendable in vendable_method_checks:
+            arguments = vendable.get('args', [])
+            if arguments:
+                response, exception = vendable['method'](*arguments)
+            else:
+                response, exception = vendable['method']()
+
+            if exception and exit_on_exception:
+                # Return the most recent exception
+                return False, exception
+            else:
+                exceptions.extend(exception)
+
+        # This checks if exit_on_exception is set to False, we return vendability
+        # with all the exceptions
+        if not exit_on_exception and exceptions:
+            return False, exceptions
+        elif not exit_on_exception:
+            return True, exceptions
+
+        # If the function makes it here, the Contract was vendable
+        return True, exceptions
 
     def get_contract_relation_caps(self, partner_contract):
         try:
@@ -207,20 +253,55 @@ class OfferContract(BuyerContractFormMixin, ContractSuppressionMixin, ContractGe
     def __str__(self):
         return '{} - {}'.format(self.__class__.__name__, self.parent)
 
-    def is_vendable(self, data, postal_code, partner_contract):
-        is_capped, caps_exceptions = self.is_capped()
-        is_sister_brand, sister_brand_exceptions = self.is_sister_brand(data)
-        is_form_valid, forms_exceptions = self.search_form_is_valid(
-            data, check_ancestors=False)
-        passing_score, score_exceptions = self.passing_form_score(data)
-        has_location, geos_exceptions = self.has_location(postal_code)
-        vendability = all([is_form_valid,
-                           not is_capped,
-                           not is_sister_brand,
-                           has_location])
-        exceptions = forms_exceptions + score_exceptions + caps_exceptions + \
-                     sister_brand_exceptions + geos_exceptions
-        return vendability, exceptions
+    def is_vendable(self, data, postal_code, exit_on_exception=True):
+        """
+            Same as BuyerContract is_vendable method above ^
+        """
+        vendable_method_checks = [
+            {
+                'method': self.is_capped,
+                'args': None,
+            },
+            {
+                'method': self.is_sister_brand,
+                'args': [data],
+            },
+            {
+                'method': self.has_location,
+                'args': [postal_code],
+            },
+            {
+                'method': self.passing_form_score,
+                'args': [data],
+                'required': False,
+            },
+            {
+                'method': self.search_form_is_valid,
+                'args': [data, False],
+            },
+        ]
+
+        exceptions = []
+
+        for vendable in vendable_method_checks:
+            arguments = vendable.get('args', [])
+            required = vendable.get('required', True)
+            if arguments:
+                response, exception = vendable['method'](*arguments)
+            else:
+                response, exception = vendable['method']()
+
+            if exception and exit_on_exception and required:
+                return False, []
+            else:
+                exceptions.extend(exception)
+
+        if not exit_on_exception and exceptions:
+            return False, exceptions
+        elif not exit_on_exception:
+            return True, exceptions
+
+        return True, exceptions
 
 
 class Offer(TimestampMixin, DeletionProtectionMixin, UserChangeLogMixin, models.Model):

@@ -316,7 +316,7 @@ class ProductTests(TenantTestCase):
 
     def test_employment_vertical_vendability(self):
         base_product = Product.objects.get(pk=self.employment_product.pk)
-        lead_data = {'work_type': employment_constants.WORK_TYPE_OTHER}
+        lead_data = {'work_type': [employment_constants.WORK_TYPE_OTHER]}
         vendability, exceptions = base_product.is_vendable(lead_data)
         self.assertTrue(vendability)
 

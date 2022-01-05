@@ -14,7 +14,7 @@ from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
 from contracts.models import ContractRelation, Vertical
-from deliveries.models import BuyerDelivery
+from deliveries.models import BuyerDelivery, BaseDelivery
 from forms import constants as form_constants
 from forms import exceptions as form_exceptions
 from forms.models import BaseOption, BaseOptionField, BaseTextField, Option, OptionField, TextField
@@ -27,7 +27,7 @@ from partners.models import Campaign, Channel, PartnerContract, PricingTier, \
 from products.models.core_models import Brand, Product, ProductGroup
 
 # LEAVE IMPORTS EVEN THOUGH THEY APPEAR TO NOT BE USED
-from deliveries.types import *
+from deliveries.types import HttpPostDelivery, MockHttpPostDelivery
 from buyers.response_parsers import *
 
 
@@ -113,16 +113,19 @@ class BuyerContractTests(TenantTestCase):
         )
 
         # Create Buyer Deliveries
-        self.delivery_main = BuyerDelivery.objects.create(
+        self.base_delivery_main = BaseDelivery.objects.create(
             type='MockHttpPostDelivery',
-            response_parser='MockResponseParser',
             target='https://www.literally-doesnt-matter.com/',
+        )
+
+        self.delivery_main = BuyerDelivery.objects.create(
+            base_delivery=self.base_delivery_main,
+            response_parser='MockResponseParser',
             buyer_contract=self.buyer_contract
         )
         self.delivery_secondary = BuyerDelivery.objects.create(
-            type='MockHttpPostDelivery',
+            base_delivery=self.base_delivery_main,
             response_parser='MockResponseParser',
-            target='https://www.literally-doesnt-matter1.com/',
             buyer_contract=self.buyer_contract
         )
 
@@ -755,12 +758,15 @@ class BuyerContractTests(TenantTestCase):
         self.assertEqual(len(response.json()[0]['offer_contracts']), active_offer_contracts)
 
     def test_sparkroom(self):
-        sparkroom_delivery = BuyerDelivery.objects.create(
+        base_sparkroom_delivery = BaseDelivery.objects.create(
             target='https://leadiq.sparkroom.com/Sparkroom/postLead',
             type='MockHttpPostDelivery',
+        )
+        sparkroom_delivery = BuyerDelivery.objects.create(
+            base_delivery=base_sparkroom_delivery,
             buyer_contract=self.buyer_contract_secondary,
             response_parser='Sparkroom')
-        delivery = eval(sparkroom_delivery.type)(lead_data={}, delivery=sparkroom_delivery)
+        delivery = eval(sparkroom_delivery.base_delivery.type)(lead_data={}, delivery=sparkroom_delivery)
         delivery = delivery.deliver(response=MockResponse(buyer_constants.SPARKROOM_EXAMPLE_RESPONSE))
         actual = delivery.parsed_response
         expected = {'RESULT': 'REJECT',
@@ -975,10 +981,12 @@ class BuyerContractTests(TenantTestCase):
                 },
                 "offer_urls": [{'name': 'Nether Portal', 'base_url': 'https://minecraft.com/{offer_id}',
                                 'url': 'https://minecraft.com/{}'.format(offer_contract.id)}],
+                'inherited_minimum_score': 0,
                 "status": 'paused',
                 "activate_at": None,
                 "name": offer_contract.name,
                 "inherit_geos": True,
+                "inherited_minimum_score": 0,
                 "minimum_score": 0,
                 "offer_data": {
                     "product_id": product.id

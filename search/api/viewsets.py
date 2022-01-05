@@ -64,7 +64,22 @@ class InternalSearchViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = search_serializers.InternalSearchSerializer
 
 
-class OfferWhyView(SearchView):
+class SerializeExceptions:
+    def serialize_exceptions(self, exceptions):
+        # Recursive method to serialize exceptions
+        if isinstance(exceptions, list):
+            return [self.serialize_exceptions(x) for x in exceptions]
+        elif isinstance(exceptions, dict):
+            return {self.serialize_exceptions(key): self.serialize_exceptions(val) for key, val in exceptions.items()}
+        elif isinstance(exceptions, int) and not isinstance(exceptions, bool):
+            return exceptions
+        elif isinstance(exceptions, BaseException):
+            return '{}: {}'.format(exceptions.__class__.__name__, str(exceptions))
+        else:
+            return str(exceptions)
+
+
+class OfferWhyView(SerializeExceptions, SearchView):
     permission_classes = [IsAdmin]
 
     def get(self, request):
@@ -79,7 +94,8 @@ class OfferWhyView(SearchView):
             if vertical_offer_why_form.is_valid():
                 controller = SearchController(vertical_offer_why_form)
                 buyer_contracts = self.find_buyers(vertical_offer_why_form)
-                internal_offers, internal_exceptions = controller.find_internal_offers(buyer_contracts)
+                internal_offers, internal_exceptions = controller.find_internal_offers(buyer_contracts,
+                                                                                       exit_on_exception=False)
                 external_offers, external_exceptions = controller.find_api_offers()
                 response = {'internal_offers': internal_offers.values('id', 'name'),
                             'internal_exceptions': self.serialize_exceptions(internal_exceptions),
@@ -121,27 +137,20 @@ class OfferWhyView(SearchView):
         return BuyerContract.objects.filter(
             parent__isnull=True, status=contract_constants.STATUS_ACTIVE)
 
-    def serialize_exceptions(self, exceptions):
-        # Recursive method to serialize exceptions
-        if isinstance(exceptions, list):
-            return [self.serialize_exceptions(x) for x in exceptions]
-        elif isinstance(exceptions, dict):
-            return {self.serialize_exceptions(key): self.serialize_exceptions(val) for key, val in exceptions.items()}
-        elif isinstance(exceptions, int) and not isinstance(exceptions, bool):
-            return exceptions
-        elif isinstance(exceptions, BaseException):
-            return '{}: {}'.format(exceptions.__class__.__name__, str(exceptions))
-        else:
-            return str(exceptions)
 
-
-class TypeformSubmitView(views.APIView):
+class TypeFormBaseView(SerializeExceptions, views.APIView):
     permission_classes = [AllowAny]
 
-    def post(self, request):
+    def map_fields(self, request):
         controller = TypeFormMappingController(data=request.data)
         controller.map_fields()
-        form = SearchEmploymentForm(controller.mapped_data)
+        return controller
+
+
+class TypeformSubmitView(TypeFormBaseView):
+    def post(self, request):
+        mapping_controller = self.map_fields(request)
+        form = SearchEmploymentForm(mapping_controller.mapped_data)
         if form.is_valid():
             controller = SearchController(form)
             response_data = controller.search()
@@ -150,5 +159,20 @@ class TypeformSubmitView(views.APIView):
                 content = search_serializers.ParentSearchSerializer(controller.parent_search).data
                 EmailController.send_email(email_subject, str(content),
                                            settings.TYPEFORM_EMAIL_RECIPIENTS)
-            return Response(status=200)
+            return Response(status=200, data=response_data)
+        return Response(status=400, data=form.errors)
+
+
+class TypeFormOfferWhyView(TypeFormBaseView):
+    def post(self, request):
+        mapping_controller = self.map_fields(request)
+        form = SearchEmploymentForm(mapping_controller.mapped_data)
+        if form.is_valid():
+            controller = SearchController(form)
+            buyer_contracts = OfferWhyView.find_buyers(form)
+            internal_offers, internal_exceptions = controller.find_internal_offers(buyer_contracts,
+                                                                                   exit_on_exception=False)
+            response = {'internal_offers': internal_offers.values('id', 'name'),
+                        'internal_exceptions': self.serialize_exceptions(internal_exceptions)}
+            return Response(status=200, data=response)
         return Response(status=400, data=form.errors)

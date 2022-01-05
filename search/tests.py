@@ -8,7 +8,7 @@ from buyers.models import BuyerContract, Offer, OfferContract, BuyerGroup
 from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
 from contracts.models import ContractRelation, Tag, Vertical
-from deliveries.models import BuyerDelivery
+from deliveries.models import BuyerDelivery, BaseDelivery
 from forms import constants as form_constants
 from forms.models import BaseOptionField, BaseOption, \
     OptionField, Option, BaseTextField, TextField, Form
@@ -212,10 +212,10 @@ class SearchAPITest(TenantTestCase):
             search_params=self.search_data,
             campaign=self.campaign)
         offer_why_response = self.c.get(offer_why_endpoint, {'parent_search':
-                                                             search_models.ParentSearch.objects.last().pk})
+                                                                 search_models.ParentSearch.objects.last().pk})
         expected_response = {'internal_offers': [{'id': self.offer_contract.pk,
                                                   'name': self.offer_contract.name}],
-                             'internal_exceptions':  expected,
+                             'internal_exceptions': expected,
                              'external_offers': [],
                              'external_exceptions': []}
         self.assertEqual(offer_why_response.json(), expected_response)
@@ -302,6 +302,15 @@ class SearchFilteringTests(TenantTestCase):
             parent=self.buyer_contract,
             offer_data={'product_id': self.product.id})
         self.offer = Offer.objects.get(name=self.offer_contract.name)
+
+        # This is for testing is_vendable on buyer_contract
+        self.buyer_contract_secondary = BuyerContract.objects.create(client=self.client, name='VASA Fitness',
+                                                                     status=contract_constants.STATUS_ACTIVE,
+                                                                     vertical=self.vertical
+                                                                     )
+        self.secondary_contract_relation = ContractRelation.objects.create(
+            suppressed=True, buyer_contract=self.buyer_contract_secondary,
+            partner_contract=self.partner_contract)
 
         # Create User
         self.user = User.objects.create_user(email='test_admin@gmail.com',
@@ -407,6 +416,21 @@ class SearchFilteringTests(TenantTestCase):
         response = self.c.get(self.search_endpoint, data)
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json().get('work_type'), ['This field is required.'])
+
+    def test_is_vendable_exits_on_param(self):
+        # Directly Tests is Vendable for How it Returns exceptions
+        # Should exit on channel exception
+        vendable, exception = self.buyer_contract_secondary.is_vendable(self.search_data, self.postal_code,
+                                                                        self.partner_contract)
+        vendable_secondary, all_exceptions = self.buyer_contract_secondary.is_vendable(self.search_data,
+                                                                                       self.postal_code,
+                                                                                       self.partner_contract,
+                                                                                       exit_on_exception=False)
+        self.assertFalse(vendable and vendable_secondary)
+        self.assertEqual(all_exceptions[0].detail, exception[0].detail)
+
+        self.assertEqual(len(exception), 1)
+        self.assertEqual(len(all_exceptions), 2)
 
 
 class SearchFullTest(TenantTestCase):
@@ -817,9 +841,13 @@ class SearchCompleteOfferContentTest(TenantTestCase):
         # self.buyer_contract.caps = []
 
         # create buyer delivery (revenue_method)
-        self.buyer_delivery = BuyerDelivery.objects.create(
-            type='HttpPostDelivery', response_parser='Proton',
+        self.buyer_base_delivery = BaseDelivery.objects.create(
+            type='HttpPostDelivery',
             target='http://staging-web1.aws.nihosts.net:3000/api/v1/lead/submit/',
+        )
+        self.buyer_delivery = BuyerDelivery.objects.create(
+            response_parser='Proton',
+            base_delivery=self.buyer_base_delivery,
             buyer_contract=self.buyer_contract)
         self.buyer_contract.revenue_method = self.buyer_delivery
         self.buyer_contract.save()

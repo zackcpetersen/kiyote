@@ -236,6 +236,7 @@ class HiddenFieldSerializer(serializers.ModelSerializer):
                                                       mapping=validated_data.get('mapping'),
                                                       deliver=validated_data.get('deliver'),
                                                       required=validated_data.get('required'),
+                                                      value=validated_data.get('value'),
                                                       type='hidden')
 
 
