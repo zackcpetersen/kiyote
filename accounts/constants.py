@@ -15,4 +15,3 @@ ACTION_CHOICES = (
 # Contracts/ Vertical, Tag, Contract, ContractRelation
 # Deliveries/ BaseDeliveries, BuyerDeliveries, IntegrationDeliveries
 # Organizations/ Organizations
-# Products / BaseProduct
