@@ -14,7 +14,7 @@ class UserChangeLogMixin(models.Model):
         abstract = True
 
     def save(self, *args, **kwargs):
-        if get_current_user() and User.objects.filter(id=get_current_user().id):
+        if get_current_user() and User.objects.filter(id=get_current_user().id).exists():
             fields = self.__dict__.copy()
             fields.pop('_state')
             log = UserChangeLog(
@@ -37,7 +37,7 @@ class UserChangeLogMixin(models.Model):
             super(UserChangeLogMixin, self).save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
-        if get_current_user() and User.objects.filter(id=get_current_user().id):
+        if get_current_user() and User.objects.filter(id=get_current_user().id).exists():
             fields = self.__dict__.copy()
             fields.pop('_state')
             log = UserChangeLog(
