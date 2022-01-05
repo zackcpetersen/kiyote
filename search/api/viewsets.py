@@ -1,4 +1,5 @@
 import copy
+import json
 
 from django.conf import settings
 from rest_framework import views, viewsets
@@ -157,7 +158,7 @@ class TypeformSubmitView(TypeFormBaseView):
             email_subject = 'TypeForm Lead Results for {}'.format(form.cleaned_data.get('email'))
             if controller.internal_offers:
                 content = search_serializers.ParentSearchSerializer(controller.parent_search).data
-                EmailController.send_email(email_subject, str(content),
+                EmailController.send_email(email_subject, json.dumps(content, indent=4),
                                            settings.TYPEFORM_EMAIL_RECIPIENTS)
             return Response(status=200, data=response_data)
         return Response(status=400, data=form.errors)
