@@ -4,6 +4,7 @@ import pytz
 from django.apps import apps
 from django.forms import CharField, EmailField, Form, IntegerField, DateTimeField, ChoiceField, ModelChoiceField
 
+from accounts.constants import ACTION_CHOICES
 from accounts.models import User
 
 
@@ -35,6 +36,7 @@ class ForgotPasswordForm(Form):
 class UserChangeLogForm(Form):
     model_name = ChoiceField(choices=[(model.__name__, model.__name__) for model in apps.get_models()], required=False)
     instance_id = IntegerField(required=False)
+    action = ChoiceField(choices=ACTION_CHOICES, required=False)
     user = ModelChoiceField(queryset=User.objects.all(), required=False)
     start_date = DateTimeField(required=False)
     end_date = DateTimeField(required=False)
