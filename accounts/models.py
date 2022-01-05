@@ -11,6 +11,7 @@ from django.db import models
 from django.dispatch import receiver
 
 from accounts.exceptions import ClientRequiredException
+from accounts import constants as account_constants
 from neutron.controllers.email_controller import EmailController
 from products.models.core_models import BaseScalingImage
 
@@ -111,3 +112,18 @@ class UserAvatar(BaseScalingImage):
         if self.image.height > 500 or self.image.width > 500:
             self.image = self.resize_image()
         super(UserAvatar, self).save(*args, **kwargs)
+
+
+class UserChangeLog(models.Model):
+    created_at = models.DateTimeField(auto_now_add=True)
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name='user_changes')
+    action = models.CharField(max_length=40,
+                              choices=account_constants.ACTION_CHOICES,
+                              default=account_constants.CREATE)
+    model_name = models.CharField(max_length=100)
+    instance_id = models.IntegerField()
+    old_data = models.JSONField(blank=True, null=True)
+    new_data = models.JSONField(blank=True, null=True)
+
+
+

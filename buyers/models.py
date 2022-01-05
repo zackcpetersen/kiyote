@@ -6,6 +6,7 @@ from django.db.models.signals import pre_save, post_save
 from django.dispatch import receiver
 from mptt.models import TreeForeignKey
 
+from accounts.mixins import UserChangeLogMixin
 from buyers import constants as buyer_constants
 from buyers.exceptions import BuyerGroupDuplicateLeadException, OfferDataRequiredException, \
     ValidProductRequiredException, AncestorInheritGeosException
@@ -88,7 +89,7 @@ pre_save.connect(check_offer_inherit_geos, sender='buyers.OfferContract')
 post_save.connect(create_offer, sender='buyers.OfferContract')
 
 
-class BuyerGroup(TimestampMixin, DeletionProtectionMixin, models.Model):
+class BuyerGroup(TimestampMixin, DeletionProtectionMixin, UserChangeLogMixin, models.Model):
     name = models.CharField(max_length=255, unique=True)
 
     def __str__(self):
@@ -222,7 +223,7 @@ class OfferContract(BuyerContractFormMixin, ContractSuppressionMixin, ContractGe
         return vendability, exceptions
 
 
-class Offer(TimestampMixin, DeletionProtectionMixin, models.Model):
+class Offer(TimestampMixin, DeletionProtectionMixin, UserChangeLogMixin, models.Model):
     name = models.CharField(max_length=255, verbose_name='Offer Name')
     contract = models.OneToOneField('buyers.OfferContract',
                                     on_delete=models.CASCADE)
@@ -232,7 +233,7 @@ class Offer(TimestampMixin, DeletionProtectionMixin, models.Model):
         return 'Offer: {}'.format(self.name)
 
 
-class Portal(TimestampMixin):
+class Portal(TimestampMixin, UserChangeLogMixin):
     name = models.CharField(max_length=255)
     base_url = models.URLField(max_length=200)
 
