@@ -1,10 +1,11 @@
 from django.db import models
 from django_tenants.models import TenantMixin, DomainMixin
 
+from accounts.mixins import UserChangeLogMixin
 from neutron.mixins import TimestampMixin
 
 
-class Organization(TimestampMixin, TenantMixin):
+class Organization(TimestampMixin, UserChangeLogMixin, TenantMixin):
     name = models.CharField(
         max_length=255, blank=False, db_index=True,
         verbose_name="Organization Name")

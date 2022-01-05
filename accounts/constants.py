@@ -8,9 +8,11 @@ ACTION_CHOICES = (
     (DELETE, 'Delete')
 )
 
-# Change Log currently exists on
+# Change Log currently exists on these models
 # Billing/ InvoiceBaseModel, LineItemBaseModel
 # Buyers/ BuyerGroup, Offer, Portal
 # Clients/ Client
 # Contracts/ Vertical, Tag, Contract, ContractRelation
-#
+# Deliveries/ BaseDeliveries, BuyerDeliveries, IntegrationDeliveries
+# Organizations/ Organizations
+# Products / BaseProduct
