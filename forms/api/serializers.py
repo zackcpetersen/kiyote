@@ -21,11 +21,10 @@ class FieldRelatedField(serializers.Serializer):
             serializer = HiddenFieldSerializer(field.get_type_field)
         else:
             raise serializers.ValidationError('Unexpected subclass type of Field object')
-        # call is_valid()
         return serializer.data
 
 
-class InjectedFieldRelatedSerializer(serializers.ModelSerializer):
+class InjectedFieldRelatedSerializer(serializers.Serializer):
     def to_representation(self, injected_field):
         if isinstance(injected_field.get_injected_field_type, form_models.CreatedAtInjectedField):
             serializer = CreatedAtInjectedFieldSerializer(injected_field.get_injected_field_type)
@@ -145,13 +144,19 @@ class BaseBooleanFieldSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class TextFieldSerializer(serializers.ModelSerializer):
-    contract = serializers.ReadOnlyField()
-    type = serializers.ReadOnlyField()
+class TextFieldBaseSerializer(serializers.ModelSerializer):
     mapping = serializers.CharField(required=False)
 
     class Meta:
         model = form_models.TextField
+        exclude = [ 'form', 'base_field']
+
+
+class TextFieldSerializer(TextFieldBaseSerializer):
+    contract = serializers.ReadOnlyField()
+    type = serializers.ReadOnlyField()
+
+    class Meta:
         fields = '__all__'
 
     def create(self, validated_data):
@@ -181,14 +186,20 @@ class OptionPostSerializer(serializers.ModelSerializer):
                                                     base_option.score)
 
 
-class OptionFieldSerializer(serializers.ModelSerializer):
-    options = OptionGetSerializer(many=True, read_only=True)
-    inactive_options = serializers.ReadOnlyField()
-    contract = serializers.ReadOnlyField()
+class OptionFieldBaseSerializer(serializers.ModelSerializer):
     mapping = serializers.CharField(required=False)
 
     class Meta:
         model = form_models.OptionField
+        exclude = [ 'form', 'base_field' ]
+
+
+class OptionFieldSerializer(OptionFieldBaseSerializer):
+    options = OptionGetSerializer(many=True, read_only=True)
+    inactive_options = serializers.ReadOnlyField()
+    contract = serializers.ReadOnlyField()
+
+    class Meta:
         fields = '__all__'
 
     def create(self, validated_data):
@@ -199,13 +210,19 @@ class OptionFieldSerializer(serializers.ModelSerializer):
                                                         base_field.weight)
 
 
-class BooleanFieldSerializer(serializers.ModelSerializer):
-    contract = serializers.ReadOnlyField()
+class BooleanFieldBaseSerializer(serializers.ModelSerializer):
     mapping = serializers.CharField(required=False)
-    label = serializers.SerializerMethodField()
 
     class Meta:
         model = form_models.BooleanField
+        exclude = [ 'form', 'base_field', 'additional_form_content' ]
+
+
+class BooleanFieldSerializer(BooleanFieldBaseSerializer):
+    contract = serializers.ReadOnlyField()
+    label = serializers.SerializerMethodField()
+
+    class Meta:
         fields = '__all__'
 
     def get_label(self, boolean_field):
@@ -219,13 +236,19 @@ class BooleanFieldSerializer(serializers.ModelSerializer):
                                                          validated_data.get('base_field'))
 
 
-class HiddenFieldSerializer(serializers.ModelSerializer):
-    contract = serializers.ReadOnlyField()
-    type = serializers.ReadOnlyField()
+class HiddenFieldBaseSerializer(serializers.ModelSerializer):
     mapping = serializers.CharField(required=False)
 
     class Meta:
         model = form_models.HiddenField
+        exclude = [ 'form', 'base_field' ]
+
+
+class HiddenFieldSerializer(HiddenFieldBaseSerializer):
+    contract = serializers.ReadOnlyField()
+    type = serializers.ReadOnlyField()
+
+    class Meta:
         exclude = ['label', 'order']
 
     def create(self, validated_data):
@@ -270,20 +293,26 @@ class UsedBaseFieldSerializer(serializers.Serializer):
             return ContractParentIdNameSerializer(data['contract']).data
 
 
-class FieldsBulkUpdateRelatedSerializer(serializers.Serializer):
-    def to_representation(self, object):
-        # i think we need to override to_representation here
-        # since we want to call different serializers based
-        # on the field that we get to be updated
-        print(object)
-        # when does this get called?
-        pass
-
-
-class FormFieldBulkUpdateSerializer(serializers.ModelSerializer):
-        fields = FieldsBulkUpdateRelatedSerializer(many=True, read_only=True)
-
-        class Meta:
-            model = form_models.Field
-            optional_fields = '__all__'
-
+class FormFieldsBulkUpdateCleaningSerializer(serializers.Serializer):
+    def to_internal_value(self, data):
+        # TODO call related fields - return respective serializers so you can call is_valid() on them
+        field_id = data.pop('field_id')
+        if data:
+            field = form_models.Field.objects.filter(pk=field_id)
+            field_type = field.first().get_type_field
+            if isinstance(field_type, form_models.TextField):
+                serializer = TextFieldBaseSerializer(data=data)
+            elif isinstance(field_type, form_models.OptionField):
+                serializer = OptionFieldBaseSerializer(data=data)
+            elif isinstance(field_type, form_models.BooleanField):
+                serializer = BooleanFieldBaseSerializer(data=data)
+            elif isinstance(field_type, form_models.HiddenField):
+                serializer = HiddenFieldBaseSerializer(data=data)
+            data['field_id'] = field_id
+            if serializer.is_valid():
+                for key, val in serializer.data.items():
+                    setattr(field_type, key, val)
+                field_type.save()
+                return serializer.data
+            raise serializers.ValidationError(serializer.errors)
+        return {'error': 'Pass at least one attribute to update.'}

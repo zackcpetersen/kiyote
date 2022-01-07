@@ -259,7 +259,8 @@ class FormFieldsBulkUpdateView(views.APIView):
     permission_classes = [IsAdmin]
 
     def post(self, request):
-        serializer = form_serializers.FormFieldBulkUpdateSerializer(data=request.data)
+        serializer = form_serializers.FormFieldsBulkUpdateCleaningSerializer(data=request.data, many=True)
         if serializer.is_valid():
-            return Response(status=200, data=serializer.data)
-        return Response(status=400, data='error')
+            data = serializer.validated_data
+            return Response(status=200, data=data)
+        return Response(status=400, data=serializer.errors)

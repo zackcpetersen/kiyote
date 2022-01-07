@@ -634,6 +634,26 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
             parent=self.buyer_contract,
             offer_data=offer_data)
 
+        # Create Base Fields
+        self.base_boolean_field = form_models.BaseBooleanField.objects.create(
+            name='base-boolean-field-1',
+            label='Base Boolean Field 1',
+            description='This is a base boolean field.',
+            type=constants.FIELD_TYPE_CHECKBOX)
+        self.base_option_field = form_models.BaseOptionField.objects.create(
+            name='option-field-1',
+            label='Option Field 1',
+            description='Option Field 1',
+            type=constants.FIELD_TYPE_SELECT)
+        self.base_text_field = form_models.BaseTextField.objects.create(
+            name='text-field-1',
+            label='Text Field 1',
+            description='Text Field 1',
+            type=constants.FIELD_TYPE_TEXT)
+        self.base_hidden_field = form_models.BaseHiddenField.objects.create(
+            name='hidden field',
+            label='hidden-field')
+
         # Create User
         self.user = User.objects.create_user(email='test_admin@gmail.com',
                                              first_name='admin',
@@ -900,3 +920,60 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
         self.assertEqual(partner_inherited_forms, partner_form_json['inherited_forms'])
         self.assertEqual(apiintegration_inherited_forms, apiintegration_form_json['inherited_forms'])
         self.assertEqual(offer_inherited_forms, offer_form_json['inherited_forms'])
+
+    def test_form_fields_bulk_update(self):
+        text_field = form_models.TextField.objects.create(label='Bulk Update Text',
+                                                          mapping='bulk-update-text',
+                                                          deliver=True,
+                                                          form=self.buyer_contract.form,
+                                                          base_field=self.base_text_field,
+                                                          required=True)
+        option_field = form_models.OptionField.objects.create(form=self.buyer_contract.form,
+                                                              base_field=self.base_option_field,
+                                                              label='Bulk Update Option',
+                                                              mapping='bulk-update-option',
+                                                              deliver=True,
+                                                              required=True)
+        boolean_field = form_models.BooleanField.objects.create(label='Bulk Update Boolean',
+                                                                mapping='bulk-update-boolean',
+                                                                deliver=True,
+                                                                form=self.buyer_contract.form,
+                                                                base_field=self.base_boolean_field)
+        hidden_field = form_models.HiddenField.objects.create(form=self.buyer_contract.form,
+                                                              mapping="bulk-update-hidden",
+                                                              deliver=True,
+                                                              required=True,
+                                                              order=0,
+                                                              base_field=self.base_hidden_field)
+        url = '/api/form-fields-bulk-update/'
+        test1 = [{"field_id": text_field.id,
+                  "form": form_models.Form.objects.first().pk,
+                  "label": "New Label",
+                  "mapping": "New Mapping",
+                  "order": 0,
+                  "deliver": False,
+                  "required": False,
+                  "base_field": form_models.BaseTextField.objects.first().pk}]
+        test2 = [{"field_id": 1,
+                  "label": "pinku"}]
+        test3 = [{"field_id": 1}]
+        response1 = self.c.post(url, test1, content_type='application/json')
+
+        text_field.refresh_from_db()
+
+        expected_response1 = [{"mapping": text_field.mapping,
+                              "label": text_field.label,
+                              "order": text_field.order,
+                              "deliver": text_field.deliver,
+                              "type": text_field.type,
+                              "required": text_field.required}]
+
+        response2 = self.c.post(url, test2, content_type='application/json')
+        expected_response2 = [{"label": "pinku",
+                               "type": None}]
+
+        response3 = self.c.post(url, test3, content_type='application/json')
+        expected_response3 = [{"error": "Pass at least one attribute to update."}]
+        self.assertEqual(response1.json(), expected_response1)
+        self.assertEqual(response2.json(), expected_response2)
+        self.assertEqual(response3.json(), expected_response3)
