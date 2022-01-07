@@ -157,12 +157,19 @@ class TextFieldSerializer(TextFieldBaseSerializer):
     type = serializers.ReadOnlyField()
 
     class Meta:
+        model = form_models.TextField
         fields = '__all__'
 
     def create(self, validated_data):
         return form_models.TextField.clone_base_field(validated_data.get('form'),
                                                       validated_data.get('order'),
                                                       validated_data.get('base_field'))
+
+
+class OptionBulkUpdateBaseSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = form_models.Option
+        exclude = ['field', 'base_option']
 
 
 class OptionGetSerializer(serializers.ModelSerializer):
@@ -200,6 +207,7 @@ class OptionFieldSerializer(OptionFieldBaseSerializer):
     contract = serializers.ReadOnlyField()
 
     class Meta:
+        model = form_models.OptionField
         fields = '__all__'
 
     def create(self, validated_data):
@@ -223,6 +231,7 @@ class BooleanFieldSerializer(BooleanFieldBaseSerializer):
     label = serializers.SerializerMethodField()
 
     class Meta:
+        model = form_models.BooleanField
         fields = '__all__'
 
     def get_label(self, boolean_field):
@@ -249,6 +258,7 @@ class HiddenFieldSerializer(HiddenFieldBaseSerializer):
     type = serializers.ReadOnlyField()
 
     class Meta:
+        model = form_models.HiddenField
         exclude = ['label', 'order']
 
     def create(self, validated_data):
@@ -297,8 +307,8 @@ class FormFieldsBulkUpdateCleaningSerializer(serializers.Serializer):
     def to_internal_value(self, data):
         field_id = data.pop('field_id')
         if data:
-            field = form_models.Field.objects.filter(pk=field_id)
-            field_type = field.first().get_type_field
+            field = form_models.Field.objects.get(pk=field_id)
+            field_type = field.get_type_field
             if isinstance(field_type, form_models.TextField):
                 serializer = TextFieldBaseSerializer(data=data)
             elif isinstance(field_type, form_models.OptionField):
@@ -312,6 +322,20 @@ class FormFieldsBulkUpdateCleaningSerializer(serializers.Serializer):
                 for key, val in serializer.data.items():
                     setattr(field_type, key, val)
                 field_type.save()
+                return serializer.data
+            raise serializers.ValidationError(serializer.errors)
+        return {'error': 'Pass at least one attribute to update.'}
+
+
+class OptionBulkUpdateSerializer(serializers.Serializer):
+    def to_internal_value(self, data):
+        option_id = data.pop('option_id')
+        if data:
+            option = form_models.Option.objects.filter(pk=option_id)
+            serializer = OptionBulkUpdateBaseSerializer(data=data)
+            data['option_id'] = option_id
+            if serializer.is_valid():
+                option.update(**serializer.data)
                 return serializer.data
             raise serializers.ValidationError(serializer.errors)
         return {'error': 'Pass at least one attribute to update.'}
