@@ -295,7 +295,6 @@ class UsedBaseFieldSerializer(serializers.Serializer):
 
 class FormFieldsBulkUpdateCleaningSerializer(serializers.Serializer):
     def to_internal_value(self, data):
-        # TODO call related fields - return respective serializers so you can call is_valid() on them
         field_id = data.pop('field_id')
         if data:
             field = form_models.Field.objects.filter(pk=field_id)
