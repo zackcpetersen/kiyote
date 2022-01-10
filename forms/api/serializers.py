@@ -116,20 +116,34 @@ class FormSerializer(BaseFormSerializer):
 
 
 class NameField(serializers.Field):
-    def get_attribute(self, instance):
-        if instance.name_mutable:
-            return instance.name
-        return form_models.BaseField.objects.filter(pk=instance.pk).first().name
+    def to_representation(self, value):
+        if value:
+            pass
 
+    def to_internal_value(self, data):
+        # only name field gets passed in here as a string
+        # so data is {str}
+        if data:
+            field = form_models.BaseField.objects.filter(pk=data.get('id'))
+            if field:
+                if field.name_mutable:
+                    field.name = data.get('name')
+                    field.save()
+                return field.name
+            raise ValueError("Base field with pk {} does not exist.".format(data.get('id')))
+        # this has to return validation error
 
 # Base Field Serializers
 class BaseFieldSerializer(serializers.ModelSerializer):
     name_mutable = serializers.ReadOnlyField()
-    name = NameField()
+    name = serializers.SerializerMethodField()
 
     class Meta:
         model = form_models.BaseField
         fields = '__all__'
+
+    def get_name(self, data):
+        print(data)
 
 
 class BaseHiddenFieldSerializer(BaseFieldSerializer):

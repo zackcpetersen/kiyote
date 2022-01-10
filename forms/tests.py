@@ -834,4 +834,3 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
                                                  type='text',
                                                   name_mutable=False)
         self.assertEqual(base_text_field.update(name = 'last_name'), {})
-
