@@ -1,9 +1,10 @@
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
-from rest_framework.status import HTTP_503_SERVICE_UNAVAILABLE, HTTP_400_BAD_REQUEST
+from rest_framework.status import HTTP_503_SERVICE_UNAVAILABLE, HTTP_400_BAD_REQUEST, HTTP_200_OK
 
 from accounts.models import User
 from clients.models import Client
+from organizations.models import Organization
 
 
 class OrganizationsTests(TenantTestCase):
@@ -29,7 +30,9 @@ class OrganizationsTests(TenantTestCase):
         self.assertEqual(pre_pause_search_response.status_code, HTTP_400_BAD_REQUEST)
 
         # Turn Organization to Paused
-        self.c.patch(self.organization_url + '1/', data={'paused': True}, content_type="application/json")
+        pause_res = self.c.patch(self.organization_url + '{}/'.format(Organization.objects.first().id),
+                                 data={'paused': True}, content_type="application/json")
+        self.assertEqual(pause_res.status_code, HTTP_200_OK)
 
         search_response = self.c.get(self.search_url, {})
         self.assertEqual(search_response.status_code, HTTP_503_SERVICE_UNAVAILABLE)
@@ -40,7 +43,9 @@ class OrganizationsTests(TenantTestCase):
         typeform_submit_response = self.c.post(self.typeform_submit, {})
         self.assertEqual(typeform_submit_response.status_code, HTTP_503_SERVICE_UNAVAILABLE)
 
-        self.c.patch(self.organization_url + '1/', data={'paused': False}, content_type="application/json")
+        unpause_res = self.c.patch(self.organization_url + '{}/'.format(Organization.objects.first().id),
+                                   data={'paused': False}, content_type="application/json")
+        self.assertEqual(unpause_res.status_code, HTTP_200_OK)
 
         post_pause_search_response = self.c.get(self.search_url, {})
         self.assertEqual(post_pause_search_response.status_code, HTTP_400_BAD_REQUEST)
