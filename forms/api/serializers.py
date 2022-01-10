@@ -123,14 +123,9 @@ class NameField(serializers.Field):
     def to_internal_value(self, data):
         # only name field gets passed in here as a string
         # so data is {str}
-        if data:
-            field = form_models.BaseField.objects.filter(pk=data.get('id'))
-            if field:
-                if field.name_mutable:
-                    field.name = data.get('name')
-                    field.save()
-                return field.name
-            raise ValueError("Base field with pk {} does not exist.".format(data.get('id')))
+        field.name = data
+        field.save()
+        return field.name
         # this has to return validation error
 
 # Base Field Serializers
@@ -143,7 +138,12 @@ class BaseFieldSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
     def get_name(self, data):
-        print(data)
+        if data:
+            field = form_models.BaseField.objects.filter(pk=data.id)
+            if field:
+                name_dict = {"name": {"new_name": data.name, "field": field}}
+                field.name = NameField(source=name_dict)
+            # throw error here
 
 
 class BaseHiddenFieldSerializer(BaseFieldSerializer):
