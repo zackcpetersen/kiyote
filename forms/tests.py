@@ -946,7 +946,7 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
                                                               order=0,
                                                               base_field=self.base_hidden_field)
         url = '/api/form-fields-bulk-update/'
-        test1 = [{"field_id": text_field.id,
+        test1 = [{"id": text_field.id,
                   "form": form_models.Form.objects.first().pk,
                   "label": "New Label",
                   "mapping": "New Mapping",
@@ -954,9 +954,9 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
                   "deliver": False,
                   "required": False,
                   "base_field": form_models.BaseTextField.objects.first().pk}]
-        test2 = [{"field_id": 1,
+        test2 = [{"id": 1,
                   "label": "pinku"}]
-        test3 = [{"field_id": 1}]
+        test3 = [{"id": 1}]
         response1 = self.c.post(url, test1, content_type='application/json')
 
         text_field.refresh_from_db()

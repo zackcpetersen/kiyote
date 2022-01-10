@@ -305,7 +305,7 @@ class UsedBaseFieldSerializer(serializers.Serializer):
 
 class FormFieldsBulkUpdateCleaningSerializer(serializers.Serializer):
     def to_internal_value(self, data):
-        field_id = data.pop('field_id')
+        field_id = data.pop('id')
         if data:
             field = form_models.Field.objects.get(pk=field_id)
             field_type = field.get_type_field
@@ -317,7 +317,7 @@ class FormFieldsBulkUpdateCleaningSerializer(serializers.Serializer):
                 serializer = BooleanFieldBaseSerializer(data=data)
             elif isinstance(field_type, form_models.HiddenField):
                 serializer = HiddenFieldBaseSerializer(data=data)
-            data['field_id'] = field_id
+            data['id'] = field_id
             if serializer.is_valid():
                 for key, val in serializer.data.items():
                     setattr(field_type, key, val)
@@ -329,11 +329,11 @@ class FormFieldsBulkUpdateCleaningSerializer(serializers.Serializer):
 
 class OptionBulkUpdateSerializer(serializers.Serializer):
     def to_internal_value(self, data):
-        option_id = data.pop('option_id')
+        option_id = data.pop('id')
         if data:
             option = form_models.Option.objects.filter(pk=option_id)
             serializer = OptionBulkUpdateBaseSerializer(data=data)
-            data['option_id'] = option_id
+            data['id'] = option_id
             if serializer.is_valid():
                 option.update(**serializer.data)
                 return serializer.data
