@@ -42,6 +42,7 @@ SERVER_EMAIL = 'dev@neutroninteractive.com'
 TYPEFORM_EMAIL_RECIPIENTS = ['felicia@neutroninteractive.com',
                              'ryank@neutroninteractive.com',
                              'zack@neutroninteractive.com',
+                             'adamf@neutroninteractive.com',
                              'kevin@neutroninteractive.com']
 
 ALLOWED_HOSTS = ['*']
