@@ -319,10 +319,10 @@ class FormFieldsBulkUpdateCleaningSerializer(serializers.Serializer):
                 serializer = HiddenFieldBaseSerializer(data=data)
             data['id'] = field_id
             if serializer.is_valid():
-                for key, val in serializer.data.items():
+                for key, val in serializer.validated_data.items():
                     setattr(field_type, key, val)
                 field_type.save()
-                return serializer.data
+                return serializer.validated_data
             raise serializers.ValidationError(serializer.errors)
         return {'error': 'Pass at least one attribute to update.'}
 
@@ -335,7 +335,7 @@ class OptionBulkUpdateSerializer(serializers.Serializer):
             serializer = OptionBulkUpdateBaseSerializer(data=data)
             data['id'] = option_id
             if serializer.is_valid():
-                option.update(**serializer.data)
-                return serializer.data
+                option.update(**serializer.validated_data)
+                return serializer.validated_data
             raise serializers.ValidationError(serializer.errors)
         return {'error': 'Pass at least one attribute to update.'}

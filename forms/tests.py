@@ -965,12 +965,10 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
                               "label": text_field.label,
                               "order": text_field.order,
                               "deliver": text_field.deliver,
-                              "type": text_field.type,
                               "required": text_field.required}]
 
         response2 = self.c.post(url, test2, content_type='application/json')
-        expected_response2 = [{"label": "pinku",
-                               "type": None}]
+        expected_response2 = [{"label": "pinku"}]
 
         response3 = self.c.post(url, test3, content_type='application/json')
         expected_response3 = [{"error": "Pass at least one attribute to update."}]
