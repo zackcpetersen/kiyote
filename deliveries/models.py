@@ -2,6 +2,7 @@ from django.db import models
 from django.db.models.signals import pre_save, post_save
 from django.dispatch import receiver
 
+from accounts.mixins import UserChangeLogMixin
 from buyers.response_parsers import BUYER_RESPONSE_PARSERS
 from buyers.preprocessors import BUYER_PREPROCESSORS
 from deliveries import DELIVERY_METHODS
@@ -39,7 +40,7 @@ post_save.connect(auto_add_buyer_delivery_contract_revenue_method,
                   sender='deliveries.BuyerDelivery')
 
 
-class BaseDelivery(TimestampMixin, DeletionProtectionMixin, models.Model):
+class BaseDelivery(TimestampMixin, DeletionProtectionMixin, UserChangeLogMixin, models.Model):
     target = models.CharField(max_length=255)
     test_target = models.CharField(max_length=255, blank=True, null=True)
     type = models.CharField(max_length=255, choices=DELIVERY_METHODS)
@@ -51,7 +52,7 @@ class BaseDelivery(TimestampMixin, DeletionProtectionMixin, models.Model):
         ]
 
 
-class BuyerDelivery(models.Model):
+class BuyerDelivery(UserChangeLogMixin, models.Model):
     base_delivery = models.ForeignKey('deliveries.BaseDelivery', on_delete=models.PROTECT)
     buyer_contract = models.ForeignKey('buyers.BuyerContract',
                                        on_delete=models.PROTECT,
@@ -65,7 +66,7 @@ class BuyerDelivery(models.Model):
         verbose_name_plural = 'Buyer Deliveries'
 
 
-class IntegrationDelivery(models.Model):
+class IntegrationDelivery(UserChangeLogMixin, models.Model):
     base_delivery = models.ForeignKey('deliveries.BaseDelivery', on_delete=models.PROTECT)
     integration_contract = models.ForeignKey('integrations.ApiIntegrationContract',
                                              on_delete=models.PROTECT,
