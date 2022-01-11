@@ -6,6 +6,7 @@ from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.contenttypes.models import ContentType
 
+from accounts.mixins import UserChangeLogMixin
 from billing import constants as billing_constants
 from billing.integration_controllers.xero import constants as xero_constants
 from neutron.mixins import TimestampMixin
@@ -13,7 +14,7 @@ from organizations.models import Domain
 from partners.constants import PATH_CHOICES
 
 
-class InvoiceBaseModel(TimestampMixin, models.Model):
+class InvoiceBaseModel(TimestampMixin, UserChangeLogMixin, models.Model):
     billing_id = models.CharField(max_length=255, null=True, blank=True)
     generator = models.ForeignKey('accounts.User',
                                   on_delete=models.SET_NULL,
@@ -32,7 +33,7 @@ class InvoiceBaseModel(TimestampMixin, models.Model):
         return None
 
 
-class LineItemBaseModel(TimestampMixin, models.Model):
+class LineItemBaseModel(TimestampMixin, UserChangeLogMixin, models.Model):
     quantity = models.IntegerField()
     price = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
     amount = models.DecimalField(max_digits=20, decimal_places=2, default=0.0)
