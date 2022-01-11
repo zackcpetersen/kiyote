@@ -126,7 +126,7 @@ class NameField(serializers.Field):
         field_pk = self.parent.initial_data.get('id')
         field = form_models.BaseField.objects.filter(pk=field_pk)
         if field.first() is None:
-            return data
+            return super(NameField, self).to_internal_value(data=data)
         # comment here?
         field = field.first()
         if field.name_mutable:
