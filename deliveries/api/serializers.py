@@ -35,7 +35,6 @@ class BuyerDeliverySerializer(serializers.ModelSerializer):
         return BaseDeliverySerializer(data.base_delivery).data
 
 
-
 class IntegrationDeliverySerializer(serializers.ModelSerializer):
     base_delivery_data = serializers.SerializerMethodField()
 
