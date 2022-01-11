@@ -829,8 +829,19 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
         # create basefield with name_mutable false
         # try to change name of the two basefields
         # assertequal the custom error
+        text_url = '/api/base-text-fields/'
         base_text_field = form_models.BaseTextField.objects.create(name='first_name',
                                                  label='First Name',
-                                                 type='text',
-                                                  name_mutable=False)
-        self.assertEqual(base_text_field.update(name = 'last_name'), {})
+                                                 type='text')
+        text_data = {"id": base_text_field.pk,
+                     "name": "sanskriti",
+                     "label": base_text_field.label,
+                     "description": "",
+                     "required": base_text_field.required,
+                     "override_id": base_text_field.override_id,
+                     "type": base_text_field.type}
+        expected_text_response = self.c.post(text_url, text_data)
+        self.assertEqual(expected_text_response.json(), {})
+        # there's an integrity error that says name with --- already exists, but it doesn't exist,
+        # a basefield with the same pk exists, but the name does not exist
+        # looks like the pk is the problem

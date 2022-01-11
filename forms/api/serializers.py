@@ -1,5 +1,6 @@
 import datetime
 
+from django.core.exceptions import ValidationError
 from rest_framework import serializers
 
 from buyers.models import BuyerContract, OfferContract
@@ -118,32 +119,32 @@ class FormSerializer(BaseFormSerializer):
 class NameField(serializers.Field):
     def to_representation(self, value):
         if value:
-            pass
+            return value
+        return None
 
     def to_internal_value(self, data):
-        # only name field gets passed in here as a string
-        # so data is {str}
-        field.name = data
-        field.save()
-        return field.name
-        # this has to return validation error
+        field_pk = self.parent.initial_data.get('id')
+        field = form_models.BaseField.objects.filter(pk=field_pk)
+        if field.first() is None:
+            return data
+        # comment here?
+        field = field.first()
+        if field.name_mutable:
+            field.name = data
+            field.save()
+            return field.name
+        raise ValidationError("name_mutable is False for BaseField with pk - {}.".format(field_pk))
+        # raise ValidationError("BaseField with {} pk does not exist".format(field_pk))
+
 
 # Base Field Serializers
 class BaseFieldSerializer(serializers.ModelSerializer):
     name_mutable = serializers.ReadOnlyField()
-    name = serializers.SerializerMethodField()
+    name = NameField()
 
     class Meta:
         model = form_models.BaseField
         fields = '__all__'
-
-    def get_name(self, data):
-        if data:
-            field = form_models.BaseField.objects.filter(pk=data.id)
-            if field:
-                name_dict = {"name": {"new_name": data.name, "field": field}}
-                field.name = NameField(source=name_dict)
-            # throw error here
 
 
 class BaseHiddenFieldSerializer(BaseFieldSerializer):
