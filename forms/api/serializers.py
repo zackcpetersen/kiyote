@@ -146,6 +146,7 @@ class BaseBooleanFieldSerializer(serializers.ModelSerializer):
 
 class TextFieldBaseSerializer(serializers.ModelSerializer):
     mapping = serializers.CharField(required=False)
+    base_field = serializers.ReadOnlyField()
 
     class Meta:
         model = form_models.TextField
@@ -167,9 +168,12 @@ class TextFieldSerializer(TextFieldBaseSerializer):
 
 
 class OptionBulkUpdateBaseSerializer(serializers.ModelSerializer):
+    field = serializers.ReadOnlyField()
+    base_option = BaseOptionSerializer(read_only=True)
+
     class Meta:
         model = form_models.Option
-        exclude = ['field', 'base_option']
+        fields = ['id', 'field', 'label', 'base_option', 'order', 'mapping', 'scrub', 'hide', 'score']
 
 
 class OptionGetSerializer(serializers.ModelSerializer):
@@ -336,6 +340,6 @@ class OptionBulkUpdateSerializer(serializers.Serializer):
             data['id'] = option_id
             if serializer.is_valid():
                 option.update(**serializer.validated_data)
-                return serializer.validated_data
+                return OptionBulkUpdateBaseSerializer(option.first()).data
             raise serializers.ValidationError(serializer.errors)
         return {'error': 'Pass at least one attribute to update.'}
