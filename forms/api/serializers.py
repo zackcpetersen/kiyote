@@ -1,6 +1,5 @@
 import datetime
 
-from django.core.exceptions import ValidationError
 from rest_framework import serializers
 
 from buyers.models import BuyerContract, OfferContract
@@ -112,41 +111,11 @@ class FormSerializer(BaseFormSerializer):
             return BaseFormSerializer(forms, many=True).data
 
 
-class NameField(serializers.Field):
-    def to_representation(self, value):
-        if value:
-            return value
-        return None
-
-    def to_internal_value(self, data):
-        field_pk = self.parent.initial_data.get('id')
-        field = form_models.BaseField.objects.filter(pk=field_pk)
-        if field.first() is None:
-            return super(NameField, self).to_internal_value(data=data)
-        # comment here?
-        field = field.first()
-        if field.name_mutable:
-            field.name = data
-            field.save()
-            return field.name
-        raise ValidationError("name_mutable is False for BaseField with pk - {}.".format(field_pk))
-        # raise ValidationError("BaseField with {} pk does not exist".format(field_pk))
-
-
 # Base Field Serializers
-class BaseFieldSerializer(serializers.ModelSerializer):
-    name_mutable = serializers.ReadOnlyField()
-    # name = NameField()
-
-    class Meta:
-        model = form_models.BaseField
-        fields = '__all__'
-
-
-class BaseHiddenFieldSerializer(BaseFieldSerializer):
+class BaseHiddenFieldSerializer(serializers.ModelSerializer):
     class Meta:
         model = form_models.BaseHiddenField
-        fields = '__all__'
+        exclude = ['created_at', 'updated_at']
 
 
 class BaseOptionSerializer(serializers.ModelSerializer):
@@ -155,24 +124,24 @@ class BaseOptionSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
-class BaseOptionFieldSerializer(BaseFieldSerializer):
+class BaseOptionFieldSerializer(serializers.ModelSerializer):
     base_options = BaseOptionSerializer(many=True, read_only=True)
 
     class Meta:
         model = form_models.BaseOptionField
-        fields = '__all__'
+        exclude = ['created_at', 'updated_at']
 
 
-class BaseTextFieldSerializer(BaseFieldSerializer):
+class BaseTextFieldSerializer(serializers.ModelSerializer):
     class Meta:
         model = form_models.BaseTextField
-        fields = '__all__'
+        exclude = ['created_at', 'updated_at']
 
 
-class BaseBooleanFieldSerializer(BaseFieldSerializer):
+class BaseBooleanFieldSerializer(serializers.ModelSerializer):
     class Meta:
         model = form_models.BaseBooleanField
-        fields = '__all__'
+        exclude = ['created_at', 'updated_at']
 
 
 class TextFieldSerializer(serializers.ModelSerializer):
