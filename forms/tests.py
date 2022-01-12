@@ -902,24 +902,37 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
         self.assertEqual(offer_inherited_forms, offer_form_json['inherited_forms'])
 
     def test_name_mutable(self):
-        # create basefield with name_mutable default
-        # change name_mutable to false
-        # create basefield with name_mutable false
-        # try to change name of the two basefields
-        # assertequal the custom error
-        text_url = '/api/base-text-fields/'
         base_text_field = form_models.BaseTextField.objects.create(name='first_name',
                                                  label='First Name',
-                                                 type='text')
-        text_data = {"id": base_text_field.pk,
-                     "name": "sanskriti",
-                     "label": base_text_field.label,
-                     "description": "",
-                     "required": base_text_field.required,
-                     "override_id": base_text_field.override_id,
-                     "type": base_text_field.type}
-        expected_text_response = self.c.post(text_url, text_data)
-        self.assertEqual(expected_text_response.json(), {})
-        # there's an integrity error that says name with --- already exists, but it doesn't exist,
-        # a basefield with the same pk exists, but the name does not exist
-        # looks like the pk is the problem
+                                                 type='text',
+                                                name_mutable=False)
+        text_url = '/api/base-text-fields/{}/'.format(base_text_field.pk)
+        text_data = {"name": "piggy",
+                    "label": "Sanskritit",
+                    "description": "",
+                    "required": False,
+                    "override_id": "",
+                    "type": "text"}
+        text_response = self.c.put(text_url, text_data, content_type='application/json')
+        base_text_field.refresh_from_db()
+        expected_text_response = {"id": base_text_field.id,
+                                  "name": base_text_field.name,
+                                  "label": base_text_field.label,
+                                  "description": base_text_field.description,
+                                  "required": base_text_field.required,
+                                  "override_id": base_text_field.override_id,
+                                  "name_mutable": base_text_field.name_mutable,
+                                  "type": base_text_field.type}
+        self.assertEqual(text_response.json(), expected_text_response)
+
+        base_hidden_field = form_models.BaseHiddenField.objects.create(
+            name='hidden_field',
+            label='Hidden Field',
+            name_mutable=False)
+        hidden_url = '/api/base-hidden-fields/{}/'.format(base_hidden_field.pk)
+        hidden_data = {"name": "not_hidden_field",
+                       "label": "Not This Label",
+                       "type": "text"}
+        hidden_response = self.c.put(hidden_url, hidden_data, content_type='application/json')
+        expected_hidden_response = {}
+        self.assertEqual(hidden_response.json(), expected_hidden_response)

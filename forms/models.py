@@ -62,6 +62,21 @@ pre_save.connect(check_option_field_choice_type, sender='forms.OptionField')
 pre_save.connect(check_base_option_field_choice_type, sender='forms.BaseOptionField')
 
 
+@receiver(pre_save, sender='forms.BaseField')
+def change_name_if_name_mutable(sender, instance, **kwargs):
+    if instance.pk:
+        object = sender.objects.get(pk=instance.pk)
+        if not object.name == instance.name:
+            if object.name_mutable:
+                object.name = instance.name
+            else:
+                form_exceptions.NameCannotBeChangedException(instance.pk)
+    else:
+        pass
+
+pre_save.connect(change_name_if_name_mutable, sender='forms.BaseField')
+
+
 class BaseField(TimestampMixin, DeletionProtectionMixin, models.Model):
     name = models.CharField(
         verbose_name='Form Field Name',
