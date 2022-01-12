@@ -27,6 +27,15 @@ def check_option_score(option, options_excluding_self):
     if (total_score + option.score) > 100 and option.score > 0:
         raise form_exceptions.OptionScoreException(total_score)
 
+def change_name_if_name_mutable(sender, instance, **kwargs):
+    if instance.pk:
+        object = sender.objects.get(pk=instance.pk)
+        if not object.name == instance.name:
+            if object.name_mutable:
+                object.name = instance.name
+            else:
+                raise form_exceptions.NameCannotBeChangedException(instance.pk)
+
 
 @receiver(pre_save, sender='forms.Option')
 def check_options_total_score(instance, **kwargs):
@@ -55,26 +64,35 @@ def check_base_option_field_choice_type(instance, **kwargs):
     check_multi_select_radio(instance)
 
 
+@receiver(pre_save, sender='forms.BaseTextField')
+def change_text_field_name(sender, instance, **kwargs):
+    change_name_if_name_mutable(sender,instance, **kwargs)
+
+
+@receiver(pre_save, sender='forms.BaseHiddenField')
+def change_hidden_field_name(sender, instance, **kwargs):
+    change_name_if_name_mutable(sender,instance, **kwargs)
+
+
+@receiver(pre_save, sender='forms.BaseBooleanField')
+def change_boolean_field_name(sender, instance, **kwargs):
+    change_name_if_name_mutable(sender,instance, **kwargs)
+
+
+@receiver(pre_save, sender='forms.BaseOptionField')
+def change_option_field_name(sender, instance, **kwargs):
+    change_name_if_name_mutable(sender,instance, **kwargs)
+
+
 pre_save.connect(check_option_field_total_weight, sender='forms.OptionField')
 pre_save.connect(check_options_total_score, sender='forms.Option')
 pre_save.connect(check_base_option_total_score, sender='forms.BaseOption')
 pre_save.connect(check_option_field_choice_type, sender='forms.OptionField')
 pre_save.connect(check_base_option_field_choice_type, sender='forms.BaseOptionField')
-
-
-@receiver(pre_save, sender='forms.BaseField')
-def change_name_if_name_mutable(sender, instance, **kwargs):
-    if instance.pk:
-        object = sender.objects.get(pk=instance.pk)
-        if not object.name == instance.name:
-            if object.name_mutable:
-                object.name = instance.name
-            else:
-                form_exceptions.NameCannotBeChangedException(instance.pk)
-    else:
-        pass
-
-pre_save.connect(change_name_if_name_mutable, sender='forms.BaseField')
+pre_save.connect(change_text_field_name, sender='forms.BaseTextField')
+pre_save.connect(change_text_field_name, sender='forms.BaseHiddenField')
+pre_save.connect(change_text_field_name, sender='forms.BaseBooleanField')
+pre_save.connect(change_text_field_name, sender='forms.BaseOptionField')
 
 
 class BaseField(TimestampMixin, DeletionProtectionMixin, models.Model):

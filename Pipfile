@@ -34,7 +34,6 @@ django-celery-beat = "*"
 elasticsearch = "*"
 elasticsearch-dsl = "*"
 ElasticMock = "*"
-ipython = "*"
 
 [requires]
 python_version = "3.8"

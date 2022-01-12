@@ -641,6 +641,26 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
                                              password='test',
                                              is_admin=True)
 
+        # Create BaseFields
+        self.base_text_field = form_models.BaseTextField.objects.create(
+            name='text-field-1',
+            label='Text Field 1',
+            description='Text Field 1',
+            type=constants.FIELD_TYPE_TEXT)
+        self.base_hidden_field = form_models.BaseHiddenField.objects.create(
+            name='hidden field',
+            label='hidden-field')
+        self.base_boolean_field = form_models.BaseBooleanField.objects.create(
+            name='base-boolean-field-1',
+            label='Base Boolean Field 1',
+            description='This is a base boolean field.',
+            type=constants.FIELD_TYPE_CHECKBOX)
+        self.base_option_field = form_models.BaseOptionField.objects.create(
+            name='option-field-1',
+            label='Option Field 1',
+            description='Option Field 1',
+            type=constants.FIELD_TYPE_SELECT)
+
         # Create Contracts
         self.buyer_contract1 = BuyerContract.objects.create(
             client=self.client,
@@ -902,11 +922,7 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
         self.assertEqual(offer_inherited_forms, offer_form_json['inherited_forms'])
 
     def test_name_mutable(self):
-        base_text_field = form_models.BaseTextField.objects.create(name='first_name',
-                                                 label='First Name',
-                                                 type='text',
-                                                name_mutable=False)
-        text_url = '/api/base-text-fields/{}/'.format(base_text_field.pk)
+        text_url = '/api/base-text-fields/{}/'.format(self.base_text_field.pk)
         text_data = {"name": "piggy",
                     "label": "Sanskritit",
                     "description": "",
@@ -914,15 +930,15 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
                     "override_id": "",
                     "type": "text"}
         text_response = self.c.put(text_url, text_data, content_type='application/json')
-        base_text_field.refresh_from_db()
-        expected_text_response = {"id": base_text_field.id,
-                                  "name": base_text_field.name,
-                                  "label": base_text_field.label,
-                                  "description": base_text_field.description,
-                                  "required": base_text_field.required,
-                                  "override_id": base_text_field.override_id,
-                                  "name_mutable": base_text_field.name_mutable,
-                                  "type": base_text_field.type}
+        self.base_text_field.refresh_from_db()
+        expected_text_response = {"id": self.base_text_field.id,
+                                  "name": self.base_text_field.name,
+                                  "label": self.base_text_field.label,
+                                  "description": self.base_text_field.description,
+                                  "required": self.base_text_field.required,
+                                  "override_id": self.base_text_field.override_id,
+                                  "name_mutable": self.base_text_field.name_mutable,
+                                  "type": self.base_text_field.type}
         self.assertEqual(text_response.json(), expected_text_response)
 
         base_hidden_field = form_models.BaseHiddenField.objects.create(
