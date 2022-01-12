@@ -113,6 +113,8 @@ class FormSerializer(BaseFormSerializer):
 
 # Base Field Serializers
 class BaseHiddenFieldSerializer(serializers.ModelSerializer):
+    name_mutable = serializers.ReadOnlyField()
+
     class Meta:
         model = form_models.BaseHiddenField
         exclude = ['created_at', 'updated_at']
@@ -126,6 +128,7 @@ class BaseOptionSerializer(serializers.ModelSerializer):
 
 class BaseOptionFieldSerializer(serializers.ModelSerializer):
     base_options = BaseOptionSerializer(many=True, read_only=True)
+    name_mutable = serializers.ReadOnlyField()
 
     class Meta:
         model = form_models.BaseOptionField
@@ -133,12 +136,16 @@ class BaseOptionFieldSerializer(serializers.ModelSerializer):
 
 
 class BaseTextFieldSerializer(serializers.ModelSerializer):
+    name_mutable = serializers.ReadOnlyField()
+
     class Meta:
         model = form_models.BaseTextField
         exclude = ['created_at', 'updated_at']
 
 
 class BaseBooleanFieldSerializer(serializers.ModelSerializer):
+    name_mutable = serializers.ReadOnlyField()
+    
     class Meta:
         model = form_models.BaseBooleanField
         exclude = ['created_at', 'updated_at']
