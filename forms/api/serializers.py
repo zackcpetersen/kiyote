@@ -145,7 +145,7 @@ class BaseTextFieldSerializer(serializers.ModelSerializer):
 
 class BaseBooleanFieldSerializer(serializers.ModelSerializer):
     name_mutable = serializers.ReadOnlyField()
-    
+
     class Meta:
         model = form_models.BaseBooleanField
         exclude = ['created_at', 'updated_at']
