@@ -146,11 +146,11 @@ class BaseBooleanFieldSerializer(serializers.ModelSerializer):
 
 class TextFieldBaseSerializer(serializers.ModelSerializer):
     mapping = serializers.CharField(required=False)
-    base_field = serializers.ReadOnlyField()
+    base_field = BaseTextFieldSerializer(read_only=True)
 
     class Meta:
         model = form_models.TextField
-        exclude = [ 'form', 'base_field']
+        exclude = [ 'form']
 
 
 class TextFieldSerializer(TextFieldBaseSerializer):
@@ -173,7 +173,7 @@ class OptionBulkUpdateBaseSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = form_models.Option
-        fields = ['id', 'field', 'label', 'base_option', 'order', 'mapping', 'scrub', 'hide', 'score']
+        fields = '__all__'
 
 
 class OptionGetSerializer(serializers.ModelSerializer):
@@ -251,10 +251,11 @@ class BooleanFieldSerializer(BooleanFieldBaseSerializer):
 
 class HiddenFieldBaseSerializer(serializers.ModelSerializer):
     mapping = serializers.CharField(required=False)
+    base_field = BaseHiddenFieldSerializer(read_only=True)
 
     class Meta:
         model = form_models.HiddenField
-        exclude = [ 'form', 'base_field' ]
+        exclude = ['form']
 
 
 class HiddenFieldSerializer(HiddenFieldBaseSerializer):
@@ -308,26 +309,43 @@ class UsedBaseFieldSerializer(serializers.Serializer):
 
 
 class FormFieldsBulkUpdateCleaningSerializer(serializers.Serializer):
+    def update_fields(self, serializer, field_type, data):
+        # need to add id to data for the next iteration
+        data['id'] = field_type.id
+        for key, val in serializer.validated_data.items():
+            setattr(field_type, key, val)
+        field_type.save()
+
     def to_internal_value(self, data):
+        # serializers throw an error if passed id
         field_id = data.pop('id')
         if data:
             field = form_models.Field.objects.get(pk=field_id)
             field_type = field.get_type_field
             if isinstance(field_type, form_models.TextField):
                 serializer = TextFieldBaseSerializer(data=data)
+                if serializer.is_valid():
+                    self.update_fields(serializer, field_type, data)
+                    return TextFieldSerializer(field_type).data
+                raise serializers.ValidationError(serializer.errors)
             elif isinstance(field_type, form_models.OptionField):
                 serializer = OptionFieldBaseSerializer(data=data)
+                if serializer.is_valid():
+                    self.update_fields(serializer, field_type, data)
+                    return OptionFieldSerializer(field_type).data
+                raise serializers.ValidationError(serializer.errors)
             elif isinstance(field_type, form_models.BooleanField):
                 serializer = BooleanFieldBaseSerializer(data=data)
+                if serializer.is_valid():
+                    self.update_fields(serializer, field_type, data)
+                    return BooleanFieldSerializer(field_type).data
+                raise serializers.ValidationError(serializer.errors)
             elif isinstance(field_type, form_models.HiddenField):
                 serializer = HiddenFieldBaseSerializer(data=data)
-            data['id'] = field_id
-            if serializer.is_valid():
-                for key, val in serializer.validated_data.items():
-                    setattr(field_type, key, val)
-                field_type.save()
-                return serializer.validated_data
-            raise serializers.ValidationError(serializer.errors)
+                if serializer.is_valid():
+                    self.update_fields(serializer, field_type, data)
+                    return HiddenFieldSerializer(field_type).data
+                raise serializers.ValidationError(serializer.errors)
         return {'error': 'Pass at least one attribute to update.'}
 
 
@@ -340,6 +358,6 @@ class OptionBulkUpdateSerializer(serializers.Serializer):
             data['id'] = option_id
             if serializer.is_valid():
                 option.update(**serializer.validated_data)
-                return OptionBulkUpdateBaseSerializer(option.first()).data
+                return OptionGetSerializer(option.first()).data
             raise serializers.ValidationError(serializer.errors)
         return {'error': 'Pass at least one attribute to update.'}
