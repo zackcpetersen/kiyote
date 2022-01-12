@@ -11,6 +11,7 @@ from leads.exceptions import RegexPieceIntegrityError, SubmissionException
 from leads.forms import LeadDirectSubmissionForm, LeadSubmitForm, ReasonMappingRegexPieceForm, RestartStagesForm, \
     LookupByPhoneForm
 from leads import models as lead_models
+from organizations.utils import is_tenant_paused
 
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
 from integrations.controllers.leadhoop.controller import LeadHoopController
@@ -30,6 +31,9 @@ class BaseSubmissionView(views.APIView):
 
 class SubmissionView(BaseSubmissionView):
     def post(self, request, *args, **kwargs):
+        if is_tenant_paused(request):
+            return is_tenant_paused(request)
+
         form = LeadSubmitForm(request.data)
         if form.is_valid():
             parent_search = form.cleaned_data['search_id']
@@ -42,6 +46,9 @@ class DirectSubmissionView(BaseSubmissionView):
     permission_classes = [AllowAny]
 
     def post(self, request, *args, **kwargs):
+        if is_tenant_paused(request):
+            return is_tenant_paused(request)
+
         form = LeadDirectSubmissionForm(request.data)
         if form.is_valid():
             lead_controller = LeadCreationController(form=form, request=request,
@@ -110,9 +117,9 @@ class ReasonMappingRegexPieceView(views.APIView):
         form = ReasonMappingRegexPieceForm(data=request.data)
         if form.is_valid():
             reason = form.cleaned_data.get('reason')
-            delivery = form.cleaned_data.get('delivery')
+            delivery = form.cleaned_data.get('base_delivery')
             reason_mapping = lead_models.ReasonMapping.objects.create(reason=reason,
-                                                                      delivery=delivery)
+                                                                      base_delivery=delivery)
             bulk_create_regex_pieces = form.cleaned_data.get('regex_pieces')
 
             for regex_piece in bulk_create_regex_pieces:

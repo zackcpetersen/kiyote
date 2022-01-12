@@ -13,6 +13,7 @@ from contracts import exceptions as contract_exceptions
 from contracts.models import Vertical
 from forms.api.serializers import BooleanFieldSerializer, FormSerializer, HiddenFieldSerializer
 from forms import constants
+from forms import exceptions as form_exceptions
 from forms import models as form_models
 from forms.api.serializers import CreatedAtInjectedFieldSerializer
 from integrations.models import ApiIntegrationContract
@@ -156,6 +157,11 @@ class CreateFieldsApiTest(TenantTestCase):
                 'inactive_options': option_field.inactive_options,
                 'label': option_field.label,
                 'mapping': option_field.mapping,
+                'order': option_field.order,
+                'type': option_field.type,
+                'required': option_field.required,
+                'weight': str(option_field.weight),
+                'multi_select': False,
                 'options': [
                     {
                         'base_option': {
@@ -163,7 +169,8 @@ class CreateFieldsApiTest(TenantTestCase):
                             'id': option1.base_option.id,
                             'label': option1.base_option.label,
                             'order': option1.base_option.order,
-                            'value': option1.base_option.value
+                            'value': option1.base_option.value,
+                            'score': option1.base_option.score,
                         },
                         'field': option1.field.pk,
                         'hide': option1.hide,
@@ -171,7 +178,8 @@ class CreateFieldsApiTest(TenantTestCase):
                         'label': option1.label,
                         'mapping': option1.mapping,
                         'order': option1.order,
-                        'scrub': option1.scrub
+                        'scrub': option1.scrub,
+                        'score': option1.score,
                     },
                     {
                         'base_option': {
@@ -179,7 +187,8 @@ class CreateFieldsApiTest(TenantTestCase):
                             'id': option2.base_option.id,
                             'label': option2.base_option.label,
                             'order': option2.base_option.order,
-                            'value': option2.base_option.value
+                            'value': option2.base_option.value,
+                            'score': option2.base_option.score
                         },
                         'field': option2.field.pk,
                         'hide': option2.hide,
@@ -187,12 +196,10 @@ class CreateFieldsApiTest(TenantTestCase):
                         'label': option2.label,
                         'mapping': option2.mapping,
                         'order': option2.order,
-                        'scrub': option2.scrub
+                        'scrub': option2.scrub,
+                        'score': option2.score
                     },
                 ],
-                'order': option_field.order,
-                'type': option_field.type,
-                'required': option_field.required
             }
         )
 
@@ -315,19 +322,19 @@ class CreateFieldsApiTest(TenantTestCase):
         }
 
         hidden_field0_post_response = self.c.put('{}{}/'.format(self.hidden_fields_url, hidden_field0.id),
-                                                  data=hidden_field0_data, content_type="application/json")
+                                                 data=hidden_field0_data, content_type="application/json")
         hidden_field1_post_response = self.c.put('{}{}/'.format(self.hidden_fields_url, hidden_field1.id),
-                                                  data=hidden_field1_data, content_type="application/json")
+                                                 data=hidden_field1_data, content_type="application/json")
 
         self.assertEqual(hidden_field0_post_response.json(), hidden_field0_serializer)
         self.assertEqual(hidden_field1_post_response.json(), hidden_field1_serializer)
 
     def test_cloned_boolean_field_required(self):
         base_field = form_models.BaseBooleanField.objects.create(name='new-base-boolean-field',
-            label='New Base Boolean Field',
-            description='This is a base boolean field.',
-            type=constants.FIELD_TYPE_CHECKBOX,
-            required=True)
+                                                                 label='New Base Boolean Field',
+                                                                 description='This is a base boolean field.',
+                                                                 type=constants.FIELD_TYPE_CHECKBOX,
+                                                                 required=True)
         form = form_models.Form.objects.create()
 
         cloned_boolean_field = form_models.BooleanField.clone_base_field(form=form_models.Form.objects.last(), order=1,
@@ -335,13 +342,13 @@ class CreateFieldsApiTest(TenantTestCase):
 
         cloned_boolean_field_data = BooleanFieldSerializer(cloned_boolean_field).data
         cloned_field_post_response = self.c.post('/api/boolean-fields/', data=cloned_boolean_field_data,
-                                                content_type='application/json')
+                                                 content_type='application/json')
         boolean_field = form_models.BooleanField.objects.last()
 
         expected_response = {
             "id": boolean_field.id,
             "contract": None,
-            "mapping":"new-base-boolean-field",
+            "mapping": "new-base-boolean-field",
             "order": boolean_field.order,
             "deliver": True,
             "form": boolean_field.form.id,
@@ -350,8 +357,8 @@ class CreateFieldsApiTest(TenantTestCase):
             "required": True,
             "type": "checkbox",
             'additional_form_content': None
-            }
-        self.assertEqual(cloned_field_post_response.json(),expected_response)
+        }
+        self.assertEqual(cloned_field_post_response.json(), expected_response)
 
     def test_bulk_option_create_from_csv(self):
         # Creating a file to send to endpoint
@@ -381,6 +388,64 @@ class CreateFieldsApiTest(TenantTestCase):
             }
         ]
         self.assertEqual(response.json(), expected_data)
+
+    def test_multi_select_option_fields(self):
+        # create base option field with multi select
+        base_multi_select_option = form_models.BaseOptionField.objects.create(
+            name='multi_select_base_option',
+            label='Multi Select Base Option',
+            description='The first multi select field the world has ever seen (at least proton)',
+            multi_select=True,
+            type=constants.FIELD_TYPE_SELECT)
+
+        # assert that radio's can't be multi select
+        with self.assertRaises(form_exceptions.MultiSelectRadioException):
+            form_models.BaseOptionField.objects.create(
+                name='multi_select_base_option_radio',
+                label='Multi Select Base Option Radio',
+                description='Can\'t make a multi select with a radio :(',
+                multi_select=True,
+                type=constants.FIELD_TYPE_RADIO)
+
+        # create base options
+        base_option_1 = form_models.BaseOption.objects.create(
+            field=base_multi_select_option,
+            label="My first base option",
+            value="base-option-1",
+            order=0, score=33)
+        base_option_2 = form_models.BaseOption.objects.create(
+            field=base_multi_select_option,
+            label="My second base option",
+            value="base-option-2",
+            order=0, score=33)
+        base_option_3 = form_models.BaseOption.objects.create(
+            field=base_multi_select_option,
+            label="My third base option",
+            value="base-option-3",
+            order=0, score=33)
+
+        # create buyer for form
+        my_buyer = BuyerContract.objects.create(
+            client=self.client,
+            name='Multi Select Buyer',
+            vertical=self.vertical)
+
+        # clone base option field
+        multi_select_option_field = form_models.OptionField.clone_base_field(
+            my_buyer.form, 0, base_multi_select_option, 1)
+
+        # check form is_vendable with options not passed as list
+        data = {multi_select_option_field.base_field_name: multi_select_option_field.options.first().mapping}
+        valid, exceptions = my_buyer.search_form_is_valid(data)
+        self.assertFalse(valid)
+
+        # check form is vendable with options passed as a list
+        data = {
+            multi_select_option_field.base_field_name:
+                list(multi_select_option_field.options.values_list('mapping', flat=True))
+        }
+        valid, exceptions = my_buyer.search_form_is_valid(data)
+        self.assertTrue(valid)
 
 
 class InjectedFieldTests(TenantTestCase):
@@ -484,59 +549,59 @@ class DuplicateFieldExceptionTest(TenantTestCase):
 
     def test_duplicate_option_field_exception(self):
         form_models.OptionField.objects.create(label='Option Test Field 1',
-                                   mapping='option-test-field-1',
-                                   deliver=True,
-                                   form=self.buyer_contract.form,
-                                   base_field=self.base_option_field)
+                                               mapping='option-test-field-1',
+                                               deliver=True,
+                                               form=self.buyer_contract.form,
+                                               base_field=self.base_option_field)
 
         with self.assertRaises(contract_exceptions.ContractDuplicateFieldException):
             form_models.OptionField.objects.create(label='Option Test Field 1',
-                                       mapping='option-test-field-1',
-                                       deliver=True,
-                                       form=self.buyer_contract.form,
-                                       base_field=self.base_option_field)
+                                                   mapping='option-test-field-1',
+                                                   deliver=True,
+                                                   form=self.buyer_contract.form,
+                                                   base_field=self.base_option_field)
 
     def test_duplicate_text_field_exception(self):
         form_models.TextField.objects.create(label='Text Test Field 1',
-                                 mapping='text-test-field-1',
-                                 deliver=True,
-                                 form=self.buyer_contract.form,
-                                 base_field=self.base_text_field)
+                                             mapping='text-test-field-1',
+                                             deliver=True,
+                                             form=self.buyer_contract.form,
+                                             base_field=self.base_text_field)
 
         with self.assertRaises(contract_exceptions.ContractDuplicateFieldException):
             form_models.TextField.objects.create(label='Text Test Field 1',
-                                     mapping='text-test-field-1',
-                                     deliver=True,
-                                     form=self.buyer_contract.form,
-                                     base_field=self.base_text_field)
+                                                 mapping='text-test-field-1',
+                                                 deliver=True,
+                                                 form=self.buyer_contract.form,
+                                                 base_field=self.base_text_field)
 
     def test_duplicate_boolean_field_exception(self):
         form_models.BooleanField.objects.create(label='Boolean Test Field 1',
-                                 mapping='boolean-test-field-1',
-                                 deliver=True,
-                                 form=self.buyer_contract.form,
-                                 base_field=self.base_boolean_field)
+                                                mapping='boolean-test-field-1',
+                                                deliver=True,
+                                                form=self.buyer_contract.form,
+                                                base_field=self.base_boolean_field)
 
         with self.assertRaises(contract_exceptions.ContractDuplicateFieldException):
             form_models.BooleanField.objects.create(label='Boolean Test Field 1',
-                                     mapping='boolean-test-field-1',
-                                     deliver=True,
-                                     form=self.buyer_contract.form,
-                                     base_field=self.base_boolean_field)
+                                                    mapping='boolean-test-field-1',
+                                                    deliver=True,
+                                                    form=self.buyer_contract.form,
+                                                    base_field=self.base_boolean_field)
 
     def test_duplicate_hidden_field_exception(self):
         form_models.HiddenField.objects.create(label='Hidden Test Field 1',
-                                                mapping='hidden-test-field-1',
-                                                deliver=True,
-                                                form=self.buyer_contract.form,
-                                                base_field=self.base_hidden_field)
+                                               mapping='hidden-test-field-1',
+                                               deliver=True,
+                                               form=self.buyer_contract.form,
+                                               base_field=self.base_hidden_field)
 
         with self.assertRaises(contract_exceptions.ContractDuplicateFieldException):
             form_models.HiddenField.objects.create(label='Hidden Test Field 1',
-                                                    mapping='hidden-test-field-1',
-                                                    deliver=True,
-                                                    form=self.buyer_contract.form,
-                                                    base_field=self.base_hidden_field)
+                                                   mapping='hidden-test-field-1',
+                                                   deliver=True,
+                                                   form=self.buyer_contract.form,
+                                                   base_field=self.base_hidden_field)
 
 
 class AddDeleteFormFieldsBulkTest(TenantTestCase):
@@ -724,15 +789,15 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
 
     def test_inherited_form_fields(self):
         buyer_contract = BuyerContract.objects.create(client=self.client, name="Has Inherited", vertical=self.vertical,
-                                                       parent=BuyerContract.objects.first())
+                                                      parent=self.buyer_contract1)
         partner_contract = PartnerContract.objects.create(client=self.client, name="Has Inherited",
                                                           parent=PartnerContract.objects.first(),
                                                           vertical=self.vertical)
         apiintegration_contract = ApiIntegrationContract.objects.create(client=self.client, order=0,
-                                                                         name="Has Inherited", vertical=self.vertical,
-                                                                         parent=ApiIntegrationContract.objects.first())
+                                                                        name="Has Inherited", vertical=self.vertical,
+                                                                        parent=ApiIntegrationContract.objects.first())
         offer_contract = OfferContract.objects.create(client=self.client, name="Has Inherited", status="active",
-                                                       offer_data={"product_id":self.product.id}, parent=buyer_contract)
+                                                      offer_data={"product_id": self.product.id}, parent=buyer_contract)
 
         buyer_form_data = FormSerializer(buyer_contract.form)
         partner_form_data = FormSerializer(partner_contract.form)
@@ -767,7 +832,10 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
             "buyer_contract": None,
             "offer_contract": None,
             "apiintegration_contract": None,
-            "inherited_forms": []
+            "inherited_forms": [{'id': buyer_contract.parent.form.id, 'fields': [], 'injected_fields': [],
+                                 'additional_form_content': [],
+                                 'buyer_contract': self.buyer_contract1.id, 'offer_contract': None,
+                                 'apiintegration_contract': None}]
         }
         partner_form_json = {
             "id": partner_contract.id,
@@ -815,7 +883,17 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
                                  'fields': [],
                                  'injected_fields': [],
                                  'additional_form_content': [],
-                                 'inherited_forms':[]}]
+                                 'inherited_forms': [
+                                     {'id': buyer_contract.parent.form.id, 'fields': [], 'injected_fields': [],
+                                      'additional_form_content': [],
+                                      'buyer_contract': self.buyer_contract1.id, 'offer_contract': None,
+                                      'apiintegration_contract': None}
+                                 ]},
+                                {'id': buyer_contract.parent.form.id, 'fields': [], 'injected_fields': [],
+                                 'additional_form_content': [],
+                                 'buyer_contract': self.buyer_contract1.id, 'offer_contract': None,
+                                 'apiintegration_contract': None}
+                                ]
         }
 
         self.assertEqual(buyer_inherited_forms, buyer_form_json['inherited_forms'])

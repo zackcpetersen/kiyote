@@ -1,8 +1,11 @@
 import base64
 import csv
+import datetime
 import string
 import random
 from itertools import zip_longest
+
+from django.http import QueryDict
 
 
 def chunk(iterable, chunksize):
@@ -47,3 +50,14 @@ def csv_parse_to_dict(csv_field, extra_fields=None, is_file=False):
             csv_dict_list.append({**row, **extra_fields})
         return csv_dict_list
     return csv_parser
+
+
+def dict_to_query_dict(dictionary):
+    query_dict = QueryDict('', mutable=True)
+    query_dict.update(dictionary)
+    return query_dict
+
+
+def datetime_converter(field):
+    if isinstance(field, datetime.datetime):
+        return field.__str__()

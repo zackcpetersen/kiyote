@@ -91,8 +91,7 @@ class BaseFormSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = form_models.Form
-        fields = ['id', 'buyer_contract', 'offer_contract', 'apiintegration_contract', 'fields',
-                  'injected_fields', 'additional_form_content']
+        fields = '__all__'
 
 
 class FormSerializer(BaseFormSerializer):
@@ -104,15 +103,12 @@ class FormSerializer(BaseFormSerializer):
 
     def get_inherited_forms(self, form):
         contract = form.get_contract_type
-
         if contract:
             if isinstance(contract, OfferContract):
                 ancestors = contract.parent.get_ancestors(include_self=True)
             else:
                 ancestors = contract.get_ancestors()
-
             forms = form_models.Form.objects.filter(pk__in=ancestors.values_list("form__pk", flat=True))
-
             return BaseFormSerializer(forms, many=True).data
 
 
@@ -208,9 +204,11 @@ class OptionPostSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
     def create(self, validated_data):
+        base_option = validated_data.get('base_option')
         return form_models.Option.clone_base_option(validated_data.get('field'),
                                                     validated_data.get('order'),
-                                                    validated_data.get('base_option'))
+                                                    base_option,
+                                                    base_option.score)
 
 
 class OptionFieldSerializer(serializers.ModelSerializer):
@@ -224,9 +222,11 @@ class OptionFieldSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
     def create(self, validated_data):
+        base_field = validated_data.get('base_field')
         return form_models.OptionField.clone_base_field(validated_data.get('form'),
                                                         validated_data.get('order'),
-                                                        validated_data.get('base_field'))
+                                                        base_field,
+                                                        base_field.weight)
 
 
 class BooleanFieldSerializer(serializers.ModelSerializer):
@@ -259,16 +259,16 @@ class HiddenFieldSerializer(serializers.ModelSerializer):
         exclude = ['label', 'order']
 
     def create(self, validated_data):
-        order = validated_data.get('order') if validated_data.get('order') else 0
         if validated_data.get('base_field'):
             return form_models.HiddenField.clone_base_field(form=validated_data.get('form'),
-                                                            order=order,
+                                                            order=0,
                                                             base_field=validated_data.get('base_field'))
         return form_models.HiddenField.objects.create(form=validated_data.get('form'),
                                                       mapping=validated_data.get('mapping'),
                                                       deliver=validated_data.get('deliver'),
                                                       required=validated_data.get('required'),
-                                                      order=order)
+                                                      value=validated_data.get('value'),
+                                                      type='hidden')
 
 
 class ContractParentIdNameSerializer(serializers.Serializer):

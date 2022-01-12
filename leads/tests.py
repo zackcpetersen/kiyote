@@ -16,7 +16,8 @@ from clients.models import Client
 from contracts import constants as contract_constants
 from contracts.models import ContractRelation, Vertical
 from deliveries import constants as delivery_constants
-from deliveries.models import BuyerDelivery, IntegrationDelivery
+from deliveries.models import BuyerDelivery, IntegrationDelivery, BaseDelivery
+from forms import models as form_models
 from integrations.models import ApiIntegrationContract, LeadHoopIntegrationSearch, LeadHoopApiIntegration
 from leads.controllers import LeadCreationController, LeadStageController
 from leads import constants as lead_constants
@@ -27,7 +28,7 @@ from leads.stages import *
 from locations.constants import SCOPE_POSTAL_CODE
 from locations.models import Location
 from neutron.test_utils import MockRequest
-from partners.models import Campaign, PartnerContract, PricingTier, PricingTierGroup
+from partners.models import Campaign, Channel, PartnerContract, PricingTier, PricingTierGroup
 from products.models.core_models import Brand, Product, ProductGroup
 from search.models import ParentSearch
 
@@ -40,6 +41,7 @@ class LeadTests(TenantTestCase):
 
         # Create BuyerContracts
         self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
+        self.channel = Channel.objects.create(name="Test")
         self.buyer_contract = BuyerContract.objects.create(
             client=self.client, name='Utah Gyms', vertical=self.vertical)
 
@@ -167,6 +169,7 @@ class LeadTests(TenantTestCase):
         expected = (
             lead_constants.GEOS,
             lead_constants.FORMS,
+            lead_constants.SCORING,
             lead_constants.CHANNELS,
             lead_constants.DUPES,
             lead_constants.CAPS,
@@ -362,10 +365,13 @@ class LeadTests(TenantTestCase):
         self.assertEqual(reason_response.status_code, 201)
 
         # create delivery
-        delivery = BuyerDelivery.objects.create(
+        base_delivery = BaseDelivery.objects.create(
             type='MockHttpPostDelivery',
-            response_parser='MockResponseParser',
             target='localhost:8000/api/submit/',
+        )
+        delivery = BuyerDelivery.objects.create(
+            base_delivery=base_delivery,
+            response_parser='MockResponseParser',
             buyer_contract=self.buyer_contract
         )
 
@@ -426,10 +432,13 @@ class LeadTests(TenantTestCase):
             description='Integration lead was successful'
         )
 
-        integration_delivery = IntegrationDelivery.objects.create(
+        base_delivery = BaseDelivery.objects.create(
             type='MockHttpPostDelivery',
-            response_parser='MockResponseParser',
             target='localhost:8000/api/submit/',
+        )
+        integration_delivery = IntegrationDelivery.objects.create(
+            base_delivery=base_delivery,
+            response_parser='MockResponseParser',
             integration_contract=self.integration_contract
         )
 
@@ -445,14 +454,14 @@ class LeadTests(TenantTestCase):
 
         reason_mapping = ReasonMapping.objects.create(
             reason=successful_reason,
-            delivery=integration_delivery
+            base_delivery=integration_delivery.base_delivery
         )
 
         mapping_url = '/api/reason-mapping/'
         reason_pk = reason_mapping.pk
         mapping_data = {
             'reason': reason_pk,
-            'delivery': integration_delivery.id
+            'base_delivery': integration_delivery.base_delivery.id
         }
         reason_mapping_response = self.c.post(mapping_url, mapping_data)
         self.assertEqual(reason_mapping_response.status_code, 201)
@@ -500,10 +509,13 @@ class LeadTests(TenantTestCase):
         self.assertFalse(failed_delivery.lead.reason)
 
         # create buyer delivery
-        buyer_delivery = BuyerDelivery.objects.create(
+        base_delivery = BaseDelivery.objects.create(
             type='MockHttpPostDelivery',
-            response_parser='MockResponseParser',
             target='localhost:8000/api/submit/',
+        )
+        buyer_delivery = BuyerDelivery.objects.create(
+            base_delivery=base_delivery,
+            response_parser='MockResponseParser',
             buyer_contract=self.buyer_contract
         )
 
@@ -516,11 +528,11 @@ class LeadTests(TenantTestCase):
 
         successful_mapping = ReasonMapping.objects.create(
             reason=successful_reason,
-            delivery=buyer_delivery
+            base_delivery=base_delivery
         )
         failed_mapping = ReasonMapping.objects.create(
             reason=failed_reason,
-            delivery=buyer_delivery
+            base_delivery=base_delivery
         )
 
         # create regex pieces that match success delivery response
@@ -642,10 +654,13 @@ class LeadTests(TenantTestCase):
 
     def test_reason_mapping_regex_piece_endpoint(self):
         reason = Reason.objects.create()
-        delivery = BuyerDelivery.objects.create(
+        base_delivery = BaseDelivery.objects.create(
             type='MockHttpPostDelivery',
-            response_parser='MockResponseParser',
             target='localhost:8000/api/submit/',
+        )
+        delivery = BuyerDelivery.objects.create(
+            base_delivery=base_delivery,
+            response_parser='MockResponseParser',
             buyer_contract=self.buyer_contract
         )
 
@@ -653,7 +668,7 @@ class LeadTests(TenantTestCase):
 
         correct_json = {
             "reason": Reason.objects.last().id,
-            "delivery": BuyerDelivery.objects.last().id,
+            "base_delivery": BaseDelivery.objects.last().id,
             "regex": [
                 {
                     "regex_type": "{}",
@@ -670,7 +685,7 @@ class LeadTests(TenantTestCase):
 
         type_missing_json = {
             "reason": Reason.objects.last().id,
-            "delivery": BuyerDelivery.objects.last().id,
+            "base_delivery": BaseDelivery.objects.last().id,
             "regex": [
                 {
                     "regex_type": "",
@@ -687,7 +702,7 @@ class LeadTests(TenantTestCase):
 
         pattern_missing_json = {
             "reason": Reason.objects.last().id,
-            "delivery": BuyerDelivery.objects.last().id,
+            "base_delivery": BaseDelivery.objects.last().id,
             "regex": [
                 {
                     "regex_type": "{}",
@@ -728,7 +743,7 @@ class LeadTests(TenantTestCase):
                 }
             ],
             "reason": ReasonMapping.objects.last().reason.id,
-            "delivery": ReasonMapping.objects.last().delivery.id
+            "base_delivery": ReasonMapping.objects.last().base_delivery.id
         }
 
         type_missing_json_response = {
@@ -751,7 +766,7 @@ class LeadTests(TenantTestCase):
 
         order_type_not_unique_json = {
             "reason": Reason.objects.last().id,
-            "delivery": BuyerDelivery.objects.last().id,
+            "base_delivery": BaseDelivery.objects.last().id,
             "regex": [
                 {
                     "regex_type": "{}",
@@ -784,3 +799,69 @@ class LeadTests(TenantTestCase):
         }
 
         self.assertEqual(response, correct_response)
+
+    def test_direct_submit_lead_creation_controller(self):
+        direct_submit_url = '/api/direct-submit/'
+
+        # self.partner_contract and self.buyer_contract
+        # must be related to self.channel for this test
+        self.partner_contract.channel = self.channel
+        self.buyer_contract.channels.add(self.channel)
+        self.partner_contract.save()
+        self.buyer_contract.save()
+
+        first_name_base_field = form_models.BaseTextField.objects.create(type='FIELD_TYPE_TEXT',
+                                                                         name='first_name',
+                                                                         label='FirstName',
+                                                                         required=True)
+        last_name_base_field = form_models.BaseTextField.objects.create(type='FIELD_TYPE_TEXT',
+                                                                        name='last_name',
+                                                                        label='LastName',
+                                                                        required=True)
+        city_base_field = form_models.BaseTextField.objects.create(type='FIELD_TYPE_TEXT',
+                                                                   name='city',
+                                                                   label='City',
+                                                                   required=True)
+        state_base_field = form_models.BaseTextField.objects.create(type='FIELD_TYPE_TEXT',
+                                                                    name='state',
+                                                                    label='State',
+                                                                    required=True)
+        first_name_field = form_models.TextField.objects.create(form=self.buyer_contract.form,
+                                                                label=first_name_base_field.label,
+                                                                mapping='FirstName',
+                                                                order=0,
+                                                                base_field=first_name_base_field)
+        last_name_field = form_models.TextField.objects.create(form=self.buyer_contract.form,
+                                                               label=last_name_base_field.label,
+                                                               mapping='LastName',
+                                                               order=0,
+                                                               base_field=last_name_base_field)
+        city = form_models.TextField.objects.create(form=self.buyer_contract.form,
+                                                    label=city_base_field.label,
+                                                    mapping='City',
+                                                    order=0,
+                                                    base_field=city_base_field)
+        state = form_models.TextField.objects.create(form=self.buyer_contract.form,
+                                                     label=state_base_field.label,
+                                                     mapping='State',
+                                                     order=0,
+                                                     base_field=state_base_field)
+
+        post_data = {'offer_contract': self.offer_contract.pk,
+                     'email': 'mygmail@gmail.com',
+                     'postal_code': '84102',
+                     'first_name': 'Sunny',
+                     'last_name': 'Timmy',
+                     'campaign': self.campaign.code,
+                     'city': 'Salt Lake City',
+                     'state': 'Utah'
+                     }
+        direct_submit_response = self.c.post(direct_submit_url, post_data)
+        expected_response = {"lead_id": Lead.objects.last().pk,
+                             "successful": True,
+                             "transactions": []}
+        self.assertEqual(direct_submit_response.json(), expected_response)
+        self.buyer_contract.channels.remove(self.channel)
+        self.partner_contract.channel = None
+        self.buyer_contract.save()
+        self.partner_contract.save()

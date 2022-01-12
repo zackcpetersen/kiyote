@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from accounts import exceptions as account_exceptions
-from accounts.models import User, UserAvatar
+from accounts.models import User, UserAvatar, UserChangeLog
 from clients.api.serializers import BaseClientSerializer
 
 
@@ -33,3 +33,9 @@ class UserSerializer(serializers.ModelSerializer):
 
     def get_client_data(self, user):
         return BaseClientSerializer(user.client).data
+
+
+class UserChangeLogSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = UserChangeLog
+        fields = '__all__'

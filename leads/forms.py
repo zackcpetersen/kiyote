@@ -2,6 +2,7 @@ from django import forms
 from django.forms.utils import ErrorDict
 
 from buyers.models import Offer, OfferContract
+from deliveries.models import BaseDelivery
 from leads import constants as lead_constants
 from leads import models as lead_models
 from locations import constants as location_constants
@@ -33,6 +34,7 @@ class LeadDirectSubmissionForm(forms.Form):
         Returning instance ids instead of full instances so data can be serialized into JSON
         """
         return {
+            **self.data.dict(),
             **self.cleaned_data,
             'offer_contract': self.cleaned_data.get('offer_contract').id,
             'campaign': self.cleaned_data.get('campaign').code,
@@ -95,7 +97,7 @@ class RestartStagesForm(forms.Form):
 
 class ReasonMappingRegexPieceForm(forms.Form):
     reason = forms.ModelChoiceField(queryset=lead_models.Reason.objects.all())
-    delivery = forms.ModelChoiceField(queryset=lead_models.Deliveries.objects.all())
+    base_delivery = forms.ModelChoiceField(queryset=BaseDelivery.objects.all())
     regex = forms.JSONField()
 
     def clean(self):

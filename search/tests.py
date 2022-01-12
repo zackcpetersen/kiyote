@@ -8,7 +8,7 @@ from buyers.models import BuyerContract, Offer, OfferContract, BuyerGroup
 from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
 from contracts.models import ContractRelation, Tag, Vertical
-from deliveries.models import BuyerDelivery
+from deliveries.models import BuyerDelivery, BaseDelivery
 from forms import constants as form_constants
 from forms.models import BaseOptionField, BaseOption, \
     OptionField, Option, BaseTextField, TextField, Form
@@ -17,8 +17,10 @@ from locations.models import Location
 from neutron.utils import hash_obj
 from partners.models import Campaign, Channel, PartnerContract, \
     PricingTierGroup, PricingTier
+from products.constants import typeform_constants
 from products.models.core_models import *
 from products.models.education_models import *
+from search import models as search_models
 from search.api.serializers import CompleteOfferContentSerializer, SearchAPISerializer
 
 
@@ -40,12 +42,17 @@ class SearchAPITest(TenantTestCase):
             name='84105', code='84105', parent=self.city,
             scope=location_constants.SCOPE_POSTAL_CODE,
             world=self.world)
+        self.postal_code_84102 = Location.objects.create(
+            name='84102', code='84102', parent=self.city,
+            scope=location_constants.SCOPE_POSTAL_CODE,
+            world=self.world)
 
         self.client = ClientModel.objects.create(
             name='Powerlifting Gyms', slug='powerlifting-gym')
 
         self.channel = Channel.objects.create(name='my channel')
         self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
+        self.employment_vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EMPLOYMENT)
         self.buyer_contract = BuyerContract.objects.create(
             client=self.client, name='Utah Gyms', vertical=self.vertical, status=contract_constants.STATUS_ACTIVE)
         self.buyer_contract.geo.locations.add(self.postal_code)
@@ -199,6 +206,37 @@ class SearchAPITest(TenantTestCase):
             'offer_contract': [], 'product': []}
         self.assertEqual(offer_why_response.json().get('internal_exceptions'), expected)
 
+        # OfferWhy using only parent_search
+        parent_search = search_models.ParentSearch.objects.create(
+            vertical=self.vertical,
+            search_params=self.search_data,
+            campaign=self.campaign)
+        offer_why_response = self.c.get(offer_why_endpoint, {'parent_search':
+                                                                 search_models.ParentSearch.objects.last().pk})
+        expected_response = {'internal_offers': [{'id': self.offer_contract.pk,
+                                                  'name': self.offer_contract.name}],
+                             'internal_exceptions': expected,
+                             'external_offers': [],
+                             'external_exceptions': []}
+        self.assertEqual(offer_why_response.json(), expected_response)
+
+        # OfferWhy error testing
+        offer_why_response = self.c.get(offer_why_endpoint, {'parent_search':
+                                                                 '$'})
+        expected_response = 'parent_search must be an integer.'
+        self.assertEqual(offer_why_response.json(), expected_response)
+
+        offer_why_response = self.c.get(offer_why_endpoint, {'parent_search':
+                                                                 search_models.ParentSearch.objects.last().pk + 1})
+        expected_response = 'Invalid parent_search pk.'
+        self.assertEqual(offer_why_response.json(), expected_response)
+
+    def test_typeform_endpoint(self):
+        data = typeform_constants.EXAMPLE_TYPEFORM_REQUEST
+        data['form_response']['hidden']['campaign'] = self.campaign.code
+        response = self.c.post('/api/search/typeform/', data, content_type='application/json')
+        self.assertEqual(response.status_code, 200)
+
 
 class SearchFilteringTests(TenantTestCase):
     def setUp(self):
@@ -265,6 +303,15 @@ class SearchFilteringTests(TenantTestCase):
             offer_data={'product_id': self.product.id})
         self.offer = Offer.objects.get(name=self.offer_contract.name)
 
+        # This is for testing is_vendable on buyer_contract
+        self.buyer_contract_secondary = BuyerContract.objects.create(client=self.client, name='VASA Fitness',
+                                                                     status=contract_constants.STATUS_ACTIVE,
+                                                                     vertical=self.vertical
+                                                                     )
+        self.secondary_contract_relation = ContractRelation.objects.create(
+            suppressed=True, buyer_contract=self.buyer_contract_secondary,
+            partner_contract=self.partner_contract)
+
         # Create User
         self.user = User.objects.create_user(email='test_admin@gmail.com',
                                              first_name='admin',
@@ -302,7 +349,7 @@ class SearchFilteringTests(TenantTestCase):
 
     def test_sister_brands(self):
         data = copy.deepcopy(self.search_data)
-        data['exclude_sister_brands_by_offer_id'] = self.offer.pk
+        data['exclude_sister_brands_by_offer_id'] = [self.offer.pk]
 
         sister_brands_filtered_response = self.c.get('/api/search/', data)
 
@@ -369,6 +416,21 @@ class SearchFilteringTests(TenantTestCase):
         response = self.c.get(self.search_endpoint, data)
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json().get('work_type'), ['This field is required.'])
+
+    def test_is_vendable_exits_on_param(self):
+        # Directly Tests is Vendable for How it Returns exceptions
+        # Should exit on channel exception
+        vendable, exception = self.buyer_contract_secondary.is_vendable(self.search_data, self.postal_code,
+                                                                        self.partner_contract)
+        vendable_secondary, all_exceptions = self.buyer_contract_secondary.is_vendable(self.search_data,
+                                                                                       self.postal_code,
+                                                                                       self.partner_contract,
+                                                                                       exit_on_exception=False)
+        self.assertFalse(vendable and vendable_secondary)
+        self.assertEqual(all_exceptions[0].detail, exception[0].detail)
+
+        self.assertEqual(len(exception), 1)
+        self.assertEqual(len(all_exceptions), 2)
 
 
 class SearchFullTest(TenantTestCase):
@@ -779,9 +841,13 @@ class SearchCompleteOfferContentTest(TenantTestCase):
         # self.buyer_contract.caps = []
 
         # create buyer delivery (revenue_method)
-        self.buyer_delivery = BuyerDelivery.objects.create(
-            type='HttpPostDelivery', response_parser='Proton',
+        self.buyer_base_delivery = BaseDelivery.objects.create(
+            type='HttpPostDelivery',
             target='http://staging-web1.aws.nihosts.net:3000/api/v1/lead/submit/',
+        )
+        self.buyer_delivery = BuyerDelivery.objects.create(
+            response_parser='Proton',
+            base_delivery=self.buyer_base_delivery,
             buyer_contract=self.buyer_contract)
         self.buyer_contract.revenue_method = self.buyer_delivery
         self.buyer_contract.save()

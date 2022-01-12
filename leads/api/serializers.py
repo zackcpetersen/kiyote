@@ -63,6 +63,12 @@ class FormTransactionSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
+class ScoringTransactionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = lead_models.ScoringTransaction
+        fields = '__all__'
+
+
 class CapTransactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = lead_models.CapTransaction
@@ -88,7 +94,6 @@ class PingBackTransactionSerializer(serializers.ModelSerializer):
 
 
 class DeliveryTransactionSerializer(serializers.ModelSerializer):
-    delivery = DeliveryRelatedSerializer()
 
     class Meta:
         model = lead_models.DeliveryTransaction

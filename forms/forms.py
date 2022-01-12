@@ -64,28 +64,31 @@ class UsedBaseFieldForm(forms.Form):
             descendants = buyercontract.get_descendants(include_self=True)
             for contract in descendants:
                 for offer_contract in contract.offer_contracts.all():
-                    fields = [field.get_type_field.base_field.pk for field in offer_contract.form.fields.all() if
-                              offer_contract.form]
+                    fields = self.format_base_field_pks(offer_contract.form.fields.all())
                     self.append_fields(offer_contract, fields)
         elif hasattr(form, 'offercontract'):
             contracts = form.offercontract.parent.get_ancestors(include_self=True)
-            fields = [field.get_type_field.base_field.pk for field in form.fields.all()]
+            fields = self.format_base_field_pks(form.fields.all())
             self.append_fields(form.offercontract, fields)
         elif hasattr(form, 'apiintegrationcontract'):
             contracts = []
-            fields = [field.get_type_field.base_field.pk for field in form.fields.all()]
+            fields = self.format_base_field_pks(form.fields.all())
             self.append_fields(form.apiintegrationcontract, fields)
         elif hasattr(form, 'vertical'):
             contracts = []
-            fields = [field.get_type_field.base_field.pk for field in form.fields.all()]
+            fields = self.format_base_field_pks(form.fields.all())
             self.append_fields(form.vertical, fields)
         else:
             raise form_exceptions.VerticalOrApiOrBuyerOrOfferContractRequiredException(form)
 
         for contract in contracts:
             if contract.form.fields.exists():
-                fields = [field.get_type_field.base_field.pk for field in contract.form.fields.all()]
+                fields = self.format_base_field_pks(contract.form.fields.all())
                 self.append_fields(contract, fields)
+
+    @staticmethod
+    def format_base_field_pks(fields):
+        return [field.get_type_field.base_field.pk for field in fields if field.get_type_field.base_field]
 
     def append_fields(self, contract, fields):
         if contract not in [data.get('contract') for data in self.cleaned_data['used_fields']]:

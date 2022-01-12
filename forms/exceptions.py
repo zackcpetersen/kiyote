@@ -27,3 +27,28 @@ class FieldDoesNotExistException(APIException):
 
     def __init__(self, value):
         self.detail = '{} is not a valid option'.format(value)
+
+
+class OptionFieldWeightException(APIException):
+    status_code = 400
+
+    def __init__(self, total_weight):
+        max_weight = 1 - total_weight
+        self.detail = {
+            'weight': 'Please select a lower weight - total weight for all option fields (including inherited) '
+                      'must not exceed 1. The max weight this field can be is {}'.format(max_weight)
+        }
+
+
+class OptionScoreException(APIException):
+    status_code = 400
+
+    def __init__(self, total_score):
+        max_score = 100 - total_score
+        self.detail = 'Please select a lower score - total score for all options must not ' \
+                      'exceed 100. The max score this option can be is {}'.format(max_score)
+
+
+class MultiSelectRadioException(APIException):
+    status_code = 409
+    default_detail = 'OptionFields with type "Radio" cannot be multi-select. Please choose "Select" instead'
