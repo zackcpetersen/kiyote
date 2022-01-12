@@ -1043,4 +1043,3 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
         boolean_error_message = {"detail": "Name for BaseField {} cannot be changed since name_mutable is false."
             .format(self.base_boolean_field.pk)}
         self.assertEqual(boolean_response.json(), boolean_error_message)
-        
