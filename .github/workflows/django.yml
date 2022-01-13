@@ -2,7 +2,7 @@ name: Test Django
 
 on:
   push:
-    branches: [ master, docker ]  # todo test dev
+    branches: [ master, dev ]
 
 jobs:
   build:
