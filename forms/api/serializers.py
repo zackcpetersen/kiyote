@@ -116,7 +116,7 @@ class FormSerializer(BaseFormSerializer):
 class BaseHiddenFieldSerializer(serializers.ModelSerializer):
     class Meta:
         model = form_models.BaseHiddenField
-        fields = '__all__'
+        exclude = ['created_at', 'updated_at']
 
 
 class BaseOptionSerializer(serializers.ModelSerializer):
@@ -138,19 +138,19 @@ class BaseOptionFieldSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = form_models.BaseOptionField
-        fields = '__all__'
+        exclude = ['created_at', 'updated_at']
 
 
 class BaseTextFieldSerializer(serializers.ModelSerializer):
     class Meta:
         model = form_models.BaseTextField
-        fields = '__all__'
+        exclude = ['created_at', 'updated_at']
 
 
 class BaseBooleanFieldSerializer(serializers.ModelSerializer):
     class Meta:
         model = form_models.BaseBooleanField
-        fields = '__all__'
+        exclude = ['created_at', 'updated_at']
 
 
 class TextFieldBaseSerializer(serializers.ModelSerializer):
@@ -159,7 +159,7 @@ class TextFieldBaseSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = form_models.TextField
-        exclude = [ 'form']
+        exclude = [ 'form' ]
 
 
 class TextFieldSerializer(TextFieldBaseSerializer):
@@ -218,6 +218,7 @@ class OptionFieldSerializer(OptionFieldBaseSerializer):
     options = OptionGetSerializer(many=True, read_only=True)
     inactive_options = serializers.ReadOnlyField()
     contract = serializers.ReadOnlyField()
+    base_field = BaseOptionFieldSerializer(read_only=True)
 
     class Meta:
         model = form_models.OptionField
@@ -233,10 +234,11 @@ class OptionFieldSerializer(OptionFieldBaseSerializer):
 
 class BooleanFieldBaseSerializer(serializers.ModelSerializer):
     mapping = serializers.CharField(required=False)
+    base_field = BaseBooleanFieldSerializer(read_only=True)
 
     class Meta:
         model = form_models.BooleanField
-        exclude = [ 'form', 'base_field', 'additional_form_content' ]
+        exclude = [ 'form', 'additional_form_content' ]
 
 
 class BooleanFieldSerializer(BooleanFieldBaseSerializer):
