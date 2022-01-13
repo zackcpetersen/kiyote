@@ -1,5 +1,6 @@
 import datetime
 
+from django.db.models import QuerySet
 from rest_framework import serializers
 
 from buyers.models import BuyerContract, OfferContract
@@ -318,11 +319,15 @@ class UsedBaseFieldSerializer(serializers.Serializer):
 
 class BulkUpdateParent():
     def update_fields(self, serializer, field_type, data):
-        # need to add id to data for the next iteration
-        data['id'] = field_type.pk
-        model = field_type.__class__
-        field_instance = model.objects.filter(pk=field_type.pk)
+        if isinstance(field_type, QuerySet):
+            field_instance = field_type
+        else:
+            model = field_type.__class__
+            field_instance = model.objects.filter(pk=field_type.pk)
         field_instance.update(**serializer.validated_data)
+        # need to add id to data for the next iteration
+        data['id'] = field_instance.first().pk
+
 
 class FormFieldsBulkUpdateCleaningSerializer(serializers.Serializer, BulkUpdateParent):
     def get_type_field(self, field):
@@ -359,12 +364,12 @@ class OptionBulkUpdateSerializer(serializers.Serializer, BulkUpdateParent):
         option_id = data.pop('id')
         if data:
             option = form_models.Option.objects.filter(pk=option_id)
-            serializer = OptionBulkUpdateBaseSerializer(data=data)
+            validation_serializer = OptionBulkUpdateBaseSerializer(data=data)
             data['id'] = option_id
-            if serializer.is_valid():
-                option.update(**serializer.validated_data)
+            if validation_serializer.is_valid():
+                self.update_fields(validation_serializer, option, data)
                 return OptionGetSerializer(option.first()).data
-            raise serializers.ValidationError(serializer.errors)
+            raise serializers.ValidationError(validation_serializer.errors)
         return {'error': 'Pass at least one attribute to update.'}
 
 
@@ -373,10 +378,9 @@ class BaseOptionBulkUpdateSerializer(serializers.Serializer, BulkUpdateParent):
         base_option_id = data.pop('id')
         if data:
             base_option = form_models.BaseOption.objects.filter(pk=base_option_id)
-            serializer = BaseOptionCleaningSerializer(data=data)
-            data['id'] = base_option_id
-            if serializer.is_valid():
-                base_option.update(**serializer.validated_data)
+            validation_serializer = BaseOptionCleaningSerializer(data=data)
+            if validation_serializer.is_valid():
+                self.update_fields(validation_serializer, base_option, data)
                 return BaseOptionSerializer(base_option.first()).data
-            raise serializers.ValidationError(serializer.errors)
+            raise serializers.ValidationError(validation_serializer.errors)
         return {'error': 'Pass at least one attribute to update.'}
