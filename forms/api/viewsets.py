@@ -275,3 +275,14 @@ class OptionBulkUpdateView(views.APIView):
             data = serializer.validated_data
             return Response(status=200, data=data)
         return Response(status=400, data=serializer.errors)
+
+
+class BaseOptionBulkUpdateView(views.APIView):
+    permission_classes = [IsAdmin]
+
+    def post(self, request):
+        serializer = form_serializers.BaseOptionBulkUpdateSerializer(data=request.data, many=True)
+        if serializer.is_valid():
+            data = serializer.validated_data
+            return Response(status=200, data=data)
+        return Response(status=400, data=serializer.errors)

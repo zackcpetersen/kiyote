@@ -28,5 +28,6 @@ urlpatterns = [
     path('used-base-fields/', form_views.UsedBaseFieldView.as_view()),
     path('bulk-option-create/', form_views.BulkCreateOptionsView.as_view()),
     path('form-fields-bulk-update/', form_views.FormFieldsBulkUpdateView.as_view()),
-    path('option-bulk-update/', form_views.OptionBulkUpdateView.as_view())
+    path('option-bulk-update/', form_views.OptionBulkUpdateView.as_view()),
+    path('base-option-bulk-update/', form_views.BaseOptionBulkUpdateView.as_view())
 ]

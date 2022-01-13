@@ -124,6 +124,14 @@ class BaseOptionSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
+class BaseOptionCleaningSerializer(serializers.ModelSerializer):
+    field = serializers.ReadOnlyField()
+
+    class Meta:
+        model = form_models.BaseOption
+        fields = '__all__'
+
+
 class BaseOptionFieldSerializer(serializers.ModelSerializer):
     base_options = BaseOptionSerializer(many=True, read_only=True)
 
@@ -308,48 +316,45 @@ class UsedBaseFieldSerializer(serializers.Serializer):
             return ContractParentIdNameSerializer(data['contract']).data
 
 
-class FormFieldsBulkUpdateCleaningSerializer(serializers.Serializer):
+class BulkUpdateParent():
     def update_fields(self, serializer, field_type, data):
         # need to add id to data for the next iteration
-        data['id'] = field_type.id
-        for key, val in serializer.validated_data.items():
-            setattr(field_type, key, val)
-        field_type.save()
+        data['id'] = field_type.pk
+        model = field_type.__class__
+        field_instance = model.objects.filter(pk=field_type.pk)
+        field_instance.update(**serializer.validated_data)
+
+class FormFieldsBulkUpdateCleaningSerializer(serializers.Serializer, BulkUpdateParent):
+    def get_type_field(self, field):
+        if hasattr(field, 'textfield'):
+            return field.textfield, TextFieldBaseSerializer, \
+                   TextFieldSerializer
+        elif hasattr(field, 'optionfield'):
+            return field.optionfield, OptionFieldBaseSerializer, \
+                   OptionFieldSerializer
+        elif hasattr(field, 'booleanfield'):
+            return field.booleanfield, BooleanFieldBaseSerializer, \
+                   BooleanFieldSerializer
+        elif hasattr(field, 'hiddenfield'):
+            return field.hiddenfield, HiddenFieldBaseSerializer, \
+                   HiddenFieldSerializer
+        return None
 
     def to_internal_value(self, data):
         # serializers throw an error if passed id
         field_id = data.pop('id')
         if data:
             field = form_models.Field.objects.get(pk=field_id)
-            field_type = field.get_type_field
-            if isinstance(field_type, form_models.TextField):
-                serializer = TextFieldBaseSerializer(data=data)
-                if serializer.is_valid():
-                    self.update_fields(serializer, field_type, data)
-                    return TextFieldSerializer(field_type).data
-                raise serializers.ValidationError(serializer.errors)
-            elif isinstance(field_type, form_models.OptionField):
-                serializer = OptionFieldBaseSerializer(data=data)
-                if serializer.is_valid():
-                    self.update_fields(serializer, field_type, data)
-                    return OptionFieldSerializer(field_type).data
-                raise serializers.ValidationError(serializer.errors)
-            elif isinstance(field_type, form_models.BooleanField):
-                serializer = BooleanFieldBaseSerializer(data=data)
-                if serializer.is_valid():
-                    self.update_fields(serializer, field_type, data)
-                    return BooleanFieldSerializer(field_type).data
-                raise serializers.ValidationError(serializer.errors)
-            elif isinstance(field_type, form_models.HiddenField):
-                serializer = HiddenFieldBaseSerializer(data=data)
-                if serializer.is_valid():
-                    self.update_fields(serializer, field_type, data)
-                    return HiddenFieldSerializer(field_type).data
-                raise serializers.ValidationError(serializer.errors)
+            field_type, validation_serializer, return_serializer = self.get_type_field(field)
+            serializer = validation_serializer(data=data)
+            if serializer.is_valid():
+                self.update_fields(serializer, field_type, data)
+                return return_serializer(field_type).data
+            raise serializers.ValidationError(serializer.errors)
         return {'error': 'Pass at least one attribute to update.'}
 
 
-class OptionBulkUpdateSerializer(serializers.Serializer):
+class OptionBulkUpdateSerializer(serializers.Serializer, BulkUpdateParent):
     def to_internal_value(self, data):
         option_id = data.pop('id')
         if data:
@@ -359,5 +364,19 @@ class OptionBulkUpdateSerializer(serializers.Serializer):
             if serializer.is_valid():
                 option.update(**serializer.validated_data)
                 return OptionGetSerializer(option.first()).data
+            raise serializers.ValidationError(serializer.errors)
+        return {'error': 'Pass at least one attribute to update.'}
+
+
+class BaseOptionBulkUpdateSerializer(serializers.Serializer, BulkUpdateParent):
+    def to_internal_value(self, data):
+        base_option_id = data.pop('id')
+        if data:
+            base_option = form_models.BaseOption.objects.filter(pk=base_option_id)
+            serializer = BaseOptionCleaningSerializer(data=data)
+            data['id'] = base_option_id
+            if serializer.is_valid():
+                base_option.update(**serializer.validated_data)
+                return BaseOptionSerializer(base_option.first()).data
             raise serializers.ValidationError(serializer.errors)
         return {'error': 'Pass at least one attribute to update.'}
