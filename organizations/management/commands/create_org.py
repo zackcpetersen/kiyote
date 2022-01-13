@@ -14,6 +14,8 @@ class Command(BaseCommand):
             if settings.DEBUG:
                 Domain.objects.create(
                     domain='127.0.0.1', tenant=org, is_primary=True)
+                Domain.objects.create(
+                    domain='localhost', tenant=org)
             else:
                 Domain.objects.create(
                     domain='protonv2backend.neutroninteractive.com',

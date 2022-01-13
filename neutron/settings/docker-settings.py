@@ -1,24 +1,11 @@
-from neutron.settings.dev import *  # TODO update to base
+from neutron.settings.base import *  # TODO update to base
 
 SECRET_KEY = os.environ.get('SECRET_KEY')
-DEBUG = os.environ.get('DEBUG', False)
+DEBUG = eval(os.environ.get('DEBUG', 'False'))
 
 # 'DJANGO_ALLOWED_HOSTS' should be a single string of hosts with a space between each.
 # For example: 'DJANGO_ALLOWED_HOSTS=localhost 127.0.0.1 [::1]'
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", '127.0.0.1').split(" ")
-
-
-DATABASES = {
-    'default': {
-        'ENGINE': 'django_tenants.postgresql_backend',
-        'NAME': 'neutron',
-        'USER': 'neutron',
-        'PASSWORD': 'neutron',
-        'HOST': 'localhost',
-        'PORT': '5436'
-    }
-}
-
 
 DATABASES = {
     'default': {
@@ -30,3 +17,20 @@ DATABASES = {
         'PORT': os.environ.get('DB_PORT', '5436')
     }
 }
+
+CORS_ORIGIN_WHITELIST = [
+    'http://localhost:8080',
+    'http://0.0.0.0:8080'
+]
+
+INTERNAL_IPS = ['127.0.0.1']
+
+USE_ELASTIC = False
+
+# Email Settings
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_PORT = 587
+EMAIL_HOST_USER = 'dev@neutroninteractive.com'
+EMAIL_HOST_PASSWORD = 'p4c0t4c0'
+EMAIL_USE_TLS = True
+DEFAULT_FROM_EMAIL = 'dev@neutroninteractive.com'

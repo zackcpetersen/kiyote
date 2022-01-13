@@ -1,19 +1,19 @@
 version: '3.8'
 
 services:
-  web:
-    build:
-      context: ./
-      dockerfile: ./docker/Dockerfile.dev
-    command: python manage.py runserver 0.0.0.0:8000
-    volumes:
-      - ./:/usr/src/app
-    ports:
-      - '8000:8000'
-    env_file:
-      - ./docker/env/dev.env
-    networks:
-      - backend
+#  web:
+#    build:
+#      context: ./
+#      dockerfile: ./docker/Dockerfile.dev
+#    command: python manage.py runserver 0.0.0.0:8000
+#    volumes:
+#      - ./:/usr/src/app
+#    ports:
+#      - '8000:8000'
+#    env_file:
+#      - ./docker/env/dev.env
+#    networks:
+#      - backend
 
   postgresql:
     image: postgres:latest
@@ -26,14 +26,14 @@ services:
       - POSTGRES_PASSWORD=neutron
       - POSTGRES_DB=neutron
     networks:
-      - postgresql
+      - backend
 
   redis:
     image: redis:latest
     environment:
       - ALLOW_EMPTY_PASSWORD=yes
     ports:
-      - 6379:6379
+      - '6379:6379'
     volumes:
       - redis-data:/var/lib/redis/
     networks:
@@ -58,8 +58,8 @@ services:
     volumes:
       - elasticsearch-data:/var/lib/elasticsearch/data/
     ports:
-      - 9200:9200
-      - 9300:9300
+      - '9200:9200'
+      - '9300:9300'
 
   kibana:
     image: kibana:7.8.0
@@ -73,7 +73,7 @@ services:
     networks:
       - elasticsearch
     ports:
-      - 5601:5601
+      - '5601:5601'
     expose:
       - '5601'
 
@@ -89,7 +89,7 @@ services:
       - ./:/usr/src/app/neutron
     networks:
       - redis
-      - postgresql
+      - backend
     environment:
       - DEBUG=1
       - DJANGO_SETTINGS_MODULE=neutron.settings.docker
@@ -101,7 +101,7 @@ services:
 networks:
   elasticsearch:
   redis:
-  postgresql:
+  backend:
 
 volumes:
   postgres-data:
