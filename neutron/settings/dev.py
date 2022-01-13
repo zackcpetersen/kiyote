@@ -19,11 +19,11 @@ CORS_ORIGIN_WHITELIST = [
 DATABASES = {
     'default': {
         'ENGINE': 'django_tenants.postgresql_backend',
-        'NAME': 'neutron',
-        'USER': 'neutron',
-        'PASSWORD': 'neutron',
-        'HOST': 'localhost',
-        'PORT': '5436'
+        'NAME': os.environ.get('DB_NAME', 'neutron'),
+        'USER': os.environ.get('DB_USER', 'neutron'),
+        'PASSWORD': os.environ.get('DB_PASSWORD', 'neutron'),
+        'HOST': os.environ.get('DB_HOST', 'localhost'),
+        'PORT': os.environ.get('DB_PORT', '5436')
     }
 }
 
