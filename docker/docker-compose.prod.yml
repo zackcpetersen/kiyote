@@ -2,6 +2,7 @@ version: '3.8'
 
 services:
   web:
+    # TODO update to image not a build
     build:
       context: ./../
       dockerfile: ./docker/Dockerfile.prod

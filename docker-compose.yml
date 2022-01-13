@@ -2,6 +2,7 @@ version: '3.8'
 
 services:
 #  web:
+#    # TODO change this to dev image not a build
 #    build:
 #      context: ./
 #      dockerfile: ./docker/Dockerfile.dev
