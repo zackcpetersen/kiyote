@@ -26,10 +26,10 @@ class EmploymentLocation(ProductGroup):
 class EmploymentProduct(Product):
     work_type = models.CharField(max_length=255, choices=employment_constants.WORK_TYPE_OPTIONS)
 
-    def has_work_type(self, work_type):
-        if self.work_type == work_type:
+    def has_work_type(self, work_types):
+        if work_types and self.work_type in work_types:
             return True, []
-        return False, [ProductException(self, 'work_type', work_type)]
+        return False, [ProductException(self, 'work_type', work_types)]
 
     def is_vendable(self, data):
         has_work_type, work_type_exceptions = self.has_work_type(data.get('work_type'))

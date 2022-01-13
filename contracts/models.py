@@ -1,6 +1,7 @@
 from django.db import models
 from mptt.models import MPTTModel, TreeForeignKey
 
+from accounts.mixins import UserChangeLogMixin
 from caps.mixins import ContractCapsMixin
 from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
@@ -10,7 +11,7 @@ from forms.models import AdditionalFormContent, Form
 from neutron.mixins import TimestampMixin, DeletionProtectionMixin
 
 
-class Vertical(DeletionProtectionMixin, models.Model):
+class Vertical(DeletionProtectionMixin, UserChangeLogMixin, models.Model):
     name = models.CharField(max_length=255, unique=True,
                             choices=contract_constants.VERTICAL_CHOICES)
     form = models.OneToOneField(Form,
@@ -27,14 +28,14 @@ class Vertical(DeletionProtectionMixin, models.Model):
         super(Vertical, self).save(*args, **kwargs)
 
 
-class Tag(models.Model):
+class Tag(UserChangeLogMixin, models.Model):
     name = models.CharField(max_length=150)
 
     def __str__(self):
         return self.name
 
 
-class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledStartMixin, ContractCapsMixin,
+class Contract(TimestampMixin, DeletionProtectionMixin, UserChangeLogMixin, StatusMixin, ScheduledStartMixin, ContractCapsMixin,
                InheritedFieldsMixin, InheritedInjectedFieldsMixin, MPTTModel):
     client = models.ForeignKey('clients.Client', on_delete=models.PROTECT,
                                related_name='%(class)ss')
@@ -93,7 +94,7 @@ class Contract(TimestampMixin, DeletionProtectionMixin, StatusMixin, ScheduledSt
         return Tag.objects.filter(pk__in=contract_tags).distinct()
 
 
-class ContractRelation(ContractCapsMixin):
+class ContractRelation(UserChangeLogMixin, ContractCapsMixin):
     buyer_contract = models.ForeignKey('buyers.BuyerContract',
                                        null=True,
                                        blank=True,

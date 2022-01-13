@@ -1,5 +1,6 @@
 import base64
 import csv
+import datetime
 import string
 import random
 from itertools import zip_longest
@@ -55,3 +56,8 @@ def dict_to_query_dict(dictionary):
     query_dict = QueryDict('', mutable=True)
     query_dict.update(dictionary)
     return query_dict
+
+
+def datetime_converter(field):
+    if isinstance(field, datetime.datetime):
+        return field.__str__()
