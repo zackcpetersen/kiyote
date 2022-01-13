@@ -19,6 +19,10 @@ jobs:
           POSTGRES_PASSWORD: neutron
         ports:
           - 5432:5432
+      redis:
+        image: redis
+        ports:
+          - 6379:6379
 
     steps:
       - uses: actions/checkout@v2
@@ -37,8 +41,9 @@ jobs:
           DB_USER: neutron
           DB_PASSWORD: neutron
           DB_PORT: 5432
+        # TODO test all
         run: |
-          python manage.py test
+          python manage.py test leads
 
 #  build_docker:
 #
