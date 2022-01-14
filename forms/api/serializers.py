@@ -305,7 +305,7 @@ class BooleanFieldCleaningSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = form_models.BooleanField
-        fields = "__all__" 
+        fields = "__all__"
 
 
 class OptionCleaningSerializer(serializers.ModelSerializer):
