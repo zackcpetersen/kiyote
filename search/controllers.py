@@ -31,6 +31,7 @@ class SearchController:
 
     def search(self):
         self.parent_search = self.create_parent_search()
+        parent_search_id = self.parent_search.pk
         if self.use_db:
             self.internal_offers, exceptions = self.sift_contracts()
         else:
@@ -39,7 +40,7 @@ class SearchController:
             self.internal_offers, exceptions = self.find_internal_offers(parent_buyer_contracts)
         api_offers, api_exceptions = self.find_api_offers(self.parent_search)
         results = copy.deepcopy(integration_constants.API_STANDARDIZED_RESPONSE_TEMPLATE)
-        results['id'] = self.parent_search.pk
+        results['id'] = parent_search_id
         results['offers'].extend(self.internal_offers)
         results['offers'].extend(api_offers)
         serializer = search_serializers.SearchAPISerializer(results, lead_data=self.vertical_form.custom_clean())
