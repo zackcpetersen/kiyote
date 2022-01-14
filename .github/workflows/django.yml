@@ -1,13 +1,13 @@
-name: Build & Test Django
+name: Test Django & Build Docker Images
 
 on:
   push:
-    branches: [ master, dev ]
-  pull_request:
-    branches: [ master, dev ]
+    branches: [ master ]
+#  pull_request:
+#    branches: [ master, dev ]
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
 
     services:
@@ -41,15 +41,18 @@ jobs:
           DB_USER: neutron
           DB_PASSWORD: neutron
           DB_PORT: 5432
-        # TODO test all
         run: |
-          python manage.py test leads
+          python manage.py test
 
-#  build_docker:
-#
+#  build:
+#    needs: test
 #    runs-on: ubuntu-latest
 #
 #    steps:
 #    - uses: actions/checkout@v2
-#    - name: Build the Docker image
-#      run: docker build ./docker/ --file Dockerfile.dev --tag neutrondocker:$(date +%s) --tag neutrondocker:latest
+#    - name: Build Docker Dev Image
+#      run: docker build ./docker/ --file Dockerfile.dev --tag neutrondocker/protonv2_dev:$(date +%s) --tag neutrondocker/protonv2_dev:latest
+#    - name: Build Docker Prod Image
+#      run : docker build ./docker/ --file Dockerfile.prod --tag neutrondocker/protonv2:$(date +%s) --tag neutrondocker/protonv2:latest
+
+# TODO deploy to ECS
