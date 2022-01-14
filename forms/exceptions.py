@@ -52,3 +52,10 @@ class OptionScoreException(APIException):
 class MultiSelectRadioException(APIException):
     status_code = 409
     default_detail = 'OptionFields with type "Radio" cannot be multi-select. Please choose "Select" instead'
+
+
+class NameCannotBeChangedException(APIException):
+    status_code = 409
+
+    def __init__(self, value):
+        self.detail = 'Name for BaseField {} cannot be changed since name_mutable is false.'.format(value)
