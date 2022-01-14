@@ -23,6 +23,9 @@ CORS_ORIGIN_WHITELIST = [
     'http://0.0.0.0:8080'
 ]
 
+CELERY_BROKER_URL = os.environ.get('REDIS_HOST', 'redis://localhost:6379')
+CELERY_RESULT_BACKEND = os.environ.get('REDIS_HOST', 'redis://localhost:6379')
+
 INTERNAL_IPS = ['127.0.0.1']
 
 USE_ELASTIC = False
