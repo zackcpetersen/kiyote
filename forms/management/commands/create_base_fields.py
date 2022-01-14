@@ -9,6 +9,7 @@ from leads.forms import LeadDirectSubmissionForm
 from forms.management.commands.constants import BOOLEAN_FIELD_TYPES, OPTION_FIELD_TYPES, TEXT_FIELD_TYPES
 from search.forms import SearchForm
 
+
 class Command(BaseCommand):
     help = 'Creates BaseFields for SearchForm and LeadDirectSubmissionForm fields'
 
@@ -34,9 +35,9 @@ class Command(BaseCommand):
                                                          name_mutable=False)
             elif fields.get(field).__class__.__name__ in BOOLEAN_FIELD_TYPES:
                 form_models.BaseBooleanField.objects.create(name=field,
-                                                         label=fields.get(field).label,
-                                                         type='boolean',
-                                                         name_mutable=False)
+                                                            label=fields.get(field).label,
+                                                            type='boolean',
+                                                            name_mutable=False)
             elif fields.get(field).__class__.__name__ in OPTION_FIELD_TYPES:
                 form_models.BaseOptionField.objects.create(name=field,
                                                            label=fields.get(field).label,
