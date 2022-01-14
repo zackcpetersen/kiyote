@@ -985,15 +985,9 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
         hidden_field.refresh_from_db()
         boolean_field.refresh_from_db()
         expected_response1 = [{"id": text_field.pk,
+                               "contract": text_field.form.buyer_contract,
                                "mapping": text_field.mapping,
-                               "base_field": {"id": self.base_text_field.pk,
-                                              "name": self.base_text_field.name,
-                                              "label": self.base_text_field.label,
-                                              "description": self.base_text_field.description,
-                                              "required": self.base_text_field.required,
-                                              "override_id": self.base_text_field.override_id,
-                                              "type": self.base_text_field.type},
-                               "contract": self.buyer_contract.pk,
+                               "base_field": text_field.base_field.pk,
                                "type": text_field.type,
                                "label": text_field.label,
                                "order": text_field.order,
@@ -1001,20 +995,11 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
                                "required": text_field.required,
                                "form": self.buyer_contract.form.pk},
                               {"id": option_field.pk,
-                               "mapping": option_field.mapping,
                                "options": [],
                                "inactive_options": [],
                                "contract": self.buyer_contract.pk,
-                               "base_field": {"id": option_field.base_field.pk,
-                                              "base_options": [],
-                                              "name": option_field.base_field.name,
-                                              "label": option_field.base_field.label,
-                                              "description": option_field.base_field.description,
-                                              "required": option_field.base_field.required,
-                                              "override_id": option_field.base_field.override_id,
-                                              "type": option_field.base_field.type,
-                                              "weight": "0.00",
-                                              "multi_select": option_field.base_field.multi_select},
+                               "mapping": option_field.mapping,
+                               "base_field":  option_field.base_field.pk,
                                "label": option_field.label,
                                "order": option_field.order,
                                "deliver": option_field.deliver,
@@ -1025,13 +1010,7 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
                                "form": self.buyer_contract.form.pk},
                               {"id": hidden_field.pk,
                                "mapping": hidden_field.mapping,
-                               "base_field": {"id": hidden_field.base_field.pk,
-                                              "name": hidden_field.base_field.name,
-                                              "label": hidden_field.base_field.label,
-                                              "description": hidden_field.base_field.description,
-                                              "required": hidden_field.base_field.required,
-                                              "override_id": hidden_field.base_field.override_id,
-                                              "type": hidden_field.base_field.type},
+                               "base_field": hidden_field.base_field.pk,
                                "contract": self.buyer_contract.pk,
                                "type": hidden_field.type,
                                "deliver": hidden_field.deliver,
@@ -1040,13 +1019,7 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
                                "form": self.buyer_contract.form.pk},
                               {"id": boolean_field.pk,
                                "mapping": boolean_field.mapping,
-                               "base_field": {"id": boolean_field.base_field.pk,
-                                              "name": boolean_field.base_field.name,
-                                              "label": boolean_field.base_field.label,
-                                              "description": boolean_field.base_field.description,
-                                              "required": boolean_field.base_field.required,
-                                              "override_id": boolean_field.base_field.override_id,
-                                              "type": boolean_field.base_field.type},
+                               "base_field": boolean_field.base_field.pk,
                                "contract": self.buyer_contract.pk,
                                "label": boolean_field.label,
                                "order": boolean_field.order,
@@ -1063,39 +1036,39 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
 
     def test_option_bulk_update(self):
         # Create OptionField
-        self.option_field = form_models.OptionField.objects.create(label='Option Test Field 1',
+        option_field = form_models.OptionField.objects.create(label='Option Test Field 1',
                                                                    mapping='option-test-field-1',
                                                                    deliver=True,
                                                                    form=self.buyer_contract.form,
                                                                    base_field=self.base_option_field)
 
         # Create BaseOptions and Options
-        self.base_option_1 = form_models.BaseOption.objects.create(
+        base_option_1 = form_models.BaseOption.objects.create(
             field=self.base_option_field,
             label="Base Option 1",
             value="base-option-1",
             order=0)
-        self.base_option_2 = form_models.BaseOption.objects.create(
+        base_option_2 = form_models.BaseOption.objects.create(
             field=self.base_option_field,
             label="Base Option 2",
             value="base-option-2",
             order=1)
-        self.option_1 = form_models.Option.objects.create(
+        option_1 = form_models.Option.objects.create(
             order=0, label='1995', mapping='1995', scrub=True,
-            field=self.option_field, base_option=self.base_option_1)
-        self.option_2 = form_models.Option.objects.create(
+            field=option_field, base_option=base_option_1)
+        option_2 = form_models.Option.objects.create(
             order=1, label='1996', mapping='1996', scrub=False,
-            field=self.option_field, base_option=self.base_option_2)
+            field=option_field, base_option=base_option_2)
 
         url = '/api/option-bulk-update/'
-        test1 = [{"id": self.option_1.pk,
+        test1 = [{"id": option_1.pk,
                   "order": 2,
                   "label": "New Label",
                   "mapping": "Mew Mapping",
                   "scrub": False,
                   "hide": True,
                   "score": 35},
-                 {"id": self.option_2.pk,
+                 {"id": option_2.pk,
                   "order": 2,
                   "label": "New Label",
                   "mapping": "Mew Mapping",
@@ -1103,37 +1076,37 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
                   "hide": True,
                   "score": 35}]
         response1 = self.c.post(url, test1, content_type='application/json')
-        self.option_1.refresh_from_db()
-        self.option_2.refresh_from_db()
-        expected_response1 = [{"id": self.option_1.pk,
-                               "base_option": {"id": self.option_1.base_option.pk,
-                                               "label": self.option_1.base_option.label,
-                                               "value": self.option_1.base_option.value,
-                                               "order": self.option_1.base_option.order,
-                                               "score": self.option_1.base_option.score,
-                                               "field": self.option_1.base_option.field.pk},
-                               "order": self.option_1.order,
-                               "mapping": self.option_1.mapping,
-                               "label": self.option_1.label,
-                               "scrub": self.option_1.scrub,
-                               "hide": self.option_1.hide,
-                               "score": self.option_1.score,
-                               "field": self.option_1.field.pk},
-                              {"id": self.option_2.pk,
-                               "base_option": {"id": self.option_2.base_option.pk,
-                                               "label": self.option_2.base_option.label,
-                                               "value": self.option_2.base_option.value,
-                                               "order": self.option_2.base_option.order,
-                                               "score": self.option_2.base_option.score,
-                                               "field": self.option_2.base_option.field.pk},
-                               "order": self.option_2.order,
-                               "mapping": self.option_2.mapping,
-                               "label": self.option_2.label,
-                               "scrub": self.option_2.scrub,
-                               "hide": self.option_2.hide,
-                               "score": self.option_2.score,
-                               "field": self.option_2.field.pk}]
-        test2 = [{"id": self.option_1.pk}]
+        option_1.refresh_from_db()
+        option_2.refresh_from_db()
+        expected_response1 = [{"id": option_1.pk,
+                               "base_option": {"id": option_1.base_option.pk,
+                                               "label": option_1.base_option.label,
+                                               "value": option_1.base_option.value,
+                                               "order": option_1.base_option.order,
+                                               "score": option_1.base_option.score,
+                                               "field": option_1.base_option.field.pk},
+                               "order": option_1.order,
+                               "mapping": option_1.mapping,
+                               "label": option_1.label,
+                               "scrub": option_1.scrub,
+                               "hide": option_1.hide,
+                               "score": option_1.score,
+                               "field": option_1.field.pk},
+                              {"id": option_2.pk,
+                               "base_option": {"id": option_2.base_option.pk,
+                                               "label": option_2.base_option.label,
+                                               "value": option_2.base_option.value,
+                                               "order": option_2.base_option.order,
+                                               "score": option_2.base_option.score,
+                                               "field": option_2.base_option.field.pk},
+                               "order": option_2.order,
+                               "mapping": option_2.mapping,
+                               "label": option_2.label,
+                               "scrub": option_2.scrub,
+                               "hide": option_2.hide,
+                               "score": option_2.score,
+                               "field": option_2.field.pk}]
+        test2 = [{"id": option_1.pk}]
         response2 = self.c.post(url, test2, content_type='application/json')
         expected_response2 = [{"error": "Pass at least one attribute to update."}]
         self.assertEqual(response1.json(), expected_response1)
@@ -1141,43 +1114,43 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
 
     def test_base_option_bulk_update(self):
         # Create BaseOptions and Options
-        self.base_option_1 = form_models.BaseOption.objects.create(
+        base_option_1 = form_models.BaseOption.objects.create(
             field=self.base_option_field,
             label="Base Option 1",
             value="base-option-1",
             order=0)
-        self.base_option_2 = form_models.BaseOption.objects.create(
+        base_option_2 = form_models.BaseOption.objects.create(
             field=self.base_option_field,
             label="Base Option 2",
             value="base-option-2",
             order=1)
         url = '/api/base-option-bulk-update/'
-        test1 = [{"id": self.base_option_1.pk,
+        test1 = [{"id": base_option_1.pk,
                   "type": "select",
                   "weight": 0.75,
                   "multi_select": False,
                   "label": "Mew Label",
                   "required": True},
-                 {"id": self.base_option_2.pk,
+                 {"id": base_option_2.pk,
                   "label": "Miaow",
                   "type": "select",
                   "required": False}]
         response1 = self.c.post(url, test1, content_type='application/json')
-        self.base_option_1.refresh_from_db()
-        self.base_option_2.refresh_from_db()
-        expected_response1 = [{"id": self.base_option_1.pk,
-                               "label": self.base_option_1.label,
-                               "value": self.base_option_1.value,
-                               "order": self.base_option_1.order,
-                               "score": self.base_option_1.score,
-                               "field": self.base_option_1.field.pk},
-                              {"id": self.base_option_2.pk,
-                               "label": self.base_option_2.label,
-                               "value": self.base_option_2.value,
-                               "order": self.base_option_2.order,
-                               "score": self.base_option_2.score,
-                               "field": self.base_option_2.field.pk}]
-        test2 = [{"id": self.base_option_1.pk}]
+        base_option_1.refresh_from_db()
+        base_option_2.refresh_from_db()
+        expected_response1 = [{"id": base_option_1.pk,
+                               "label": base_option_1.label,
+                               "value": base_option_1.value,
+                               "order": base_option_1.order,
+                               "score": base_option_1.score,
+                               "field": base_option_1.field.pk},
+                              {"id": base_option_2.pk,
+                               "label": base_option_2.label,
+                               "value": base_option_2.value,
+                               "order": base_option_2.order,
+                               "score": base_option_2.score,
+                               "field": base_option_2.field.pk}]
+        test2 = [{"id": base_option_1.pk}]
         response2 = self.c.post(url, test2, content_type='application/json')
         expected_response2 = [{"error": "Pass at least one attribute to update."}]
         self.assertEqual(response1.json(), expected_response1)
