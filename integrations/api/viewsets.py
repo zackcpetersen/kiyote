@@ -12,6 +12,7 @@ from integrations.forms import ApiIntegrationContractCapsForm, ApiIntegrationCon
     ApiIntegrationContractOrderForm
 from integrations import models as api_models
 from integrations.response_parsers import INTEGRATION_RESPONSE_PARSERS
+from neutron.views import ConstantsApiView
 
 
 class LeadHoopIntegrationViewSet(viewsets.ModelViewSet):
@@ -113,7 +114,6 @@ class BulkUpdateApiIntegrationContractOrder(views.APIView):
         return Response(status=200, data=serializer.data)
 
 
-class IntegrationResponseParserView(views.APIView):
+class IntegrationResponseParserView(ConstantsApiView):
     def get(self, request):
-        data = [{'name': parser[1], 'value': parser[0]} for parser in INTEGRATION_RESPONSE_PARSERS]
-        return Response(status=200, data=data)
+        return self.format_constants(INTEGRATION_RESPONSE_PARSERS)
