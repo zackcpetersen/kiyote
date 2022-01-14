@@ -356,6 +356,7 @@ class FormFieldsBulkUpdateCleaningSerializer(serializers.Serializer, BulkUpdateP
             serializer = validation_serializer(data=data)
             if serializer.is_valid():
                 self.update_fields(serializer, field_type, data)
+                field_type.refresh_from_db()
                 return return_serializer(field_type).data
             raise serializers.ValidationError(serializer.errors)
         return {'error': 'Pass at least one attribute to update.'}

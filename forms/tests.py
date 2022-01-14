@@ -606,6 +606,8 @@ class DuplicateFieldExceptionTest(TenantTestCase):
 
 class AddDeleteFormFieldsBulkTest(TenantTestCase):
     def setUp(self):
+        self.maxDiff = None
+
         # Create Clients
         self.client = Client.objects.create(
             name='Regular Client', slug='regular')
@@ -645,6 +647,12 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
             label='Option Field 1',
             description='Option Field 1',
             type=constants.FIELD_TYPE_SELECT)
+        self.base_option_field_secondary = form_models.BaseOptionField.objects.create(
+            name='option-field-2',
+            label='Option Field 2',
+            description='Option Field 2',
+            type=constants.FIELD_TYPE_SELECT
+        )
         self.base_text_field = form_models.BaseTextField.objects.create(
             name='text-field-1',
             label='Text Field 1',
@@ -922,6 +930,10 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
         self.assertEqual(offer_inherited_forms, offer_form_json['inherited_forms'])
 
     def test_form_fields_bulk_update(self):
+        base_option_field = form_models.BaseOptionField.objects.create(name='option_field',
+                                                                       label='Option Field 1',
+                                                                       description='Option Field 1',
+                                                                       type=constants.FIELD_TYPE_SELECT)
         text_field = form_models.TextField.objects.create(label='Bulk Update Text',
                                                           mapping='bulk-update-text',
                                                           deliver=True,
@@ -929,7 +941,7 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
                                                           base_field=self.base_text_field,
                                                           required=True)
         option_field = form_models.OptionField.objects.create(form=self.buyer_contract.form,
-                                                              base_field=self.base_option_field,
+                                                              base_field=base_option_field,
                                                               label='Bulk Update Option',
                                                               mapping='bulk-update-option',
                                                               deliver=True,
@@ -1002,9 +1014,9 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
                                               "override_id": option_field.base_field.override_id,
                                               "type": option_field.base_field.type,
                                               "weight": "0.00",
-                                              "multiselect": option_field.base_field.multi_select},
+                                              "multi_select": option_field.base_field.multi_select},
                                "label": option_field.label,
-                               "order": 3,
+                               "order": option_field.order,
                                "deliver": option_field.deliver,
                                "type": option_field.type,
                                "required": option_field.required,
@@ -1043,9 +1055,130 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
                                "required": boolean_field.required,
                                "form": self.buyer_contract.form.pk,
                                "additional_form_content": boolean_field.additional_form_content}]
-        test2 = [{"id": 1}]
+        test2 = [{"id": text_field.pk}]
         response2 = self.c.post(url, test2, content_type='application/json')
-        expected_response2 = [{"label": "pinku"}]
-        response1 = self.c.post(url, test1, content_type='application/json')
+        expected_response2 = [{"error": "Pass at least one attribute to update."}]
         self.assertEqual(response1.json(), expected_response1)
-        # self.assertEqual(response2.json(), expected_response2)
+        self.assertEqual(response2.json(), expected_response2)
+
+    def test_option_bulk_update(self):
+        # Create OptionField
+        self.option_field = form_models.OptionField.objects.create(label='Option Test Field 1',
+                                                                   mapping='option-test-field-1',
+                                                                   deliver=True,
+                                                                   form=self.buyer_contract.form,
+                                                                   base_field=self.base_option_field)
+
+        # Create BaseOptions and Options
+        self.base_option_1 = form_models.BaseOption.objects.create(
+            field=self.base_option_field,
+            label="Base Option 1",
+            value="base-option-1",
+            order=0)
+        self.base_option_2 = form_models.BaseOption.objects.create(
+            field=self.base_option_field,
+            label="Base Option 2",
+            value="base-option-2",
+            order=1)
+        self.option_1 = form_models.Option.objects.create(
+            order=0, label='1995', mapping='1995', scrub=True,
+            field=self.option_field, base_option=self.base_option_1)
+        self.option_2 = form_models.Option.objects.create(
+            order=1, label='1996', mapping='1996', scrub=False,
+            field=self.option_field, base_option=self.base_option_2)
+
+        url = '/api/option-bulk-update/'
+        test1 = [{"id": self.option_1.pk,
+                  "order": 2,
+                  "label": "New Label",
+                  "mapping": "Mew Mapping",
+                  "scrub": False,
+                  "hide": True,
+                  "score": 35},
+                 {"id": self.option_2.pk,
+                  "order": 2,
+                  "label": "New Label",
+                  "mapping": "Mew Mapping",
+                  "scrub": False,
+                  "hide": True,
+                  "score": 35}]
+        response1 = self.c.post(url, test1, content_type='application/json')
+        self.option_1.refresh_from_db()
+        self.option_2.refresh_from_db()
+        expected_response1 = [{"id": self.option_1.pk,
+                               "base_option": {"id": self.option_1.base_option.pk,
+                                               "label": self.option_1.base_option.label,
+                                               "value": self.option_1.base_option.value,
+                                               "order": self.option_1.base_option.order,
+                                               "score": self.option_1.base_option.score,
+                                               "field": self.option_1.base_option.field.pk},
+                               "order": self.option_1.order,
+                               "mapping": self.option_1.mapping,
+                               "label": self.option_1.label,
+                               "scrub": self.option_1.scrub,
+                               "hide": self.option_1.hide,
+                               "score": self.option_1.score,
+                               "field": self.option_1.field.pk},
+                              {"id": self.option_2.pk,
+                               "base_option": {"id": self.option_2.base_option.pk,
+                                               "label": self.option_2.base_option.label,
+                                               "value": self.option_2.base_option.value,
+                                               "order": self.option_2.base_option.order,
+                                               "score": self.option_2.base_option.score,
+                                               "field": self.option_2.base_option.field.pk},
+                               "order": self.option_2.order,
+                               "mapping": self.option_2.mapping,
+                               "label": self.option_2.label,
+                               "scrub": self.option_2.scrub,
+                               "hide": self.option_2.hide,
+                               "score": self.option_2.score,
+                               "field": self.option_2.field.pk}]
+        test2 = [{"id": self.option_1.pk}]
+        response2 = self.c.post(url, test2, content_type='application/json')
+        expected_response2 = [{"error": "Pass at least one attribute to update."}]
+        self.assertEqual(response1.json(), expected_response1)
+        self.assertEqual(response2.json(), expected_response2)
+
+    def test_base_option_bulk_update(self):
+        # Create BaseOptions and Options
+        self.base_option_1 = form_models.BaseOption.objects.create(
+            field=self.base_option_field,
+            label="Base Option 1",
+            value="base-option-1",
+            order=0)
+        self.base_option_2 = form_models.BaseOption.objects.create(
+            field=self.base_option_field,
+            label="Base Option 2",
+            value="base-option-2",
+            order=1)
+        url = '/api/base-option-bulk-update/'
+        test1 = [{"id": self.base_option_1.pk,
+                  "type": "select",
+                  "weight": 0.75,
+                  "multi_select": False,
+                  "label": "Mew Label",
+                  "required": True},
+                 {"id": self.base_option_2.pk,
+                  "label": "Miaow",
+                  "type": "select",
+                  "required": False}]
+        response1 = self.c.post(url, test1, content_type='application/json')
+        self.base_option_1.refresh_from_db()
+        self.base_option_2.refresh_from_db()
+        expected_response1 = [{"id": self.base_option_1.pk,
+                               "label": self.base_option_1.label,
+                               "value": self.base_option_1.value,
+                               "order": self.base_option_1.order,
+                               "score": self.base_option_1.score,
+                               "field": self.base_option_1.field.pk},
+                              {"id": self.base_option_2.pk,
+                               "label": self.base_option_2.label,
+                               "value": self.base_option_2.value,
+                               "order": self.base_option_2.order,
+                               "score": self.base_option_2.score,
+                               "field": self.base_option_2.field.pk}]
+        test2 = [{"id": self.base_option_1.pk}]
+        response2 = self.c.post(url, test2, content_type='application/json')
+        expected_response2 = [{"error": "Pass at least one attribute to update."}]
+        self.assertEqual(response1.json(), expected_response1)
+        self.assertEqual(response2.json(), expected_response2)
