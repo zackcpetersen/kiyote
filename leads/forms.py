@@ -1,5 +1,6 @@
 from django import forms
 from django.forms.utils import ErrorDict
+from django.http import QueryDict
 
 from buyers.models import Offer, OfferContract
 from deliveries.models import BaseDelivery
@@ -30,8 +31,9 @@ class LeadDirectSubmissionForm(forms.Form):
         """
         Returning instance ids instead of full instances so data can be serialized into JSON
         """
+        raw_data = self.data.dict() if isinstance(self.data, QueryDict) else self.data
         return {
-            **self.data.dict(),
+            **raw_data,
             **self.cleaned_data,
             'offer_contract': self.cleaned_data.get('offer_contract').id,
             'campaign': self.cleaned_data.get('campaign').code,
