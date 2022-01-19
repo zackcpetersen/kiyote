@@ -11,6 +11,7 @@ from buyers.models import BuyerContract
 from contracts import constants as contract_constants
 from neutron.controllers.email_controller import EmailController
 from neutron.utils import dict_to_query_dict
+from organizations.utils import is_tenant_paused
 from search.api import serializers as search_serializers
 from search.controllers import SearchController, TypeFormMappingController
 from search.forms import CompleteOfferContentForm, SearchForm
@@ -23,6 +24,8 @@ from search.forms import EducationOfferWhyForm, EmploymentOfferWhyForm, SearchEd
 
 class SearchView(views.APIView):
     def get(self, request):
+        if is_tenant_paused(request):
+            return is_tenant_paused(request)
         form = SearchForm(data=request.GET)
         if form.is_valid():
             # https://slimwiki.com/neutron-interactive/adding-a-vertical-to-protonv2
@@ -150,6 +153,8 @@ class TypeFormBaseView(SerializeExceptions, views.APIView):
 
 class TypeformSubmitView(TypeFormBaseView):
     def post(self, request):
+        if is_tenant_paused(request):
+            return is_tenant_paused(request)
         mapping_controller = self.map_fields(request)
         form = SearchEmploymentForm(mapping_controller.mapped_data)
         if form.is_valid():

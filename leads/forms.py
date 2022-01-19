@@ -13,11 +13,14 @@ from search.models import ParentSearch
 
 
 class LeadDirectSubmissionForm(forms.Form):
-    offer_contract = forms.ModelChoiceField(queryset=OfferContract.objects.all())
-    campaign = forms.ModelChoiceField(queryset=Campaign.objects.all(), to_field_name='code')
-    email = forms.EmailField()
+    offer_contract = forms.ModelChoiceField(queryset=OfferContract.objects.all(),
+                                            label='Offer Contract')
+    campaign = forms.ModelChoiceField(queryset=Campaign.objects.all(),
+                                      to_field_name='code', label='Campaign')
+    email = forms.EmailField(label='Email')
     postal_code = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(
-        scope=location_constants.SCOPE_POSTAL_CODE), to_field_name='code')
+        scope=location_constants.SCOPE_POSTAL_CODE), to_field_name='code',
+        label='Postal Code')
 
     def clean_offer_contract(self):
         offer_contract = self.cleaned_data.get('offer_contract')

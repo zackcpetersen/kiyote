@@ -9,6 +9,7 @@ class Organization(TimestampMixin, TenantMixin):
         max_length=255, blank=False, db_index=True,
         verbose_name="Organization Name")
     slug = models.SlugField(db_index=True)
+    paused = models.BooleanField(default=False)
 
     def __str__(self):
         return 'Organization: {}'.format(self.name)
