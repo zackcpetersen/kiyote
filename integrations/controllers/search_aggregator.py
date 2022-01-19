@@ -23,7 +23,7 @@ class SearchAggregator:
                 controller = integration_contract.apiintegration.integration_type.controller
                 search_fields = self.get_search_fields(integration_contract)
                 process = threading.Thread(
-                    target=self.handle_controller,
+                    target=self.handle_controller,\
                     args=(integration_contract, controller, search_fields))
                 process.start()
                 self.threads.append(process)
