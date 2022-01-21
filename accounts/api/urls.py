@@ -10,6 +10,7 @@ urlpatterns = [
     path('current-user/', account_views.CurrentUserView.as_view()),
     path('reset-password/', account_views.UserResetPasswordView.as_view()),
     path('forgot-password/', account_views.UserForgotPasswordView.as_view()),
+    path('user-change-log/', account_views.UserChangeLogView.as_view())
 ]
 
 router.register(r'users', account_views.UserViewSet)

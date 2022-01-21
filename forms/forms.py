@@ -101,3 +101,4 @@ class UsedBaseFieldForm(forms.Form):
 class BulkOptionCreateForm(forms.Form):
     base_field = forms.ModelChoiceField(queryset=BaseOptionField.objects.all())
     csv_file = forms.FileField()
+

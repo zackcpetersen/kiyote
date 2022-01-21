@@ -8,7 +8,8 @@ from django_tenants.test.client import TenantClient
 from django.test import override_settings
 
 from accounts.api.serializers import UserSerializer
-from accounts.models import User
+from accounts.constants import UPDATE, DELETE, CREATE
+from accounts.models import User, UserChangeLog
 from clients.models import Client
 
 
@@ -29,6 +30,10 @@ class AccountsTests(TenantTestCase):
         self.reset_pass_url = '/api/reset-password/'
         self.forgot_pass_url = '/api/forgot-password/'
         self.user_avatar_url = '/api/user-avatars/'
+
+        # Urls for Change Log Testing
+        self.buyer_group_url = '/api/buyer-groups/'
+        self.change_log_url = '/api/user-change-log/'
 
     def test_current_user_endpoint(self):
         get_resp = self.c.get(self.current_user_url)
@@ -158,6 +163,70 @@ class AccountsTests(TenantTestCase):
         correct_permission_response = self.c.patch('{}{}/'.format(self.user_avatar_url, self.org_user.user_avatar.id),
                                                    patch_data, content_type="application/json")
         self.assertEqual(correct_permission_response.json()['alt'], patch_data['alt'])
+
+    def test_user_change_log(self):
+        # Should Create a Create Log
+        self.c.post(self.buyer_group_url, {"name": "suhsuhsuh nerdninja extra swag"})
+        change_log_response = self.c.get(self.change_log_url).json()
+        first_log = UserChangeLog.objects.first()
+        expected_change_log = [
+            {
+                'id': first_log.id,
+                'created_at': change_log_response[0]['created_at'],
+                'action': CREATE,
+                'model_name': first_log.model_name,
+                'instance_id': first_log.instance_id,
+                'old_data': first_log.old_data,
+                'new_data': first_log.new_data,
+                'user': self.org_user.id
+            }
+        ]
+        self.assertEqual(expected_change_log, change_log_response)
+
+        # Should create an Update Log
+        patch_data = {"name": "changing name"}
+        self.c.patch('{}{}/'.format(self.buyer_group_url, first_log.id),
+                                      content_type='application/json', data=patch_data)
+        update_change_log = self.c.get(self.change_log_url, {
+            "instance_id": first_log.instance_id,
+            "model_name": "BuyerGroup",
+            "user": self.org_user.id,
+            "action": UPDATE
+        }).json()
+        second_log = UserChangeLog.objects.get(id=update_change_log[0]['id'])
+        expected_update_log = [
+            {
+                'id': update_change_log[0]['id'],
+                'created_at': update_change_log[0]['created_at'],
+                'action': UPDATE,
+                'model_name': 'BuyerGroup',
+                'instance_id': first_log.instance_id,
+                'old_data': second_log.old_data,
+                'new_data': second_log.new_data,
+                'user': self.org_user.id
+            }
+        ]
+        self.assertEqual(expected_update_log, update_change_log)
+
+        # Should create a Delete Log
+        self.c.delete('{}{}/'.format(self.buyer_group_url, first_log.id))
+        deleted_change = UserChangeLog.objects.last()
+        delete_change_log = self.c.get(self.change_log_url, {"action": DELETE}).json()
+        expected_delete_log = [
+            {
+                'id': deleted_change.id,
+                'created_at': delete_change_log[0]['created_at'],
+                'action': DELETE,
+                'model_name': 'BuyerGroup',
+                'instance_id': first_log.instance_id,
+                'old_data': delete_change_log[0]['old_data'],
+                'new_data': None,
+                'user': self.org_user.id
+            }
+        ]
+        self.assertEqual(expected_delete_log, delete_change_log)
+
+
 
 
 def tearDownModule():

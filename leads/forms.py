@@ -1,5 +1,6 @@
 from django import forms
 from django.forms.utils import ErrorDict
+from django.http import QueryDict
 
 from buyers.models import Offer, OfferContract
 from deliveries.models import BaseDelivery
@@ -12,11 +13,14 @@ from search.models import ParentSearch
 
 
 class LeadDirectSubmissionForm(forms.Form):
-    offer_contract = forms.ModelChoiceField(queryset=OfferContract.objects.all())
-    campaign = forms.ModelChoiceField(queryset=Campaign.objects.all(), to_field_name='code')
-    email = forms.EmailField()
+    offer_contract = forms.ModelChoiceField(queryset=OfferContract.objects.all(),
+                                            label='Offer Contract')
+    campaign = forms.ModelChoiceField(queryset=Campaign.objects.all(),
+                                      to_field_name='code', label='Campaign')
+    email = forms.EmailField(label='Email')
     postal_code = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(
-        scope=location_constants.SCOPE_POSTAL_CODE), to_field_name='code')
+        scope=location_constants.SCOPE_POSTAL_CODE), to_field_name='code',
+        label='Postal Code')
 
     def clean_offer_contract(self):
         offer_contract = self.cleaned_data.get('offer_contract')
@@ -30,8 +34,9 @@ class LeadDirectSubmissionForm(forms.Form):
         """
         Returning instance ids instead of full instances so data can be serialized into JSON
         """
+        raw_data = self.data.dict() if isinstance(self.data, QueryDict) else self.data
         return {
-            **self.data.dict(),
+            **raw_data,
             **self.cleaned_data,
             'offer_contract': self.cleaned_data.get('offer_contract').id,
             'campaign': self.cleaned_data.get('campaign').code,
