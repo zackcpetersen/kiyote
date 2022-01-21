@@ -669,6 +669,26 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
                                              password='test',
                                              is_admin=True)
 
+        # Create BaseFields
+        self.base_text_field = form_models.BaseTextField.objects.create(
+            name='text-field-1',
+            label='Text Field 1',
+            description='Text Field 1',
+            type=constants.FIELD_TYPE_TEXT)
+        self.base_hidden_field = form_models.BaseHiddenField.objects.create(
+            name='hidden field',
+            label='hidden-field')
+        self.base_boolean_field = form_models.BaseBooleanField.objects.create(
+            name='base-boolean-field-1',
+            label='Base Boolean Field 1',
+            description='This is a base boolean field.',
+            type=constants.FIELD_TYPE_CHECKBOX)
+        self.base_option_field = form_models.BaseOptionField.objects.create(
+            name='option-field-1',
+            label='Option Field 1',
+            description='Option Field 1',
+            type=constants.FIELD_TYPE_SELECT)
+
         # Create Contracts
         self.buyer_contract1 = BuyerContract.objects.create(
             client=self.client,
@@ -1155,3 +1175,126 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
         expected_response2 = [{"error": "Pass at least one attribute to update."}]
         self.assertEqual(response1.json(), expected_response1)
         self.assertEqual(response2.json(), expected_response2)
+
+    def test_name_mutable(self):
+        text_url = '/api/base-text-fields/{}/'.format(self.base_text_field.pk)
+        text_data = {"name": "piggy",
+                    "label": "Sanskriti",
+                    "description": "",
+                    "required": False,
+                    "override_id": "",
+                    "type": "text"}
+        text_response = self.c.put(text_url, text_data, content_type='application/json')
+        self.base_text_field.refresh_from_db()
+        expected_text_response = {"id": self.base_text_field.id,
+                                  "name": self.base_text_field.name,
+                                  "label": self.base_text_field.label,
+                                  "description": self.base_text_field.description,
+                                  "required": self.base_text_field.required,
+                                  "override_id": self.base_text_field.override_id,
+                                  "name_mutable": self.base_text_field.name_mutable,
+                                  "type": self.base_text_field.type}
+        self.assertEqual(text_response.json(), expected_text_response)
+
+        hidden_url = '/api/base-hidden-fields/{}/'.format(self.base_hidden_field.pk)
+        hidden_data = {"name": "not_hidden_field",
+                       "label": "Not This Label",
+                       "type": "hidden"}
+        hidden_response = self.c.put(hidden_url, hidden_data, content_type='application/json')
+        self.base_hidden_field.refresh_from_db()
+        expected_hidden_response = {"id":self.base_hidden_field.pk,
+                                    "name": self.base_hidden_field.name,
+                                    "label": self.base_hidden_field.label,
+                                    "description": self.base_hidden_field.description,
+                                    "required": self.base_hidden_field.required,
+                                    "override_id": self.base_hidden_field.override_id,
+                                    "name_mutable": self.base_hidden_field.name_mutable,
+                                    "type": self.base_hidden_field.type}
+        self.assertEqual(hidden_response.json(), expected_hidden_response)
+
+        option_url = '/api/base-option-fields/{}/'.format(self.base_option_field.pk)
+        option_data = {"name": "new_name",
+                       "label": "New Name",
+                       "type": "select"}
+        option_response = self.c.put(option_url, option_data, content_type='application/json')
+        self.base_option_field.refresh_from_db()
+        expected_option_response = {"id": self.base_option_field.pk,
+                                    "name": self.base_option_field.name,
+                                    "label": self.base_option_field.label,
+                                    "description": self.base_option_field.description,
+                                    "required": self.base_option_field.required,
+                                    "override_id": self.base_option_field.override_id,
+                                    "name_mutable": self.base_option_field.name_mutable,
+                                    "type": self.base_option_field.type,
+                                    "weight": "0.00",
+                                    "multi_select": self.base_option_field.multi_select,
+                                    "base_options": []}
+        self.assertEqual(option_response.json(), expected_option_response)
+
+        boolean_url = '/api/base-boolean-fields/{}/'.format(self.base_boolean_field.pk)
+        boolean_data = {"name": "sanskriti",
+                       "label": "New Name",
+                       "type": "checkbox"}
+        boolean_response = self.c.put(boolean_url, boolean_data, content_type='application/json')
+        self.base_boolean_field.refresh_from_db()
+        expected_boolean_response = {"id": self.base_boolean_field.pk,
+                                    "name": self.base_boolean_field.name,
+                                    "label": self.base_boolean_field.label,
+                                    "description": self.base_boolean_field.description,
+                                    "required": self.base_boolean_field.required,
+                                    "override_id": self.base_boolean_field.override_id,
+                                    "name_mutable": self.base_boolean_field.name_mutable,
+                                    "type": self.base_boolean_field.type}
+        self.assertEqual(boolean_response.json(), expected_boolean_response)
+
+        self.base_text_field.name_mutable = False
+        self.base_hidden_field.name_mutable = False
+        self.base_option_field.name_mutable = False
+        self.base_boolean_field.name_mutable = False
+        self.base_text_field.save()
+        self.base_hidden_field.save()
+        self.base_boolean_field.save()
+        self.base_option_field.save()
+
+        text_url = '/api/base-text-fields/{}/'.format(self.base_text_field.pk)
+        text_data = {"name": "sunny",
+                     "label": "Sunny",
+                     "description": "",
+                     "required": False,
+                     "override_id": "",
+                     "type": "text"}
+        text_response = self.c.put(text_url, text_data, content_type='application/json')
+        self.base_text_field.refresh_from_db()
+        text_error_message = {"detail": "Name for BaseField {} cannot be changed since name_mutable is false."
+            .format(self.base_text_field.pk)}
+        self.assertEqual(text_response.json(), text_error_message)
+
+        hidden_url = '/api/base-hidden-fields/{}/'.format(self.base_hidden_field.pk)
+        hidden_data = {"name": "pro_tip",
+                       "label": "Pro Tip",
+                       "type": "hidden"}
+        hidden_response = self.c.put(hidden_url, hidden_data, content_type='application/json')
+        self.base_hidden_field.refresh_from_db()
+        hidden_error_message = {"detail": "Name for BaseField {} cannot be changed since name_mutable is false."
+            .format(self.base_hidden_field.pk)}
+        self.assertEqual(hidden_response.json(), hidden_error_message)
+
+        option_url = '/api/base-option-fields/{}/'.format(self.base_option_field.pk)
+        option_data = {"name": "moony",
+                       "label": "Moony",
+                       "type": "select"}
+        option_response = self.c.put(option_url, option_data, content_type='application/json')
+        self.base_option_field.refresh_from_db()
+        option_error_message = {"detail": "Name for BaseField {} cannot be changed since name_mutable is false."
+            .format(self.base_option_field.pk)}
+        self.assertEqual(option_response.json(), option_error_message)
+
+        boolean_url = '/api/base-boolean-fields/{}/'.format(self.base_boolean_field.pk)
+        boolean_data = {"name": "table_lamb",
+                        "label": "Table Lamb",
+                        "type": "checkbox"}
+        boolean_response = self.c.put(boolean_url, boolean_data, content_type='application/json')
+        self.base_boolean_field.refresh_from_db()
+        boolean_error_message = {"detail": "Name for BaseField {} cannot be changed since name_mutable is false."
+            .format(self.base_boolean_field.pk)}
+        self.assertEqual(boolean_response.json(), boolean_error_message)
