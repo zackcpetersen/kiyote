@@ -22,7 +22,7 @@ from integrations.models import LeadHoopIntegrationSearch, LeadCurrentIntegratio
 
 
 class SearchController:
-    def __init__(self, vertical_form, use_db=False):
+    def __init__(self, vertical_form, use_db=True):
         self.vertical_form = vertical_form
         self.use_db = use_db
         self.parent_search = None
@@ -280,7 +280,7 @@ class SiftController:
             sifted_contracts = sifted_contracts.exclude(id__in=inherit_off_no_geo_descendants)
 
         sifted_contracts = self.caps_form_check(sifted_contracts.select_related('caps',  'form').prefetch_related('form__fields',
-                                                    'caps__daycap_set', 'caps__monthcap_set')).values_list('id', flat=True)
+                                                    'caps__daycap_set', 'caps__monthcap_set'))
 
         return sifted_contracts
 
@@ -315,13 +315,14 @@ class SiftController:
         """
             Checks caps and form on a list of contracts
         """
-        for index, contract in enumerate(contracts):
+        capped_contracts = []
+        for contract in contracts:
             contract_is_capped, capped_exceptions = contract.is_capped()
             is_form_valid, forms_exceptions = contract.search_form_is_valid(
                 self.form_data, check_ancestors=False)
             if contract_is_capped or not is_form_valid:
-                contracts.pop(index)
-        return contracts
+                capped_contracts.append(contract.id)
+        return contracts.exclude(id__in=capped_contracts)
 
 
 class TypeFormMappingController:

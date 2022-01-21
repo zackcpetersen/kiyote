@@ -23,6 +23,8 @@ from search.forms import EducationOfferWhyForm, EmploymentOfferWhyForm, SearchEd
 
 
 class SearchView(views.APIView):
+    throttle_scope = 'search'
+
     def get(self, request):
         if is_tenant_paused(request):
             return is_tenant_paused(request)
