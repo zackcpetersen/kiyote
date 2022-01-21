@@ -37,7 +37,7 @@
                 },
                 {
                     "name": "CORS_ORIGIN_WHITELIST",
-                    "value": "http://localhost:8080 http://0.0.0.0:8080 staging-protonv2.aws.nihosts.net"
+                    "value": "http://localhost:8080 http://0.0.0.0:8080 http://staging-protonv2.aws.nihosts.net"
                 },
                 {
                     "name": "CORS_ORIGIN_ALLOW_ALL",
