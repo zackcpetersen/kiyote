@@ -255,34 +255,29 @@ class BulkCreateOptionsView(views.APIView):
         return Response(status=400, data=form.errors)
 
 
-class FormFieldsBulkUpdateView(views.APIView):
+class BulkUpdateParent(views.APIView):
     permission_classes = [IsAdmin]
 
+    def check_serializer(self, serializer):
+        if serializer.is_valid():
+            data = serializer.validated_data
+            return Response(status=200, data=data)
+        return Response(status=400, data=serializer.errors)
+
+
+class FormFieldsBulkUpdateView(BulkUpdateParent):
     def post(self, request):
         serializer = form_serializers.FormFieldsBulkUpdateCleaningSerializer(data=request.data, many=True)
-        if serializer.is_valid():
-            data = serializer.validated_data
-            return Response(status=200, data=data)
-        return Response(status=400, data=serializer.errors)
+        return self.check_serializer(serializer)
+    
 
-
-class OptionBulkUpdateView(views.APIView):
-    permission_classes = [IsAdmin]
-
+class OptionBulkUpdateView(BulkUpdateParent):
     def post(self, request):
         serializer = form_serializers.OptionBulkUpdateSerializer(data=request.data, many=True)
-        if serializer.is_valid():
-            data = serializer.validated_data
-            return Response(status=200, data=data)
-        return Response(status=400, data=serializer.errors)
+        return self.check_serializer(serializer)
 
 
-class BaseOptionBulkUpdateView(views.APIView):
-    permission_classes = [IsAdmin]
-
+class BaseOptionBulkUpdateView(BulkUpdateParent):
     def post(self, request):
         serializer = form_serializers.BaseOptionBulkUpdateSerializer(data=request.data, many=True)
-        if serializer.is_valid():
-            data = serializer.validated_data
-            return Response(status=200, data=data)
-        return Response(status=400, data=serializer.errors)
+        return self.check_serializer(serializer)

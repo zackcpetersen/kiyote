@@ -332,7 +332,7 @@ class BaseOptionCleaningSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
-class BulkUpdateParent():
+class BulkUpdateParent(serializers.Serializer):
     def update_fields(self, serializer, field_type, data):
         if isinstance(field_type, QuerySet):
             field_instance = field_type
@@ -344,7 +344,7 @@ class BulkUpdateParent():
         data['id'] = field_instance.first().pk
 
 
-class FormFieldsBulkUpdateCleaningSerializer(serializers.Serializer, BulkUpdateParent):
+class FormFieldsBulkUpdateCleaningSerializer(BulkUpdateParent):
     def get_type_field(self, field):
         if hasattr(field, 'textfield'):
             return field.textfield, TextFieldCleaningSerializer, \
@@ -375,7 +375,7 @@ class FormFieldsBulkUpdateCleaningSerializer(serializers.Serializer, BulkUpdateP
         return {'error': 'Pass at least one attribute to update.'}
 
 
-class OptionBulkUpdateSerializer(serializers.Serializer, BulkUpdateParent):
+class OptionBulkUpdateSerializer(BulkUpdateParent):
     def to_internal_value(self, data):
         option_id = data.pop('id')
         if data:
@@ -389,7 +389,7 @@ class OptionBulkUpdateSerializer(serializers.Serializer, BulkUpdateParent):
         return {'error': 'Pass at least one attribute to update.'}
 
 
-class BaseOptionBulkUpdateSerializer(serializers.Serializer, BulkUpdateParent):
+class BaseOptionBulkUpdateSerializer(BulkUpdateParent):
     def to_internal_value(self, data):
         base_option_id = data.pop('id')
         if data:
