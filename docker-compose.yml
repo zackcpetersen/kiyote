@@ -2,10 +2,9 @@ version: '3.8'
 
 services:
   web:
-    # TODO check this build context and dockerfile
-    #    build:
-    #      context: .
-    #      dockerfile: ./docker/Dockerfile.prod
+#    build:
+#      context: .
+#      dockerfile: ./docker/Dockerfile.dev
     image: 879326016709.dkr.ecr.us-west-2.amazonaws.com/protonv2:latest
     volumes:
       - ./:/usr/src/app
