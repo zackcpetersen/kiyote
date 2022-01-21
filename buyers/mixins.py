@@ -7,7 +7,6 @@ from django.dispatch import receiver
 import buyers
 from buyers import exceptions as buyer_exceptions
 from contracts import exceptions as contract_exceptions
-from contracts.models import ContractRelation
 from forms.models import BooleanField, Form, HiddenField, OptionField, TextField
 from geos import constants as geos_constants
 from geos.elastic.elasticsearch_wrapper import ElasticSearchWrapper
@@ -267,12 +266,11 @@ class ContractSuppressionMixin:
             contract = self.parent
         else:
             contract = self
-        if hasattr(contract, 'contract_relations'):
-            if contract.get_ancestors(include_self=True).filter(contract_relations__isnull=False,
-                                                            contract_relations__partner_contract=partner_contract,
-                                                            contract_relations__suppressed=True).exists():
-                return True, [buyer_exceptions.ContractIsSuppressedException(
-                    contract, partner_contract)]
+        if contract.get_ancestors(include_self=True).filter(contract_relations__isnull=False,
+                                                        contract_relations__partner_contract=partner_contract,
+                                                        contract_relations__suppressed=True).exists():
+            return True, [buyer_exceptions.ContractIsSuppressedException(
+                contract, partner_contract)]
         return False, []
 
 
