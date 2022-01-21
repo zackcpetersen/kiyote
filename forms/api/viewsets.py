@@ -255,7 +255,7 @@ class BulkCreateOptionsView(views.APIView):
         return Response(status=400, data=form.errors)
 
 
-class BulkUpdateParent(views.APIView):
+class BulkUpdateParentView(views.APIView):
     permission_classes = [IsAdmin]
 
     def check_serializer(self, serializer):
@@ -265,19 +265,19 @@ class BulkUpdateParent(views.APIView):
         return Response(status=400, data=serializer.errors)
 
 
-class FormFieldsBulkUpdateView(BulkUpdateParent):
+class FormFieldsBulkUpdateView(BulkUpdateParentView):
     def post(self, request):
         serializer = form_serializers.FormFieldsBulkUpdateCleaningSerializer(data=request.data, many=True)
         return self.check_serializer(serializer)
 
 
-class OptionBulkUpdateView(BulkUpdateParent):
+class OptionBulkUpdateView(BulkUpdateParentView):
     def post(self, request):
         serializer = form_serializers.OptionBulkUpdateSerializer(data=request.data, many=True)
         return self.check_serializer(serializer)
 
 
-class BaseOptionBulkUpdateView(BulkUpdateParent):
+class BaseOptionBulkUpdateView(BulkUpdateParentView):
     def post(self, request):
         serializer = form_serializers.BaseOptionBulkUpdateSerializer(data=request.data, many=True)
         return self.check_serializer(serializer)
