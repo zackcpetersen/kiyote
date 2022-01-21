@@ -35,6 +35,32 @@ class OfferViewSet(viewsets.ModelViewSet):
 
 
 class BuyerProductOfferContract(views.APIView):
+    def post(self, request):
+        from partners.models import PartnerContract
+        from contracts.models import ContractRelation
+        from clients.models import Client
+
+        self.client = Client.objects.create(name='BClient', slug='illin')
+        bc = BuyerContract.objects.create(client=self.client,
+            name='UEI',
+            rpl=10,
+            status='active')
+        bc1 = BuyerContract.objects.create(client=self.client,
+                                          name='another name',
+                                          rpl=10,
+                                          status='active',
+                                          parent=bc)
+        pc = PartnerContract.objects.create(client=self.client, name='Meatheads United')
+        cr = ContractRelation.objects.create(partner_contract=pc, buyer_contract=bc1, suppressed=True)
+        is_suppressed = bc1.is_suppressed(pc)
+        ContractRelation.objects.last().delete()
+        PartnerContract.objects.last().delete()
+        BuyerContract.objects.last().delete()
+        BuyerContract.objects.last().delete()
+        Client.objects.last().delete()
+        return Response(status=200, data={})
+
+
     def get(self, request):
         form = buyer_forms.BuyerProductOfferContractForm(request.GET)
         if form.is_valid():
