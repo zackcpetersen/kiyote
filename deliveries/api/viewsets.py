@@ -1,8 +1,10 @@
 from rest_framework import viewsets
 
 from accounts.permissions import IsAdmin
+from deliveries import DELIVERY_METHODS
 from deliveries.models import BaseDelivery, BuyerDelivery, IntegrationDelivery
 from deliveries.api.serializers import BaseDeliverySerializer, BuyerDeliverySerializer, IntegrationDeliverySerializer
+from neutron.views import ConstantsApiView
 
 
 class BaseDeliveriesViewSet(viewsets.ModelViewSet):
@@ -27,3 +29,8 @@ class IntegrationDeliveriesViewSet(viewsets.ModelViewSet):
 
     queryset = IntegrationDelivery.objects.all()
     serializer_class = IntegrationDeliverySerializer
+
+
+class DeliveryTypeView(ConstantsApiView):
+    def get(self, request):
+        return self.format_constants(DELIVERY_METHODS)
