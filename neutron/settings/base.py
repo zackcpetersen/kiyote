@@ -24,6 +24,7 @@ SECRET_KEY = '#qsb&(_m*q3rrir=h0ai)cop3)ux3t1!x_s5s!)%y+=+o8me5i'
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
+ENV = 'development'
 
 # For automatic server (5xx) error emails
 # https://docs.djangoproject.com/en/3.2/howto/error-reporting/
@@ -159,12 +160,12 @@ STATIC_URL = '/static/'
 # https://docs.djangoproject.com/en/3.0/ref/settings/#databases
 DATABASES = {
     'default': {
-        'ENGINE': os.environ.get('django_tenants.postgresql_backend'),
-        'NAME': os.environ.get('DB_NAME', 'neutron'),
-        'USER': os.environ.get('DB_USER', 'neutron'),
-        'PASSWORD': os.environ.get('DB_PASSWORD', 'neutron'),
-        'HOST': os.environ.get('DB_HOST', 'neutron'),
-        'PORT': os.environ.get('DB_HOST', '5436')
+        'ENGINE': 'django_tenants.postgresql_backend',
+        'NAME': 'neutron',
+        'USER': 'neutron',
+        'PASSWORD': 'neutron',
+        'HOST': 'localhost',
+        'PORT': '5436'
     }
 }
 
@@ -249,6 +250,9 @@ CELERY_TASK_ROUTES = {
     'leads.stages.SuppressionStage.process': {'queue': 'submits'},
 }
 
+CELERY_BROKER_URL = 'redis://localhost:6379'
+CELERY_RESULT_BACKEND = 'redis://localhost:6379'
+
 # Schedules are set in DB admin - leaving this here for reference
 # Comment out CELERY_BEAT_SCHEDULER to go back to default scheduler
 # CELERY_IMPORTS = ['neutron.tasks']
@@ -260,6 +264,7 @@ CELERY_TASK_ROUTES = {
 # }
 
 # Elasticsearch
-USE_ELASTIC = True
+USE_ELASTIC = False
 ELASTIC_SEARCH_URL = 'http://localhost:9200/'
+
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'

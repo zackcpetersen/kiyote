@@ -32,7 +32,7 @@ django-celery-beat = "*"
 elasticsearch = "*"
 elasticsearch-dsl = "*"
 ElasticMock = "*"
-ipython = "*"
+ipython = "==7.31.0"
 gunicorn = "*"
 
 [requires]

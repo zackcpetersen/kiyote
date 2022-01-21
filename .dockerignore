@@ -6,3 +6,4 @@ tenant-fixture.json
 # static
 # media
 examples
+*.env

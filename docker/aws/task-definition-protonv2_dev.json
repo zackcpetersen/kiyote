@@ -1,0 +1,187 @@
+{
+    "executionRoleArn": "arn:aws:iam::879326016709:role/neutronECSTaskExecutionRole",
+    "containerDefinitions": [
+        {
+            "logConfiguration": {
+                "logDriver": "awslogs",
+                "options": {
+                    "awslogs-group": "/ecs/protonv2_staging",
+                    "awslogs-region": "us-west-2",
+                    "awslogs-stream-prefix": "ecs"
+                }
+            },
+            "portMappings": [
+                {
+                    "hostPort": 8000,
+                    "protocol": "tcp",
+                    "containerPort": 8000
+                }
+            ],
+            "cpu": 0,
+            "environment": [
+                {
+                    "name": "DEBUG",
+                    "value": "True"
+                },
+                {
+                    "name": "ENV",
+                    "value": "staging"
+                },
+                {
+                    "name": "DJANGO_SETTINGS_MODULE",
+                    "value": "neutron.settings.docker-settings"
+                },
+                {
+                    "name": "DJANGO_ALLOWED_HOSTS",
+                    "value": "localhost 127.0.0.1 staging-protonv2.aws.nihosts.net [::1]"
+                },
+                {
+                    "name": "CORS_ORIGIN_WHITELIST",
+                    "value": "http://localhost:8080 http://0.0.0.0:8080 staging-protonv2.aws.nihosts.net"
+                },
+                {
+                    "name": "CORS_ORIGIN_ALLOW_ALL",
+                    "value": "False"
+                },
+                {
+                    "name": "CELERY_TASK_ALWAYS_EAGER",
+                    "value": "True"
+                },
+                {
+                    "name": "USE_ELASTIC",
+                    "value": "False"
+                },
+                {
+                    "name": "DEFAULT_FILE_STORAGE",
+                    "value": "django.core.files.storage.FileSystemStorage"
+                },
+                {
+                    "name": "AWS_STORAGE_BUCKET_NAME",
+                    "value": "None"
+                },
+                {
+                    "name": "AWS_QUERYSTRING_AUTH",
+                    "value": "False"
+                },
+                {
+                    "name": "DB_PORT",
+                    "value": "5432"
+                }
+            ],
+            "mountPoints": [],
+            "secrets": [
+                {
+                    "valueFrom": "arn:aws:ssm:us-west-2:879326016709:parameter/neutron/staging/SECRET_KEY",
+                    "name": "SECRET_KEY"
+                },
+                {
+                    "valueFrom": "arn:aws:ssm:us-west-2:879326016709:parameter/neutron/staging/DB_NAME",
+                    "name": "DB_NAME"
+                },
+                {
+                    "valueFrom": "arn:aws:ssm:us-west-2:879326016709:parameter/neutron/staging/DB_USER",
+                    "name": "DB_USER"
+                },
+                {
+                    "valueFrom": "arn:aws:ssm:us-west-2:879326016709:parameter/neutron/staging/DB_PASSWORD",
+                    "name": "DB_PASSWORD"
+                },
+                {
+                    "valueFrom": "arn:aws:ssm:us-west-2:879326016709:parameter/neutron/staging/DB_HOST",
+                    "name": "DB_HOST"
+                },
+                {
+                    "valueFrom": "arn:aws:ssm:us-west-2:879326016709:parameter/neutron/staging/AWS_ACCESS_KEY_ID",
+                    "name": "AWS_ACCESS_KEY_ID"
+                },
+                {
+                    "valueFrom": "arn:aws:ssm:us-west-2:879326016709:parameter/neutron/staging/AWS_SECRET_ACCESS_KEY",
+                    "name": "AWS_SECRET_ACCESS_KEY"
+                },
+                {
+                    "valueFrom": "arn:aws:ssm:us-west-2:879326016709:parameter/neutron/staging/REDIS_HOST",
+                    "name": "REDIS_HOST"
+                },
+                {
+                    "valueFrom": "arn:aws:ssm:us-west-2:879326016709:parameter/neutron/staging/CELERY_BROKER_URL",
+                    "name": "CELERY_BROKER_URL"
+                },
+                {
+                    "valueFrom": "arn:aws:ssm:us-west-2:879326016709:parameter/neutron/staging/CELERY_RESULT_BACKEND",
+                    "name": "CELERY_RESULT_BACKEND"
+                },
+                {
+                    "valueFrom": "arn:aws:ssm:us-west-2:879326016709:parameter/neutron/staging/ELASTIC_SEARCH_URL",
+                    "name": "ELASTIC_SEARCH_URL"
+                },
+                {
+                    "valueFrom": "arn:aws:ssm:us-west-2:879326016709:parameter/neutron/staging/EMAIL_HOST_PASSWORD",
+                    "name": "EMAIL_HOST_PASSWORD"
+                }
+            ],
+            "memoryReservation": 512,
+            "volumesFrom": [],
+            "image": "879326016709.dkr.ecr.us-west-2.amazonaws.com/protonv2:latest",
+            "healthCheck": {
+                "retries": 3,
+                "command": [
+                    "CMD-SHELL",
+                    "python manage.py check"
+                ],
+                "timeout": 5,
+                "interval": 30
+            },
+            "essential": true,
+            "links": [],
+            "dockerLabels": {
+                "name": "protonv2_staging",
+                "env": "staging"
+            },
+            "name": "protonv2"
+        },
+        {
+            "logConfiguration": {
+                "logDriver": "awslogs",
+                "options": {
+                    "awslogs-group": "/ecs/protonv2_staging",
+                    "awslogs-region": "us-west-2",
+                    "awslogs-stream-prefix": "ecs"
+                }
+            },
+            "entryPoint": [],
+            "portMappings": [
+                {
+                    "hostPort": 80,
+                    "protocol": "tcp",
+                    "containerPort": 80
+                }
+            ],
+            "command": [],
+            "cpu": 0,
+            "environment": [],
+            "mountPoints": [],
+            "memoryReservation": 256,
+            "volumesFrom": [],
+            "image": "879326016709.dkr.ecr.us-west-2.amazonaws.com/protonv2_nginx:latest",
+            "dependsOn": [
+                {
+                    "containerName": "protonv2",
+                    "condition": "HEALTHY"
+                }
+            ],
+            "essential": true,
+            "links": [],
+            "name": "protonv2_staging_nginx"
+        }
+    ],
+    "placementConstraints": [],
+    "memory": "1024",
+    "taskRoleArn": "arn:aws:iam::879326016709:role/neutronECSTaskExecutionRole",
+    "family": "protonv2_staging",
+    "requiresCompatibilities": [
+        "FARGATE"
+    ],
+    "networkMode": "awsvpc",
+    "cpu": "512",
+    "volumes": []
+}

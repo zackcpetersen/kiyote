@@ -2,12 +2,17 @@ version: '3.8'
 
 services:
   web:
-    image: neutrondocker/protonv2_dev:latest
-    command: python manage.py runserver 0.0.0.0:8000
+    # TODO check this build context and dockerfile
+    #    build:
+    #      context: .
+    #      dockerfile: ./docker/Dockerfile.prod
+    image: 879326016709.dkr.ecr.us-west-2.amazonaws.com/protonv2:latest
     volumes:
       - ./:/usr/src/app
     ports:
       - '8000:8000'
+    environment:
+      - DJANGO_SETTINGS_MODULE=neutron.settings.docker-settings
     env_file:
       - ./docker/env/dev.env
     networks:
@@ -38,8 +43,6 @@ services:
       - ALLOW_EMPTY_PASSWORD=yes
     ports:
       - '6379:6379'
-    expose:
-      - '6379'
     volumes:
       - redis-data:/var/lib/redis/
     networks:
@@ -80,13 +83,11 @@ services:
       - backend
     ports:
       - '5601:5601'
-    expose:
-      - '5601'
 
   celery:
     build:
       context: .
-      dockerfile: docker/Dockerfile.worker
+      dockerfile: ./docker/Dockerfile.worker.celery
     working_dir: /usr/src/app
 #    command: ls -la neutron
     command: .venv/bin/celery -A neutron worker -Q "submits" -E -l DEBUG -n "neutron.submits"
@@ -97,7 +98,7 @@ services:
       - backend
     environment:
       - DEBUG=1
-      - DJANGO_SETTINGS_MODULE=neutron.settings.docker
+      - DJANGO_SETTINGS_MODULE=neutron.settings.docker-celery
       - PYTHONPATH=${PYTHONPATH}:/usr/src/app/neutron
     depends_on:
       - redis

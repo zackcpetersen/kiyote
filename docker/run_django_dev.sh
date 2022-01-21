@@ -1,5 +1,6 @@
 #!/bin/sh
 
+# For dev use only
 if [ "$DATABASE" = "postgres" ]
 then
     echo "Waiting for postgres..."
@@ -9,6 +10,10 @@ then
     done
 
     echo "PostgreSQL started"
+
+    # run migrations and start local server
+    python manage.py migrate
+    python manage.py runserver 0.0.0.0:8000
 fi
 
 exec "$@"
