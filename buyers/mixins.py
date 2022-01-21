@@ -4,9 +4,8 @@ from django.core.validators import MaxValueValidator
 from django.db import models
 from django.db.models.signals import m2m_changed, post_save, pre_save
 from django.dispatch import receiver
-
+import buyers
 from buyers import exceptions as buyer_exceptions
-from buyers.models import OfferContract
 from contracts import exceptions as contract_exceptions
 from contracts.models import ContractRelation
 from forms.models import BooleanField, Form, HiddenField, OptionField, TextField
@@ -265,13 +264,15 @@ class BuyerContractFormMixin(models.Model):
 class ContractSuppressionMixin:
     def is_suppressed(self, partner_contract):
         if isinstance(self, buyers.models.OfferContract):
-            
-        if hasattr(self, 'contract_relations'):
-            if self.get_ancestors(include_self=True).filter(contract_relations__isnull=False,
+            contract = self.parent
+        else:
+            contract = self
+        if hasattr(contract, 'contract_relations'):
+            if contract.get_ancestors(include_self=True).filter(contract_relations__isnull=False,
                                                             contract_relations__partner_contract=partner_contract,
                                                             contract_relations__suppressed=True).exists():
                 return True, [buyer_exceptions.ContractIsSuppressedException(
-                    self, partner_contract)]
+                    contract, partner_contract)]
         return False, []
 
 
