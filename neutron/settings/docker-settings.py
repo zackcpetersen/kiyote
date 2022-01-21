@@ -17,6 +17,7 @@ Any settings that are wrapped in eval() should be set as boolean values.
 They are returned as strings from the env, and anything other than an 
 empty string will result in True, including 'False'
 """
+
 # Django settings
 DEBUG = eval(get_env_variable('DEBUG'))
 ENV = get_env_variable('ENV')
