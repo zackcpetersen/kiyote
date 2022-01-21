@@ -6,7 +6,7 @@ from django.db.models.signals import m2m_changed, post_save, pre_save
 from django.dispatch import receiver
 
 from buyers import exceptions as buyer_exceptions
-# from buyers.models import BuyerContract
+from buyers.models import OfferContract
 from contracts import exceptions as contract_exceptions
 from contracts.models import ContractRelation
 from forms.models import BooleanField, Form, HiddenField, OptionField, TextField
@@ -264,7 +264,7 @@ class BuyerContractFormMixin(models.Model):
 
 class ContractSuppressionMixin:
     def is_suppressed(self, partner_contract):
-        if isinstance(self, OfferContract):
+        if isinstance(self, buyers.models.OfferContract):
             
         if hasattr(self, 'contract_relations'):
             if self.get_ancestors(include_self=True).filter(contract_relations__isnull=False,
