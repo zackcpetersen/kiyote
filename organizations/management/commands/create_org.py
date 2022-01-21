@@ -10,12 +10,12 @@ class Command(BaseCommand):
     def handle(self, *args, **kwargs):
         if not Organization.objects.exists():
             org = Organization.objects.create(name='neutron', slug='neutron', schema_name='neutron')
-            if settings.ENV == 'development':
+            if settings.ENV == settings.ENV_DEVELOPMENT:
                 Domain.objects.create(
                     domain='127.0.0.1', tenant=org, is_primary=True)
                 Domain.objects.create(
                     domain='localhost', tenant=org)
-            elif settings.ENV == 'staging':
+            elif settings.ENV == settings.ENV_STAGING:
                 Domain.objects.create(
                     domain='staging-protonv2.aws.nihosts.net',
                     tenant=org, is_primary=True)

@@ -24,7 +24,10 @@ SECRET_KEY = '#qsb&(_m*q3rrir=h0ai)cop3)ux3t1!x_s5s!)%y+=+o8me5i'
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
-ENV = 'development'
+ENV_DEVELOPMENT = 'development'
+ENV_STAGING = 'staging'
+ENV_PRODUCTION = 'production'
+ENV = ENV_DEVELOPMENT
 
 # For automatic server (5xx) error emails
 # https://docs.djangoproject.com/en/3.2/howto/error-reporting/
