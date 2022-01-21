@@ -671,22 +671,22 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
 
         # Create BaseFields
         self.base_text_field = form_models.BaseTextField.objects.create(
-            name='text-field-1',
-            label='Text Field 1',
-            description='Text Field 1',
+            name='text-field-2',
+            label='Text Field 2',
+            description='Text Field 2',
             type=constants.FIELD_TYPE_TEXT)
         self.base_hidden_field = form_models.BaseHiddenField.objects.create(
-            name='hidden field',
-            label='hidden-field')
+            name='hidden field 1',
+            label='hidden-field 1')
         self.base_boolean_field = form_models.BaseBooleanField.objects.create(
-            name='base-boolean-field-1',
-            label='Base Boolean Field 1',
-            description='This is a base boolean field.',
+            name='base-boolean-field-2',
+            label='Base Boolean Field 2',
+            description='This is a base boolean field',
             type=constants.FIELD_TYPE_CHECKBOX)
         self.base_option_field = form_models.BaseOptionField.objects.create(
-            name='option-field-1',
-            label='Option Field 1',
-            description='Option Field 1',
+            name='option-field-3',
+            label='Option Field 3',
+            description='Option Field 3',
             type=constants.FIELD_TYPE_SELECT)
 
         # Create Contracts
