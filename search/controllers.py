@@ -22,7 +22,7 @@ from integrations.models import LeadHoopIntegrationSearch, LeadCurrentIntegratio
 
 
 class SearchController:
-    def __init__(self, vertical_form, use_db=True):
+    def __init__(self, vertical_form, use_db=False):
         self.vertical_form = vertical_form
         self.use_db = use_db
         self.parent_search = None
