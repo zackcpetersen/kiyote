@@ -219,20 +219,6 @@ class PartnerContractTests(TenantTestCase):
         alternate_id.refresh_from_db()
         self.assertFalse(alternate_id.enabled)
 
-    def test_is_suppressed(self):
-        """
-        Test PartnerContractSuppressionMixin.is_suppressed
-        """
-        self.assertFalse(self.partner_contract.is_suppressed(self.buyer_contract)[0])
-        contract_relation_url = '{}{}/'.format(self.contract_relation_url, self.contract_relation.pk)
-        response = self.c.get(contract_relation_url, content_type='application/json')
-        update_data = response.json()
-        update_data.update({'suppressed': True})
-        self.c.put(contract_relation_url, content_type='application/json', data=update_data)
-
-        self.assertTrue(self.partner_contract.is_suppressed(
-            self.buyer_contract))
-
     def test_caps_before_limit(self):
         partner_contract_url = '{}{}/'.format(self.partner_url, self.partner_contract.pk)
         response = self.c.get(partner_contract_url)

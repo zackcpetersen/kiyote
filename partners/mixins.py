@@ -20,15 +20,6 @@ def check_partner_contract_family_channels(sender, instance, **kwargs):
 pre_save.connect(check_partner_contract_family_channels, sender='partners.PartnerContract')
 
 
-class PartnerContractSuppressionMixin:
-    def is_suppressed(self, buyer_contract):
-        if self.contract_relations.filter(
-                buyer_contract=buyer_contract, suppressed=True).exists():
-            return True, [PartnerContractIsSuppressedException(
-                self, buyer_contract)]
-        return False, []
-
-
 class PartnerContractPingBackMixin(models.Model):
     ping_back_url = models.URLField(
         null=True, blank=True,
