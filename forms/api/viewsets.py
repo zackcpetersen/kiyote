@@ -269,7 +269,7 @@ class FormFieldsBulkUpdateView(BulkUpdateParent):
     def post(self, request):
         serializer = form_serializers.FormFieldsBulkUpdateCleaningSerializer(data=request.data, many=True)
         return self.check_serializer(serializer)
-    
+
 
 class OptionBulkUpdateView(BulkUpdateParent):
     def post(self, request):
