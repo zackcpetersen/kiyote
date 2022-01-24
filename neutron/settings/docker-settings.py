@@ -27,6 +27,7 @@ SECRET_KEY = get_env_variable('SECRET_KEY')
 ALLOWED_HOSTS = get_env_variable('DJANGO_ALLOWED_HOSTS').split(" ")
 CORS_ORIGIN_ALLOW_ALL = eval(get_env_variable('CORS_ORIGIN_ALLOW_ALL'))
 CORS_ORIGIN_WHITELIST = get_env_variable('CORS_ORIGIN_WHITELIST').split(" ")
+SECURE_SSL_REDIRECT = eval(get_env_variable('SECURE_SSL_REDIRECT'))
 
 # Database settings
 DATABASES = {
