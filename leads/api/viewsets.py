@@ -144,6 +144,9 @@ class LookupByPhone(views.APIView):
         if form.is_valid():
             lead = lead_models.Lead.objects.filter(data__lead_data__phone=form.cleaned_data['phone']).order_by('created_at').last()
             serializer = lead_serializers.LookUpByPhoneSerializer(lead)
+            fusion_file_id = form.cleaned_data.get('fusion_file_id')
+            if fusion_file_id:
+                lead.data.update(fusion_file_id=fusion_file_id)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 
