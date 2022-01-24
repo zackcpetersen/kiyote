@@ -224,3 +224,14 @@ class ContractWarmCallMixin(models.Model):
     @property
     def inherited_warm_call_transfer(self):
         return self.get_ancestors(include_self=True).filter(warm_call_transfer=True).exists()
+
+
+class ContractNotesMixin(models.Model):
+    notes = models.CharField(max_length=4108, blank=True, null=True)
+
+    @property
+    def inherited_notes(self):
+        # returns a queryset of contracts with notes
+        contract, class_name = self.get_contract_type()
+        notes = contract.get_ancestors(include_self=True).filter(notes__isnull=False)
+        return notes

@@ -81,6 +81,7 @@ class PartnerContractSerializer(PartnerContractBaseSerializer):
     inherited_tags = TagSerializer(many=True, read_only=True)
     alternate_ids = serializers.SerializerMethodField()
     ancestors = serializers.SerializerMethodField()
+    inherited_notes = serializers.SerializerMethodField()
 
     def get_client_data(self, contract):
         return PartnerIdNameSlugSerializer(contract.client).data
@@ -92,6 +93,9 @@ class PartnerContractSerializer(PartnerContractBaseSerializer):
     def get_ancestors(self, contract):
         # Returns a DESCENDING list of contract ancestors
         return PartnerIdNameSerializer(contract.get_ancestors(), many=True).data
+
+    def get_inherited_notes(self, offercontract):
+        return offercontract.inherited_notes.values('pk', 'notes')
 
 
 class PartnerContractStatusSerializer(serializers.ModelSerializer):

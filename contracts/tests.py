@@ -73,7 +73,8 @@ class ContractTests(TenantTestCase):
             client=self.client,
             name='Home Workouts',
             buyer_group=self.buyer_group,
-            vertical=self.vertical
+            vertical=self.vertical,
+            parent=self.buyer_contract
         )
 
         # Create Partner Contracts
@@ -86,7 +87,8 @@ class ContractTests(TenantTestCase):
         self.partner_contract_secondary = PartnerContract.objects.create(
             client=self.client,
             name='PC Secondary',
-            vertical=self.vertical
+            vertical=self.vertical,
+            parent=self.partner_contract
         )
 
         # Create Integration Contracts
@@ -100,7 +102,8 @@ class ContractTests(TenantTestCase):
             client=self.client,
             order=2,
             name='Integration Contract Secondary',
-            vertical=self.vertical
+            vertical=self.vertical,
+            parent=self.integration_contract
         )
 
         # Create tags
@@ -834,3 +837,15 @@ class ContractTests(TenantTestCase):
             lead.created_at = self.day_date
             lead.sold_at = self.day_date
             lead.save()
+
+    def test_inherited_notes(self):
+        self.buyer_contract = BuyerContract.objects.create(
+            client=self.client, name='Utah Gyms', vertical=self.vertical)
+
+        self.integration_contract = ApiIntegrationContract.objects.create(
+            client=self.client,
+            order=1,
+            name='Integration Contract Main',
+            vertical=self.vertical
+        )
+        pass

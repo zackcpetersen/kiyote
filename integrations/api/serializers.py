@@ -56,9 +56,13 @@ class ApiIntegrationContractSerializer(ApiIntegrationContractBaseSerializer):
     form = FormSerializer(read_only=True)
     client_data = serializers.SerializerMethodField()
     inherited_tags = TagSerializer(many=True, read_only=True)
+    inherited_notes = serializers.SerializerMethodField()
 
     def get_client_data(self, integration_contract):
         return IntegrationIdNameSlugSerializer(integration_contract.client).data
+
+    def get_inherited_notes(self, offercontract):
+        return offercontract.inherited_notes.values('pk', 'notes')
 
 
 class IntegrationSearchSerializer(serializers.ModelSerializer):
