@@ -227,11 +227,17 @@ class ContractWarmCallMixin(models.Model):
 
 
 class ContractNotesMixin(models.Model):
-    notes = models.CharField(max_length=4108, blank=True, null=True)
+    notes = models.CharField(max_length=4108, null=True, blank=True)
+
+    class Meta:
+        abstract = True
 
     @property
     def inherited_notes(self):
         # returns a queryset of contracts with notes
+        class_name = self.__class__.__name__
         contract, class_name = self.get_contract_type()
         notes = contract.get_ancestors(include_self=True).filter(notes__isnull=False)
+        if class_name == 'OfferContract':
+            notes |= self
         return notes

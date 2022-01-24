@@ -72,7 +72,6 @@ class ContractTests(TenantTestCase):
         self.buyer_contract_secondary = BuyerContract.objects.create(
             client=self.client,
             name='Home Workouts',
-            buyer_group=self.buyer_group,
             vertical=self.vertical,
             parent=self.buyer_contract
         )
@@ -242,6 +241,7 @@ class ContractTests(TenantTestCase):
         self.copy_integration_suppression_api = '/api/copy-integration-suppressions/'
         self.schedule_buyer_contract_api = '/api/schedule-start/buyers/'
         self.schedule_partner_contract_api = '/api/schedule-start/partners/'
+        self.offer_contract_url = '/api/offer-contracts/'
 
     def test_inherited_revenue_method(self):
         self.assertEqual(self.buyer_contract.revenue_method, self.delivery_main)
@@ -839,13 +839,26 @@ class ContractTests(TenantTestCase):
             lead.save()
 
     def test_inherited_notes(self):
-        self.buyer_contract = BuyerContract.objects.create(
-            client=self.client, name='Utah Gyms', vertical=self.vertical)
+        self.buyer_contract.notes = "Please would you tell me, why your cat grins like that?"
+        self.buyer_contract_secondary.notes = "It's a Cheshire cat."
+        self.partner_contract.notes = "and that's why. Pig!"
+        self.partner_contract_secondary.notes = "I didn't know that Cheshire cats always grinned"
+        self.integration_contract.notes = "in fact, I didn't know that cats could grin."
+        self.integration_contract_secondary.notes = "They all can and most of 'em do."
+        # also do offercontract
 
-        self.integration_contract = ApiIntegrationContract.objects.create(
-            client=self.client,
-            order=1,
-            name='Integration Contract Main',
-            vertical=self.vertical
-        )
-        pass
+        self.buyer_contract.save()
+        self.buyer_contract_secondary.save()
+        self.partner_contract.save()
+        self.partner_contract_secondary.save()
+        self.integration_contract.save()
+        self.integration_contract_secondary.save()
+
+        buyer_contract_response = self.c.get('{}{}/'.format(self.buyer_url, self.buyer_contract.pk))
+        self.assertEqual(buyer_contract_response.json()['inherited_notes'], [{'pk': self.buyer_contract.pk,
+                                                                             'notes': self.buyer_contract.notes}])
+        buyer_contract_secondary_response = self.c.get('{}{}/'.format(self.buyer_url, self.buyer_contract_secondary.pk))
+        self.assertEqual(buyer_contract_secondary_response.json()['inherited_notes'], [{'pk': self.buyer_contract.pk,
+                                                                                       'notes': self.buyer_contract.notes},
+                                                                                       {'pk': self.buyer_contract_secondary.pk,
+                                                                                        'notes': self.buyer_contract_secondary.notes}])
