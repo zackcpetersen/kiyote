@@ -230,6 +230,8 @@ class Transaction(models.Model):
             return self.revenuetransaction
         elif hasattr(self, 'testemailtransaction'):
             return self.testemailtransaction
+        elif hasattr(self, 'scoringtransaction'):
+            return self.scoringtransaction
         return None
 
 

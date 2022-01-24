@@ -1,3 +1,5 @@
+import threading
+
 from django.db import models
 from django.db.models.signals import pre_save
 from django.dispatch import receiver
@@ -101,13 +103,20 @@ class ContractDeliveriesMixin:
     """
     Only to be used with Buyer and Api Integration Contracts
     """
+    def __init__(self, *args, **kwargs):
+        super(ContractDeliveriesMixin, self).__init__(*args, **kwargs)
+        self.threads = []
+        self.output_deliveries = []
+
+    def make_deliveries(self, delivery, lead_data, testing, type):
+        delivery_instance = eval(type)(lead_data, delivery, testing=testing)
+        self.output_deliveries.append(delivery_instance.deliver())
+
     def attempt_deliveries(self, lead_data):
         class_name = self.__class__.__name__
 
-        output_deliveries = []
         ancestor_deliveries = self.get_ancestors(ascending=True, include_self=True).filter(
             deliveries__isnull=False).values_list('deliveries__pk', flat=True)
-
         if class_name == 'BuyerContract':
             deliveries = BuyerDelivery.objects.filter(pk__in=ancestor_deliveries)
         else:
@@ -118,9 +127,15 @@ class ContractDeliveriesMixin:
                 testing = delivery.buyer_contract.inherited_status == contract_constants.STATUS_TESTING
             else:
                 testing = delivery.integration_contract.inherited_status == contract_constants.STATUS_TESTING
-            delivery_instance = eval(delivery.base_delivery.type)(lead_data, delivery, testing=testing)
-            output_deliveries.append(delivery_instance.deliver())
-        return output_deliveries
+            delivery_thread = threading.Thread(target=self.make_deliveries, args=(delivery, lead_data, testing,
+                                                                    delivery.base_delivery.type))
+            delivery_thread.start()
+            self.threads.append(delivery_thread)
+
+        for thread in self.threads:
+            thread.join()
+
+        return self.output_deliveries
 
 
 class ContractVerticalMixin(models.Model):

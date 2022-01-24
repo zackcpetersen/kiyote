@@ -31,6 +31,7 @@ class SearchController:
 
     def search(self):
         self.parent_search = self.create_parent_search()
+        parent_search_id = self.parent_search.pk
         if self.use_db:
             sift_controller = SiftController(self.vertical_form)
             vendable_offer_contracts = sift_controller.sift_contracts()
@@ -48,7 +49,7 @@ class SearchController:
             self.internal_offers, exceptions = self.find_internal_offers(parent_buyer_contracts)
         api_offers, api_exceptions = self.find_api_offers(self.parent_search)
         results = copy.deepcopy(integration_constants.API_STANDARDIZED_RESPONSE_TEMPLATE)
-        results['id'] = self.parent_search.pk
+        results['id'] = parent_search_id
         results['offers'].extend(self.internal_offers)
         results['offers'].extend(api_offers)
         serializer = search_serializers.SearchAPISerializer(results, lead_data=self.vertical_form.custom_clean())
@@ -280,7 +281,7 @@ class SiftController:
             sifted_contracts = sifted_contracts.exclude(id__in=inherit_off_no_geo_descendants)
 
         sifted_contracts = self.caps_form_check(sifted_contracts.select_related('caps',  'form').prefetch_related('form__fields',
-                                                    'caps__daycap_set', 'caps__monthcap_set')).values_list('id', flat=True)
+                                                    'caps__daycap_set', 'caps__monthcap_set'))
 
         return sifted_contracts
 
@@ -315,13 +316,14 @@ class SiftController:
         """
             Checks caps and form on a list of contracts
         """
-        for index, contract in enumerate(contracts):
+        capped_contracts = []
+        for contract in contracts:
             contract_is_capped, capped_exceptions = contract.is_capped()
             is_form_valid, forms_exceptions = contract.search_form_is_valid(
                 self.form_data, check_ancestors=False)
             if contract_is_capped or not is_form_valid:
-                contracts.pop(index)
-        return contracts
+                capped_contracts.append(contract.id)
+        return contracts.exclude(id__in=capped_contracts)
 
 
 class TypeFormMappingController:
