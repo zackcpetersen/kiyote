@@ -25,13 +25,22 @@ class BaseDeliverySerializer(serializers.ModelSerializer):
 
 
 class BuyerDeliverySerializer(serializers.ModelSerializer):
+    base_delivery_data = serializers.SerializerMethodField()
+
     class Meta:
         model = BuyerDelivery
         fields = '__all__'
 
+    def get_base_delivery_data(self, data):
+        return BaseDeliverySerializer(data.base_delivery).data
 
 
 class IntegrationDeliverySerializer(serializers.ModelSerializer):
+    base_delivery_data = serializers.SerializerMethodField()
+
     class Meta:
         model = IntegrationDelivery
         fields = '__all__'
+
+    def get_base_delivery_data(self, data):
+        return BaseDeliverySerializer(data.base_delivery).data
