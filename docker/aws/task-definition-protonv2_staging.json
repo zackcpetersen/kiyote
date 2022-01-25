@@ -21,7 +21,7 @@
             "environment": [
                 {
                     "name": "DEBUG",
-                    "value": "False"
+                    "value": "True"
                 },
                 {
                     "name": "ENV",
@@ -57,11 +57,19 @@
                 },
                 {
                     "name": "DEFAULT_FILE_STORAGE",
-                    "value": "django.core.files.storage.FileSystemStorage"
+                    "value": "neutron.storage_backends.PublicMediaStorage"
+                },
+                {
+                    "name": "STATICFILES_STORAGE",
+                    "value": "neutron.storage_backends.StaticStorage"
+                },
+                {
+                    "name": "USE_S3",
+                    "value": "True"
                 },
                 {
                     "name": "AWS_STORAGE_BUCKET_NAME",
-                    "value": "None"
+                    "value": "staging-neutron-media"
                 },
                 {
                     "name": "AWS_QUERYSTRING_AUTH",
@@ -95,11 +103,11 @@
                     "name": "DB_HOST"
                 },
                 {
-                    "valueFrom": "arn:aws:ssm:us-west-2:879326016709:parameter/neutron/staging/AWS_ACCESS_KEY_ID",
+                    "valueFrom": "arn:aws:ssm:us-west-2:879326016709:parameter/neutron/production/AWS_ACCESS_KEY_ID",
                     "name": "AWS_ACCESS_KEY_ID"
                 },
                 {
-                    "valueFrom": "arn:aws:ssm:us-west-2:879326016709:parameter/neutron/staging/AWS_SECRET_ACCESS_KEY",
+                    "valueFrom": "arn:aws:ssm:us-west-2:879326016709:parameter/neutron/production/AWS_SECRET_ACCESS_KEY",
                     "name": "AWS_SECRET_ACCESS_KEY"
                 },
                 {

@@ -20,9 +20,10 @@ empty string will result in True, including 'False'
 
 # Django settings
 DEBUG = eval(get_env_variable('DEBUG'))
+DEBUG_PORT = 8000  # used for billing app xero auth - set to your django port
 ENV = get_env_variable('ENV')
 SECRET_KEY = get_env_variable('SECRET_KEY')
-# 'DJANGO_ALLOWED_HOSTS' should be a single string of hosts with a space between each.
+# Any env variable with a `.split(" ")` should be a single string of hosts with a space between each.
 # For example: 'DJANGO_ALLOWED_HOSTS=localhost 127.0.0.1 [::1]'
 ALLOWED_HOSTS = get_env_variable('DJANGO_ALLOWED_HOSTS').split(" ")
 CORS_ORIGIN_ALLOW_ALL = eval(get_env_variable('CORS_ORIGIN_ALLOW_ALL'))
@@ -44,7 +45,21 @@ DATABASES = {
 # AWS settings
 AWS_ACCESS_KEY_ID = get_env_variable('AWS_ACCESS_KEY_ID')
 AWS_SECRET_ACCESS_KEY = get_env_variable('AWS_SECRET_ACCESS_KEY')
-DEFAULT_FILE_STORAGE = get_env_variable('DEFAULT_FILE_STORAGE')
+AWS_STORAGE_BUCKET_NAME = get_env_variable('AWS_STORAGE_BUCKET_NAME')
+AWS_DEFAULT_ACL = None
+AWS_S3_CUSTOM_DOMAIN = f'{AWS_STORAGE_BUCKET_NAME}.s3.amazonaws.com'
+AWS_S3_OBJECT_PARAMETERS = {'CacheControl': 'max-age=86400'}
+# s3 static settings
+
+USE_S3 = eval(get_env_variable('USE_S3'))
+if USE_S3:
+    STATIC_LOCATION = 'static'
+    STATIC_URL = f'https://{AWS_S3_CUSTOM_DOMAIN}/{STATIC_LOCATION}/'
+    STATICFILES_STORAGE = get_env_variable('STATICFILES_STORAGE')
+    # s3 public media settings
+    PUBLIC_MEDIA_LOCATION = 'media'
+    MEDIA_URL = f'https://{AWS_S3_CUSTOM_DOMAIN}/{PUBLIC_MEDIA_LOCATION}/'
+    DEFAULT_FILE_STORAGE = get_env_variable('DEFAULT_FILE_STORAGE')
 
 # Celery settings
 REDIS_HOST = get_env_variable('REDIS_HOST')

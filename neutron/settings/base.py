@@ -72,6 +72,7 @@ SHARED_APPS = [
     'organizations',
 
     'django_celery_beat',
+    'storages',
 ]
 
 TENANT_APPS = [
