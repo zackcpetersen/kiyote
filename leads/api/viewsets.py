@@ -147,6 +147,7 @@ class LookupByPhone(views.APIView):
             fusion_file_id = form.cleaned_data.get('fusion_file_id')
             if fusion_file_id:
                 lead.data.update(fusion_file_id=fusion_file_id)
+                lead.save()
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 
