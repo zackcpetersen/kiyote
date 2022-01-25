@@ -17,6 +17,11 @@ class Location(MPTTModel):
     code = models.CharField(max_length=255)
     scope = models.CharField(max_length=25, choices=location_constants.SCOPE_CHOICES)
 
+    class Meta:
+        indexes = [
+            models.Index(fields=['code', 'scope']),
+        ]
+
     def __str__(self):
         if self.scope == location_constants.SCOPE_PLANET:
             return '{} ({})'.format(self.name, self.pk)
