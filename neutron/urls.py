@@ -96,6 +96,9 @@ urlpatterns = [
     settings.STATIC_URL, document_root=settings.STATIC_ROOT)
 
 if settings.ENV == settings.ENV_DEVELOPMENT:
-    import debug_toolbar
-    urlpatterns += [path('__debug__/', include(debug_toolbar.urls))]
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    try:
+        import debug_toolbar
+        urlpatterns += [path('__debug__/', include(debug_toolbar.urls))]
+        urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    except Exception:
+        pass
