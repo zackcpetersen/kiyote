@@ -14,7 +14,9 @@ services:
       - postgresql
 
   nginx:
-#    build: ./docker/nginx
+#    build:
+#      context: ./../
+#      dockerfile: ./docker/dockerfiles/Dockerfile.nginx
     image: 879326016709.dkr.ecr.us-west-2.amazonaws.com/protonv2_nginx:latest
     ports:
       - '80:80'
