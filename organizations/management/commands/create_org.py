@@ -5,7 +5,7 @@ from organizations.models import Domain, Organization
 
 
 class Command(BaseCommand):
-    help = 'Creates Organization for Django Tenant and Public'
+    help = 'Creates Organization and Domains for Django and Public Tenants'
 
     def handle(self, *args, **kwargs):
         if not Organization.objects.filter(schema_name='public').exists():
@@ -13,6 +13,7 @@ class Command(BaseCommand):
         else:
             self.stdout.write(self.style.ERROR(
                 'Public organization exists, skipping creation'))
+
         if not Organization.objects.filter(schema_name='neutron').exists():
             self.create_neutron_schema()
         else:
@@ -43,6 +44,7 @@ class Command(BaseCommand):
     def create_public_schema(self):
         if settings.ENV == settings.ENV_PRODUCTION:
             public_org = Organization.objects.create(name='public', slug='public', schema_name='public')
+            # TODO what domain do we want for public tenant?
             Domain.objects.create(
                 domain='0.0.0.0', tenant=public_org, is_primary=True)
             self.stdout.write(self.style.SUCCESS(
