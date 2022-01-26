@@ -1,7 +1,8 @@
 FROM python:3.8.5-alpine
 
 # set work directory
-WORKDIR /usr/src/app
+ENV APP_HOME=/usr/src/app
+WORKDIR $APP_HOME
 
 # set environment variables
 ENV PYTHONDONTWRITEBYTECODE 1
@@ -10,18 +11,17 @@ ENV PIPENV_VENV_IN_PROJECT=1
 ENV LIBRARY_PATH=/lib:/usr/lib
 
 # copy project
-COPY . /usr/src/app
+COPY . .
 
 RUN apk update
 RUN apk add postgresql-dev gcc python3-dev musl-dev py-pip jpeg-dev zlib-dev
 
 RUN pip3 install --upgrade pip && \
-    pip3 install -r dev_reqs.txt
+    pip3 install -r ./docker/dev_reqs.txt
 
 # copy entrypoint.sh
-#COPY ./entrypoint.sh /usr/src/app/entrypoint.sh
-
-
+COPY ./docker/entrypoints/run_celery_dev.sh .
+RUN chmod +x $APP_HOME/run_celery_dev.sh
 
 # run entrypoint.sh
-#ENTRYPOINT ["/usr/src/app/entrypoint.sh"]
+ENTRYPOINT ["/usr/src/app/run_celery_dev.sh"]

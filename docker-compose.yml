@@ -4,7 +4,7 @@ services:
   web:
     build:
       context: .
-      dockerfile: ./docker/Dockerfile.dev
+      dockerfile: ./docker/dockerfiles/Dockerfile.dev
 #    image: 879326016709.dkr.ecr.us-west-2.amazonaws.com/protonv2:latest
     volumes:
       - ./:/usr/src/app
@@ -86,10 +86,9 @@ services:
   celery:
     build:
       context: .
-      dockerfile: ./docker/Dockerfile.worker.celery
+      dockerfile: ./docker/dockerfiles/Dockerfile.worker.celery
     working_dir: /usr/src/app
-    command: celery -A neutron worker -Q "submits" -E -l DEBUG -n "neutron.submits"
-    # run flower manually in virtual env for now - celery -A neutron flower --port=8888
+#    command: celery -A neutron worker -Q "submits" -E -l DEBUG -n "neutron.submits" - moved to ./docker/entrypoints/run_celery_dev.sh
     volumes:
       - ./:/usr/src/app/
     networks:
@@ -100,7 +99,6 @@ services:
       - PYTHONPATH=${PYTHONPATH}:/usr/src/app
     depends_on:
       - redis
-      - postgresql
 
 networks:
   backend:

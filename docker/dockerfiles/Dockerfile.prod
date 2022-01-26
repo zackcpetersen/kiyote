@@ -52,9 +52,9 @@ COPY --from=builder /usr/src/app/wheels /wheels
 COPY --from=builder /usr/src/app/requirements.txt .
 RUN pip install --no-cache /wheels/*
 
-# copy run_django.sh
-COPY ./docker/run_django.sh ./docker
-RUN chmod +x $APP_HOME/docker/run_django.sh
+# copy run_protonv2.sh
+COPY ./docker/entrypoints/run_protonv2.sh .
+RUN chmod +x $APP_HOME/run_protonv2.sh
 
 # copy project
 COPY . $APP_HOME
@@ -66,4 +66,4 @@ RUN chown -R app:app $APP_HOME
 USER app
 
 # run migrate and start gunicorn when container starts
-ENTRYPOINT ["/home/app/web/docker/run_django.sh"]
+ENTRYPOINT ["/home/app/web/run_protonv2.sh"]

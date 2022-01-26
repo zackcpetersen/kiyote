@@ -1,7 +1,7 @@
 #!/bin/sh
 
 # Migrate
-python manage.py migrate
+python manage.py migrate_schemas
 python manage.py collectstatic --noinput
 
 if [ "$ENV" = "staging" ]

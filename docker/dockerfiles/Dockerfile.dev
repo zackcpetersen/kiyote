@@ -22,5 +22,5 @@ RUN pipenv lock -r -d > requirements.txt \
 # copy project
 COPY . .
 
-# run run_django_dev.sh on container start
-ENTRYPOINT ["/usr/src/app/docker/run_django_dev.sh"]
+# run run_protonv2_dev.sh on container start
+ENTRYPOINT ["/usr/src/app/docker/entrypoints/run_protonv2_dev.sh"]
