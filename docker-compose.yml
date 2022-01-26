@@ -88,17 +88,16 @@ services:
       context: .
       dockerfile: ./docker/Dockerfile.worker.celery
     working_dir: /usr/src/app
-#    command: ls -la neutron
-    command: .venv/bin/celery -A neutron worker -Q "submits" -E -l DEBUG -n "neutron.submits"
+    command: celery -A neutron worker -Q "submits" -E -l DEBUG -n "neutron.submits"
     # run flower manually in virtual env for now - celery -A neutron flower --port=8888
     volumes:
-      - ./:/usr/src/app/neutron
+      - ./:/usr/src/app/
     networks:
       - backend
     environment:
       - DEBUG=1
       - DJANGO_SETTINGS_MODULE=neutron.settings.docker-celery
-      - PYTHONPATH=${PYTHONPATH}:/usr/src/app/neutron
+      - PYTHONPATH=${PYTHONPATH}:/usr/src/app
     depends_on:
       - redis
       - postgresql

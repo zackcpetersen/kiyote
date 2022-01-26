@@ -2,17 +2,18 @@ from .base import *
 
 DEBUG = True
 
-INSTALLED_APPS += [
-    'debug_toolbar'
-]
-
-MIDDLEWARE += [
-    'debug_toolbar.middleware.DebugToolbarMiddleware'
-]
+# INSTALLED_APPS += [
+#     'debug_toolbar'
+# ]
+#
+# MIDDLEWARE += [
+#     'debug_toolbar.middleware.DebugToolbarMiddleware'
+# ]
 
 CORS_ORIGIN_WHITELIST = [
     'http://localhost:8080',
-    'http://0.0.0.0:8080'
+    'http://0.0.0.0:8080',
+    'http://127.0.0.1:8080'
 ]
 
 DATABASES = {
@@ -26,7 +27,7 @@ DATABASES = {
     }
 }
 
-INTERNAL_IPS = ['127.0.0.1']
+INTERNAL_IPS = ['127.0.0.1', 'localhost', '0.0.0.0']
 
 CELERY_BROKER_URL = 'redis://redis:6379'
 CELERY_TASK_ALWAYS_EAGER = False
@@ -48,8 +49,3 @@ EMAIL_HOST_USER = 'dev@neutroninteractive.com'
 EMAIL_HOST_PASSWORD = 'p4c0t4c0'
 EMAIL_USE_TLS = True
 DEFAULT_FROM_EMAIL = 'dev@neutroninteractive.com'
-
-try:
-    from neutron.settings.dev_local import *
-except ImportError:
-    pass
