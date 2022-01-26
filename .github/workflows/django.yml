@@ -84,6 +84,7 @@ jobs:
   deploy:
     name: Build Images to ECR & Deploy to ECS
     runs-on: ubuntu-latest
+    needs: test
 
     steps:
       - name: Checkout
