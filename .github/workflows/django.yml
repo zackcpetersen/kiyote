@@ -52,12 +52,12 @@ jobs:
 #    - uses: actions/checkout@v2
 #    - name: Build Docker Dev Image
 #      run: |
-#        docker build . -f ./docker/dockerfiles/Dockerfile.dev --tag neutrondocker/protonv2_dev:$(date +%s) --tag neutrondocker/protonv2_dev:latest
+#        docker build . -f ./docker/dockerfiles/Dockerfile.protonv2.dev --tag neutrondocker/protonv2_dev:$(date +%s) --tag neutrondocker/protonv2_dev:latest
 #        docker login -u ${{ secrets.DOCKER_USERNAME }} -p ${{ secrets.DOCKER_PASSWORD }}
 #        docker push neutrondocker/protonv2_dev
 #    - name: Build Docker Prod Image
 #      run : |
-#        docker build . -f ./docker/dockerfiles/Dockerfile.prod --tag neutrondocker/protonv2:$(date +%s) --tag neutrondocker/protonv2:latest
+#        docker build . -f ./docker/dockerfiles/Dockerfile.protonv2.prod --tag neutrondocker/protonv2:$(date +%s) --tag neutrondocker/protonv2:latest
 #        docker login -u ${{ secrets.DOCKER_USERNAME }} -p ${{ secrets.DOCKER_PASSWORD }}
 #        docker push neutrondocker/protonv2
 

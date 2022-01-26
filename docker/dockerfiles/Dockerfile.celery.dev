@@ -10,18 +10,20 @@ ENV PYTHONUNBUFFERED 1
 ENV PIPENV_VENV_IN_PROJECT=1
 ENV LIBRARY_PATH=/lib:/usr/lib
 
-# copy project
-COPY . .
+# update apk and install packages
+RUN apk update && \
+    apk add postgresql-dev gcc python3-dev musl-dev py-pip jpeg-dev zlib-dev
 
-RUN apk update
-RUN apk add postgresql-dev gcc python3-dev musl-dev py-pip jpeg-dev zlib-dev
-
+# update pip and install dev_reqs.txt to container
 RUN pip3 install --upgrade pip && \
     pip3 install -r ./docker/dev_reqs.txt
 
-# copy entrypoint.sh
+# copy entrypoint.sh and allow to execute script
 COPY ./docker/entrypoints/run_celery_dev.sh .
 RUN chmod +x $APP_HOME/run_celery_dev.sh
+
+# copy project
+COPY . .
 
 # run entrypoint.sh
 ENTRYPOINT ["/usr/src/app/run_celery_dev.sh"]
