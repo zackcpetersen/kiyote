@@ -21,7 +21,7 @@
             "environment": [
                 {
                     "name": "DEBUG",
-                    "value": "True"
+                    "value": "False"
                 },
                 {
                     "name": "ENV",
