@@ -15,10 +15,8 @@ COPY . /usr/src/app
 RUN apk update
 RUN apk add postgresql-dev gcc python3-dev musl-dev py-pip jpeg-dev zlib-dev
 
-RUN pip3 install --upgrade pip &&  pip3 install pipenv && pip3 install -U setuptools && pipenv install Pipfile --dev
-
-RUN pipenv --where
-
+RUN pip3 install --upgrade pip && \
+    pip3 install -r dev_reqs.txt
 
 # copy entrypoint.sh
 #COPY ./entrypoint.sh /usr/src/app/entrypoint.sh

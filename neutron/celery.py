@@ -5,7 +5,7 @@ import os
 from django.conf import settings
 from tenant_schemas_celery.app import CeleryApp
 
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'neutron.settings.dev')
+# os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'neutron.settings.dev')
 
 app = CeleryApp('neutron')
 app.config_from_object('django.conf:settings', namespace='CELERY')

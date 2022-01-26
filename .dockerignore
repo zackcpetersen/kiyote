@@ -1,0 +1,9 @@
+docker/env
+Pipfile.lock
+tenant-fixture.json
+.coveragerc
+.coveragerc-template
+# static
+# media
+examples
+*.env

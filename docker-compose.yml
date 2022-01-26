@@ -1,10 +1,32 @@
 version: '3.8'
 
 services:
+  web:
+    build:
+      context: .
+      dockerfile: ./docker/Dockerfile.dev
+#    image: 879326016709.dkr.ecr.us-west-2.amazonaws.com/protonv2:latest
+    volumes:
+      - ./:/usr/src/app
+    ports:
+      - '8000:8000'
+    environment:
+      - DJANGO_SETTINGS_MODULE=neutron.settings.docker-settings
+    env_file:
+      - ./docker/env/dev.env
+    networks:
+      - backend
+    depends_on:
+      - postgresql
+      - redis
+      - elasticsearch
+      - kibana
+      - celery
+
   postgresql:
     image: postgres:latest
     ports:
-      - 5436:5432
+      - '5436:5432'
     volumes:
        - postgres-data:/var/lib/postgresql/data/
     environment:
@@ -12,18 +34,18 @@ services:
       - POSTGRES_PASSWORD=neutron
       - POSTGRES_DB=neutron
     networks:
-      - postgresql
+      - backend
 
   redis:
     image: redis:latest
     environment:
       - ALLOW_EMPTY_PASSWORD=yes
     ports:
-      - 6379:6379
+      - '6379:6379'
     volumes:
       - redis-data:/var/lib/redis/
     networks:
-      - redis
+      - backend
 
   elasticsearch:
     image: elasticsearch:7.8.0
@@ -31,7 +53,7 @@ services:
       - xpack.security.enabled=false
       - discovery.type=single-node
     networks:
-      - elasticsearch
+      - backend
     ulimits:
       memlock:
         soft: -1
@@ -44,8 +66,8 @@ services:
     volumes:
       - elasticsearch-data:/var/lib/elasticsearch/data/
     ports:
-      - 9200:9200
-      - 9300:9300
+      - '9200:9200'
+      - '9300:9300'
 
   kibana:
     image: kibana:7.8.0
@@ -57,37 +79,31 @@ services:
       SERVER_HOST: 0.0.0.0
       ELASTICSEARCH_URL: http://elasticsearch:9200
     networks:
-      - elasticsearch
+      - backend
     ports:
-      - 5601:5601
-    expose:
-      - '5601'
+      - '5601:5601'
 
   celery:
     build:
       context: .
-      dockerfile: docker/Dockerfile.worker
+      dockerfile: ./docker/Dockerfile.worker.celery
     working_dir: /usr/src/app
-#    command: ls -la neutron
-    command: .venv/bin/celery -A neutron worker -Q "submits" -E -l DEBUG -n "neutron.submits"
+    command: celery -A neutron worker -Q "submits" -E -l DEBUG -n "neutron.submits"
     # run flower manually in virtual env for now - celery -A neutron flower --port=8888
     volumes:
-      - ./:/usr/src/app/neutron
+      - ./:/usr/src/app/
     networks:
-      - redis
-      - postgresql
+      - backend
     environment:
       - DEBUG=1
-      - DJANGO_SETTINGS_MODULE=neutron.settings.docker
-      - PYTHONPATH=${PYTHONPATH}:/usr/src/app/neutron
+      - DJANGO_SETTINGS_MODULE=neutron.settings.docker-celery
+      - PYTHONPATH=${PYTHONPATH}:/usr/src/app
     depends_on:
       - redis
       - postgresql
 
 networks:
-  elasticsearch:
-  redis:
-  postgresql:
+  backend:
 
 volumes:
   postgres-data:
