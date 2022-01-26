@@ -1,24 +1,13 @@
-name: Test ProtonV2, Build & Push Images to ESC, Deploy To ECS
+name: Test Django & Build Docker Images
 
 on:
   push:
     branches: [ master ]
-  workflow_dispatch:
-    # this allows the workflow to be run manually
-    inputs:
-      logLevel:
-        description: 'Log level'
-        required: true
-        default: 'warning'
-        type: choice
-        options:
-        - info
-        - warning
-        - debug
+#  pull_request:
+#    branches: [ master, dev ]
 
 jobs:
   test:
-    name: Test ProtonV2
     runs-on: ubuntu-latest
 
     services:
@@ -41,95 +30,19 @@ jobs:
         uses: actions/setup-python@v2
         with:
           python-version: 3.8
-
       - name: Install Dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r ./docker/dev_reqs.txt
-
+          pip install -r dev_reqs.txt
       - name: Run Tests
         env:
-          DJANGO_SETTINGS_MODULE: neutron.settings.dev # change to neutron.settings.docker-settings
-          # all below env variables are required with docker-settings.py
-          DEBUG: 'False'
-          ENV: 'development'
-          DJANGO_ALLOWED_HOSTS: 'localhost 127.0.0.1 0.0.0.0 [::1]'
-          CORS_ORIGIN_WHITELIST: 'http://localhost:8000 http://0.0.0.0:8000 http://127.0.0.1:8000'
-          CORS_ORIGIN_ALLOW_ALL: 'True'
-          CELERY_TASK_ALWAYS_EAGER: 'False'
-          USE_ELASTIC: 'False'
-          DEFAULT_FILE_STORAGE: 'django.core.files.storage.FileSystemStorage'
-          STATICFILES_STORAGE: 'django.contrib.staticfiles.storage.StaticFilesStorage'
-          USE_S3: 'False'
-          AWS_STORAGE_BUCKET_NAME: ''
-          AWS_QUERYSTRING_AUTH: 'False'
-          SECURE_SSL_REDIRECT: 'False'
-          SECRET_KEY: ${{ secrets.PROTONV2_DEV_SECRET_KEY }}
-          DB_NAME: 'neutron'
-          DB_USER: 'neutron'
-          DB_PASSWORD: 'neutron'
-          DB_HOST: 'db'
+          DJANGO_SETTINGS_MODULE: neutron.settings.dev
+          DB_NAME: neutron
+          DB_USER: neutron
+          DB_PASSWORD: neutron
           DB_PORT: 5432
-          AWS_ACCESS_KEY_ID: ''
-          AWS_SECRET_ACCESS_KEY: ''
-          REDIS_HOST: 'redis://redis:6379'
-          CELERY_BROKER_URL: 'redis://localhost:6379'
-          CELERY_RESULT_BACKEND: 'redis://localhost:6379'
-          ELASTIC_SEARCH_URL: 'http://localhost:9200/'
-          EMAIL_HOST_PASSWORD: ${{ secrets.EMAIL_HOST_PASSWORD }}
         run: |
           python manage.py test
-
-
-  deploy:
-    name: Build Images to ECR & Deploy to ECS
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v2
-
-      - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v1
-        with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: us-west-2
-
-      - name: Login to Amazon ECR
-        id: login-ecr
-        uses: aws-actions/amazon-ecr-login@v1
-
-      - name: Build, Tag, and Push Image to Amazon ECR
-        id: build-image
-        env:
-          ECR_REGISTRY: 879326016709.dkr.ecr.us-west-2.amazonaws.com
-          ECR_REPOSITORY: protonv2
-          LATEST_TAG: latest
-          IMAGE_SHA: ${{ github.sha }}
-        run: |
-          docker build . -f ./docker/dockerfiles/Dockerfile.protonv2.prod \
-            --tag $ECR_REGISTRY/$ECR_REPOSITORY:$LATEST_TAG \
-            --tag $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_SHA
-          docker push $ECR_REGISTRY/$ECR_REPOSITORY -a
-          echo "::set-output name=image::$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_SHA"
-
-      - name: STAGING - Fill New Image ID in Amazon ECS Task Definition
-        id: task-def
-        uses: aws-actions/amazon-ecs-render-task-definition@v1
-        with:
-          task-definition: docker/aws/task-definition-protonv2_staging.json
-          container-name: protonv2
-          image: ${{ steps.build-image.outputs.image }}
-
-      - name: Deploy Amazon ECS Task Definition
-        uses: aws-actions/amazon-ecs-deploy-task-definition@v1
-        with:
-          task-definition: ${{ steps.task-def.outputs.task-definition }}
-          service: protonv2_staging
-          cluster: neutron-docker  # could update this to staging vs prod
-          wait-for-service-stability: true
-
 #  build:
 #    needs: test
 #    runs-on: ubuntu-latest
@@ -137,13 +50,8 @@ jobs:
 #    steps:
 #    - uses: actions/checkout@v2
 #    - name: Build Docker Dev Image
-#      run: |
-#        docker build . -f ./docker/dockerfiles/Dockerfile.protonv2 --tag neutrondocker/protonv2:$(date +%s) --tag neutrondocker/protonv2:latest
-#        docker login -u ${{ secrets.DOCKER_USERNAME }} -p ${{ secrets.DOCKER_PASSWORD }}
-#        docker push neutrondocker/protonv2_dev
+#      run: docker build ./docker/ --file Dockerfile.dev --tag neutrondocker/protonv2_dev:$(date +%s) --tag neutrondocker/protonv2_dev:latest
 #    - name: Build Docker Prod Image
-#      run : |
-#        docker build . -f ./docker/dockerfiles/Dockerfile.protonv2.prod --tag neutrondocker/protonv2:$(date +%s) --tag neutrondocker/protonv2:latest
-#        docker login -u ${{ secrets.DOCKER_USERNAME }} -p ${{ secrets.DOCKER_PASSWORD }}
-#        docker push neutrondocker/protonv2
-#
+#      run : docker build ./docker/ --file Dockerfile.prod --tag neutrondocker/protonv2:$(date +%s) --tag neutrondocker/protonv2:latest
+
+# TODO deploy to ECS
