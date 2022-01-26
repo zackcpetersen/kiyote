@@ -49,7 +49,7 @@ jobs:
 
       - name: Run Tests
         env:
-          DJANGO_SETTINGS_MODULE: neutron.settings.dev # change to neutron.settings.docker-settings
+          DJANGO_SETTINGS_MODULE: neutron.settings.docker-settings
           # all below env variables are required with docker-settings.py
           DEBUG: 'False'
           ENV: 'development'
@@ -79,7 +79,6 @@ jobs:
           EMAIL_HOST_PASSWORD: ${{ secrets.EMAIL_HOST_PASSWORD }}
         run: |
           python manage.py test
-
 
   deploy:
     name: Build Images to ECR & Deploy to ECS
@@ -130,21 +129,3 @@ jobs:
           service: protonv2_staging
           cluster: neutron-docker  # could update this to staging vs prod
           wait-for-service-stability: true
-
-#  build:
-#    needs: test
-#    runs-on: ubuntu-latest
-#
-#    steps:
-#    - uses: actions/checkout@v2
-#    - name: Build Docker Dev Image
-#      run: |
-#        docker build . -f ./docker/dockerfiles/Dockerfile.protonv2 --tag neutrondocker/protonv2:$(date +%s) --tag neutrondocker/protonv2:latest
-#        docker login -u ${{ secrets.DOCKER_USERNAME }} -p ${{ secrets.DOCKER_PASSWORD }}
-#        docker push neutrondocker/protonv2_dev
-#    - name: Build Docker Prod Image
-#      run : |
-#        docker build . -f ./docker/dockerfiles/Dockerfile.protonv2.prod --tag neutrondocker/protonv2:$(date +%s) --tag neutrondocker/protonv2:latest
-#        docker login -u ${{ secrets.DOCKER_USERNAME }} -p ${{ secrets.DOCKER_PASSWORD }}
-#        docker push neutrondocker/protonv2
-#
