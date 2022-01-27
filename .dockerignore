@@ -8,9 +8,5 @@ media/
 examples
 *.env
 .github
-.coveragerc
-.coveragerc-template
 .gitignore
 celerybeat-schedule
-Pipfile.lock
-tenant-fixture.json

@@ -33,21 +33,19 @@ services:
     networks:
       - backend
 
-  celery:
+  worker:
     build:
       context: .
-      dockerfile: ./docker/dockerfiles/Dockerfile.celery.dev
-    working_dir: /usr/src/app
+      dockerfile: ./docker/dockerfiles/Dockerfile.worker.dev
     volumes:
       - ./:/usr/src/app/
     networks:
       - backend
-    environment:
-      - PYTHONPATH=${PYTHONPATH}:/usr/src/app
     env_file:
       - ./docker/env/dev.env
     depends_on:
       - redis
+      - postgresql
 
   redis:
     image: redis:latest
