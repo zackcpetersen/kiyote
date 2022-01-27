@@ -2,7 +2,9 @@ import copy
 import datetime
 
 from django.db.models import F
+from rest_framework import mixins
 from rest_framework import viewsets, views
+from rest_framework.viewsets import GenericViewSet
 from rest_framework.response import Response
 
 from accounts.permissions import IsAdmin
@@ -17,6 +19,7 @@ from buyers.preprocessors import BUYER_PREPROCESSORS
 from buyers.response_parsers import BUYER_RESPONSE_PARSERS
 from caps.controllers import ContractCapsCalendarController
 from contracts import constants as contract_constants
+from contracts.mixins import ListViewMixin
 from forms import models as form_models
 from leads.forms import LeadDirectSubmissionForm
 from neutron.controllers.csv_controller import GenerateCSVController
@@ -44,16 +47,26 @@ class BuyerProductOfferContract(views.APIView):
         return Response(status=400, data=form.errors)
 
 
-class OfferContractViewSet(viewsets.ModelViewSet):
+class OfferContractViewSet(mixins.CreateModelMixin,
+                           mixins.RetrieveModelMixin,
+                           mixins.UpdateModelMixin,
+                           mixins.DestroyModelMixin, 
+                           ListViewMixin, 
+                           GenericViewSet):
     """
     API endpoint that allows offer contracts to be viewed.
     """
     permission_classes = [IsAdmin]
 
-    queryset = OfferContract.objects.all().select_related('parent__client', 'offer').prefetch_related('tags', 'watched_by', 'caps__monthcap_set',
-                                                            'caps__daycap_set', 'form__injected_fields', 'form__additional_form_content',
-                                                            'form__buyercontract', 'form__partnercontract', 'form__apiintegrationcontract', 'form__fields', )
-    serializer_class = OfferContractSerializer
+    queryset = OfferContract.objects.all().select_related('parent__client', 'offer').prefetch_related(
+        'tags', 'watched_by', 'caps__monthcap_set', 'caps__daycap_set', 'form__injected_fields',
+        'form__additional_form_content', 'form__buyercontract', 'form__partnercontract',
+        'form__apiintegrationcontract', 'form__fields')
+    serializer_class = OfferContractBaseSerializer
+
+    def list(self, request, *args, **kwargs):
+        serializer = OfferContractBaseSerializer
+        return super(OfferContractViewSet, self).list(request, serializer, *args, **kwargs)
 
 
 class BuyerContractViewSet(viewsets.ModelViewSet):

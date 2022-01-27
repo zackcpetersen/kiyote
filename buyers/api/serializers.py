@@ -54,7 +54,7 @@ class OfferContractSerializer(OfferContractBaseSerializer):
     buyer_ancestors = serializers.SerializerMethodField()
     parent_data = serializers.SerializerMethodField()
     inherited_tags = TagSerializer(many=True, read_only=True)
-    inherited_notes = serializers.SerializerMethodField()
+    inherited_notes = serializers.ReadOnlyField()
 
     def get_parent_data(self, offercontract):
         return BuyerIdNameSerializer(offercontract.parent).data
@@ -62,9 +62,6 @@ class OfferContractSerializer(OfferContractBaseSerializer):
     def get_buyer_ancestors(self, offercontract):
         return BuyerIdNameSerializer(offercontract.parent.get_ancestors(
             include_self=True), many=True).data
-
-    def get_inherited_notes(self, offercontract):
-        return offercontract.inherited_notes.values('pk', 'notes')
 
 
 class BuyerContractGroupSerializer(serializers.ModelSerializer):
@@ -106,7 +103,7 @@ class BuyerContractSerializer(BuyerContractBaseSerializer):
     inherited_tags = TagSerializer(read_only=True, many=True)
     inherited_channels = serializers.SerializerMethodField()
     ancestors = serializers.SerializerMethodField()
-    inherited_notes = serializers.SerializerMethodField()
+    inherited_notes = serializers.ReadOnlyField()
 
     def get_inherited_channels(self, buyer_contract):
         return buyer_contract.inherited_channels.values_list('pk', flat=True)
@@ -117,9 +114,6 @@ class BuyerContractSerializer(BuyerContractBaseSerializer):
     def get_ancestors(self, contract):
         # Returns a DESCENDING list of contract ancestors
         return BuyerIdNameSerializer(contract.get_ancestors(), many=True).data
-
-    def get_inherited_notes(self, offercontract):
-        return offercontract.inherited_notes.values('pk', 'notes')
 
 
 class BuyerGroupSerializer(serializers.ModelSerializer):

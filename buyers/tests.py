@@ -969,6 +969,7 @@ class BuyerContractTests(TenantTestCase):
             {
                 "id": offer_contract.id,
                 "offer": offer_contract.offer.id,
+                "notes": offer_contract.notes,
                 "caps": {
                     "id": offer_contract.caps.id,
                     "month_caps": [],
