@@ -9,9 +9,9 @@ from rest_framework.response import Response
 
 from accounts.permissions import IsAdmin
 from buyers import forms as buyer_forms
-from buyers.api.serializers import BuyerContractSerializer, \
+from buyers.api.serializers import BuyerContractBaseSerializer, BuyerContractSerializer, \
     BuyerContractStatusSerializer, BuyerGroupSerializer, OfferSerializer, \
-    OfferContractBaseSerializer, OfferContractSerializer, OfferContractStatusSerializer, \
+    OfferContractBaseSerializer, OfferContractStatusSerializer, \
     FpiBuyerSerializer, PortalSerializer
 from buyers.models import BuyerContract, BuyerGroup, Offer, \
     OfferContract, Portal
@@ -64,12 +64,18 @@ class OfferContractViewSet(mixins.CreateModelMixin,
         'form__apiintegrationcontract', 'form__fields')
     serializer_class = OfferContractBaseSerializer
 
+    # this list viewset is not used anywhere, this endpoint is only used for creating new offercontracts
     def list(self, request, *args, **kwargs):
         serializer = OfferContractBaseSerializer
         return super(OfferContractViewSet, self).list(request, serializer, *args, **kwargs)
 
 
-class BuyerContractViewSet(viewsets.ModelViewSet):
+class BuyerContractViewSet(mixins.CreateModelMixin,
+                           mixins.RetrieveModelMixin,
+                           mixins.UpdateModelMixin,
+                           mixins.DestroyModelMixin,
+                           ListViewMixin,
+                           GenericViewSet):
     """
     API endpoint that allows buyer contracts to be viewed.
     """
@@ -77,6 +83,10 @@ class BuyerContractViewSet(viewsets.ModelViewSet):
 
     queryset = BuyerContract.objects.all()
     serializer_class = BuyerContractSerializer
+
+    def list(self, request, *args, **kwargs):
+        serializer = BuyerContractBaseSerializer
+        return super(BuyerContractViewSet, self).list(request, serializer, *args, **kwargs)
 
 
 class BuyerGroupViewSet(viewsets.ModelViewSet):
