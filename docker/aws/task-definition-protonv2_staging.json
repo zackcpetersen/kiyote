@@ -29,7 +29,7 @@
                 },
                 {
                     "name": "DJANGO_SETTINGS_MODULE",
-                    "value": "neutron.settings.docker-settings"
+                    "value": "neutron.settings.docker"
                 },
                 {
                     "name": "DJANGO_ALLOWED_HOSTS",

@@ -2,22 +2,18 @@
 FROM python:3.8-slim-buster
 
 # set work directory
-WORKDIR /usr/src/app
+ENV APP_HOME=/usr/src/app
+WORKDIR $APP_HOME
 
 # set environment variables
 ENV PYTHONDONTWRITEBYTECODE 1  # prevents Python from writing pyc files to disc
 ENV PYTHONUNBUFFERED 1  # prevents Python from buffering stdout and stderr
 
-# install dependencies
-RUN apt-get update \
-    && apt-get -y dist-upgrade \
-    && apt install -y netcat
-RUN pip install --upgrade pip \
-    && pip install pipenv
-COPY ./Pipfile .
-# pipenv lock -r -d locks both dev and regular deps
-RUN pipenv lock -r -d > requirements.txt \
-    && pip install -r requirements.txt
+# update pip
+RUN pip install --upgrade pip
+# copy & install dev_reqs
+COPY ./docker/dev_reqs.txt .
+RUN pip install -r dev_reqs.txt
 
 # copy project
 COPY . .

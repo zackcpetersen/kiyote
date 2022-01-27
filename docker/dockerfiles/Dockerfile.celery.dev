@@ -1,4 +1,5 @@
-FROM python:3.8.5-alpine
+# pull official base image
+FROM python:3.8.5-slim-buster
 
 # set work directory
 ENV APP_HOME=/usr/src/app
@@ -10,20 +11,20 @@ ENV PYTHONUNBUFFERED 1
 ENV PIPENV_VENV_IN_PROJECT=1
 ENV LIBRARY_PATH=/lib:/usr/lib
 
-# update apk and install packages
-RUN apk update && \
-    apk add postgresql-dev gcc python3-dev musl-dev py-pip jpeg-dev zlib-dev
-
-# update pip and install dev_reqs.txt to container
-RUN pip3 install --upgrade pip && \
-    pip3 install -r ./docker/dev_reqs.txt
+# update pip
+RUN pip install --upgrade pip
 
 # copy entrypoint.sh and allow to execute script
-COPY ./docker/entrypoints/run_celery_dev.sh .
-RUN chmod +x $APP_HOME/run_celery_dev.sh
+#COPY ./docker/entrypoints/run_celery_dev.sh $APP_HOME
+#RUN chmod +x $APP_HOME/run_celery_dev.sh
+
+# copy dev_reqs.txt
+COPY ./docker/dev_reqs.txt .
+# update pip and install dev_reqs.txt to container
+RUN pip install -r ./dev_reqs.txt
 
 # copy project
 COPY . .
 
 # run entrypoint.sh
-ENTRYPOINT ["/usr/src/app/run_celery_dev.sh"]
+ENTRYPOINT ["/usr/src/app/docker/entrypoints/run_celery_dev.sh"]

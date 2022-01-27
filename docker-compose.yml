@@ -10,8 +10,6 @@ services:
       - ./:/usr/src/app
     ports:
       - '8000:8000'
-    environment:
-      - DJANGO_SETTINGS_MODULE=neutron.settings.docker-settings
     env_file:
       - ./docker/env/dev.env
     networks:
@@ -21,7 +19,6 @@ services:
       - redis
       - elasticsearch
       - kibana
-      - celery
 
   postgresql:
     image: postgres:latest
@@ -36,6 +33,22 @@ services:
     networks:
       - backend
 
+  celery:
+    build:
+      context: .
+      dockerfile: ./docker/dockerfiles/Dockerfile.celery.dev
+    working_dir: /usr/src/app
+    volumes:
+      - ./:/usr/src/app/
+    networks:
+      - backend
+    environment:
+      - PYTHONPATH=${PYTHONPATH}:/usr/src/app
+    env_file:
+      - ./docker/env/dev.env
+    depends_on:
+      - redis
+
   redis:
     image: redis:latest
     environment:
@@ -47,58 +60,41 @@ services:
     networks:
       - backend
 
-  elasticsearch:
-    image: elasticsearch:7.8.0
-    environment:
-      - xpack.security.enabled=false
-      - discovery.type=single-node
-    networks:
-      - backend
-    ulimits:
-      memlock:
-        soft: -1
-        hard: -1
-      nofile:
-        soft: 65536
-        hard: 65536
-    cap_add:
-      - IPC_LOCK
-    volumes:
-      - elasticsearch-data:/var/lib/elasticsearch/data/
-    ports:
-      - '9200:9200'
-      - '9300:9300'
-
-  kibana:
-    image: kibana:7.8.0
-    volumes:
-      - ./docker/kibana.yml:/usr/share/kibana/config/kibana.yml
-    depends_on:
-      - 'elasticsearch'
-    environment:
-      SERVER_HOST: 0.0.0.0
-      ELASTICSEARCH_URL: http://elasticsearch:9200
-    networks:
-      - backend
-    ports:
-      - '5601:5601'
-
-  celery:
-    build:
-      context: .
-      dockerfile: ./docker/dockerfiles/Dockerfile.celery.dev
-    working_dir: /usr/src/app
-#    command: celery -A neutron worker -Q "submits" -E -l DEBUG -n "neutron.submits" - moved to ./docker/entrypoints/run_celery_dev.sh
-    volumes:
-      - ./:/usr/src/app/
-    networks:
-      - backend
-    environment:
-      - DEBUG=1
-      - DJANGO_SETTINGS_MODULE=neutron.settings.docker-celery
-      - PYTHONPATH=${PYTHONPATH}:/usr/src/app
-    depends_on:
-      - redis
+#  elasticsearch:
+#    image: elasticsearch:7.8.0
+#    environment:
+#      - xpack.security.enabled=false
+#      - discovery.type=single-node
+#    networks:
+#      - backend
+#    ulimits:
+#      memlock:
+#        soft: -1
+#        hard: -1
+#      nofile:
+#        soft: 65536
+#        hard: 65536
+#    cap_add:
+#      - IPC_LOCK
+#    volumes:
+#      - elasticsearch-data:/var/lib/elasticsearch/data/
+#    ports:
+#      - '9200:9200'
+#      - '9300:9300'
+#
+#  kibana:
+#    image: kibana:7.8.0
+#    volumes:
+#      - ./docker/kibana.yml:/usr/share/kibana/config/kibana.yml
+#    depends_on:
+#      - 'elasticsearch'
+#    environment:
+#      SERVER_HOST: 0.0.0.0
+#      ELASTICSEARCH_URL: http://elasticsearch:9200
+#    networks:
+#      - backend
+#    ports:
+#      - '5601:5601'
 
 networks:
   backend:
@@ -106,5 +102,5 @@ networks:
 volumes:
   postgres-data:
   redis-data:
-  elasticsearch-data:
-    driver: local
+#  elasticsearch-data:
+#    driver: local
