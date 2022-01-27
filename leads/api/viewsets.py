@@ -67,8 +67,10 @@ class RestartStagesView(views.APIView):
                 stage_controller = LeadStageController(lead=form.cleaned_data['lead'],
                                                        stages=None, async_stages=stages)
                 stage_controller.execute_stages()
-                return Response(status=200, data={'stages': '{} are now queued'.format(
-                    [stage[3] for stage in stages])})
+                return Response(status=200, data={
+                    'stages': [stage[3] for stage in stages],
+                    'transaction_group_uuid': stage_controller.transaction_group_uuid
+                })
             return Response(status=409, data={'stages': 'Successful stages cannot be re-run!'})
         return Response(status=400, data=form.errors)
 
