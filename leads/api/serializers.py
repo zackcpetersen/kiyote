@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from buyers.api.serializers import OfferSerializer
-from deliveries.api.serializers import DeliveryRelatedSerializer
+from deliveries.api.serializers import BuyerDeliverySerializer, IntegrationDeliverySerializer
 from integrations.api.serializers import IntegrationSearchSerializer
 from leads import models as lead_models
 from locations.models import Location
@@ -94,10 +94,18 @@ class PingBackTransactionSerializer(serializers.ModelSerializer):
 
 
 class DeliveryTransactionSerializer(serializers.ModelSerializer):
+    delivery = serializers.SerializerMethodField()
 
     class Meta:
         model = lead_models.DeliveryTransaction
         fields = '__all__'
+
+    def get_delivery(self, transaction):
+        if hasattr(transaction, 'buyer_delivery'):
+            return BuyerDeliverySerializer(transaction.buyer_delivery).data
+        elif hasattr(transaction, 'integration_delivery'):
+            return IntegrationDeliverySerializer(transaction.integration_delivery).data
+        raise serializers.ValidationError(f'Unknown delivery type for transaction object {transaction.pk}')
 
 
 class RevenueTransactionSerializer(serializers.ModelSerializer):

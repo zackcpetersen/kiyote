@@ -3,17 +3,6 @@ from rest_framework import serializers, validators
 from deliveries.models import BaseDelivery, BuyerDelivery, IntegrationDelivery
 
 
-class DeliveryRelatedSerializer(serializers.Serializer):
-    def to_representation(self, delivery):
-        if hasattr(delivery.buyer_contract):
-            serializer = BuyerDeliverySerializer(delivery)
-        elif hasattr(delivery.integration_contract):
-            serializer = IntegrationDeliverySerializer(delivery)
-        else:
-            raise serializers.ValidationError('Unexpected subclass type of Delivery object')
-        return serializer.data
-
-
 class BaseDeliverySerializer(serializers.ModelSerializer):
     class Meta:
         model = BaseDelivery
@@ -24,23 +13,27 @@ class BaseDeliverySerializer(serializers.ModelSerializer):
         ]
 
 
-class BuyerDeliverySerializer(serializers.ModelSerializer):
+class DeliveryBaseSerializer(serializers.ModelSerializer):
+    type = serializers.SerializerMethodField()
+
+    def get_type(self, delivery):
+        return delivery.__class__.__name__
+
+    def get_base_delivery_data(self, delivery):
+        return BaseDeliverySerializer(delivery.base_delivery).data
+
+
+class BuyerDeliverySerializer(DeliveryBaseSerializer):
     base_delivery_data = serializers.SerializerMethodField()
 
     class Meta:
         model = BuyerDelivery
         fields = '__all__'
 
-    def get_base_delivery_data(self, data):
-        return BaseDeliverySerializer(data.base_delivery).data
 
-
-class IntegrationDeliverySerializer(serializers.ModelSerializer):
+class IntegrationDeliverySerializer(DeliveryBaseSerializer):
     base_delivery_data = serializers.SerializerMethodField()
 
     class Meta:
         model = IntegrationDelivery
         fields = '__all__'
-
-    def get_base_delivery_data(self, data):
-        return BaseDeliverySerializer(data.base_delivery).data
