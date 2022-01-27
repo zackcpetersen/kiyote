@@ -14,10 +14,6 @@ ENV LIBRARY_PATH=/lib:/usr/lib
 # update pip
 RUN pip install --upgrade pip
 
-# copy entrypoint.sh and allow to execute script
-#COPY ./docker/entrypoints/run_celery_dev.sh $APP_HOME
-#RUN chmod +x $APP_HOME/run_celery_dev.sh
-
 # copy dev_reqs.txt
 COPY ./docker/dev_reqs.txt .
 # update pip and install dev_reqs.txt to container
