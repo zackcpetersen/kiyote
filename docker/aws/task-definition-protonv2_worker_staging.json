@@ -10,13 +10,7 @@
                     "awslogs-stream-prefix": "ecs"
                 }
             },
-            "portMappings": [
-                {
-                    "hostPort": 8000,
-                    "protocol": "tcp",
-                    "containerPort": 8000
-                }
-            ],
+            "portMappings": [],
             "cpu": 0,
             "environment": [
                 {
@@ -144,56 +138,21 @@
                 "interval": 30
             },
             "essential": true,
-            "links": [],
             "dockerLabels": {
-                "name": "protonv2_staging",
+                "name": "protonv2_worker_staging",
                 "env": "staging"
             },
-            "name": "protonv2"
-        },
-        {
-            "logConfiguration": {
-                "logDriver": "awslogs",
-                "options": {
-                    "awslogs-group": "/ecs/protonv2_staging",
-                    "awslogs-region": "us-west-2",
-                    "awslogs-stream-prefix": "ecs"
-                }
-            },
-            "entryPoint": [],
-            "portMappings": [
-                {
-                    "hostPort": 80,
-                    "protocol": "tcp",
-                    "containerPort": 80
-                }
-            ],
-            "command": [],
-            "cpu": 0,
-            "environment": [],
-            "mountPoints": [],
-            "memoryReservation": 256,
-            "volumesFrom": [],
-            "image": "879326016709.dkr.ecr.us-west-2.amazonaws.com/protonv2_nginx:latest",
-            "dependsOn": [
-                {
-                    "containerName": "protonv2",
-                    "condition": "HEALTHY"
-                }
-            ],
-            "essential": true,
-            "links": [],
-            "name": "protonv2_staging_nginx"
+            "name": "protonv2_worker"
         }
     ],
     "placementConstraints": [],
-    "memory": "1024",
+    "memory": "512",
     "taskRoleArn": "arn:aws:iam::879326016709:role/neutronECSTaskExecutionRole",
-    "family": "protonv2_staging",
+    "family": "protonv2_worker_staging",
     "requiresCompatibilities": [
         "FARGATE"
     ],
     "networkMode": "awsvpc",
-    "cpu": "512",
+    "cpu": "256",
     "volumes": []
 }
