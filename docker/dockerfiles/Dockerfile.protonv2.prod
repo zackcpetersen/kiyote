@@ -39,12 +39,10 @@ RUN addgroup -system app \
     && adduser app app
 
 # create the appropriate directories
-ENV HOME=/home/app
 ENV APP_HOME=/home/app/web
 RUN mkdir $APP_HOME \
     && mkdir $APP_HOME/static \
-    && mkdir $APP_HOME/media \
-    && mkdir $APP_HOME/docker
+    && mkdir $APP_HOME/media
 WORKDIR $APP_HOME
 
 # install dependencies
