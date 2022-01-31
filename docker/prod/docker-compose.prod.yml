@@ -12,7 +12,6 @@ services:
       - ../dev/dev.env  # ./prod.env
     depends_on:
       - postgresql
-      - nginx
 
   worker:
     build:
@@ -42,9 +41,11 @@ services:
 #    image: 879326016709.dkr.ecr.us-west-2.amazonaws.com/protonv2_nginx:latest
     ports:
       - '80:80'
+    depends_on:
+      - web
 
   postgresql:
-    image: postgres:13-alpine
+    image: postgres:12-alpine
     volumes:
       - postgres_data:/var/lib/postgresql/data
     environment:
