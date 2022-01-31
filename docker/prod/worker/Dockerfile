@@ -50,9 +50,9 @@ COPY --from=builder /usr/src/app/wheels /wheels
 COPY --from=builder /usr/src/app/requirements.txt .
 RUN pip install --no-cache /wheels/*
 
-# copy run_protonv2.sh
-COPY ./docker/entrypoints/run_protonv2.sh .
-RUN chmod +x $APP_HOME/run_protonv2.sh
+# copy run_celery.sh
+COPY ./docker/prod/worker/run_celery.sh .
+RUN chmod +x $APP_HOME/run_celery.sh
 
 # copy project
 COPY . $APP_HOME
@@ -63,5 +63,5 @@ RUN chown -R app:app $APP_HOME
 # change to the app user
 USER app
 
-# run migrate and start gunicorn when container starts
-ENTRYPOINT ["/home/app/web/run_protonv2.sh"]
+# run celery when container starts
+ENTRYPOINT ["/home/app/web/run_celery.sh"]

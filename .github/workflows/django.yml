@@ -45,7 +45,7 @@ jobs:
       - name: Install Dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r ./docker/dev_reqs.txt
+          pip install -r ./docker/dev/dev_reqs.txt
 
       - name: Run Tests
         env:
@@ -78,7 +78,7 @@ jobs:
           ELASTIC_SEARCH_URL: 'http://localhost:9200/'
           EMAIL_HOST_PASSWORD: ${{ secrets.EMAIL_HOST_PASSWORD }}
         run: |
-          python manage.py test
+          python manage.py test -v 2
 
   deploy:
     name: Build Images to ECR & Deploy to ECS
@@ -108,24 +108,40 @@ jobs:
           LATEST_TAG: latest
           IMAGE_SHA: ${{ github.sha }}
         run: |
-          docker build . -f ./docker/dockerfiles/Dockerfile.protonv2.prod \
+          docker build . -f ./docker/prod/Dockerfile \
             --tag $ECR_REGISTRY/$ECR_REPOSITORY:$LATEST_TAG \
             --tag $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_SHA
           docker push $ECR_REGISTRY/$ECR_REPOSITORY -a
           echo "::set-output name=image::$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_SHA"
 
-      - name: STAGING - Fill New Image ID in Amazon ECS Task Definition
-        id: task-def
+      - name: STAGING/API - Fill New Image ID for Task Definition
+        id: task-def-api
         uses: aws-actions/amazon-ecs-render-task-definition@v1
         with:
-          task-definition: docker/aws/task-definition-protonv2_staging.json
-          container-name: protonv2
+          task-definition: docker/prod/aws/task-definition-protonv2_api_staging.json
+          container-name: protonv2_api
           image: ${{ steps.build-image.outputs.image }}
 
-      - name: Deploy Amazon ECS Task Definition
+      - name: STAGING/WORKER - Fill New Image ID for Task Definition
+        id: task-def-worker
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: docker/prod/aws/task-definition-protonv2_worker_staging.json
+          container-name: protonv2_worker
+          image: ${{ steps.build-image.outputs.image }}
+
+      - name: API - Deploy Amazon ECS Task Definition
         uses: aws-actions/amazon-ecs-deploy-task-definition@v1
         with:
-          task-definition: ${{ steps.task-def.outputs.task-definition }}
+          task-definition: ${{ steps.task-def-api.outputs.task-definition }}
+          service: protonv2_staging
+          cluster: neutron-docker  # could update this to staging vs prod
+          wait-for-service-stability: true
+
+      - name: WORKER - Deploy Amazon ECS Task Definition
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v1
+        with:
+          task-definition: ${{ steps.task-def-worker.outputs.task-definition }}
           service: protonv2_staging
           cluster: neutron-docker  # could update this to staging vs prod
           wait-for-service-stability: true

@@ -14,9 +14,9 @@ ENV PYTHONUNBUFFERED 1
 
 # lint
 RUN pip install --upgrade pip
-RUN #pip install flake8==3.9.2
-COPY . .
-RUN #flake8 --ignore=E501,F401 .
+#RUN pip install flake8==3.9.2
+#COPY . .
+#RUN flake8 --ignore=E501,F401 .
 
 # install dependencies
 COPY ./requirements.txt .
@@ -50,9 +50,9 @@ COPY --from=builder /usr/src/app/wheels /wheels
 COPY --from=builder /usr/src/app/requirements.txt .
 RUN pip install --no-cache /wheels/*
 
-# copy run_celery.sh
-COPY ./docker/entrypoints/run_celery.sh .
-RUN chmod +x $APP_HOME/run_celery.sh
+# copy run_protonv2.sh
+COPY ./docker/prod/run_protonv2.sh .
+RUN chmod +x $APP_HOME/run_protonv2.sh
 
 # copy project
 COPY . $APP_HOME
@@ -63,5 +63,5 @@ RUN chown -R app:app $APP_HOME
 # change to the app user
 USER app
 
-# run celery when container starts
-ENTRYPOINT ["/home/app/web/run_celery.sh"]
+# run migrate and start gunicorn when container starts
+ENTRYPOINT ["/home/app/web/run_protonv2.sh"]

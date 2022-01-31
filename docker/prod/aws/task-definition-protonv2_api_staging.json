@@ -10,7 +10,13 @@
                     "awslogs-stream-prefix": "ecs"
                 }
             },
-            "portMappings": [],
+            "portMappings": [
+                {
+                    "hostPort": 8000,
+                    "protocol": "tcp",
+                    "containerPort": 8000
+                }
+            ],
             "cpu": 0,
             "environment": [
                 {
@@ -31,7 +37,7 @@
                 },
                 {
                     "name": "CORS_ORIGIN_WHITELIST",
-                    "value": "http://localhost:8080 http://0.0.0.0:8080 https://staging-protonv2.aws.nihosts.net"
+                    "value": "http://localhost:8000 http://0.0.0.0:8000 https://staging-protonv2.aws.nihosts.net"
                 },
                 {
                     "name": "SECURE_SSL_REDIRECT",
@@ -138,21 +144,56 @@
                 "interval": 30
             },
             "essential": true,
+            "links": [],
             "dockerLabels": {
-                "name": "protonv2_worker_staging",
+                "name": "protonv2_api_staging",
                 "env": "staging"
             },
-            "name": "protonv2_worker"
+            "name": "protonv2_api"
+        },
+        {
+            "logConfiguration": {
+                "logDriver": "awslogs",
+                "options": {
+                    "awslogs-group": "/ecs/protonv2_staging",
+                    "awslogs-region": "us-west-2",
+                    "awslogs-stream-prefix": "ecs"
+                }
+            },
+            "entryPoint": [],
+            "portMappings": [
+                {
+                    "hostPort": 80,
+                    "protocol": "tcp",
+                    "containerPort": 80
+                }
+            ],
+            "command": [],
+            "cpu": 0,
+            "environment": [],
+            "mountPoints": [],
+            "memoryReservation": 256,
+            "volumesFrom": [],
+            "image": "879326016709.dkr.ecr.us-west-2.amazonaws.com/protonv2_nginx:latest",
+            "dependsOn": [
+                {
+                    "containerName": "protonv2_api",
+                    "condition": "HEALTHY"
+                }
+            ],
+            "essential": true,
+            "links": [],
+            "name": "protonv2_staging_nginx"
         }
     ],
     "placementConstraints": [],
-    "memory": "512",
+    "memory": "1024",
     "taskRoleArn": "arn:aws:iam::879326016709:role/neutronECSTaskExecutionRole",
-    "family": "protonv2_worker_staging",
+    "family": "protonv2_api_staging",
     "requiresCompatibilities": [
         "FARGATE"
     ],
     "networkMode": "awsvpc",
-    "cpu": "256",
+    "cpu": "512",
     "volumes": []
 }

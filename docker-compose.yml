@@ -4,14 +4,14 @@ services:
   web:
     build:
       context: .
-      dockerfile: ./docker/dockerfiles/Dockerfile.protonv2.dev
+      dockerfile: ./docker/dev/Dockerfile
 #    image: 879326016709.dkr.ecr.us-west-2.amazonaws.com/protonv2:latest
     volumes:
       - ./:/usr/src/app
     ports:
       - '8000:8000'
     env_file:
-      - ./docker/env/dev.env
+      - ./docker/dev/dev.env
     networks:
       - backend
     depends_on:
@@ -36,13 +36,13 @@ services:
   worker:
     build:
       context: .
-      dockerfile: ./docker/dockerfiles/Dockerfile.worker.dev
+      dockerfile: ./docker/dev/worker/Dockerfile
     volumes:
       - ./:/usr/src/app/
     networks:
       - backend
     env_file:
-      - ./docker/env/dev.env
+      - ./docker/dev/dev.env
     depends_on:
       - redis
       - postgresql
@@ -83,7 +83,7 @@ services:
   kibana:
     image: kibana:7.8.0
     volumes:
-      - ./docker/kibana.yml:/usr/share/kibana/config/kibana.yml
+      - ./docker/dev/kibana.yml:/usr/share/kibana/config/kibana.yml
     depends_on:
       - 'elasticsearch'
     environment:
