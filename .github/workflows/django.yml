@@ -142,6 +142,6 @@ jobs:
         uses: aws-actions/amazon-ecs-deploy-task-definition@v1
         with:
           task-definition: ${{ steps.task-def-worker.outputs.task-definition }}
-          service: protonv2_staging
+          service: protonv2_worker_staging
           cluster: neutron-docker  # could update this to staging vs prod
           wait-for-service-stability: true
