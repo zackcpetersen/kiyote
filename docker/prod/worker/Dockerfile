@@ -51,7 +51,7 @@ COPY --from=builder /usr/src/app/requirements.txt .
 RUN pip install --no-cache /wheels/*
 
 # copy run_celery.sh
-COPY ./docker/entrypoints/run_celery.sh .
+COPY ./docker/prod/worker/run_celery.sh .
 RUN chmod +x $APP_HOME/run_celery.sh
 
 # copy project

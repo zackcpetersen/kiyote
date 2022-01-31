@@ -51,7 +51,7 @@ COPY --from=builder /usr/src/app/requirements.txt .
 RUN pip install --no-cache /wheels/*
 
 # copy run_protonv2.sh
-COPY ./docker/entrypoints/run_protonv2.sh .
+COPY ./docker/prod/run_protonv2.sh .
 RUN chmod +x $APP_HOME/run_protonv2.sh
 
 # copy project

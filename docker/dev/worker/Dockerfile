@@ -12,7 +12,7 @@ ENV PYTHONUNBUFFERED 1  # prevents Python from buffering stdout and stderr
 # update pip
 RUN pip install --upgrade pip
 # copy dev_reqs.txt
-COPY ./docker/dev_reqs.txt .
+COPY ./docker/dev/dev_reqs.txt .
 # update pip and install dev_reqs.txt to container
 RUN pip install -r ./dev_reqs.txt
 
@@ -20,4 +20,4 @@ RUN pip install -r ./dev_reqs.txt
 COPY . .
 
 # run entrypoint.sh
-ENTRYPOINT ["/usr/src/app/docker/entrypoints/run_celery_dev.sh"]
+ENTRYPOINT ["/usr/src/app/docker/dev/worker/run_celery_dev.sh"]
