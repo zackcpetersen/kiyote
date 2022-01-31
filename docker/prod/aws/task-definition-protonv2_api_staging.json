@@ -21,7 +21,7 @@
             "environment": [
                 {
                     "name": "DEBUG",
-                    "value": "True"
+                    "value": "False"
                 },
                 {
                     "name": "ENV",
@@ -29,7 +29,7 @@
                 },
                 {
                     "name": "DJANGO_SETTINGS_MODULE",
-                    "value": "neutron.settings.docker-settings"
+                    "value": "neutron.settings.docker"
                 },
                 {
                     "name": "DJANGO_ALLOWED_HOSTS",
@@ -37,7 +37,7 @@
                 },
                 {
                     "name": "CORS_ORIGIN_WHITELIST",
-                    "value": "http://localhost:8080 http://0.0.0.0:8080 https://staging-protonv2.aws.nihosts.net"
+                    "value": "http://localhost:8000 http://0.0.0.0:8000 https://staging-protonv2.aws.nihosts.net"
                 },
                 {
                     "name": "SECURE_SSL_REDIRECT",
@@ -146,10 +146,10 @@
             "essential": true,
             "links": [],
             "dockerLabels": {
-                "name": "protonv2_staging",
+                "name": "protonv2_api_staging",
                 "env": "staging"
             },
-            "name": "protonv2"
+            "name": "protonv2_api"
         },
         {
             "logConfiguration": {
@@ -177,7 +177,7 @@
             "image": "879326016709.dkr.ecr.us-west-2.amazonaws.com/protonv2_nginx:latest",
             "dependsOn": [
                 {
-                    "containerName": "protonv2",
+                    "containerName": "protonv2_api",
                     "condition": "HEALTHY"
                 }
             ],
@@ -189,7 +189,7 @@
     "placementConstraints": [],
     "memory": "1024",
     "taskRoleArn": "arn:aws:iam::879326016709:role/neutronECSTaskExecutionRole",
-    "family": "protonv2_staging",
+    "family": "protonv2_api_staging",
     "requiresCompatibilities": [
         "FARGATE"
     ],

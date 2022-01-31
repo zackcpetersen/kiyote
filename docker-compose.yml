@@ -4,16 +4,14 @@ services:
   web:
     build:
       context: .
-      dockerfile: ./docker/Dockerfile.dev
+      dockerfile: ./docker/dev/Dockerfile
 #    image: 879326016709.dkr.ecr.us-west-2.amazonaws.com/protonv2:latest
     volumes:
       - ./:/usr/src/app
     ports:
       - '8000:8000'
-    environment:
-      - DJANGO_SETTINGS_MODULE=neutron.settings.docker-settings
     env_file:
-      - ./docker/env/dev.env
+      - ./docker/dev/dev.env
     networks:
       - backend
     depends_on:
@@ -21,7 +19,6 @@ services:
       - redis
       - elasticsearch
       - kibana
-      - celery
 
   postgresql:
     image: postgres:latest
@@ -35,6 +32,20 @@ services:
       - POSTGRES_DB=neutron
     networks:
       - backend
+
+  worker:
+    build:
+      context: .
+      dockerfile: ./docker/dev/worker/Dockerfile
+    volumes:
+      - ./:/usr/src/app/
+    networks:
+      - backend
+    env_file:
+      - ./docker/dev/dev.env
+    depends_on:
+      - redis
+      - postgresql
 
   redis:
     image: redis:latest
@@ -72,7 +83,7 @@ services:
   kibana:
     image: kibana:7.8.0
     volumes:
-      - ./docker/kibana.yml:/usr/share/kibana/config/kibana.yml
+      - ./docker/dev/kibana.yml:/usr/share/kibana/config/kibana.yml
     depends_on:
       - 'elasticsearch'
     environment:
@@ -82,25 +93,6 @@ services:
       - backend
     ports:
       - '5601:5601'
-
-  celery:
-    build:
-      context: .
-      dockerfile: ./docker/Dockerfile.worker.celery
-    working_dir: /usr/src/app
-    command: celery -A neutron worker -Q "submits" -E -l DEBUG -n "neutron.submits"
-    # run flower manually in virtual env for now - celery -A neutron flower --port=8888
-    volumes:
-      - ./:/usr/src/app/
-    networks:
-      - backend
-    environment:
-      - DEBUG=1
-      - DJANGO_SETTINGS_MODULE=neutron.settings.docker-celery
-      - PYTHONPATH=${PYTHONPATH}:/usr/src/app
-    depends_on:
-      - redis
-      - postgresql
 
 networks:
   backend:

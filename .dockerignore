@@ -3,7 +3,10 @@ Pipfile.lock
 tenant-fixture.json
 .coveragerc
 .coveragerc-template
-# static
-# media
+static/
+media/
 examples
 *.env
+.github
+.gitignore
+celerybeat-schedule

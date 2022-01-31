@@ -14,9 +14,9 @@ ENV PYTHONUNBUFFERED 1
 
 # lint
 RUN pip install --upgrade pip
-RUN #pip install flake8==3.9.2
-COPY . .
-RUN #flake8 --ignore=E501,F401 .
+#RUN pip install flake8==3.9.2
+#COPY . .
+#RUN flake8 --ignore=E501,F401 .
 
 # install dependencies
 COPY ./requirements.txt .
@@ -39,12 +39,10 @@ RUN addgroup -system app \
     && adduser app app
 
 # create the appropriate directories
-ENV HOME=/home/app
 ENV APP_HOME=/home/app/web
 RUN mkdir $APP_HOME \
     && mkdir $APP_HOME/static \
-    && mkdir $APP_HOME/media \
-    && mkdir $APP_HOME/docker
+    && mkdir $APP_HOME/media
 WORKDIR $APP_HOME
 
 # install dependencies
@@ -52,9 +50,9 @@ COPY --from=builder /usr/src/app/wheels /wheels
 COPY --from=builder /usr/src/app/requirements.txt .
 RUN pip install --no-cache /wheels/*
 
-# copy run_django.sh
-COPY ./docker/run_django.sh ./docker
-RUN chmod +x $APP_HOME/docker/run_django.sh
+# copy run_protonv2.sh
+COPY ./docker/prod/run_protonv2.sh .
+RUN chmod +x $APP_HOME/run_protonv2.sh
 
 # copy project
 COPY . $APP_HOME
@@ -66,4 +64,4 @@ RUN chown -R app:app $APP_HOME
 USER app
 
 # run migrate and start gunicorn when container starts
-ENTRYPOINT ["/home/app/web/docker/run_django.sh"]
+ENTRYPOINT ["/home/app/web/run_protonv2.sh"]
