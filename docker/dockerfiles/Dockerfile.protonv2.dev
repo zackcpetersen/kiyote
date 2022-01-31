@@ -13,7 +13,7 @@ ENV PYTHONUNBUFFERED 1  # prevents Python from buffering stdout and stderr
 RUN pip install --upgrade pip
 # copy & install dev_reqs
 COPY ./docker/dev_reqs.txt .
-# update pip and install dev_reqs.txt to container
+# install dev_reqs.txt to container
 RUN pip install -r dev_reqs.txt
 
 # copy project
