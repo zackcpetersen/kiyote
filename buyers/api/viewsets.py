@@ -47,12 +47,7 @@ class BuyerProductOfferContract(views.APIView):
         return Response(status=400, data=form.errors)
 
 
-class OfferContractViewSet(mixins.CreateModelMixin,
-                           mixins.RetrieveModelMixin,
-                           mixins.UpdateModelMixin,
-                           mixins.DestroyModelMixin, 
-                           ListViewMixin, 
-                           GenericViewSet):
+class OfferContractViewSet(viewsets.ModelViewSet):
     """
     API endpoint that allows offer contracts to be viewed.
     """
@@ -63,11 +58,6 @@ class OfferContractViewSet(mixins.CreateModelMixin,
         'form__additional_form_content', 'form__buyercontract', 'form__partnercontract',
         'form__apiintegrationcontract', 'form__fields')
     serializer_class = OfferContractBaseSerializer
-
-    # this list viewset is not used anywhere, this endpoint is only used for creating new offercontracts
-    def list(self, request, *args, **kwargs):
-        serializer = OfferContractBaseSerializer
-        return super(OfferContractViewSet, self).list(request, serializer, *args, **kwargs)
 
 
 class BuyerContractViewSet(mixins.CreateModelMixin,

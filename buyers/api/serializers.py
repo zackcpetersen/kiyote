@@ -31,6 +31,7 @@ class OfferContractBaseSerializer(serializers.ModelSerializer):
     client_data = serializers.SerializerMethodField(read_only=True)
     offer_urls = serializers.SerializerMethodField()
     inherited_minimum_score = serializers.ReadOnlyField()
+    inherited_notes = serializers.ReadOnlyField()
 
     class Meta:
         model = OfferContract
@@ -47,21 +48,6 @@ class OfferContractBaseSerializer(serializers.ModelSerializer):
         portals = Portal.objects.all().annotate(offer_id=models.Value(
             offercontract.id, output_field=models.IntegerField()))
         return PortalSerializer(portals, many=True).data
-
-
-class OfferContractSerializer(OfferContractBaseSerializer):
-    form = FormSerializer(read_only=True)
-    buyer_ancestors = serializers.SerializerMethodField()
-    parent_data = serializers.SerializerMethodField()
-    inherited_tags = TagSerializer(many=True, read_only=True)
-    inherited_notes = serializers.ReadOnlyField()
-
-    def get_parent_data(self, offercontract):
-        return BuyerIdNameSerializer(offercontract.parent).data
-
-    def get_buyer_ancestors(self, offercontract):
-        return BuyerIdNameSerializer(offercontract.parent.get_ancestors(
-            include_self=True), many=True).data
 
 
 class BuyerContractGroupSerializer(serializers.ModelSerializer):
