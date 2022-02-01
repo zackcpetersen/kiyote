@@ -67,8 +67,10 @@ class RestartStagesView(views.APIView):
                 stage_controller = LeadStageController(lead=form.cleaned_data['lead'],
                                                        stages=None, async_stages=stages)
                 stage_controller.execute_stages()
-                return Response(status=200, data={'stages': '{} are now queued'.format(
-                    [stage[3] for stage in stages])})
+                return Response(status=200, data={
+                    'stages': [stage[3] for stage in stages],
+                    'transaction_group_uuid': stage_controller.transaction_group_uuid
+                })
             return Response(status=409, data={'stages': 'Successful stages cannot be re-run!'})
         return Response(status=400, data=form.errors)
 
@@ -85,7 +87,20 @@ class LeadRetrieveUpdateViewSet(viewsets.GenericViewSet,
         'offer__product__product_group__brand',
         'offer__product__product_group__campus',
         'offer__product__product_group__employmentlocation',
-        'offer__contract__parent__client')
+        'offer__contract__parent__client').prefetch_related(
+        'transaction_set__deliverytransaction',
+        'transaction_set__channeltransaction',
+        'transaction_set__scoringtransaction',
+        'transaction_set__duplicatetransaction',
+        'transaction_set__geotransaction',
+        'transaction_set__formtransaction',
+        'transaction_set__captransaction',
+        'transaction_set__suppressiontransaction',
+        'transaction_set__buyergrouptransaction',
+        'transaction_set__pingbacktransaction',
+        'transaction_set__revenuetransaction',
+        'transaction_set__testemailtransaction',
+    )
     serializer_class = lead_serializers.LeadPageSerializer
 
 
@@ -142,7 +157,8 @@ class LookupByPhone(views.APIView):
     def get(self, request):
         form = LookupByPhoneForm(request.GET)
         if form.is_valid():
-            lead = lead_models.Lead.objects.filter(data__lead_data__phone=form.cleaned_data['phone']).order_by('created_at').last()
+            lead = lead_models.Lead.objects.filter(data__lead_data__phone=form.cleaned_data['phone']).order_by(
+                'created_at').last()
             serializer = lead_serializers.LookUpByPhoneSerializer(lead)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
