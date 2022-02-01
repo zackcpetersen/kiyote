@@ -35,7 +35,7 @@ class OfferContractBaseSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = OfferContract
-        exclude = ['lft', 'rght', 'tree_id', 'level']
+        exclude = ['lft', 'rght', 'tree_id', 'level', 'created_at', 'updated_at']
 
     def get_offer(self, offercontract):
         if hasattr(offercontract, 'offer'):

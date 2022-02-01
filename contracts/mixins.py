@@ -260,7 +260,8 @@ class ContractNotesMixin(models.Model):
             notes__isnull=False), contract.__class__.__name__)
         if class_name == 'OfferContract':
             # cannot import buyers.models because of circular import
-            offer_contract_notes = self.get_values(buyers.models.OfferContract.objects.filter(pk=self.pk), class_name)
+            offer_contract_notes = self.get_values(buyers.models.OfferContract.objects.filter(
+                pk=self.pk, notes__isnull=False), class_name)
             notes = notes.union(offer_contract_notes)
         return notes
 
