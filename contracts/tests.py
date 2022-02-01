@@ -2,6 +2,7 @@ from datetime import datetime, date, timedelta
 from decimal import Decimal
 
 import pytz
+from django.db import IntegrityError
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
@@ -673,6 +674,15 @@ class ContractTests(TenantTestCase):
         for endpoint in [buyer_endpoint, partner_endpoint, integration_endpoint]:
             response = self.c.patch(endpoint, content_type="application/json", data=post_data)
             self.assertEqual(post_data.get("tags"), response.json().get("tags"))
+
+        # add duplicate tags test
+        for endpoint in [buyer_endpoint, partner_endpoint, integration_endpoint]:
+            response = self.c.patch(endpoint, content_type="application/json", data=post_data)
+            self.assertEqual(post_data.get("tags"), response.json().get("tags"))
+
+        # tag unique name test
+        with self.assertRaises(IntegrityError):
+            Tag.objects.create(name="python")
 
     def test_buyer_contract_inherited_tags(self):
         sky_buyer = BuyerContract.objects.create(
