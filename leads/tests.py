@@ -165,6 +165,38 @@ class LeadTests(TenantTestCase):
 
         self.assertEqual(restart_stage_response.json().get('stages'), expected_data)
 
+    def test_restart_stages_transaction_type(self):
+        lead = Lead.objects.create(
+            campaign=self.campaign, offer=self.offer, data={
+                'submit_data': {'email': 'myemail@gmail.com'}, 'lead_data': {'phone': 8011231234}})
+
+        # add channel to buyer and partner contract so all stages pass
+        self.offer.contract.parent.channels.add(self.channel)
+        partner = self.campaign.contract
+        partner.channel = self.channel
+        partner.save()
+
+        stage_controller = LeadStageController(lead, stages=lead_constants.INTERNAL_SYNCHRONOUS_ORDER, async_stages=None)
+        # run stages w/out a delivery - all synchronous stages should be successful
+        successful, transactions = stage_controller.execute_stages()
+        self.assertTrue(successful)
+
+        # add delivery to contract, restart stages by passing 'deliveries' as type - no transaction pks
+        base_delivery = BaseDelivery.objects.create(
+            type='MockHttpPostDelivery',
+            target='localhost:8000/api/submit/',
+        )
+        BuyerDelivery.objects.create(
+            base_delivery=base_delivery,
+            response_parser='MockResponseParser',
+            buyer_contract=self.buyer_contract)
+
+        data = {'lead': lead.pk, 'types': [lead_constants.TRANSACTION_DELIVERIES]}
+        expected_response = [lead_constants.DELIVERIES[3]]
+        restart_stages_response = self.c.post(self.restart_stages_endpoint, data)
+
+        self.assertEqual(restart_stages_response.json().get('stages'), expected_response)
+
     def test_stage_ordering(self):
         expected = (
             lead_constants.GEOS,

@@ -82,19 +82,37 @@ class LeadSubmitForm(forms.Form):
 
 class RestartStagesForm(forms.Form):
     lead = forms.ModelChoiceField(queryset=lead_models.Lead.objects.all())
-    transactions = forms.ModelMultipleChoiceField(queryset=lead_models.Transaction.objects.all())
+    transactions = forms.ModelMultipleChoiceField(queryset=lead_models.Transaction.objects.all(), required=False)
+    types = forms.MultipleChoiceField(choices=lead_constants.TRANSACTION_TYPE_CHOICES, required=False)
 
-    def clean_transactions(self):
+    def clean_types(self):
+        types = self.cleaned_data.get('types')
+        if types:
+            return [stage for stage in lead_constants.INTERNAL_STAGE_ORDER if stage[1] in types]
+
+    def clean(self):
         stages_to_run = []
-        valid_transactions = self.cleaned_data.get('transactions').filter(
-            status__in=[lead_constants.TRANSACTION_STATUS_FAILED, lead_constants.TRANSACTION_STATUS_SKIPPED])
-        for transaction in valid_transactions:
-            for stage in lead_constants.INTERNAL_STAGE_ORDER:
-                if transaction.type in stage:
-                    stages_to_run.append(stage)
+        transactions = self.cleaned_data.get('transactions')
+        types = self.cleaned_data.get('types')
+        if transactions:
+            transactions = transactions.filter(
+                status__in=[lead_constants.TRANSACTION_STATUS_FAILED, lead_constants.TRANSACTION_STATUS_SKIPPED])
+            for transaction in transactions:
+                for stage in lead_constants.INTERNAL_STAGE_ORDER:
+                    if transaction.type in stage:
+                        stages_to_run.append(stage)
+        elif types:  # see if synchronous stages all passed, restart passed stage types if so
+            async_stages = [stage[1] for stage in lead_constants.INTERNAL_ASYNCHRONOUS_ORDER]
+            existing_synchronous_transactions = self.cleaned_data.get(
+                'lead').transaction_set.exclude(type__in=async_stages)
+            successful_synchronous_transactions = existing_synchronous_transactions.filter(
+                status=lead_constants.TRANSACTION_STATUS_SUCCESS)
+            if existing_synchronous_transactions.count() == successful_synchronous_transactions.count():
+                stages_to_run += types
+        else:
+            self.add_error('transactions', 'Must pass either transaction or types to restart stages')
 
         self.cleaned_data['stages'] = sorted(stages_to_run, key=lambda x: x[0])
-        return valid_transactions
 
 
 class ReasonMappingRegexPieceForm(forms.Form):

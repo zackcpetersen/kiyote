@@ -61,9 +61,8 @@ class RestartStagesView(views.APIView):
     def post(self, request):
         form = RestartStagesForm(request.data)
         if form.is_valid():
-            valid_transactions = form.cleaned_data.get('transactions')
-            if valid_transactions:
-                stages = form.cleaned_data.get('stages')
+            stages = form.cleaned_data.get('stages')
+            if stages:
                 stage_controller = LeadStageController(lead=form.cleaned_data['lead'],
                                                        stages=None, async_stages=stages)
                 stage_controller.execute_stages()
