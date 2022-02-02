@@ -69,12 +69,12 @@ class Lead(DeletionProtectionMixin, models.Model):
     def get_deliveries(self, submitting_contract, delivery_contract, lead):
         lead_data = self.data['submit_data']
         if self.offer:
-            main_contract_fields = submitting_contract.form.generate_delivery_data(self.data['submit_data'])
+            main_contract_fields = submitting_contract.form.generate_delivery_data(lead_data)
             contract_hidden_fields = submitting_contract.form.generate_hidden_fields()
             injected_field_data = submitting_contract.form.generate_injected_fields(lead)
 
             combined_form_data = self.convert_to_dict(main_contract_fields, contract_hidden_fields)
-            lead_data = {**combined_form_data, **injected_field_data}
+            lead_data = {**lead_data, **combined_form_data, **injected_field_data}
         return delivery_contract.attempt_deliveries(lead_data)
 
     @property

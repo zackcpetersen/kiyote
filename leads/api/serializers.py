@@ -189,17 +189,17 @@ class LeadPageSerializer(LeadSerializer):
             return LeadIdNameSerializer(lead.campaign.contract.pricing_tier_group).data
 
     def get_channel_data(self, lead):
-        if hasattr(lead.campaign.contract.channel, 'id'):
+        if lead.campaign.contract.channel:
             return LeadIdNameSerializer(lead.campaign.contract.channel).data
 
     def get_product_data(self, lead):
-        if hasattr(lead, 'offer'):
+        if lead.offer:
             return LeadIdNameSerializer(lead.offer.product).data
 
     def get_vertical_data(self, lead):
-        if hasattr(lead, 'offer'):
+        if lead.offer:
             return lead.offer.contract.parent.vertical.name
-        if hasattr(lead, 'api_contract'):
+        if lead.api_contract:
             return lead.api_contract.vertical.name
 
 
