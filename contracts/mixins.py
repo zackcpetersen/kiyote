@@ -127,8 +127,9 @@ class ContractDeliveriesMixin:
                 testing = delivery.buyer_contract.inherited_status == contract_constants.STATUS_TESTING
             else:
                 testing = delivery.integration_contract.inherited_status == contract_constants.STATUS_TESTING
-            delivery_thread = threading.Thread(target=self.make_deliveries, args=(delivery, lead_data, testing,
-                                                                    delivery.base_delivery.type))
+            delivery_thread = threading.Thread(target=self.make_deliveries,
+                                               args=(delivery, lead_data, testing,
+                                                     delivery.base_delivery.type))
             delivery_thread.start()
             self.threads.append(delivery_thread)
 
