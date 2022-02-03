@@ -170,7 +170,9 @@ class LeadTests(TenantTestCase):
     def test_restart_stages_transaction_type(self):
         lead = Lead.objects.create(
             campaign=self.campaign, offer=self.offer, data={
-                'submit_data': {'email': 'myemail@gmail.com'}, 'lead_data': {'phone': 8011231234}})
+                'submit_data': {'email': 'myemail@gmail.com'},
+                'lead_data': {'phone': 8011231234,
+                              'email': 'myemail@gmail.com'}})
 
         # add channel to buyer and partner contract so all stages pass
         self.offer.contract.parent.channels.add(self.channel)
