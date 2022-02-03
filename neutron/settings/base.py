@@ -99,6 +99,7 @@ TENANT_APPS = [
     'partners',
     'products',
     'search',
+    'django_elasticsearch_dsl'
 ]
 
 INSTALLED_APPS = list(set(SHARED_APPS + TENANT_APPS))
@@ -255,3 +256,8 @@ CELERY_TASK_ROUTES = {
 USE_ELASTIC = True
 ELASTIC_SEARCH_URL = 'http://localhost:9200/'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+ELASTICSEARCH_DSL = {
+    'default': {
+        'hosts': 'localhost:9200'
+    },
+}

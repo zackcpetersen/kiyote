@@ -1,0 +1,44 @@
+from django_elasticsearch_dsl import Document, fields
+from django_elasticsearch_dsl.registries import registry
+from buyers.models import BuyerContract
+from contracts.models import ContractRelation
+from partners.models import PartnerContract
+
+
+@registry.register_document
+class ContractRelationDocument(Document):
+    buyer_contract = fields.ObjectField(properties={
+        'id': fields.IntegerField(),
+    })
+    partner_contract = fields.ObjectField(properties={
+        'id': fields.IntegerField()
+    })
+
+    class Index:
+        name = 'contract_relation'
+        settings = {
+            'number_of_shards': 1,
+            'number_of_replicas': 1
+        }
+
+    class Django:
+        model = ContractRelation
+
+        fields = [
+            'id',
+            'suppressed'
+        ]
+        related_models = [BuyerContract, PartnerContract]
+
+    def get_queryset(self):
+        return super(ContractRelationDocument, self).get_queryset()
+
+    def get_instances_from_related(self, related_instance):
+        """If related_models is set, define how to retrieve the Car instance(s) from the related model.
+        The related_models option should be used with caution because it can lead in the index
+        to the updating of a lot of items.
+        """
+        if isinstance(related_instance, BuyerContract):
+            return related_instance.contract_relations.all()
+        if isinstance(related_instance, PartnerContract):
+            return related_instance.contract_relations.all()

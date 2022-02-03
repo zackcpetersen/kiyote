@@ -5,6 +5,11 @@ from buyers import constants as buyer_constants
 from datetime import datetime, timedelta
 import pytz
 
+# Elastic Imports
+from buyers.documents import BuyerContractDocument
+from partners.documents import ChannelDocument
+from contracts.documents import ContractRelationDocument
+
 from buyers.models import BuyerContract, Offer, OfferContract
 from contracts import constants as contract_constants
 from contracts.models import ContractRelation
@@ -233,7 +238,8 @@ class SiftController:
         sister_brand_form_data = list(
             self.form_data.get('exclude_sister_brands_by_offer_id').values_list('id', flat=True)) if self.form_data.get(
             'exclude_sister_brands_by_offer_id') else []
-        leads_with_offer = list(Lead.objects.filter(data__lead_data__email=self.email ).values_list('offer__pk', flat=True))
+        leads_with_offer = list(
+            Lead.objects.filter(data__lead_data__email=self.email).values_list('offer__pk', flat=True))
         combined_offer_ids = sister_brand_form_data + leads_with_offer
         sister_brand_check = Q(offer_contracts__offer__pk__in=combined_offer_ids) if combined_offer_ids else Q()
 
@@ -259,7 +265,7 @@ class SiftController:
         if buyer_groups:
             matching_leads = Lead.objects.filter(
                 offer__contract__parent__in=buyer_groups,
-                data__lead_data__email=self.email ,
+                data__lead_data__email=self.email,
                 sold_at__gte=datetime.now(tz=pytz.UTC) - timedelta(days=buyer_constants.BUYER_GROUP_DAYS)
             ).values_list('offer__contract__parent_id', flat=True)
             # Grab all descendants of Contracts whos id matches a lead
@@ -280,8 +286,9 @@ class SiftController:
                 geo_code_check).values_list('id', flat=True)
             sifted_contracts = sifted_contracts.exclude(id__in=inherit_off_no_geo_descendants)
 
-        sifted_contracts = self.caps_form_check(sifted_contracts.select_related('caps',  'form').prefetch_related('form__fields',
-                                                    'caps__daycap_set', 'caps__monthcap_set'))
+        sifted_contracts = self.caps_form_check(
+            sifted_contracts.select_related('caps', 'form').prefetch_related('form__fields',
+                                                                             'caps__daycap_set', 'caps__monthcap_set'))
 
         return sifted_contracts
 
@@ -293,8 +300,9 @@ class SiftController:
 
         offer_contracts = OfferContract.objects.filter(geo_code_check, parent__in=buyer_ids)
 
-        offer_contracts = self.caps_form_check(offer_contracts.select_related('caps',  'form').prefetch_related('form__fields',
-                                                    'caps__daycap_set', 'caps__monthcap_set'))
+        offer_contracts = self.caps_form_check(
+            offer_contracts.select_related('caps', 'form').prefetch_related('form__fields',
+                                                                            'caps__daycap_set', 'caps__monthcap_set'))
 
         return offer_contracts
 
@@ -324,6 +332,43 @@ class SiftController:
             if contract_is_capped or not is_form_valid:
                 capped_contracts.append(contract.id)
         return contracts.exclude(id__in=capped_contracts)
+
+
+class ElasticSearchController:
+    def __init__(self, form):
+        self.form = form.cleaned_data
+        self.partner_contract = self.form['campaign'].contract
+        self.buyer_document = BuyerContractDocument()
+        self.buyer_contracts = []
+
+    def search(self):
+        buyer_contracts = self.channel_vendable()
+        buyer_contracts = self.suppressed_vendable(buyer_contracts)
+        print('test')
+
+
+    def channel_vendable(self):
+        channel_search = ChannelDocument.search().filter("match", partnercontract_set__id=self.partner_contract.id)
+        contracts_in_channel = []
+        for hit in channel_search:
+            for contract in hit.buyercontract_set:
+                contracts_in_channel.append(contract['id'])
+        possible_buyers = self.buyer_document.search().filter('terms', id=contracts_in_channel).execute().hits
+        descendants = self.buyer_document.get_descendants(possible_buyers)
+        return descendants
+
+    def suppressed_vendable(self, contracts):
+        query = self.buyer_document.build_query(contracts=contracts,
+                                                extra_fields={'partner_contract__id': self.partner_contract.id,
+                                                              'suppressed': True},
+                                                path='buyer_contract__id')
+        suppressed_search = ContractRelationDocument.search().query(query).source(
+            {'includes': ['buyer_contract.id']}).execute()
+
+        suppressed_contracts = [hit['buyer_contract']['id'] for hit in suppressed_search]
+        suppressed_filter = [contract for contract in contracts if contract['id'] in suppressed_contracts]
+        # Removes descendants of suppressed contracts
+        return self.buyer_document.filter_descendants(contracts, suppressed_filter)
 
 
 class TypeFormMappingController:
