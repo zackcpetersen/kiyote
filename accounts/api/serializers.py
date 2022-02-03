@@ -3,6 +3,8 @@ from rest_framework import serializers
 from accounts import exceptions as account_exceptions
 from accounts.models import User, UserAvatar, UserChangeLog
 from clients.api.serializers import BaseClientSerializer
+from organizations.models import Organization
+from organizations.api.serializers import OrganizationSerializer
 
 
 class UserAvatarSerializer(serializers.ModelSerializer):
@@ -17,6 +19,7 @@ class UserSerializer(serializers.ModelSerializer):
     is_admin = serializers.BooleanField(default=False)
     user_avatar = UserAvatarSerializer(read_only=True)
     client_data = serializers.SerializerMethodField()
+    organization = OrganizationSerializer(Organization.objects.first())
 
     class Meta:
         model = User
