@@ -133,7 +133,8 @@ class LeadTests(TenantTestCase):
                 'submit_data': {'email': 'test@gmail.com'}, 'lead_data': {'phone': 8011231234}})
         self.lead_secondary = Lead.objects.create(
             campaign=self.campaign, offer=self.offer, data={
-                'submit_data': {'email': 'integration@contract.com'}
+                'submit_data': {'email': 'integration@contract.com'},
+                'lead_data': {'email': 'integration@contract.com'}
             }
         )
 
@@ -898,3 +899,11 @@ class LeadTests(TenantTestCase):
         self.partner_contract.channel = None
         self.buyer_contract.save()
         self.partner_contract.save()
+
+    def test_duplicate_stage(self):
+        email = self.lead_secondary.lead_data.get('email')
+        duplicate = Lead.objects.create(offer=self.lead_secondary.offer, data={'lead_data': {'email': email}})
+
+        successful, exception = DuplicateStage.process(duplicate.pk, str(uuid.uuid4()))
+
+        self.assertFalse(successful)
