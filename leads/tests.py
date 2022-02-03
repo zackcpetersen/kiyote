@@ -156,14 +156,15 @@ class LeadTests(TenantTestCase):
             self.lead, stages=lead_constants.INTERNAL_STAGE_ORDER, async_stages=None)
         successful, transactions = stage_controller.execute_stages()
 
-        transaction_pks = self.lead.transaction_set.values_list('pk', flat=True)
+        transaction_pks = self.lead.transaction_set.filter(
+            status__in=[lead_constants.TRANSACTION_STATUS_FAILED]).values_list('pk', flat=True)
 
         data = {'lead': self.lead.pk, 'transactions': list(transaction_pks)}
         restart_stage_response = self.c.post(self.restart_stages_endpoint, data)
 
-        expected_data = ['ChannelStage', 'TestEmailStage']
+        expected_data = ['channels', 'test_email']
 
-        self.assertEqual(restart_stage_response.json().get('stages'), expected_data)
+        self.assertEqual(restart_stage_response.json().get('synchronous_stages'), expected_data)
 
     def test_restart_stages_transaction_type(self):
         lead = Lead.objects.create(
@@ -192,10 +193,10 @@ class LeadTests(TenantTestCase):
             buyer_contract=self.buyer_contract)
 
         data = {'lead': lead.pk, 'types': [lead_constants.TRANSACTION_DELIVERIES]}
-        expected_response = [lead_constants.DELIVERIES[3]]
+        expected_response = [lead_constants.DELIVERIES[1]]
         restart_stages_response = self.c.post(self.restart_stages_endpoint, data)
 
-        self.assertEqual(restart_stages_response.json().get('stages'), expected_response)
+        self.assertEqual(restart_stages_response.json().get('async_stages'), expected_response)
 
     def test_stage_ordering(self):
         expected = (

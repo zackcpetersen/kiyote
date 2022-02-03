@@ -61,13 +61,17 @@ class RestartStagesView(views.APIView):
     def post(self, request):
         form = RestartStagesForm(request.data)
         if form.is_valid():
-            stages = form.cleaned_data.get('stages')
-            if stages:
+            synchronous_stages = form.cleaned_data.get('synchronous_stages')
+            async_stages = form.cleaned_data.get('async_stages')
+            if synchronous_stages or async_stages:
                 stage_controller = LeadStageController(lead=form.cleaned_data['lead'],
-                                                       stages=None, async_stages=stages)
+                                                       stages=synchronous_stages,
+                                                       async_stages=async_stages)
                 stage_controller.execute_stages()
+                # TODO serialize synchronous transactions in this response
                 return Response(status=200, data={
-                    'stages': [stage[3] for stage in stages],
+                    'synchronous_stages': [stage[1] for stage in synchronous_stages],
+                    'async_stages': [stage[1] for stage in async_stages],
                     'transaction_group_uuid': stage_controller.transaction_group_uuid
                 })
             return Response(status=409, data={'stages': 'Successful stages cannot be re-run!'})
