@@ -180,7 +180,8 @@ class LeadTests(TenantTestCase):
         partner.channel = self.channel
         partner.save()
 
-        stage_controller = LeadStageController(lead, stages=lead_constants.INTERNAL_SYNCHRONOUS_ORDER, async_stages=None)
+        stage_controller = LeadStageController(
+            lead, stages=lead_constants.INTERNAL_SYNCHRONOUS_ORDER, async_stages=None)
         # run stages w/out a delivery - all synchronous stages should be successful
         successful, transactions = stage_controller.execute_stages()
         self.assertTrue(successful)
