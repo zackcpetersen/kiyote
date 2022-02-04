@@ -68,12 +68,13 @@ class RestartStagesView(views.APIView):
                                                        stages=synchronous_stages,
                                                        async_stages=async_stages)
                 stage_controller.execute_stages()
-                # TODO serialize synchronous transactions in this response
-                return Response(status=200, data={
-                    'synchronous_stages': [stage[1] for stage in synchronous_stages],
+                data = {
+                    'transactions': stage_controller.transaction_objects,
                     'async_stages': [stage[1] for stage in async_stages],
                     'transaction_group_uuid': stage_controller.transaction_group_uuid
-                })
+                }
+                serializer = lead_serializers.RestartStagesSerializer(data)
+                return Response(status=200, data=serializer.data)
             return Response(status=409, data={'stages': 'Successful stages cannot be re-run!'})
         return Response(status=400, data=form.errors)
 

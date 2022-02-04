@@ -163,9 +163,7 @@ class LeadTests(TenantTestCase):
         data = {'lead': self.lead.pk, 'transactions': list(transaction_pks)}
         restart_stage_response = self.c.post(self.restart_stages_endpoint, data)
 
-        expected_data = ['channels', 'test_email']
-
-        self.assertEqual(restart_stage_response.json().get('synchronous_stages'), expected_data)
+        self.assertEqual(len(restart_stage_response.json().get('transactions')), 2)
 
     def test_restart_stages_transaction_type(self):
         lead = Lead.objects.create(

@@ -274,3 +274,9 @@ class LookUpByPhoneSerializer(serializers.ModelSerializer):
 
     def get_email(self, lead):
         return lead.lead_data.get('email')
+
+
+class RestartStagesSerializer(serializers.Serializer):
+    transactions = serializers.JSONField(read_only=True)
+    async_stages = serializers.JSONField(read_only=True)
+    transaction_group_uuid = serializers.CharField(read_only=True)
