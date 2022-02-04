@@ -79,7 +79,7 @@ class Migration(migrations.Migration):
             options={
                 'abstract': False,
             },
-            bases=(partners.mixins.PartnerContractSuppressionMixin, neutron.mixins.DeletionProtectionMixin, contracts.mixins.InheritedFieldsMixin, contracts.mixins.InheritedInjectedFieldsMixin, models.Model),
+            bases=(neutron.mixins.DeletionProtectionMixin, contracts.mixins.InheritedFieldsMixin, contracts.mixins.InheritedInjectedFieldsMixin, models.Model),
         ),
         migrations.CreateModel(
             name='CampaignCodeAlternateId',
