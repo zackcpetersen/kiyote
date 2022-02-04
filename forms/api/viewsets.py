@@ -253,3 +253,31 @@ class BulkCreateOptionsView(views.APIView):
             serializer = form_serializers.BaseOptionSerializer(parsed_csv_list, many=True)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
+
+
+class BulkUpdateParentView(views.APIView):
+    permission_classes = [IsAdmin]
+
+    def check_serializer(self, serializer):
+        if serializer.is_valid():
+            data = serializer.validated_data
+            return Response(status=200, data=data)
+        return Response(status=400, data=serializer.errors)
+
+
+class FormFieldsBulkUpdateView(BulkUpdateParentView):
+    def post(self, request):
+        serializer = form_serializers.FormFieldsBulkUpdateCleaningSerializer(data=request.data, many=True)
+        return self.check_serializer(serializer)
+
+
+class OptionBulkUpdateView(BulkUpdateParentView):
+    def post(self, request):
+        serializer = form_serializers.OptionBulkUpdateSerializer(data=request.data, many=True)
+        return self.check_serializer(serializer)
+
+
+class BaseOptionBulkUpdateView(BulkUpdateParentView):
+    def post(self, request):
+        serializer = form_serializers.BaseOptionBulkUpdateSerializer(data=request.data, many=True)
+        return self.check_serializer(serializer)
