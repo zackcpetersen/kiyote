@@ -4,6 +4,7 @@ from buyers.api.serializers import OfferSerializer
 from deliveries.api.serializers import DeliveryRelatedSerializer
 from integrations.api.serializers import IntegrationSearchSerializer
 from leads import models as lead_models
+from leads import constants as CONSTANTS
 from locations.models import Location
 from organizations.models import Organization
 from search.api.serializers import ParentSearchSerializer
@@ -203,11 +204,17 @@ class LeadPageSerializer(LeadSerializer):
             return lead.api_contract.vertical.name
 
     def get_fusion_url(self, lead):
-        base_url = 'fusion.neutroninteractive.com/{}/{}'
+        base_url = CONSTANTS.FUSION_URL
         organization = Organization.objects.first()
         fusion_slug = organization.fusion_slug
-        fusion_file_id = lead.fusion_file_id
-        return base_url.format()
+        if fusion_slug:
+            base_url = base_url + '/{}'
+            base_url.format(fusion_slug)
+            fusion_file_id = lead.data.get('fusion_file_id')
+            if fusion_file_id:
+                base_url = base_url + '/{}'
+                base_url.format(fusion_file_id)
+        return base_url
 
 
 class ReasonSerializer(serializers.ModelSerializer):
