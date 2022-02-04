@@ -1094,23 +1094,23 @@ class BuyerContractTests(TenantTestCase):
         sister_brand_pks = OfferContract.objects.filter(name__icontains='Sister OfferContract').values_list('pk',
                                                                                                             flat=True)
         data = {'exclude_sister_brands_by_offer_id': sister_brand_pks}
-        not_vendable, exceptions = self.buyer_contract.is_sister_brand(data)
-        self.assertTrue(not_vendable)
+        is_sister_brand, exceptions = self.buyer_contract.is_sister_brand(data)
+        self.assertTrue(is_sister_brand)
         self.assertEquals(str(exceptions), "[ContractIsSisterBrand(<BuyerContract: Online Fitness ({})>)]".format(
                                                                                             self.buyer_contract.pk))
         sister_brand_pks = Offer.objects.filter(contract__name__icontains='Sister Offer').values_list('pk', flat=True)
         data = {'exclude_sister_brands_by_offer_id': sister_brand_pks}
-        not_vendable, exceptions = self.buyer_contract.is_sister_brand(data)
-        self.assertTrue(not_vendable)
+        is_sister_brand, exceptions = self.buyer_contract.is_sister_brand(data)
+        self.assertTrue(is_sister_brand)
         self.assertEquals(str(exceptions), "[ContractIsSisterBrand(<BuyerContract: Online Fitness ({})>)]".format(
                                                                                             self.buyer_contract.pk))
 
     def test_is_below_minimum_rpl(self):
         self.buyer_contract_tertiary.parent = self.buyer_contract
         self.buyer_contract_tertiary.save()
-        not_vendable, exceptions = self.buyer_contract_tertiary.is_below_minimum_rpl(self.partner_contract,
+        is_below_minimum_rpl, exceptions = self.buyer_contract_tertiary.is_below_minimum_rpl(self.partner_contract,
                                                                      self.buyer_contract_tertiary.inherited_rpl)
-        self.assertTrue(not_vendable)
+        self.assertTrue(is_below_minimum_rpl)
         self.assertEquals(str(exceptions), "[ContractIsBelowMinimumRpl(<BuyerContract: Military Press ({})>)]".format(
                                                                                 self.buyer_contract_tertiary.pk))
         self.buyer_contract_tertiary.parent = None
@@ -1119,8 +1119,8 @@ class BuyerContractTests(TenantTestCase):
     def test_buyer_group_duplicate_lead(self):
         lead = Lead.objects.create(data={'lead_data': {'email': 'apple123@gmail.com'}}, offer=self.offer_1,
                                    sold_at=datetime.now())
-        not_vendable, exceptions = self.buyer_contract_secondary.check_leads_in_buyer_group('apple123@gmail.com')
-        self.assertEqual(not_vendable, True)
+        is_buyer_group_dupe, exceptions = self.buyer_contract_secondary.check_leads_in_buyer_group('apple123@gmail.com')
+        self.assertEqual(is_buyer_group_dupe, True)
         self.assertEquals(str(exceptions), "[BuyerGroupDuplicateLeadException(<BuyerGroup: BuyerGroup: National Gyms>, "
                                            "<BuyerContract: Home Workouts ({})>, \'apple123@gmail.com\', "
                                            "<QuerySet [<Lead: Lead {} None None>]>)]".format(
