@@ -262,13 +262,14 @@ class BuyerContractFormMixin(models.Model):
 
 class ContractSuppressionMixin:
     def is_suppressed(self, partner_contract):
+        # self.is_contract_type returns
         if isinstance(self, buyers.models.OfferContract):
             contract = self.parent
         else:
             contract = self
         if contract.get_ancestors(include_self=True).filter(contract_relations__isnull=False,
-                                                        contract_relations__partner_contract=partner_contract,
-                                                        contract_relations__suppressed=True).exists():
+                                                            contract_relations__partner_contract=partner_contract,
+                                                            contract_relations__suppressed=True).exists():
             return True, [buyer_exceptions.ContractIsSuppressedException(
                 contract, partner_contract)]
         return False, []
