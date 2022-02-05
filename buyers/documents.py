@@ -4,10 +4,9 @@ import operator
 import itertools
 
 from elasticsearch_dsl import Q
-from buyers.models import BuyerContract
+from buyers.models import BuyerContract, OfferContract
 from caps.models import Caps
 from partners.models import Channel
-
 
 
 @registry.register_document
@@ -15,9 +14,14 @@ class BuyerContractDocument(Document):
     channels = fields.ObjectField(properties={
         'id': fields.IntegerField(),
     })
-    caps = fields.ObjectField(properties={
-        'id': fields.IntegerField()
+    offer_contracts = fields.ObjectField(properties={
+        'id': fields.IntegerField(),
+        'offer': fields.ObjectField(properties={
+            'id': fields.IntegerField()
+        })
     })
+    caps = fields.IntegerField()
+    rpl = fields.IntegerField(attr="inherited_rpl")
 
     class Index:
         name = 'buyer_contract'
@@ -35,22 +39,24 @@ class BuyerContractDocument(Document):
             'lft',
             'rght',
         ]
-        related_models = [Channel]
+        related_models = [Channel, OfferContract]
 
     def get_queryset(self):
-        return super(BuyerContractDocument, self).get_queryset().prefetch_related(
-            'channels',
-        ).select_related('caps')
+        return super(BuyerContractDocument, self).get_queryset().select_related('caps').prefetch_related('channels',
+                                                                                                         'offer_contracts')
 
     def get_instances_from_related(self, related_instance):
-        """If related_models is set, define how to retrieve the Car instance(s) from the related model.
-        The related_models option should be used with caution because it can lead in the index
-        to the updating of a lot of items.
+        """
+          Everytime a Channel is updated will reindex buyercontracts associated with that channel.
         """
         if isinstance(related_instance, Channel):
             return related_instance.buyercontract_set.all()
-        if isinstance(related_instance, Caps):
-            return related_instance.buyercontract
+        if isinstance(related_instance, OfferContract):
+            return related_instance.parent
+
+    # handles one_to_one
+    def prepare_caps(self, instance):
+        return instance.caps.id
 
     def get_descendants(self, contracts):
         all_filters = [Q(Q("match", tree_id=contract['tree_id']) & Q("range", lft={"gte": contract['lft'],
@@ -101,3 +107,9 @@ class BuyerContractDocument(Document):
         return Q('bool', must=[Q("match", **{field: extra_fields[field]}) for field in extra_fields], should=query_list,
                  minimum_should_match=1)
 
+    def get_offers_query(self):
+        offer_queries = []
+        for offer_contract in self.offer_contracts:
+            offer_query = Q("match", offer__id=offer_contract.offer.id)
+            offer_queries.append(Q(offer_query))
+        return Q('bool', must=offer_queries)

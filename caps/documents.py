@@ -1,6 +1,8 @@
 from django_elasticsearch_dsl import Document, fields
 from django_elasticsearch_dsl.registries import registry
 
+from caps import constants
+
 from caps.models import Caps, MonthCap, DayCap
 
 
@@ -9,6 +11,7 @@ class MonthCapDocument(Document):
     parent = fields.ObjectField(properties={
         'id': fields.IntegerField()
     })
+    date = fields.DateField()
 
     class Index:
         name = 'month_caps'
@@ -21,7 +24,6 @@ class MonthCapDocument(Document):
         model = MonthCap
 
         fields = [
-            'date',
             'limit'
         ]
         related_models = [Caps]
