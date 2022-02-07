@@ -5,7 +5,7 @@ services:
     build:
       context: .
       dockerfile: ./docker/dev/Dockerfile
-    image: 879326016709.dkr.ecr.us-west-2.amazonaws.com/protonv2:latest
+#    image: 879326016709.dkr.ecr.us-west-2.amazonaws.com/protonv2:latest
     volumes:
       - ./:/usr/src/app
     ports:
@@ -21,7 +21,7 @@ services:
       - kibana
 
   postgresql:
-    image: postgres:latest
+    image: postgres:12-alpine
     ports:
       - '5436:5432'
     volumes:
@@ -33,31 +33,31 @@ services:
     networks:
       - backend
 
-#  worker:
-#    build:
-#      context: .
-#      dockerfile: ./docker/dev/worker/Dockerfile
+  worker:
+    build:
+      context: .
+      dockerfile: ./docker/dev/worker/Dockerfile
 #    image: 879326016709.dkr.ecr.us-west-2.amazonaws.com/protonv2:latest
-#    volumes:
-#      - ./:/usr/src/app/
-#    networks:
-#      - backend
-#    env_file:
-#      - ./docker/dev/dev.env
-#    depends_on:
-#      - redis
-#      - postgresql
+    volumes:
+      - ./:/usr/src/app/
+    networks:
+      - backend
+    env_file:
+      - ./docker/dev/dev.env
+    depends_on:
+      - redis
+      - postgresql
 
-#  redis:
-#    image: redis:latest
-#    environment:
-#      - ALLOW_EMPTY_PASSWORD=yes
-#    ports:
-#      - '6379:6379'
-#    volumes:
-#      - redis-data:/var/lib/redis/
-#    networks:
-#      - backend
+  redis:
+    image: redis:latest
+    environment:
+      - ALLOW_EMPTY_PASSWORD=yes
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis-data:/var/lib/redis/
+    networks:
+      - backend
 #
 #  elasticsearch:
 #    image: elasticsearch:7.8.0
@@ -100,6 +100,6 @@ networks:
 
 volumes:
   postgres-data:
-#  redis-data:
+  redis-data:
 #  elasticsearch-data:
 #    driver: local
