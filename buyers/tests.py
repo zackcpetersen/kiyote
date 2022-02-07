@@ -85,6 +85,11 @@ class BuyerContractTests(TenantTestCase):
             buyer_group=self.buyer_group,
             vertical=self.vertical,
         )
+        self.buyer_contract_tertiary = BuyerContract.objects.create(
+            client=self.client,
+            name='Military Press',
+            vertical=self.vertical
+        )
         self.no_geo_inherit_contract = BuyerContract.objects.create(
             client=self.client,
             name='No Inherit',
@@ -97,7 +102,8 @@ class BuyerContractTests(TenantTestCase):
             client=self.client,
             name='PC Main',
             pricing_tier_group=self.tier_group,
-            vertical=self.vertical
+            vertical=self.vertical,
+            minimum_rpl=Decimal(15)
         )
         self.partner_contract_secondary = PartnerContract.objects.create(
             client=self.client,
@@ -177,6 +183,26 @@ class BuyerContractTests(TenantTestCase):
 
         self.offer = Offer.objects.get(name=self.offer_contract.name)
         self.offer_secondary = Offer.objects.get(name=self.offer_contract_secondary.name)
+
+
+        # Create OfferContracts
+        self.offer_contract_1 = OfferContract.objects.create(client=self.client,
+                                                        name='Sister OfferContract 1',
+                                                        parent=self.buyer_contract,
+                                                        offer_data={'product_id': self.product.id})
+        self.offer_contract_2 = OfferContract.objects.create(client=self.client,
+                                                        name='Sister OfferContract 2',
+                                                        parent=self.buyer_contract,
+                                                        offer_data={'product_id': self.product.id})
+        self.offer_contract_3 = OfferContract.objects.create(client=self.client,
+                                                        name='Sister OfferContract 3',
+                                                        parent=self.buyer_contract,
+                                                        offer_data={'product_id': self.product.id})
+
+        # Create Offers
+        self.offer_1 = Offer.objects.get(name=self.offer_contract_1.name)
+        self.offer_2 = Offer.objects.get(name=self.offer_contract_2.name)
+        self.offer_3 = Offer.objects.get(name=self.offer_contract_3.name)
 
         # Create Leads
         self.lead = Lead.objects.create(
@@ -1063,3 +1089,39 @@ class BuyerContractTests(TenantTestCase):
         self.offer_contract_inherit.inherit_geos = True
         with self.assertRaises(buyer_exceptions.AncestorInheritGeosException):
             self.offer_contract_inherit.save()
+
+    def test_is_sister_brand_check(self):
+        sister_brand_pks = OfferContract.objects.filter(name__icontains='Sister OfferContract').values_list('pk',
+                                                                                                            flat=True)
+        data = {'exclude_sister_brands_by_offer_id': sister_brand_pks}
+        is_sister_brand, exceptions = self.buyer_contract.is_sister_brand(data)
+        self.assertTrue(is_sister_brand)
+        self.assertEquals(str(exceptions), "[ContractIsSisterBrand(<BuyerContract: Online Fitness ({})>)]".format(
+                                                                                            self.buyer_contract.pk))
+        sister_brand_pks = Offer.objects.filter(contract__name__icontains='Sister Offer').values_list('pk', flat=True)
+        data = {'exclude_sister_brands_by_offer_id': sister_brand_pks}
+        is_sister_brand, exceptions = self.buyer_contract.is_sister_brand(data)
+        self.assertTrue(is_sister_brand)
+        self.assertEquals(str(exceptions), "[ContractIsSisterBrand(<BuyerContract: Online Fitness ({})>)]".format(
+                                                                                            self.buyer_contract.pk))
+
+    def test_is_below_minimum_rpl(self):
+        self.buyer_contract_tertiary.parent = self.buyer_contract
+        self.buyer_contract_tertiary.save()
+        is_below_minimum_rpl, exceptions = self.buyer_contract_tertiary.is_below_minimum_rpl(self.partner_contract,
+                                                                     self.buyer_contract_tertiary.inherited_rpl)
+        self.assertTrue(is_below_minimum_rpl)
+        self.assertEquals(str(exceptions), "[ContractIsBelowMinimumRpl(<BuyerContract: Military Press ({})>)]".format(
+                                                                                self.buyer_contract_tertiary.pk))
+        self.buyer_contract_tertiary.parent = None
+        self.buyer_contract_tertiary.save()
+
+    def test_buyer_group_duplicate_lead(self):
+        lead = Lead.objects.create(data={'lead_data': {'email': 'apple123@gmail.com'}}, offer=self.offer_1,
+                                   sold_at=datetime.now())
+        is_buyer_group_dupe, exceptions = self.buyer_contract_secondary.check_leads_in_buyer_group('apple123@gmail.com')
+        self.assertEqual(is_buyer_group_dupe, True)
+        self.assertEquals(str(exceptions), "[BuyerGroupDuplicateLeadException(<BuyerGroup: BuyerGroup: National Gyms>, "
+                                           "<BuyerContract: Home Workouts ({})>, \'apple123@gmail.com\', "
+                                           "<QuerySet [<Lead: Lead {} None None>]>)]".format(
+                                            self.buyer_contract_secondary.pk, lead.pk))
