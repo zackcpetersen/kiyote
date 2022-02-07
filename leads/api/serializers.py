@@ -207,14 +207,9 @@ class LeadPageSerializer(LeadSerializer):
         base_url = CONSTANTS.FUSION_URL
         organization = Organization.objects.first()
         fusion_slug = organization.fusion_slug
-        if fusion_slug:
-            base_url = base_url + '/{}'
-            base_url.format(fusion_slug)
-            fusion_file_id = lead.data.get('fusion_file_id')
-            if fusion_file_id:
-                base_url = base_url + '/{}'
-                base_url.format(fusion_file_id)
-        return base_url
+        fusion_file_id = lead.data.get('fusion_file_id')
+        if fusion_file_id and fusion_slug:
+            return f'{base_url}/{fusion_slug}/{fusion_file_id}'
 
 
 class ReasonSerializer(serializers.ModelSerializer):
