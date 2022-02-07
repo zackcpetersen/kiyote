@@ -112,12 +112,7 @@ class RestartStagesForm(forms.Form):
         elif types:  # should only start async stages
             synchronous_stages = []
             async_stages = [stage[1] for stage in lead_constants.INTERNAL_ASYNCHRONOUS_ORDER]
-            existing_synchronous_transactions = self.cleaned_data.get(
-                'lead').transaction_set.exclude(type__in=async_stages)
-            successful_synchronous_transactions = existing_synchronous_transactions.filter(
-                status=lead_constants.TRANSACTION_STATUS_SUCCESS)
-            # if all synchronous stages are successful, run async stages
-            if existing_synchronous_transactions.count() == successful_synchronous_transactions.count():
+            if self.successful_transactions_by_group(async_stages):
                 async_stages = types
             else:
                 self.add_error('types', 'All transactions up to deliveries must be successful to continue')
@@ -126,6 +121,19 @@ class RestartStagesForm(forms.Form):
 
         self.cleaned_data['synchronous_stages'] = self.sort_stages(synchronous_stages)
         self.cleaned_data['async_stages'] = self.sort_stages(async_stages)
+
+    def successful_transactions_by_group(self, async_stages):
+        """
+        Check if all transactions from most recent group_uuid were successful
+        """
+        all_lead_transactions = self.cleaned_data.get('lead').transaction_set.all()
+        group_uuid = all_lead_transactions.last().group_uuid
+        existing_synchronous_transactions = all_lead_transactions.filter(
+            group_uuid=group_uuid).exclude(type__in=async_stages)
+        successful_synchronous_transactions = existing_synchronous_transactions.filter(
+            status=lead_constants.TRANSACTION_STATUS_SUCCESS)
+
+        return bool(existing_synchronous_transactions.count() == successful_synchronous_transactions.count())
 
     @staticmethod
     def get_stages(types, chain=False):
