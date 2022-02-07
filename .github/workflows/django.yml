@@ -3,8 +3,18 @@ name: Test Django & Build Docker Images
 on:
   push:
     branches: [ master ]
-#  pull_request:
-#    branches: [ master, dev ]
+  workflow_dispatch:
+    # this allows the workflow to be run manually
+    inputs:
+      logLevel:
+        description: 'Log level'
+        required: true
+        default: 'warning'
+        type: choice
+        options:
+        - info
+        - warning
+        - debug
 
 jobs:
   test:
@@ -43,7 +53,6 @@ jobs:
           DB_PORT: 5432
         run: |
           python manage.py test
-
 #  build:
 #    needs: test
 #    runs-on: ubuntu-latest
