@@ -490,7 +490,9 @@ class PartnerContractTests(TenantTestCase):
                     'watched_by': [],
                     'form': self.partner_contract.form.pk,
                     'revenue_method': self.partner_contract.revenue_method,
-                    'vertical': self.vertical.pk}
+                    'vertical': self.vertical.pk,
+                    'notes': self.partner_contract.notes,
+                    'inherited_notes': []}
 
         self.assertDictEqual(partner_response.json(), expected)
 
