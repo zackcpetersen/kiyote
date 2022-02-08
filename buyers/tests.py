@@ -984,6 +984,7 @@ class BuyerContractTests(TenantTestCase):
                 'inherited_minimum_score': 0,
                 "status": 'paused',
                 "activate_at": None,
+                "notes": None,
                 "name": offer_contract.name,
                 "inherit_geos": True,
                 "inherited_minimum_score": 0,
@@ -998,23 +999,13 @@ class BuyerContractTests(TenantTestCase):
                 "locations_hash": None,
                 "parent": offer_contract.parent.id,
                 "tags": [],
-                "watched_by": []
+                "watched_by": [],
+                "inherited_notes": []
             }
         ]
 
-        bc_response = []
-        for contract in buyer_contract_response.json():
-            del contract["created_at"]
-            del contract["updated_at"]
-            bc_response.append(contract)
-        p_response = []
-        for contract in product_response.json():
-            del contract["created_at"]
-            del contract["updated_at"]
-            p_response.append(contract)
-
-        self.assertEqual(bc_response, buyer_product_expected_response)
-        self.assertEqual(p_response, buyer_product_expected_response)
+        self.assertEqual(buyer_contract_response.json(), buyer_product_expected_response)
+        self.assertEqual(product_response.json(), buyer_product_expected_response)
 
     def test_inherit_geo_exception(self):
         """
