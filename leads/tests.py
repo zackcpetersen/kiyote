@@ -865,3 +865,5 @@ class LeadTests(TenantTestCase):
         self.partner_contract.channel = None
         self.buyer_contract.save()
         self.partner_contract.save()
+
+    # def test_

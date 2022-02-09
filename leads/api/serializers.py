@@ -94,10 +94,14 @@ class PingBackTransactionSerializer(serializers.ModelSerializer):
 
 
 class DeliveryTransactionSerializer(serializers.ModelSerializer):
+    mapping_id = serializers.SerializerMethodField()
 
     class Meta:
         model = lead_models.DeliveryTransaction
         fields = '__all__'
+
+    def get_mapping_id(self):
+        return self.mapping_id
 
 
 class RevenueTransactionSerializer(serializers.ModelSerializer):

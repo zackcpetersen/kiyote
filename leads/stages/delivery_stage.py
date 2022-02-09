@@ -51,6 +51,13 @@ class DeliveryStage(StageInterface):
                 transaction.save()
                 delivery_transaction_pks.append(transaction.pk)
             else:
+                if contract.inherited_revenue_method == delivery.delivery:
+                    reason_mappings = ReasonMapping.objects.all().order_by('created_at')
+                    for reason_mapping in reason_mappings:
+                        reason, regex_match = reason_mapping.get_reason(transaction.response)
+                        if reason:
+                            lead.reason = reason
+                            lead.save()
                 transaction.status = TRANSACTION_STATUS_FAILED
                 transaction.save()
                 delivery_transaction_pks.append(transaction.pk)
