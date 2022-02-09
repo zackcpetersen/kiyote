@@ -139,7 +139,7 @@ class RegexPieceForm(forms.ModelForm):
 
 class LookupByPhoneForm(forms.Form):
     phone = forms.CharField(max_length=12, min_length=7, required=True)
-    fusion_file_id = forms.CharField(required=False)
+    fusion_file_id = forms.IntegerField(required=False)
 
     def clean_phone(self):
         try:

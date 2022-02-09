@@ -85,7 +85,7 @@ class OfferContractAnalyticsView(AnalyticsBaseAPIView):
     def get(self, request, **kwargs):
         form = analytics_forms.BuyerContractAnalyticsForm
         controller = controllers.OfferContractAnalyticsController
-        serializer = serializers.OfferContractSerializer
+        serializer = serializers.OfferContractAnalyticsSerializer
         return super(OfferContractAnalyticsView, self).get(request, form, controller, serializer)
 
 
