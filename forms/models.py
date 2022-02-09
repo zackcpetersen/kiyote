@@ -295,7 +295,6 @@ class Form(models.Model):
         django_form = django_forms.Form(data=data)
         for field in self.get_inherited_fields:
             generated_field = field.generate_scrub_field()
-            # TODO need to update to account for hiddenfields w/out base fields here
             django_form.fields[field.mapping] = generated_field
         return django_form
 
