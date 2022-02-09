@@ -1,11 +1,13 @@
 import copy
 import datetime
 
+from rest_framework import mixins
 from rest_framework import viewsets, views
 from rest_framework.response import Response
 
 from accounts.permissions import IsAdmin
 from caps.controllers import ContractCapsCalendarController
+from contracts.mixins import ListViewMixin
 from integrations.api import serializers as integration_serializers
 from integrations import exceptions as integration_exceptions
 from integrations.forms import ApiIntegrationContractCapsForm, ApiIntegrationContractStatusForm, \
@@ -29,11 +31,20 @@ class LeadCurrentIntegrationViewSet(viewsets.ModelViewSet):
     serializer_class = integration_serializers.LeadCurrentIntegrationSerializer
 
 
-class ApiIntegrationContractViewSet(viewsets.ModelViewSet):
+class ApiIntegrationContractViewSet(mixins.CreateModelMixin,
+                                    mixins.RetrieveModelMixin,
+                                    mixins.UpdateModelMixin,
+                                    mixins.DestroyModelMixin,
+                                    ListViewMixin,
+                                    viewsets.GenericViewSet):
     permission_classes = [IsAdmin]
 
     queryset = api_models.ApiIntegrationContract.objects.all()
     serializer_class = integration_serializers.ApiIntegrationContractSerializer
+
+    def list(self, request, *args, **kwargs):
+        serializer = integration_serializers.ApiIntegrationContractBaseSerializer
+        return super(ApiIntegrationContractViewSet, self).list(request, serializer, *args, **kwargs)
 
 
 class ApiIntegrationSearchViewSet(viewsets.ReadOnlyModelViewSet):

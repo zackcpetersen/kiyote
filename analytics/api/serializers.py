@@ -140,7 +140,7 @@ class CampaignSerializer(CampaignOfferContractBaseSerializer):
     campaigns = ContractTotalsSerializer(many=True)
 
 
-class OfferContractSerializer(CampaignOfferContractBaseSerializer):
+class OfferContractAnalyticsSerializer(CampaignOfferContractBaseSerializer):
     offer_contracts = ContractParentTotalsSerializer(many=True)
 
 

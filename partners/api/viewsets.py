@@ -1,16 +1,19 @@
 import copy
 import datetime
 
+from rest_framework import mixins
 from rest_framework import viewsets, views
 from rest_framework.response import Response
 
 from accounts.permissions import IsAdmin
 from caps.controllers import ContractCapsCalendarController
 from contracts import constants as contract_constants
+from contracts.mixins import ListViewMixin
 from partners.api.serializers import CampaignSerializer, ChannelSerializer, \
-    PartnerContractSerializer, PartnerContractStatusSerializer
-from partners.api.serializers import PricingTierGroupSerializer, PricingTierSerializer, \
-    SchedulePartnerContractSerializer, CampaignCodeAlternateIdSerializer
+    PartnerContractSerializer, PartnerContractStatusSerializer,\
+    PricingTierGroupSerializer, PricingTierSerializer, \
+    SchedulePartnerContractSerializer, CampaignCodeAlternateIdSerializer, \
+    PartnerContractBaseSerializer
 from partners.forms import PartnerContractCapsForm, PartnerContractStatusForm, \
     SchedulePartnerContractForm, AlternateIdStatusForm
 from partners.models import Campaign, Channel, PartnerContract
@@ -28,7 +31,12 @@ class CampaignViewSet(viewsets.ModelViewSet):
     serializer_class = CampaignSerializer
 
 
-class PartnerContractViewSet(viewsets.ModelViewSet):
+class PartnerContractViewSet(mixins.CreateModelMixin,
+                             mixins.RetrieveModelMixin,
+                             mixins.UpdateModelMixin,
+                             mixins.DestroyModelMixin,
+                             ListViewMixin,
+                             viewsets.GenericViewSet):
     """
     API endpoint that allows users to be viewed or edited.
     """
@@ -36,6 +44,10 @@ class PartnerContractViewSet(viewsets.ModelViewSet):
 
     queryset = PartnerContract.objects.all().select_related('client', 'caps').prefetch_related('caps__daycap_set', 'caps__monthcap_set')
     serializer_class = PartnerContractSerializer
+
+    def list(self, request, *args, **kwargs):
+        serializer = PartnerContractBaseSerializer
+        return super(PartnerContractViewSet, self).list(request, serializer, *args, **kwargs)
 
 
 class PartnerContractCalendar(ContractCapsCalendarController, views.APIView):
