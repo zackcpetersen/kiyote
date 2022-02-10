@@ -13,6 +13,7 @@ class ContractRelationDocument(Document):
     partner_contract = fields.ObjectField(properties={
         'id': fields.IntegerField()
     })
+    caps = fields.IntegerField()
 
     class Index:
         name = 'contract_relation'
@@ -29,6 +30,9 @@ class ContractRelationDocument(Document):
             'suppressed'
         ]
         related_models = [BuyerContract, PartnerContract]
+
+    def prepare_caps(self, instance):
+        return instance.caps.id
 
     def get_queryset(self):
         return super(ContractRelationDocument, self).get_queryset()

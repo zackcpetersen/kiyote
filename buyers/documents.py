@@ -5,7 +5,6 @@ import itertools
 
 from elasticsearch_dsl import Q
 from buyers.models import BuyerContract, OfferContract
-from caps.models import Caps
 from partners.models import Channel
 
 
@@ -20,11 +19,15 @@ class BuyerContractDocument(Document):
             'id': fields.IntegerField()
         })
     })
+    buyer_group = fields.ObjectField(properties={
+        'id': fields.IntegerField()
+    })
+    geo = fields.IntegerField()
     caps = fields.IntegerField()
     rpl = fields.IntegerField(attr="inherited_rpl")
 
     class Index:
-        name = 'buyer_contract'
+        name = 'buyer_contracts'
         settings = {
             'number_of_shards': 1,
             'number_of_replicas': 1
@@ -36,14 +39,16 @@ class BuyerContractDocument(Document):
         fields = [
             'id',
             'tree_id',
+            'level',
             'lft',
             'rght',
+            'inherit_geos',
+            'status'
         ]
         related_models = [Channel, OfferContract]
 
     def get_queryset(self):
-        return super(BuyerContractDocument, self).get_queryset().select_related('caps').prefetch_related('channels',
-                                                                                                         'offer_contracts')
+        return super(BuyerContractDocument, self).get_queryset().prefetch_related('channels', 'offer_contracts')
 
     def get_instances_from_related(self, related_instance):
         """
@@ -58,7 +63,23 @@ class BuyerContractDocument(Document):
     def prepare_caps(self, instance):
         return instance.caps.id
 
+    def prepare_geo(self, instance):
+        return instance.geo.id
+
+    def is_root_node(self):
+        return self.level == 0
+
+    def get_ancestors(self, execute=True):
+        filter = Q(Q("match", tree_id=self.tree_id) & Q("range", lft={"lte": self.lft}) & Q("range", rght={
+            "gte": self.rght}))
+        if self.is_root_node():
+            return self if execute else self.search().query(filter)
+        else:
+            result = self.search().query(filter)
+            return result.execute() if execute else result
+
     def get_descendants(self, contracts):
+        # returns contracts passed in and their descendants
         all_filters = [Q(Q("match", tree_id=contract['tree_id']) & Q("range", lft={"gte": contract['lft'],
                                                                                    "lte": contract['rght']})) for
                        contract in contracts]
@@ -107,9 +128,15 @@ class BuyerContractDocument(Document):
         return Q('bool', must=[Q("match", **{field: extra_fields[field]}) for field in extra_fields], should=query_list,
                  minimum_should_match=1)
 
-    def get_offers_query(self):
+    def get_offers_query(self, contracts=None):
         offer_queries = []
-        for offer_contract in self.offer_contracts:
-            offer_query = Q("match", offer__id=offer_contract.offer.id)
-            offer_queries.append(Q(offer_query))
+        if contracts:
+            for contract in contracts:
+                for offer_contract in contract.offer_contracts:
+                    offer_query = Q("match", offer__id=offer_contract.offer.id)
+                    offer_queries.append(Q(offer_query))
+        else:
+            for offer_contract in self.offer_contracts:
+                offer_query = Q("match", offer__id=offer_contract.offer.id)
+                offer_queries.append(Q(offer_query))
         return Q('bool', must=offer_queries)

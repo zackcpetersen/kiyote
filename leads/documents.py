@@ -9,6 +9,11 @@ class LeadDocument(Document):
     offer = fields.ObjectField(properties={
         'id': fields.IntegerField()
     })
+    data = fields.ObjectField(properties={
+        'lead_data': fields.ObjectField(properties={
+            'email': fields.TextField()
+        })
+    })
 
     class Index:
         name = 'leads'

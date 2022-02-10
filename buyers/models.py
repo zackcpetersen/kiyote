@@ -230,7 +230,7 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin, Contract
                 data__lead_data__email=email,
                 sold_at__gte=datetime.now(tz=pytz.UTC) - timedelta(
                     days=buyer_constants.BUYER_GROUP_DAYS),
-                offer__contract__parent__in=self.buyer_group.buyercontract_set.exclude(
+                offer__contract__parent__in=parent_buyergroup_contract.buyer_group.buyercontract_set.exclude(
                     pk=self.pk).get_descendants(include_self=True))
             if matching_leads:
                 return True, [BuyerGroupDuplicateLeadException(

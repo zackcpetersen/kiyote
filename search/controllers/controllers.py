@@ -1,18 +1,8 @@
-import calendar
 import copy
-from elasticsearch_dsl import MultiSearch, Search, Range
-
-from django.db.models import Q
-from datetime import datetime, timedelta, time
-from calendar import monthrange
+import datetime
 import pytz
 
-# Elastic Imports
-from buyers.documents import BuyerContractDocument
-from caps.documents import MonthCapDocument
-from contracts.documents import ContractRelationDocument
-from leads.documents import LeadDocument
-from partners.documents import ChannelDocument
+from django.db.models import Q
 
 from buyers import constants as buyer_constants
 from buyers.models import BuyerContract, Offer, OfferContract
@@ -25,6 +15,7 @@ from leads.models import Lead
 from products.constants import typeform_constants
 from search.api import serializers as search_serializers
 from search.models import InternalSearch, ParentSearch
+from search.controllers.elasticsearchcontroller import ElasticSearchController
 
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
 # from integrations.controllers.leadhoop.controller import LeadHoopController
@@ -32,9 +23,10 @@ from integrations.models import LeadHoopIntegrationSearch, LeadCurrentIntegratio
 
 
 class SearchController:
-    def __init__(self, vertical_form, use_db=False):
+    def __init__(self, vertical_form, use_db=False, use_elastic=True):
         self.vertical_form = vertical_form
         self.use_db = use_db
+        self.use_elastic = use_elastic
         self.parent_search = None
         self.internal_search = None
         self.internal_offers = None
@@ -42,7 +34,11 @@ class SearchController:
     def search(self):
         self.parent_search = self.create_parent_search()
         parent_search_id = self.parent_search.pk
-        if self.use_db:
+        if self.use_elastic:
+            vertical_form_data = self.vertical_form.cleaned_data
+            elastic_controller = ElasticSearchController(self.vertical_form)
+            vendable_offer_contracts = elastic_controller.search()
+        elif self.use_db:
             sift_controller = SiftController(self.vertical_form)
             vendable_offer_contracts = sift_controller.sift_contracts()
             self.internal_offers, product_exceptions = self.find_offers(
@@ -337,99 +333,6 @@ class SiftController:
             if contract_is_capped or not is_form_valid:
                 capped_contracts.append(contract.id)
         return contracts.exclude(id__in=capped_contracts)
-
-
-class ElasticSearchController:
-    def __init__(self, form):
-        self.form = form.cleaned_data
-        self.partner_contract = self.form['campaign'].contract
-        self.buyer_document = BuyerContractDocument()
-        self.date = datetime.now()
-        self.buyer_contracts = []
-
-    def search(self):
-
-        # Database channel and rpl check takes 00.955403, this takes 00.030126
-        self.buyer_contracts = self.channel_rpl_vendable()
-        # Normal Suppression check takes 01.043948, this took 00.004561
-        self.suppressed_vendable()
-        # Normal is_capped check takes 01.455497, this took 00.030257
-        self.caps_vendable()
-
-    def channel_rpl_vendable(self):
-        # get all contracts that have a channel with this partner
-        channel_search = ChannelDocument.search().filter("match", partnercontract_set__id=self.partner_contract.id)
-        contracts_in_channel = []
-        for hit in channel_search:
-            for contract in hit.buyercontract_set:
-                # minimum_rpl vendability check
-                if self.partner_contract.minimum_rpl:
-                    if contract.rpl >= self.partner_contract.minimum_rpl:
-                        contracts_in_channel.append(contract['id'])
-                else:
-                    contracts_in_channel.append(contract['id'])
-        possible_buyers = self.buyer_document.search().filter('terms', id=contracts_in_channel).execute().hits
-        descendants = self.buyer_document.get_descendants(possible_buyers)
-        return descendants
-
-    def suppressed_vendable(self):
-        query = self.buyer_document.build_query(contracts=self.buyer_contracts,
-                                                extra_fields={'partner_contract__id': self.partner_contract.id,
-                                                              'suppressed': True},
-                                                path='buyer_contract__id')
-        suppressed_search = ContractRelationDocument.search().query(query).source(
-            {'includes': ['buyer_contract.id']}).execute()
-
-        suppressed_contracts = [hit['buyer_contract']['id'] for hit in suppressed_search]
-        suppressed_filter = [contract for contract in self.buyer_contracts if contract['id'] in suppressed_contracts]
-
-        self.buyer_contracts = self.buyer_document.filter_descendants(self.buyer_contracts, suppressed_filter)
-
-    def caps_vendable(self):
-        month_lead_search, day_lead_search, month_cap_search, day_cap_search = self.build_caps_multi_search()
-
-        capped_contracts = self.capped_month_or_day(month_cap_search, month_lead_search)
-        capped_contracts.extend(self.capped_month_or_day(day_cap_search, day_lead_search))
-
-        self.buyer_contracts = self.buyer_document.filter_descendants(self.buyer_contracts, capped_contracts)
-
-    def capped_month_or_day(self, cap_multi_search, lead_multi_search):
-        capped_contracts = []
-        responses = cap_multi_search.execute()
-        for index, response in enumerate(responses):
-            if response.hits:
-                month_limit = response.hits[0].limit
-                leads_sold = lead_multi_search[index].count()
-                if leads_sold >= month_limit:
-                    capped_contracts.append(self.buyer_contracts[index])
-        return capped_contracts
-
-    def build_caps_multi_search(self):
-        month_start = datetime(day=1, month=self.date.month, year=self.date.year)
-        month_end = datetime(day=calendar.monthrange(self.date.year, self.date.month)[1], month=self.date.month,
-                             year=self.date.year)
-        day_start = datetime.combine(self.date, time.min)  # datetime.datetime(2021, 11, 5, 0, 0)
-        day_end = datetime.combine(self.date, time.max)
-
-        month_filter = {"gte": month_start, "lte": month_end}
-        day_filter = {"gte": day_start, "lte": day_end}
-
-        ml_multi_search = MultiSearch(index='leads')
-        dl_multi_search = MultiSearch(index='leads')
-        mc_multi_search = MultiSearch(index='month_caps')
-        dc_multi_search = MultiSearch(index='day_caps')
-
-        for contract in self.buyer_contracts:
-            offer_id_query = contract.get_offers_query()
-            ml_multi_search = ml_multi_search.add(
-                LeadDocument.search().query(offer_id_query).query("range", sold_at=month_filter))
-            dl_multi_search = dl_multi_search.add(
-                LeadDocument.search().query(offer_id_query).query("range", sold_at=day_filter))
-            mc_multi_search = mc_multi_search.add(
-                Search().query('match', parent__id=contract.caps).query("range", date=month_filter))
-            dc_multi_search = dc_multi_search.add(
-                Search().query('match', parent__id=contract.caps).query("range", date=day_filter))
-        return ml_multi_search, dl_multi_search, mc_multi_search, dc_multi_search
 
 
 class TypeFormMappingController:
