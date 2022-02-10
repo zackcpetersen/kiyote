@@ -874,4 +874,4 @@ class LeadTests(TenantTestCase):
         current_user_response = self.c.get('/api/current-user/')
         self.assertEqual(current_user_response.json().get('organization').get('fusion_slug'), 'testing-slug')
         leads_response = self.c.get('/api/leads/{}/'.format(self.lead.pk), content_type="application/json")
-        self.assertEqual(leads_response.json().get('fusion_url'), 'fusion.neutroninteractive.com/testing-slug/10')
+        self.assertEqual(leads_response.json().get('fusion_url'), 'fusion.neutroninteractive.com/testing-slug/files/10')
