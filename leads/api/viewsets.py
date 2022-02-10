@@ -176,11 +176,11 @@ class TransactionViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAdmin]
 
     queryset = lead_models.Transaction.objects.all()
-    serializer_class = lead_serializers.TransactionSerializer
+    serializer_class = lead_serializers.TransactionRelatedField
 
     def list(self, request, *args, **kwargs):
         queryset = lead_models.Transaction.objects.filter(group_uuid=request.GET.get('group_uuid'))
-        serializer = lead_serializers.TransactionSerializer(queryset, many=True)
+        serializer = lead_serializers.TransactionRelatedField(queryset, many=True)
         return Response(serializer.data)
 
 
