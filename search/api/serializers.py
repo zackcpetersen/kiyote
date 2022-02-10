@@ -252,18 +252,19 @@ class SearchFormRelatedSerializer(serializers.Serializer):
         Base field names MUST MATCH the search form or this will not work.
         """
         for field in inherited_fields:
-            base_field_name = field.get_type_field.base_field_name
-            field_value = self.lead_data.get(base_field_name)
-            field_mapping = field.mapping
-            if field_value and field_mapping not in temp_hidden_fields['mappings']:
-                # Intentionally NOT calling .objects.create()
-                # DO NOT SAVE to the database, this is a TEMPORARY field
-                temp_hidden_field = HiddenField(
-                    form=form, mapping=field_mapping,
-                    value=field_value, type='hidden',
-                    required=True)
-                temp_hidden_fields['fields'].append(temp_hidden_field)
-                temp_hidden_fields['mappings'].append(field_mapping)
+            if field.get_type_field.base_field:
+                base_field_name = field.get_type_field.base_field_name
+                field_value = self.lead_data.get(base_field_name)
+                field_mapping = field.mapping
+                if field_value and field_mapping not in temp_hidden_fields['mappings']:
+                    # Intentionally NOT calling .objects.create()
+                    # DO NOT SAVE to the database, this is a TEMPORARY field
+                    temp_hidden_field = HiddenField(
+                        form=form, mapping=field_mapping,
+                        value=field_value, type='hidden',
+                        required=True)
+                    temp_hidden_fields['fields'].append(temp_hidden_field)
+                    temp_hidden_fields['mappings'].append(field_mapping)
 
         return inherited_fields.exclude(mapping__in=temp_hidden_fields['mappings'])
 

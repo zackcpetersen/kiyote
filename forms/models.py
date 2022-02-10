@@ -281,21 +281,21 @@ class Form(models.Model):
         django_form = django_forms.Form(data=data)
         for field in self.get_inherited_fields:
             generated_field = field.generate()
-            django_form.fields[field.get_type_field.base_field.name] = generated_field
+            django_form.fields[field.mapping] = generated_field
         return django_form
 
     def generate_search_form(self, data=None):
         django_form = django_forms.Form(data=data)
         for field in self.fields.all():
             generated_field = field.generate_search_field()
-            django_form.fields[field.get_type_field.base_field.name] = generated_field
+            django_form.fields[field.mapping] = generated_field
         return django_form
 
     def generate_scrub_form(self, data=None):
         django_form = django_forms.Form(data=data)
         for field in self.get_inherited_fields:
             generated_field = field.generate_scrub_field()
-            django_form.fields[field.get_type_field.base_field.name] = generated_field
+            django_form.fields[field.mapping] = generated_field
         return django_form
 
     def generate_hidden_fields(self):
