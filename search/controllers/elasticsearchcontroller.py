@@ -6,7 +6,9 @@ from datetime import datetime, timedelta, time
 from django.db.models import Q
 from elasticsearch_dsl import MultiSearch, Search, Range
 from buyers import constants as buyer_constants
+from buyers.models import OfferContract
 from contracts import constants as contract_constants
+from leads.models import Lead
 
 # Elastic Imports
 from buyers.documents import BuyerContractDocument
@@ -16,7 +18,8 @@ from partners.documents import ChannelDocument
 
 
 class ElasticSearchController:
-    def __init__(self, form):
+    def __init__(self, form, sift_controller):
+        self.sift_controller = sift_controller(form)
         self.form = form.cleaned_data
         self.partner_contract = self.form['campaign'].contract
         self.email = self.form['email']
@@ -26,31 +29,32 @@ class ElasticSearchController:
         self.buyer_contracts = []
 
     def search(self):
-        buyer_contracts = self.find_vendable_buyer_contracts()
+        self.find_vendable_buyer_contracts()
+        offer_contracts = self.temp_find_vendable_offer_contracts()
+
+        return offer_contracts
 
     def find_vendable_buyer_contracts(self):
-        # TODO: Checks still needed Contract Relation Caps - Sister Brand - Has Location
-        # Checks done - channel, suppressed, minimum rpl, caps, buyer_group
-
         # Database channel and rpl check takes 00.955403, this takes 00.030126
-        self.buyer_contracts = self.channel_rpl_vendable()
         # Normal Suppression check takes 01.043948, this took 00.004561
-        self.suppressed_vendable()
         # Normal is_capped check takes 01.455497, this took 00.030257
-        self.caps_vendable()
-        self.buyer_group_vendable()
 
-        self.locations_vendable()
+        self.buyer_contracts = self.channel_rpl_vendable()
 
-        query_set_contracts = self.buyer_contracts[0].get_queryset()
-        contracts_remaining = []
-        # for contract in query_set_contracts:
-        #     svendable, exception = contract.is_sister_brand(self.form)
-        #     lvendable, exception = contract.has_location(self.postal_code)
-        #     sfvendable, exception = contract.search_form_is_valid(self.form, False)
-        #     if not svendable and lvendable and sfvendable:
-        #         contracts_remaining.append(contract)
-        return contracts_remaining
+        checks_list = [self.suppressed_vendable, self.caps_vendable, self.sister_vendable, self.buyer_group_vendable,
+                       self.locations_vendable, self.contract_relation_caps_vendable]
+        for check in checks_list:
+            if self.buyer_contracts:
+                check()
+            else:
+                break
+
+    def temp_find_vendable_offer_contracts(self):
+        # TODO: want to create offer contract checks in elastic eventually but for now will use sift check
+        buyer_ids = [contract.id for contract in self.buyer_contracts]
+        offer_contracts = self.sift_controller.sift_offer_contracts(buyer_ids).distinct()
+
+        return offer_contracts
 
     def channel_rpl_vendable(self):
         # get all contracts that have a channel with this partner
@@ -58,7 +62,6 @@ class ElasticSearchController:
         contracts_in_channel = []
         for hit in channel_search:
             for contract in hit.buyercontract_set:
-
                 if self.partner_contract.minimum_rpl:
                     if contract.rpl >= self.partner_contract.minimum_rpl:
                         contracts_in_channel.append(contract['id'])
@@ -91,6 +94,20 @@ class ElasticSearchController:
 
         self.buyer_contracts = self.buyer_document.filter_descendants(self.buyer_contracts, capped_contracts)
 
+    def sister_vendable(self):
+        # Sister brand check
+        sister_brand_form_data = list(
+            self.form.get('exclude_sister_brands_by_offer_id').values_list('id', flat=True)) if self.form.get(
+            'exclude_sister_brands_by_offer_id') else []
+        leads_with_offer = list(
+            Lead.objects.filter(data__lead_data__email=self.email, offer__pk__in=sister_brand_form_data).values_list(
+                'offer__pk', flat=True))
+        if leads_with_offer:
+            sister_brand_check = Q(offer_contracts__offer__pk__in=leads_with_offer)
+            doc_to_queryset = self.buyer_contracts[0].get_queryset().filter(sister_brand_check).distinct().values_list(
+                'id', flat=True)
+            self.buyer_contracts = self.buyer_document.filter_by_id(self.buyer_contracts, doc_to_queryset)
+
     def buyer_group_vendable(self):
         top_level_multi_search = MultiSearch(index='buyer_contracts')
 
@@ -103,27 +120,40 @@ class ElasticSearchController:
         top_results = top_level_multi_search.execute()
         contracts_to_filter, buyer_group_results = self.build_buyer_group_multi_search(top_results)
 
-        existing_leads = self.get_leads_in_buyer_group_search(buyer_group_results)
-        for index, result in enumerate(existing_leads):
-            # If no result, remove contract from list to be filtered
-            if not result:
-                contracts_to_filter.pop(index)
-        self.buyer_contracts = self.buyer_document.filter_descendants(self.buyer_contracts, contracts_to_filter)
+        if buyer_group_results:
+            existing_leads = self.get_leads_in_buyer_group_search(buyer_group_results)
+            for index, result in enumerate(existing_leads):
+                # If no result, remove contract from list to be filtered
+                if not result:
+                    contracts_to_filter.pop(index)
+            self.buyer_contracts = self.buyer_document.filter_descendants(self.buyer_contracts, contracts_to_filter)
 
     def locations_vendable(self):
         # Using the locations_vendable check from the sift_controller
-        geo_code_check = (
-                Q(geo__locations__code=self.postal_code) | Q(offer_contracts__geo__locations__code=self.postal_code)
-        )
-        geo_sifted = self.buyer_contracts[0].get_queryset().filter(geo_code_check)
+        doc_to_queryset = self.buyer_contracts[0].get_queryset().filter(geo__locations__isnull=False).distinct()
 
-        # This removes descendants that don't have the geo and aren't inheriting
-        geo_descendants = geo_sifted.get_descendants().filter(inherit_geos=False).exclude(geo_code_check)
-        if geo_descendants:
-            inherit_off_no_geo_descendants = geo_descendants.get_descendants(include_self=True).exclude(
-                geo_code_check).values_list('id', flat=True)
-            geo_sifted = geo_sifted.exclude(id__in=inherit_off_no_geo_descendants)
-        print('test')
+        if doc_to_queryset:
+            geo_code_check = (
+                    Q(geo__locations__code=self.postal_code) | Q(offer_contracts__geo__locations__code=self.postal_code)
+            )
+            geo_sifted = doc_to_queryset.filter(geo_code_check)
+
+            # This removes descendants that don't have the geo and aren't inheriting
+            geo_descendants = geo_sifted.get_descendants().filter(inherit_geos=False).exclude(geo_code_check)
+            if geo_descendants:
+                inherit_off_no_geo_descendants = geo_descendants.get_descendants(include_self=True).exclude(
+                    geo_code_check).values_list('id', flat=True)
+                self.buyer_contracts = self.buyer_document.filter_by_id(self.buyer_contracts,
+                                                                        inherit_off_no_geo_descendants)
+
+    def contract_relation_caps_vendable(self):
+        month_lead_search, day_lead_search, month_cap_search, day_cap_search, contracts_with_relation = self.build_caps_multi_search(
+            contract_relations=True)
+
+        capped_contracts = self.capped_month_or_day(month_cap_search, month_lead_search, contracts_with_relation)
+        capped_contracts.extend(self.capped_month_or_day(day_cap_search, day_lead_search, contracts_with_relation))
+
+        self.buyer_contracts = self.buyer_document.filter_by_id(self.buyer_contracts, capped_contracts)
 
     def build_buyer_group_multi_search(self, contracts_with_group):
         """
@@ -143,7 +173,7 @@ class ElasticSearchController:
                 if search_query not in bg_multi_search:
                     contracts_to_filter.append(response[0])
                     bg_multi_search = bg_multi_search.add(search_query)
-        return contracts_to_filter, bg_multi_search.execute()
+        return contracts_to_filter, bg_multi_search.execute() if contracts_to_filter else []
 
     def get_leads_in_buyer_group_search(self, multi_search_results):
         lead_multi_search = MultiSearch(index='leads')
@@ -158,7 +188,7 @@ class ElasticSearchController:
 
         return lead_multi_search.execute()
 
-    def capped_month_or_day(self, cap_multi_search, lead_multi_search):
+    def capped_month_or_day(self, cap_multi_search, lead_multi_search, contracts_with_relation=None):
         capped_contracts = []
         responses = cap_multi_search.execute()
         for index, response in enumerate(responses):
@@ -166,14 +196,18 @@ class ElasticSearchController:
                 month_limit = response.hits[0].limit
                 leads_sold = lead_multi_search[index].count()
                 if leads_sold >= month_limit:
-                    capped_contracts.append(self.buyer_contracts[index])
+                    if contracts_with_relation:
+                        capped_contracts.append(contracts_with_relation[index].buyer_contract.id)
+                    else:
+                        capped_contracts.append(self.buyer_contracts[index])
         return capped_contracts
 
-    def build_caps_multi_search(self):
+    def build_caps_multi_search(self, contract_relations=False):
+        # Builds caps search for caps check, or contract_relations_caps check
         month_start = datetime(day=1, month=self.date.month, year=self.date.year)
         month_end = datetime(day=calendar.monthrange(self.date.year, self.date.month)[1], month=self.date.month,
                              year=self.date.year)
-        day_start = datetime.combine(self.date, time.min)  # datetime.datetime(2021, 11, 5, 0, 0)
+        day_start = datetime.combine(self.date, time.min)
         day_end = datetime.combine(self.date, time.max)
 
         month_filter = {"gte": month_start, "lte": month_end}
@@ -184,14 +218,32 @@ class ElasticSearchController:
         mc_multi_search = MultiSearch(index='month_caps')
         dc_multi_search = MultiSearch(index='day_caps')
 
-        for contract in self.buyer_contracts:
-            offer_id_query = contract.get_offers_query()
-            ml_multi_search = ml_multi_search.add(
-                LeadDocument.search().query(offer_id_query).query("range", sold_at=month_filter))
-            dl_multi_search = dl_multi_search.add(
-                LeadDocument.search().query(offer_id_query).query("range", sold_at=day_filter))
-            mc_multi_search = mc_multi_search.add(
-                Search().query('match', parent__id=contract.caps).query("range", date=month_filter))
-            dc_multi_search = dc_multi_search.add(
-                Search().query('match', parent__id=contract.caps).query("range", date=day_filter))
-        return ml_multi_search, dl_multi_search, mc_multi_search, dc_multi_search
+        if contract_relations:
+            query = self.buyer_document.build_query(contracts=self.buyer_contracts,
+                                                    extra_fields={'partner_contract__id': self.partner_contract.id},
+                                                    path='buyer_contract__id')
+            contracts_with_relation = ContractRelationDocument.search().query(query).execute()
+            for hit in contracts_with_relation:
+                buyer_contract = BuyerContractDocument.search().query("match", id=hit.buyer_contract.id).execute()[0]
+                offer_id_query = self.buyer_document.get_offers_query(contracts=buyer_contract.get_descendants())
+                ml_multi_search = ml_multi_search.add(
+                    LeadDocument.search().query(offer_id_query).query("range", sold_at=month_filter))
+                dl_multi_search = dl_multi_search.add(
+                    LeadDocument.search().query(offer_id_query).query("range", sold_at=day_filter))
+                mc_multi_search = mc_multi_search.add(
+                    Search().query('match', parent__id=hit.caps).query("range", date=month_filter))
+                dc_multi_search = dc_multi_search.add(
+                    Search().query('match', parent__id=hit.caps).query("range", date=day_filter))
+            return ml_multi_search, dl_multi_search, mc_multi_search, dc_multi_search, contracts_with_relation
+        else:
+            for contract in self.buyer_contracts:
+                offer_id_query = contract.get_offers_query()
+                ml_multi_search = ml_multi_search.add(
+                    LeadDocument.search().query(offer_id_query).query("range", sold_at=month_filter))
+                dl_multi_search = dl_multi_search.add(
+                    LeadDocument.search().query(offer_id_query).query("range", sold_at=day_filter))
+                mc_multi_search = mc_multi_search.add(
+                    Search().query('match', parent__id=contract.caps).query("range", date=month_filter))
+                dc_multi_search = dc_multi_search.add(
+                    Search().query('match', parent__id=contract.caps).query("range", date=day_filter))
+        return ml_multi_search, dl_multi_search, mc_multi_search, dc_multi_search,

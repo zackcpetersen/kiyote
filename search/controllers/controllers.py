@@ -35,9 +35,12 @@ class SearchController:
         self.parent_search = self.create_parent_search()
         parent_search_id = self.parent_search.pk
         if self.use_elastic:
-            vertical_form_data = self.vertical_form.cleaned_data
-            elastic_controller = ElasticSearchController(self.vertical_form)
+            elastic_controller = ElasticSearchController(self.vertical_form, SiftController)
             vendable_offer_contracts = elastic_controller.search()
+            self.internal_offers, exceptions = self.find_offers(
+                vertical_form_data=self.vertical_form.cleaned_data,
+                offer_contracts=vendable_offer_contracts)
+
         elif self.use_db:
             sift_controller = SiftController(self.vertical_form)
             vendable_offer_contracts = sift_controller.sift_contracts()
@@ -240,7 +243,7 @@ class SiftController:
             self.form_data.get('exclude_sister_brands_by_offer_id').values_list('id', flat=True)) if self.form_data.get(
             'exclude_sister_brands_by_offer_id') else []
         leads_with_offer = list(
-            Lead.objects.filter(data__lead_data__email=self.email).values_list('offer__pk', flat=True))
+            Lead.objects.filter(data__lead_data__email=self.email, offer__pk__in=sister_brand_form_data).values_list('offer__pk', flat=True))
         combined_offer_ids = sister_brand_form_data + leads_with_offer
         sister_brand_check = Q(offer_contracts__offer__pk__in=combined_offer_ids) if combined_offer_ids else Q()
 

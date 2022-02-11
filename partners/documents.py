@@ -8,13 +8,14 @@ from partners.models import Channel, PartnerContract
 class ChannelDocument(Document):
     buyercontract_set = fields.ObjectField(properties={
         'id': fields.IntegerField(),
+        'rpl': fields.IntegerField()
     })
     partnercontract_set = fields.ObjectField(properties={
         'id': fields.IntegerField()
     })
 
     class Index:
-        name = 'channel'
+        name = 'channels'
         settings = {
             'number_of_shards': 1,
             'number_of_replicas': 1

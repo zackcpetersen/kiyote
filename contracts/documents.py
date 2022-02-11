@@ -16,7 +16,7 @@ class ContractRelationDocument(Document):
     caps = fields.IntegerField()
 
     class Index:
-        name = 'contract_relation'
+        name = 'contract_relations'
         settings = {
             'number_of_shards': 1,
             'number_of_replicas': 1

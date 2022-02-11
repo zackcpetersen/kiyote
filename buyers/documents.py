@@ -78,13 +78,18 @@ class BuyerContractDocument(Document):
             result = self.search().query(filter)
             return result.execute() if execute else result
 
-    def get_descendants(self, contracts):
-        # returns contracts passed in and their descendants
-        all_filters = [Q(Q("match", tree_id=contract['tree_id']) & Q("range", lft={"gte": contract['lft'],
+    def get_descendants(self, contracts=None):
+        if contracts:
+            # returns contracts passed in and their descendants
+            all_filters = [Q(Q("match", tree_id=contract['tree_id']) & Q("range", lft={"gte": contract['lft'],
                                                                                    "lte": contract['rght']})) for
                        contract in contracts]
-        full_query = Q('bool', should=all_filters, minimum_should_match=1)
-        result = self.search().query(full_query).execute().hits
+            full_query = Q('bool', should=all_filters, minimum_should_match=1)
+            result = self.search().query(full_query).execute().hits
+        else:
+            filter = Q(Q("match", tree_id=self.tree_id) & Q("range", lft={"gte": self.lft,
+                                                                                   "lte": self.rght}))
+            result = self.search().query(filter).execute().hits
         return result
 
     def filter_descendants(self, contracts, contracts_to_remove):
@@ -140,3 +145,7 @@ class BuyerContractDocument(Document):
                 offer_query = Q("match", offer__id=offer_contract.offer.id)
                 offer_queries.append(Q(offer_query))
         return Q('bool', must=offer_queries)
+
+    @staticmethod
+    def filter_by_id(contracts, ids):
+        return list(filter(lambda x: (x.id not in ids), contracts))

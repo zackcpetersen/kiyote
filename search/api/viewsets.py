@@ -13,7 +13,7 @@ from neutron.controllers.email_controller import EmailController
 from neutron.utils import dict_to_query_dict
 from organizations.utils import is_tenant_paused
 from search.api import serializers as search_serializers
-from search.controllers import SearchController, TypeFormMappingController
+from search.controllers.controllers import SearchController, TypeFormMappingController
 from search.forms import CompleteOfferContentForm, SearchForm
 from search.models import InternalSearch, ParentSearch
 

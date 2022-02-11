@@ -475,7 +475,7 @@ class SisterBrandMixin:
         # check for previously submitted leads by user
         if data.get('email'):
             submitted_leads = Lead.objects.filter(
-                data__lead_data__email=data.get('email'))
+                data__lead_data__email=data.get('email'), offer__pk__in=sister_brands_to_exclude)
 
             # extend list of offer ids with any previously submitted lead offer
             sister_brands_to_exclude.extend(
