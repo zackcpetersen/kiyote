@@ -59,7 +59,8 @@ class SearchController:
         api_offers, api_exceptions = self.find_api_offers(self.parent_search)
         results = copy.deepcopy(integration_constants.API_STANDARDIZED_RESPONSE_TEMPLATE)
         results['id'] = parent_search_id
-        results['offers'].extend(self.internal_offers)
+        results['offers'].extend(self.internal_offers.select_related('contract__parent', 'product__product_group',
+                                                                     'product__product_group__brand'))
         results['offers'].extend(api_offers)
         serializer = search_serializers.SearchAPISerializer(results, lead_data=self.vertical_form.custom_clean())
         # Need to call serializer.data BEFORE passing the serializer into self.save_internal_results
@@ -161,9 +162,7 @@ class SearchController:
     def find_api_offers(self, parent_search=None):
         active_integration_contracts = ApiIntegrationContract.objects.filter(
             status=contract_constants.STATUS_ACTIVE,
-            vertical=self.vertical_form.cleaned_data.get('vertical')).select_related(
-            'caps', 'apiintegration').prefetch_related(
-            'caps__daycap_set', 'caps__monthcap_set')
+            vertical=self.vertical_form.cleaned_data.get('vertical')).select_related('apiintegration')
         vendable_integration_contract_pks = []
         vendability_exceptions = []
         for integration_contract in active_integration_contracts:
@@ -243,7 +242,8 @@ class SiftController:
             self.form_data.get('exclude_sister_brands_by_offer_id').values_list('id', flat=True)) if self.form_data.get(
             'exclude_sister_brands_by_offer_id') else []
         leads_with_offer = list(
-            Lead.objects.filter(data__lead_data__email=self.email, offer__pk__in=sister_brand_form_data).values_list('offer__pk', flat=True))
+            Lead.objects.filter(data__lead_data__email=self.email, offer__pk__in=sister_brand_form_data).values_list(
+                'offer__pk', flat=True))
         combined_offer_ids = sister_brand_form_data + leads_with_offer
         sister_brand_check = Q(offer_contracts__offer__pk__in=combined_offer_ids) if combined_offer_ids else Q()
 
