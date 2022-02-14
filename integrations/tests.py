@@ -268,7 +268,7 @@ class ApiIntegrationTests(TenantTestCase):
         form_valid, exceptions = contract.integration_custom_form_is_valid({})
         self.assertFalse(form_valid)
 
-        data = {'optin_leadid': 'testing'}
+        data = {'lead[service_leadid]': 'testing'}
         form_valid, exceptions = contract.integration_custom_form_is_valid(data)
 
         self.assertTrue(form_valid)
