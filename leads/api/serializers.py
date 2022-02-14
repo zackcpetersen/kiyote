@@ -132,6 +132,8 @@ class LeadSerializer(serializers.ModelSerializer):
     product_group_data = serializers.SerializerMethodField()
     campaign_data = serializers.SerializerMethodField()
     transaction_set = TransactionRelatedField(many=True, read_only=True)
+    all_uuids = serializers.ReadOnlyField()
+    active_uuid = serializers.ReadOnlyField()
 
     class Meta:
         model = lead_models.Lead
