@@ -161,9 +161,9 @@ class LeadTests(TenantTestCase):
         data = {'lead': self.lead.pk, 'transactions': list(transaction_pks)}
         restart_stage_response = self.c.post(self.restart_stages_endpoint, data)
 
-        expected_data = {'stages': '{} are now queued'.format(['ChannelStage', 'TestEmailStage'])}
+        expected_data = ['ChannelStage', 'TestEmailStage']
 
-        self.assertEqual(restart_stage_response.json(), expected_data)
+        self.assertEqual(restart_stage_response.json().get('stages'), expected_data)
 
     def test_stage_ordering(self):
         expected = (
