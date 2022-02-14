@@ -4,7 +4,9 @@ from buyers.api.serializers import OfferSerializer
 from deliveries.api.serializers import BuyerDeliverySerializer, IntegrationDeliverySerializer
 from integrations.api.serializers import IntegrationSearchSerializer
 from leads import models as lead_models
+from leads import constants as lead_constants
 from locations.models import Location
+from organizations.models import Organization
 from search.api.serializers import ParentSearchSerializer
 
 
@@ -183,6 +185,7 @@ class LeadPageSerializer(LeadSerializer):
     channel_data = serializers.SerializerMethodField()
     product_data = serializers.SerializerMethodField()
     vertical_data = serializers.SerializerMethodField()
+    fusion_url = serializers.SerializerMethodField()
 
     def get_pricing_tier_group_data(self, lead):
         if hasattr(lead.campaign.contract.pricing_tier_group, 'id'):
@@ -201,6 +204,12 @@ class LeadPageSerializer(LeadSerializer):
             return lead.offer.contract.parent.vertical.name
         if hasattr(lead, 'api_contract'):
             return lead.api_contract.vertical.name
+
+    def get_fusion_url(self, lead):
+        organization = Organization.objects.first()
+        fusion_file_id = lead.data.get('fusion_file_id')
+        if fusion_file_id and organization.fusion_slug:
+            return f'{lead_constants.FUSION_URL}/{organization.fusion_slug}/files/{fusion_file_id}'
 
 
 class ReasonSerializer(serializers.ModelSerializer):
