@@ -35,6 +35,7 @@ from search.models import ParentSearch
 
 class LeadTests(TenantTestCase):
     def setUp(self):
+        self.maxDiff = None
         # Create Clients
         self.client = Client.objects.create(name='Powerlifting Gyms Utah',
                                             slug='powerlifting-gym-utah')
@@ -151,6 +152,7 @@ class LeadTests(TenantTestCase):
         self.c.force_login(self.user)
 
         self.restart_stages_endpoint = '/api/restart-stages/'
+        self.direct_submit_url = '/api/direct-submit/'
 
     def test_restart_stages(self):
         stage_controller = LeadStageController(
@@ -841,8 +843,6 @@ class LeadTests(TenantTestCase):
         self.assertEqual(self.lead.data.get('fusion_file_id'), fusion_file_id)
 
     def test_direct_submit_lead_creation_controller(self):
-        direct_submit_url = '/api/direct-submit/'
-
         # self.partner_contract and self.buyer_contract
         # must be related to self.channel for this test
         self.partner_contract.channel = self.channel
@@ -896,7 +896,7 @@ class LeadTests(TenantTestCase):
                      'city': 'Salt Lake City',
                      'state': 'Utah'
                      }
-        direct_submit_response = self.c.post(direct_submit_url, post_data)
+        direct_submit_response = self.c.post(self.direct_submit_url, post_data)
         expected_response = {"lead_id": Lead.objects.last().pk,
                              "successful": True,
                              "transactions": []}
@@ -913,3 +913,41 @@ class LeadTests(TenantTestCase):
         successful, exception = DuplicateStage.process(duplicate.pk, str(uuid.uuid4()))
 
         self.assertFalse(successful)
+
+    def test_uuids(self):
+        direct_submit_data = {
+            'offer_contract': self.offer_contract.pk,
+            'email': 'mygmail@gmail.com',
+            'postal_code': '84102',
+            'first_name': 'Sunny',
+            'last_name': 'Timmy',
+            'campaign': self.campaign.code,
+            'city': 'Salt Lake City',
+            'state': 'Utah'
+        }
+        direct_submit_response = self.c.post(self.direct_submit_url, direct_submit_data)
+        lead_pk = direct_submit_response.json().get('lead_id')
+        transaction_pks = [transaction.get('id') for transaction in direct_submit_response.json().get('transactions')]
+
+        # add channel to fix broken stages
+        self.partner_contract.channel = self.channel
+        self.buyer_contract.channels.add(self.channel)
+        self.partner_contract.save()
+        self.buyer_contract.save()
+
+        # restart stages
+        restart_stages_data = {'lead': lead_pk, 'transactions': transaction_pks}
+        restart_stages_response = self.c.post(self.restart_stages_endpoint, restart_stages_data)
+
+        lead = Lead.objects.get(pk=lead_pk)
+        self.assertEqual(lead.active_uuid, restart_stages_response.json().get('transaction_group_uuid'))
+        direct_submit_uuid = direct_submit_response.json().get('transactions')[0].get('group_uuid')
+        restart_stages_uuid = restart_stages_response.json().get('transaction_group_uuid')
+        all_uuids = sorted([direct_submit_uuid, restart_stages_uuid])
+        self.assertEqual(sorted(lead.all_uuids), all_uuids)
+
+        # cleanup
+        self.buyer_contract.channels.remove(self.channel)
+        self.partner_contract.channel = None
+        self.buyer_contract.save()
+        self.partner_contract.save()
