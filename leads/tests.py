@@ -787,7 +787,9 @@ class LeadTests(TenantTestCase):
 
     def test_lookup_by_phone_endpoint(self):
         phone_lookup_url = '/api/lookup-by-phone/'
-        response = self.c.get(path=phone_lookup_url, data={'phone': 8011231234}).json()
+        fusion_file_id = 42069
+        response = self.c.get(path=phone_lookup_url,
+                              data={'phone': 8011231234, 'fusion_file_id': fusion_file_id}).json()
         correct_response = {
             'created_at': self.lead.created_at.strftime('%Y-%m-%d %H:%M:%S%z'),
             'lead_id': self.lead.id,
@@ -799,6 +801,9 @@ class LeadTests(TenantTestCase):
         }
 
         self.assertEqual(response, correct_response)
+
+        self.lead.refresh_from_db()
+        self.assertEqual(self.lead.data.get('fusion_file_id'), fusion_file_id)
 
     def test_direct_submit_lead_creation_controller(self):
         direct_submit_url = '/api/direct-submit/'

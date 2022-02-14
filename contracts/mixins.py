@@ -3,7 +3,9 @@ import threading
 from django.db import models
 from django.db.models.signals import pre_save
 from django.dispatch import receiver
+from rest_framework.response import Response
 
+import buyers
 from buyers.exceptions import ContractIsBelowMinimumRpl
 from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
@@ -239,3 +241,41 @@ class ContractWarmCallMixin(models.Model):
     @property
     def inherited_warm_call_transfer(self):
         return self.get_ancestors(include_self=True).filter(warm_call_transfer=True).exists()
+
+
+class ContractNotesMixin(models.Model):
+    notes = models.CharField(max_length=4108, null=True, blank=True)
+
+    class Meta:
+        abstract = True
+
+    def get_values(self, queryset, class_name):
+        return queryset.values('pk', 'notes').annotate(type=models.Value(class_name))
+
+    @property
+    def inherited_notes(self):
+        # returns contract id, contract type, and notes
+        contract, class_name = self.get_contract_type()
+        notes = self.get_values(contract.get_ancestors(include_self=True).filter(
+            notes__isnull=False), contract.__class__.__name__)
+        if class_name == 'OfferContract':
+            # cannot import buyers.models because of circular import
+            offer_contract_notes = self.get_values(buyers.models.OfferContract.objects.filter(
+                pk=self.pk, notes__isnull=False), class_name)
+            notes = notes.union(offer_contract_notes)
+        return notes
+
+
+class ListViewMixin:
+    def list(self, request, override_serializer, *args, **kwargs):
+        # this is copied from rest_framework.generic.mixins.ListModelMixin
+        # overriding the serializer to pass our own
+        queryset = self.filter_queryset(self.get_queryset())
+
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = override_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+
+        serializer = override_serializer(queryset, many=True)
+        return Response(serializer.data)
