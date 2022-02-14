@@ -72,7 +72,7 @@ class OfferContractBillingView(BillingBaseAPIView):
     def get(self, request, **kwargs):
         form = billing_forms.BuyerContractBillingForm
         controller = controllers.BillingOfferContractController
-        serializer = analytics_serializers.OfferContractSerializer
+        serializer = analytics_serializers.OfferContractAnalyticsSerializer
         return super(OfferContractBillingView, self).get(request, form, controller, serializer)
 
 

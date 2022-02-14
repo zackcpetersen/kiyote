@@ -40,7 +40,7 @@ Activate pipenv shell and create new migrations:
 
 `python manage.py makemigrations`
 
-`python manage.py migrate`
+`python manage.py migrate_schemas`
 
 `python manage.py create_org`
 

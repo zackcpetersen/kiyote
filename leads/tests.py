@@ -28,6 +28,7 @@ from leads.stages import *
 from locations.constants import SCOPE_POSTAL_CODE
 from locations.models import Location
 from neutron.test_utils import MockRequest
+from organizations.models import Organization
 from partners.models import Campaign, Channel, PartnerContract, PricingTier, PricingTierGroup
 from products.models.core_models import Brand, Product, ProductGroup
 from search.models import ParentSearch
@@ -35,6 +36,7 @@ from search.models import ParentSearch
 
 class LeadTests(TenantTestCase):
     def setUp(self):
+        self.maxDiff = None
         # Create Clients
         self.client = Client.objects.create(name='Powerlifting Gyms Utah',
                                             slug='powerlifting-gym-utah')
@@ -129,11 +131,12 @@ class LeadTests(TenantTestCase):
         self.offer = Offer.objects.get(name=self.offer_contract.name)
 
         self.lead = Lead.objects.create(
-            campaign=self.campaign, offer=self.offer, data={
+            campaign=self.campaign, offer=self.offer, data={'fusion_file_id': '10',
                 'submit_data': {'email': 'test@gmail.com'}, 'lead_data': {'phone': 8011231234}})
         self.lead_secondary = Lead.objects.create(
             campaign=self.campaign, offer=self.offer, data={
-                'submit_data': {'email': 'integration@contract.com'}
+                'submit_data': {'email': 'integration@contract.com'},
+                'lead_data': {'email': 'integration@contract.com'}
             }
         )
 
@@ -150,20 +153,56 @@ class LeadTests(TenantTestCase):
         self.c.force_login(self.user)
 
         self.restart_stages_endpoint = '/api/restart-stages/'
+        self.direct_submit_url = '/api/direct-submit/'
+        self.lead_endpoint = '/api/leads/'
 
     def test_restart_stages(self):
         stage_controller = LeadStageController(
             self.lead, stages=lead_constants.INTERNAL_STAGE_ORDER, async_stages=None)
         successful, transactions = stage_controller.execute_stages()
 
-        transaction_pks = self.lead.transaction_set.values_list('pk', flat=True)
+        transaction_pks = self.lead.transaction_set.filter(
+            status__in=[lead_constants.TRANSACTION_STATUS_FAILED]).values_list('pk', flat=True)
 
         data = {'lead': self.lead.pk, 'transactions': list(transaction_pks)}
         restart_stage_response = self.c.post(self.restart_stages_endpoint, data)
 
-        expected_data = {'stages': '{} are now queued'.format(['ChannelStage', 'TestEmailStage'])}
+        self.assertEqual(len(restart_stage_response.json().get('transactions')), 2)
 
-        self.assertEqual(restart_stage_response.json(), expected_data)
+    def test_restart_stages_transaction_type(self):
+        lead = Lead.objects.create(
+            campaign=self.campaign, offer=self.offer, data={
+                'submit_data': {'email': 'myemail@gmail.com'},
+                'lead_data': {'phone': 8011231234,
+                              'email': 'myemail@gmail.com'}})
+
+        # add channel to buyer and partner contract so all stages pass
+        self.offer.contract.parent.channels.add(self.channel)
+        partner = self.campaign.contract
+        partner.channel = self.channel
+        partner.save()
+
+        stage_controller = LeadStageController(
+            lead, stages=lead_constants.INTERNAL_SYNCHRONOUS_ORDER, async_stages=None)
+        # run stages w/out a delivery - all synchronous stages should be successful
+        successful, transactions = stage_controller.execute_stages()
+        self.assertTrue(successful)
+
+        # add delivery to contract, restart stages by passing 'deliveries' as type - no transaction pks
+        base_delivery = BaseDelivery.objects.create(
+            type='MockHttpPostDelivery',
+            target='localhost:8000/api/submit/',
+        )
+        BuyerDelivery.objects.create(
+            base_delivery=base_delivery,
+            response_parser='MockResponseParser',
+            buyer_contract=self.buyer_contract)
+
+        data = {'lead': lead.pk, 'types': [lead_constants.TRANSACTION_DELIVERIES]}
+        expected_response = [lead_constants.DELIVERIES[1]]
+        restart_stages_response = self.c.post(self.restart_stages_endpoint, data)
+
+        self.assertEqual(restart_stages_response.json().get('async_stages'), expected_response)
 
     def test_stage_ordering(self):
         expected = (
@@ -390,7 +429,7 @@ class LeadTests(TenantTestCase):
         reason_pk = reason_response.json().get('id')
         mapping_data = {
             'reason': reason_pk,
-            'delivery': delivery.pk
+            'base_delivery': base_delivery.pk
         }
         reason_mapping_response = self.c.post(mapping_url, mapping_data)
         self.assertEqual(reason_mapping_response.status_code, 201)
@@ -621,12 +660,16 @@ class LeadTests(TenantTestCase):
             campaign=self.campaign, offer=self.offer, data={'email': 'transactiontype@gmail.com'}
         )
         delivery_transaction_response = copy.deepcopy(delivery_constants.response)
+        base_delivery = BaseDelivery.objects.create(target='google.com', type='HttpPostDelivery')
+        buyer_delivery = BuyerDelivery.objects.create(
+            base_delivery=base_delivery, buyer_contract=self.buyer_contract, response_parser='proton')
         DeliveryTransaction.objects.create(
             group_uuid=str(uuid.uuid4()),
             status=lead_constants.TRANSACTION_STATUS_INITIALIZED,
             lead=delivery_transaction_lead,
             type='DeliveryTransaction',
-            response=delivery_transaction_response
+            response=delivery_transaction_response,
+            buyer_delivery=buyer_delivery
         )
 
         # Check that the serializer has a transaction_set, and the correct keys
@@ -787,7 +830,9 @@ class LeadTests(TenantTestCase):
 
     def test_lookup_by_phone_endpoint(self):
         phone_lookup_url = '/api/lookup-by-phone/'
-        response = self.c.get(path=phone_lookup_url, data={'phone': 8011231234}).json()
+        fusion_file_id = 42069
+        response = self.c.get(path=phone_lookup_url,
+                              data={'phone': 8011231234, 'fusion_file_id': fusion_file_id}).json()
         correct_response = {
             'created_at': self.lead.created_at.strftime('%Y-%m-%d %H:%M:%S%z'),
             'lead_id': self.lead.id,
@@ -800,9 +845,10 @@ class LeadTests(TenantTestCase):
 
         self.assertEqual(response, correct_response)
 
-    def test_direct_submit_lead_creation_controller(self):
-        direct_submit_url = '/api/direct-submit/'
+        self.lead.refresh_from_db()
+        self.assertEqual(self.lead.data.get('fusion_file_id'), fusion_file_id)
 
+    def test_direct_submit_lead_creation_controller(self):
         # self.partner_contract and self.buyer_contract
         # must be related to self.channel for this test
         self.partner_contract.channel = self.channel
@@ -856,7 +902,7 @@ class LeadTests(TenantTestCase):
                      'city': 'Salt Lake City',
                      'state': 'Utah'
                      }
-        direct_submit_response = self.c.post(direct_submit_url, post_data)
+        direct_submit_response = self.c.post(self.direct_submit_url, post_data)
         expected_response = {"lead_id": Lead.objects.last().pk,
                              "successful": True,
                              "transactions": []}
@@ -865,3 +911,61 @@ class LeadTests(TenantTestCase):
         self.partner_contract.channel = None
         self.buyer_contract.save()
         self.partner_contract.save()
+
+    def test_duplicate_stage(self):
+        email = self.lead_secondary.lead_data.get('email')
+        duplicate = Lead.objects.create(offer=self.lead_secondary.offer, data={'lead_data': {'email': email}})
+
+        successful, exception = DuplicateStage.process(duplicate.pk, str(uuid.uuid4()))
+
+        self.assertFalse(successful)
+
+    def test_uuids(self):
+        direct_submit_data = {
+            'offer_contract': self.offer_contract.pk,
+            'email': 'mygmail@gmail.com',
+            'postal_code': '84102',
+            'first_name': 'Sunny',
+            'last_name': 'Timmy',
+            'campaign': self.campaign.code,
+            'city': 'Salt Lake City',
+            'state': 'Utah'
+        }
+        direct_submit_response = self.c.post(self.direct_submit_url, direct_submit_data)
+        lead_pk = direct_submit_response.json().get('lead_id')
+        transaction_pks = [transaction.get('id') for transaction in direct_submit_response.json().get('transactions')]
+
+        # add channel to fix broken stages
+        self.partner_contract.channel = self.channel
+        self.buyer_contract.channels.add(self.channel)
+        self.partner_contract.save()
+        self.buyer_contract.save()
+
+        # restart stages
+        restart_stages_data = {'lead': lead_pk, 'transactions': transaction_pks}
+        restart_stages_response = self.c.post(self.restart_stages_endpoint, restart_stages_data)
+
+        lead_response = self.c.get(f'{self.lead_endpoint}{lead_pk}/').json()
+        active_uuid = lead_response.get('active_uuid')
+        all_uuids = lead_response.get('all_uuids')
+
+        self.assertEqual(active_uuid, restart_stages_response.json().get('transaction_group_uuid'))
+        direct_submit_uuid = direct_submit_response.json().get('transactions')[0].get('group_uuid')
+        restart_stages_uuid = restart_stages_response.json().get('transaction_group_uuid')
+        expected_all_uuids = sorted([direct_submit_uuid, restart_stages_uuid])
+        self.assertEqual(sorted(all_uuids), expected_all_uuids)
+
+        # cleanup
+        self.buyer_contract.channels.remove(self.channel)
+        self.partner_contract.channel = None
+        self.buyer_contract.save()
+        self.partner_contract.save()
+
+    def test_lead_fusion_slug(self):
+        organization = Organization.objects.first()
+        organization.fusion_slug = 'testing-slug'
+        organization.save()
+        current_user_response = self.c.get('/api/current-user/')
+        self.assertEqual(current_user_response.json().get('organization').get('fusion_slug'), 'testing-slug')
+        leads_response = self.c.get('/api/leads/{}/'.format(self.lead.pk), content_type="application/json")
+        self.assertEqual(leads_response.json().get('fusion_url'), 'fusion.neutroninteractive.com/testing-slug/files/10')
