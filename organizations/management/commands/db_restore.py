@@ -58,6 +58,8 @@ class Command(BaseCommand):
 
                 self.stdout.write(self.style.SUCCESS(
                     'Successfully repopulated database for local environment'))
+            else:
+                self.stdout.write(self.style.ERROR('Clients already exist, cannot restore db'))
 
     def create_verticals(self):
         self.education_vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
