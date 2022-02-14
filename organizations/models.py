@@ -10,7 +10,7 @@ class Organization(TimestampMixin, TenantMixin):
         verbose_name="Organization Name")
     slug = models.SlugField(db_index=True)
     paused = models.BooleanField(default=False)
-    fusion_slug = models.SlugField(db_index=True, blank=True, null=True)
+    fusion_slug = models.SlugField(blank=True, null=True)
 
     def __str__(self):
         return 'Organization: {}'.format(self.name)
