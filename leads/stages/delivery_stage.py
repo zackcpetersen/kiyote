@@ -24,18 +24,15 @@ class DeliveryStage(StageInterface):
         revenue_transaction = None
 
         for delivery in deliveries:
+            transaction = DeliveryTransaction(
+                type=TRANSACTION_DELIVERIES, lead=lead,
+                status=TRANSACTION_STATUS_INITIALIZED,
+                group_uuid=transaction_group_uuid)
+
             if class_name == 'BuyerContract':
-                transaction = DeliveryTransaction.objects.create(
-                    type=TRANSACTION_DELIVERIES, lead=lead,
-                    status=TRANSACTION_STATUS_INITIALIZED,
-                    group_uuid=transaction_group_uuid,
-                    buyer_delivery=delivery.delivery)
+                transaction.buyer_delivery = delivery.delivery
             else:
-                transaction = DeliveryTransaction.objects.create(
-                    type=TRANSACTION_DELIVERIES, lead=lead,
-                    status=TRANSACTION_STATUS_INITIALIZED,
-                    group_uuid=transaction_group_uuid,
-                    integration_delivery=delivery.delivery)
+                transaction.integration_delivery = delivery.delivery
 
             transaction.response = delivery.parsed_response
             transaction.request = delivery.request

@@ -271,4 +271,11 @@ CELERY_RESULT_BACKEND = 'redis://localhost:6379'
 USE_ELASTIC = False
 ELASTIC_SEARCH_URL = 'http://localhost:9200/'
 
+# Email Settings
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_PORT = 587
+EMAIL_HOST_USER = 'dev@neutroninteractive.com'
+EMAIL_USE_TLS = True
+DEFAULT_FROM_EMAIL = 'dev@neutroninteractive.com'
+
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'

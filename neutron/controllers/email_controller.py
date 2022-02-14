@@ -15,7 +15,7 @@ class EmailController:
                                       auth_password=settings.EMAIL_HOST_PASSWORD)
             return email_request
         except Exception as e:
-            return e
+            return str(e)
 
     @staticmethod
     def create_rand_pass_content(user, password):

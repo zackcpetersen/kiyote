@@ -95,7 +95,8 @@ INTERNAL_SYNCHRONOUS_ORDER = (
     DUPES,
     CAPS,
     BUYER_GROUP,
-    SUPPRESSIONS
+    SUPPRESSIONS,
+    TEST_EMAIL
 )
 
 # Sorting by first arg in tuple, order
