@@ -103,9 +103,9 @@ class DeliveryTransactionSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
     def get_delivery(self, transaction):
-        if hasattr(transaction, 'buyer_delivery'):
+        if transaction.buyer_delivery:
             return BuyerDeliverySerializer(transaction.buyer_delivery).data
-        elif hasattr(transaction, 'integration_delivery'):
+        elif transaction.integration_delivery:
             return IntegrationDeliverySerializer(transaction.integration_delivery).data
         raise serializers.ValidationError(f'Unknown delivery type for transaction object {transaction.pk}')
 
