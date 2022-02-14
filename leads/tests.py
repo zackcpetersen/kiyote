@@ -428,7 +428,7 @@ class LeadTests(TenantTestCase):
         reason_pk = reason_response.json().get('id')
         mapping_data = {
             'reason': reason_pk,
-            'delivery': delivery.pk
+            'base_delivery': base_delivery.pk
         }
         reason_mapping_response = self.c.post(mapping_url, mapping_data)
         self.assertEqual(reason_mapping_response.status_code, 201)

@@ -303,9 +303,7 @@ class ScoringTransaction(Transaction):
 
 class ReasonMapping(DeletionProtectionMixin, models.Model):
     reason = models.ForeignKey('leads.Reason', on_delete=models.PROTECT)
-    base_delivery = models.ForeignKey('deliveries.BaseDelivery',
-                                 on_delete=models.PROTECT,
-                                 blank=True, null=True)
+    base_delivery = models.ForeignKey('deliveries.BaseDelivery', on_delete=models.PROTECT)
 
     def __str__(self):
         return '{} - Delivery: {}'.format(self.reason.name, self.delivery.pk)
