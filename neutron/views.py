@@ -5,13 +5,6 @@ from rest_framework.response import Response
 from accounts.permissions import IsAdmin
 
 
-class HealthCheckView(views.APIView):
-    permission_classes = [AllowAny]
-
-    def get(self, request):
-        return Response(status=200, data={'Health Check': 'Active'})
-
-
 class ConstantsApiView(views.APIView):
     permission_classes = [IsAdmin]
 
