@@ -30,7 +30,7 @@ class ApiIntegrationContract(integration_mixins.ApiIntegrationContractChannelMix
     def is_vendable(self, data, partner_contract):
         channel_allowed, channel_exceptions = self.check_channels(partner_contract)
         is_suppressed, suppression_exceptions = self.is_suppressed(
-            partner_contract, check_ancestors=False)
+            partner_contract)
         is_capped, caps_exceptions = self.is_capped()
         form_valid, form_exceptions = self.integration_form_is_valid(data)
         custom_form_valid, custom_form_exceptions = self.integration_custom_form_is_valid(data)

@@ -102,7 +102,7 @@ class XeroClientCredentials(BaseBillingIntegration):
             self.controller = 'XeroIntegrationController'
         if not self.redirect_url:
             url = Domain.objects.get(is_primary=True).domain  # TODO could switch this to self.domain.frontend_url
-            if settings.DEBUG:
+            if settings.ENV == settings.ENV_DEVELOPMENT:
                 url = '{}:{}'.format(url, settings.DEBUG_PORT)
             self.redirect_url = 'http://{}/api/xero-redirect/'.format(url)
         if self.client_id and self.redirect_url and self.state:
