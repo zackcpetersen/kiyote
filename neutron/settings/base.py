@@ -110,11 +110,7 @@ INSTALLED_APPS = list(set(SHARED_APPS + TENANT_APPS))
 
 MIDDLEWARE = [
     # Django Tenants Schemas Middleware
-    # https://github.com/bernardopires/django-tenant-schemas/pull/421/files
-    # DefaultTenantMiddleware attempts to route unknown hosts to public schema, not currently working
     'django_tenants.middleware.main.TenantMainMiddleware',
-    # 'django_tenants.middleware.default.DefaultTenantMiddleware',
-
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
