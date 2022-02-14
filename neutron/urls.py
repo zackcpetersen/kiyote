@@ -41,7 +41,6 @@ from integrations.api.urls import router as integrations_router
 from integrations.api.urls import url_patterns as integrations_url_patterns
 from leads.api.urls import router as leads_router
 from leads.api.urls import urlpatterns as leads_url_patterns
-from neutron.views import HealthCheckView
 from organizations.api.urls import router as organizations_router
 from partners.api.urls import router as partners_router
 from partners.api.urls import urlpatterns as partner_url_patterns
@@ -91,7 +90,6 @@ urlpatterns = [
         template_name='swagger-ui.html',
         extra_context={'schema_url':'openapi-schema'}
     ), name='swagger-ui'),
-    path('health-check/', HealthCheckView.as_view())
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT) + static(
     settings.STATIC_URL, document_root=settings.STATIC_ROOT)
 
