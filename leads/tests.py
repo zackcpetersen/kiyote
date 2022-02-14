@@ -153,6 +153,7 @@ class LeadTests(TenantTestCase):
 
         self.restart_stages_endpoint = '/api/restart-stages/'
         self.direct_submit_url = '/api/direct-submit/'
+        self.lead_endpoint = '/api/leads/'
 
     def test_restart_stages(self):
         stage_controller = LeadStageController(
@@ -939,12 +940,15 @@ class LeadTests(TenantTestCase):
         restart_stages_data = {'lead': lead_pk, 'transactions': transaction_pks}
         restart_stages_response = self.c.post(self.restart_stages_endpoint, restart_stages_data)
 
-        lead = Lead.objects.get(pk=lead_pk)
-        self.assertEqual(lead.active_uuid, restart_stages_response.json().get('transaction_group_uuid'))
+        lead_response = self.c.get(f'{self.lead_endpoint}{lead_pk}/').json()
+        active_uuid = lead_response.get('active_uuid')
+        all_uuids = lead_response.get('all_uuids')
+
+        self.assertEqual(active_uuid, restart_stages_response.json().get('transaction_group_uuid'))
         direct_submit_uuid = direct_submit_response.json().get('transactions')[0].get('group_uuid')
         restart_stages_uuid = restart_stages_response.json().get('transaction_group_uuid')
-        all_uuids = sorted([direct_submit_uuid, restart_stages_uuid])
-        self.assertEqual(sorted(lead.all_uuids), all_uuids)
+        expected_all_uuids = sorted([direct_submit_uuid, restart_stages_uuid])
+        self.assertEqual(sorted(all_uuids), expected_all_uuids)
 
         # cleanup
         self.buyer_contract.channels.remove(self.channel)
