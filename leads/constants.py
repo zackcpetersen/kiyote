@@ -124,3 +124,5 @@ TEST_EMAIL_STRINGS = [
     'test@',
     '@test'
 ]
+
+FUSION_URL = 'fusion.neutroninteractive.com'

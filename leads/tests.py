@@ -28,6 +28,7 @@ from leads.stages import *
 from locations.constants import SCOPE_POSTAL_CODE
 from locations.models import Location
 from neutron.test_utils import MockRequest
+from organizations.models import Organization
 from partners.models import Campaign, Channel, PartnerContract, PricingTier, PricingTierGroup
 from products.models.core_models import Brand, Product, ProductGroup
 from search.models import ParentSearch
@@ -130,7 +131,7 @@ class LeadTests(TenantTestCase):
         self.offer = Offer.objects.get(name=self.offer_contract.name)
 
         self.lead = Lead.objects.create(
-            campaign=self.campaign, offer=self.offer, data={
+            campaign=self.campaign, offer=self.offer, data={'fusion_file_id': '10',
                 'submit_data': {'email': 'test@gmail.com'}, 'lead_data': {'phone': 8011231234}})
         self.lead_secondary = Lead.objects.create(
             campaign=self.campaign, offer=self.offer, data={
@@ -955,3 +956,12 @@ class LeadTests(TenantTestCase):
         self.partner_contract.channel = None
         self.buyer_contract.save()
         self.partner_contract.save()
+
+    def test_lead_fusion_slug(self):
+        organization = Organization.objects.first()
+        organization.fusion_slug = 'testing-slug'
+        organization.save()
+        current_user_response = self.c.get('/api/current-user/')
+        self.assertEqual(current_user_response.json().get('organization').get('fusion_slug'), 'testing-slug')
+        leads_response = self.c.get('/api/leads/{}/'.format(self.lead.pk), content_type="application/json")
+        self.assertEqual(leads_response.json().get('fusion_url'), 'fusion.neutroninteractive.com/testing-slug/files/10')
