@@ -11,12 +11,15 @@ from django_tenants.test.client import TenantClient
 
 from accounts.models import User
 from buyers.models import BuyerContract, Offer, OfferContract
+from buyers.preprocessors import MockPreprocessor
+from buyers.response_parsers import MockResponseParser
 from caps.models import Caps
 from clients.models import Client
 from contracts import constants as contract_constants
 from contracts.models import ContractRelation, Vertical
 from deliveries import constants as delivery_constants
 from deliveries.models import BuyerDelivery, IntegrationDelivery, BaseDelivery
+from deliveries.types import MockHttpPostDelivery
 from forms import models as form_models
 from integrations.models import ApiIntegrationContract, LeadHoopIntegrationSearch, LeadHoopApiIntegration
 from leads.controllers import LeadCreationController, LeadStageController
@@ -866,4 +869,18 @@ class LeadTests(TenantTestCase):
         self.buyer_contract.save()
         self.partner_contract.save()
 
-    # def test_
+    def test_failed_delivery_lead_reason_(self):
+        mock_preprocessor = MockPreprocessor()
+        mock_response_parser = MockResponseParser()
+        base_delivery = BaseDelivery.objects.create(target='https://www.literally-doesnt-matter.com/',
+                                                    type='MockHttpPostDelivery')
+        buyer_delivery = BuyerDelivery.objects.create(base_delivery=base_delivery, buyer_contract=self.buyer_contract,
+                                       response_parser=mock_response_parser, preprocessor=mock_preprocessor)
+        reason = Reason.objects.create(name="Light Blue Hydroflask")
+        reason_mapping = ReasonMapping.objects.create(reason=reason, base_delivery=base_delivery)
+        regex_piece = RegexPiece.objects.create(regex_type=lead_constants.REGEX_VALUE_INVARIANT, regex_pattern='test',
+                                 reason_mapping=reason_mapping, order=0)
+        stage = DeliveryStage()
+        success, revenue_transaction = stage.process(self.lead.pk, str(uuid.uuid4()))
+        self.lead.refresh_from_db()
+        self.assertEqual(self.lead.reason, reason_mapping)
