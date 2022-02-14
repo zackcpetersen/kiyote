@@ -660,12 +660,16 @@ class LeadTests(TenantTestCase):
             campaign=self.campaign, offer=self.offer, data={'email': 'transactiontype@gmail.com'}
         )
         delivery_transaction_response = copy.deepcopy(delivery_constants.response)
+        base_delivery = BaseDelivery.objects.create(target='google.com', type='HttpPostDelivery')
+        buyer_delivery = BuyerDelivery.objects.create(
+            base_delivery=base_delivery, buyer_contract=self.buyer_contract, response_parser='proton')
         DeliveryTransaction.objects.create(
             group_uuid=str(uuid.uuid4()),
             status=lead_constants.TRANSACTION_STATUS_INITIALIZED,
             lead=delivery_transaction_lead,
             type='DeliveryTransaction',
-            response=delivery_transaction_response
+            response=delivery_transaction_response,
+            buyer_delivery=buyer_delivery
         )
 
         # Check that the serializer has a transaction_set, and the correct keys
