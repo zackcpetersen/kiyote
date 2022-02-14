@@ -134,6 +134,8 @@ class LeadSerializer(serializers.ModelSerializer):
     product_group_data = serializers.SerializerMethodField()
     campaign_data = serializers.SerializerMethodField()
     transaction_set = TransactionRelatedField(many=True, read_only=True)
+    all_uuids = serializers.ReadOnlyField()
+    active_uuid = serializers.ReadOnlyField()
 
     class Meta:
         model = lead_models.Lead
@@ -192,17 +194,17 @@ class LeadPageSerializer(LeadSerializer):
             return LeadIdNameSerializer(lead.campaign.contract.pricing_tier_group).data
 
     def get_channel_data(self, lead):
-        if hasattr(lead.campaign.contract.channel, 'id'):
+        if lead.campaign.contract.channel:
             return LeadIdNameSerializer(lead.campaign.contract.channel).data
 
     def get_product_data(self, lead):
-        if hasattr(lead, 'offer'):
+        if lead.offer:
             return LeadIdNameSerializer(lead.offer.product).data
 
     def get_vertical_data(self, lead):
-        if hasattr(lead, 'offer'):
+        if lead.offer:
             return lead.offer.contract.parent.vertical.name
-        if hasattr(lead, 'api_contract'):
+        if lead.api_contract:
             return lead.api_contract.vertical.name
 
     def get_fusion_url(self, lead):
@@ -283,3 +285,9 @@ class LookUpByPhoneSerializer(serializers.ModelSerializer):
 
     def get_email(self, lead):
         return lead.lead_data.get('email')
+
+
+class RestartStagesSerializer(serializers.Serializer):
+    transactions = serializers.JSONField(read_only=True)
+    async_stages = serializers.JSONField(read_only=True)
+    transaction_group_uuid = serializers.CharField(read_only=True)

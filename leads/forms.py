@@ -82,19 +82,69 @@ class LeadSubmitForm(forms.Form):
 
 class RestartStagesForm(forms.Form):
     lead = forms.ModelChoiceField(queryset=lead_models.Lead.objects.all())
-    transactions = forms.ModelMultipleChoiceField(queryset=lead_models.Transaction.objects.all())
+    transactions = forms.ModelMultipleChoiceField(queryset=lead_models.Transaction.objects.all(), required=False)
+    types = forms.MultipleChoiceField(choices=lead_constants.TRANSACTION_TYPE_CHOICES, required=False)
+
+    def clean_types(self):
+        # run restart stages w/out a transaction, usually kicked off at delivery stage
+        types = self.cleaned_data.get('types')
+        if types:
+            return self.get_stages(types, chain=True)
 
     def clean_transactions(self):
-        stages_to_run = []
-        valid_transactions = self.cleaned_data.get('transactions').filter(
-            status__in=[lead_constants.TRANSACTION_STATUS_FAILED, lead_constants.TRANSACTION_STATUS_SKIPPED])
-        for transaction in valid_transactions:
-            for stage in lead_constants.INTERNAL_STAGE_ORDER:
-                if transaction.type in stage:
-                    stages_to_run.append(stage)
+        transactions = self.cleaned_data.get('transactions')
+        if transactions:
+            group_uuid = transactions.first().group_uuid
+            transaction_group = lead_models.Transaction.objects.filter(
+                status__in=[
+                    lead_constants.TRANSACTION_STATUS_FAILED,
+                    lead_constants.TRANSACTION_STATUS_SKIPPED],
+                group_uuid=group_uuid)
+            return transaction_group
 
-        self.cleaned_data['stages'] = sorted(stages_to_run, key=lambda x: x[0])
-        return valid_transactions
+    def clean(self):
+        transactions = self.cleaned_data.get('transactions')
+        types = self.cleaned_data.get('types')
+        if transactions:  # re-run all failed transactions, continue to chain async stages
+            transaction_types = transactions.values_list('type', flat=True)
+            synchronous_stages = self.get_stages(transaction_types)
+            async_stages = self.get_stages(transaction_types, chain=True)
+        elif types:  # should only start async stages
+            synchronous_stages = []
+            async_stages = [stage[1] for stage in lead_constants.INTERNAL_ASYNCHRONOUS_ORDER]
+            if self.successful_transactions_by_group(async_stages):
+                async_stages = types
+            else:
+                self.add_error('types', 'All transactions up to deliveries must be successful to continue')
+        else:
+            raise forms.ValidationError('Must pass either transaction or types to restart stages')
+
+        self.cleaned_data['synchronous_stages'] = self.sort_stages(synchronous_stages)
+        self.cleaned_data['async_stages'] = self.sort_stages(async_stages)
+
+    def successful_transactions_by_group(self, async_stages):
+        """
+        Check if all transactions from most recent group_uuid were successful
+        """
+        all_lead_transactions = self.cleaned_data.get('lead').transaction_set.all()
+        group_uuid = all_lead_transactions.last().group_uuid
+        existing_synchronous_transactions = all_lead_transactions.filter(
+            group_uuid=group_uuid).exclude(type__in=async_stages)
+        successful_synchronous_transactions = existing_synchronous_transactions.filter(
+            status=lead_constants.TRANSACTION_STATUS_SUCCESS)
+
+        return bool(existing_synchronous_transactions.count() == successful_synchronous_transactions.count())
+
+    @staticmethod
+    def get_stages(types, chain=False):
+        possible_stages = lead_constants.INTERNAL_SYNCHRONOUS_ORDER
+        if chain:
+            possible_stages = lead_constants.INTERNAL_ASYNCHRONOUS_ORDER
+        return [stage for stage in possible_stages if stage[1] in types]
+
+    @staticmethod
+    def sort_stages(stages):
+        return sorted(stages, key=lambda x: x[0])
 
 
 class ReasonMappingRegexPieceForm(forms.Form):

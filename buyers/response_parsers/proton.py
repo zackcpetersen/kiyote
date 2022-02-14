@@ -9,7 +9,7 @@ class Proton(BaseResponseParser):
             return json.loads(response.content)
 
         except (json.JSONDecodeError, AttributeError):
-            return response
+            return response.text
 
     @staticmethod
     def is_successful(parsed_response):
