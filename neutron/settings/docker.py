@@ -1,5 +1,7 @@
 from django.core.exceptions import ImproperlyConfigured
 
+import requests
+
 from neutron.settings.base import *
 
 
@@ -73,3 +75,15 @@ ELASTIC_SEARCH_URL = get_env_variable('ELASTIC_SEARCH_URL')
 
 # Email Settings
 EMAIL_HOST_PASSWORD = get_env_variable('EMAIL_HOST_PASSWORD')
+
+# grabbing ip that application lives on and appending to ALLOWED_HOSTS
+EC2_PRIVATE_IP = None
+try:
+    EC2_PRIVATE_IP = requests.get(
+        'http://169.254.169.254/latest/meta-data/local-ipv4',
+        timeout=0.01).text
+except requests.exceptions.RequestException:
+    pass
+
+if EC2_PRIVATE_IP:
+    ALLOWED_HOSTS.append(EC2_PRIVATE_IP)
