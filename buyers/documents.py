@@ -98,7 +98,7 @@ class BuyerContractDocument(Document):
     def filter_descendants(self, contracts, contracts_to_remove):
         """
         Filters out descendants without making a call to ElasticSearch, contracts must have lft, rght, and tree_id
-        attributes. Takes in a list of contracts and a contract of the descendants you want to remove.
+        attributes. Takes in a list of contracts and contracts that you want to remove and takes out those contracts and their descendants.
         This search completed in 0.001299 seconds while Elastic get_descendants was .0557 when getting descendants
         of contract 1
         """
