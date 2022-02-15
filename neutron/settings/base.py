@@ -110,7 +110,7 @@ INSTALLED_APPS = list(set(SHARED_APPS + TENANT_APPS))
 
 MIDDLEWARE = [
     # Django Tenants Schemas Middleware
-    'neutron.middleware.HealthCheckMiddleware',
+    # 'neutron.middleware.HealthCheckMiddleware',
     'django_tenants.middleware.main.TenantMainMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
