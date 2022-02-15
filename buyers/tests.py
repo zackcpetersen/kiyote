@@ -248,12 +248,6 @@ class BuyerContractTests(TenantTestCase):
         self.offer_contract_url = '/api/offer-contracts/'
         self.offer_url_url = '/api/offer-urls/'
 
-        # ElasticSearch
-        es_command = Command()
-        es_command.handle(action='rebuild',
-                          models=['buyers.BuyerContract'], force=True,
-                          parallel=False, count=[], refresh=[])
-
     def test_contract_relation_caps(self):
         """
         Test Caps stays same after save
@@ -1126,6 +1120,13 @@ class BuyerContractTests(TenantTestCase):
 
     def test_buyer_document_search_and_update(self):
         """ Tests that django_elasticsearch_dsl populates and updates Elastic in sync with db """
+
+        # Reindex first
+        es_command = Command()
+        es_command.handle(action='rebuild',
+                          models=['buyers.BuyerContract'], force=True,
+                          parallel=False, count=[], refresh=[])
+
         first_contract = BuyerContract.objects.first()
         contract_in_elastic = BuyerContractDocument.search().query("match", id=first_contract.id).execute()[0]
         self.assertEqual(first_contract.id, contract_in_elastic.id)
@@ -1138,4 +1139,3 @@ class BuyerContractTests(TenantTestCase):
 
         first_contract.status = 'paused'
         first_contract.save()
-
