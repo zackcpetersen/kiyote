@@ -5,6 +5,7 @@ import time
 from datetime import datetime
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django_elasticsearch_dsl.management.commands.search_index import Command
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 # from elasticmock import elasticmock
@@ -27,7 +28,7 @@ from products.models.core_models import Brand
 from products.models.education_models import Campus, EducationProduct
 from search.api.serializers import SearchAPISerializer
 
-from django_elasticsearch_dsl.management.commands.search_index import Command
+
 
 
 class GeoModelMethodTests(TenantTestCase):
@@ -218,6 +219,8 @@ class GeoVendabilityTests(TenantTestCase):
             'ip_address': '127.0.0.1',
             'leadidtoken': 'EJDKFNDA-AJKSDFNE'
         }
+
+        # ElasticSearch
         es_command = Command()
         es_command.handle(action='rebuild',
                           models=['buyers.BuyerContract', 'partners.Channel', 'contracts.ContractRelation'],

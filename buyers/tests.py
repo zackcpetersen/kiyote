@@ -2,11 +2,13 @@ from datetime import datetime
 from decimal import Decimal
 
 import pytz
+from django_elasticsearch_dsl.management.commands.search_index import Command
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
 from buyers import exceptions as buyer_exceptions
+from buyers.documents import BuyerContractDocument
 from buyers.models import BuyerContract, BuyerGroup, Offer, \
     OfferContract, Portal
 from caps.models import MonthCap, DayCap, Caps
@@ -184,20 +186,19 @@ class BuyerContractTests(TenantTestCase):
         self.offer = Offer.objects.get(name=self.offer_contract.name)
         self.offer_secondary = Offer.objects.get(name=self.offer_contract_secondary.name)
 
-
         # Create OfferContracts
         self.offer_contract_1 = OfferContract.objects.create(client=self.client,
-                                                        name='Sister OfferContract 1',
-                                                        parent=self.buyer_contract,
-                                                        offer_data={'product_id': self.product.id})
+                                                             name='Sister OfferContract 1',
+                                                             parent=self.buyer_contract,
+                                                             offer_data={'product_id': self.product.id})
         self.offer_contract_2 = OfferContract.objects.create(client=self.client,
-                                                        name='Sister OfferContract 2',
-                                                        parent=self.buyer_contract,
-                                                        offer_data={'product_id': self.product.id})
+                                                             name='Sister OfferContract 2',
+                                                             parent=self.buyer_contract,
+                                                             offer_data={'product_id': self.product.id})
         self.offer_contract_3 = OfferContract.objects.create(client=self.client,
-                                                        name='Sister OfferContract 3',
-                                                        parent=self.buyer_contract,
-                                                        offer_data={'product_id': self.product.id})
+                                                             name='Sister OfferContract 3',
+                                                             parent=self.buyer_contract,
+                                                             offer_data={'product_id': self.product.id})
 
         # Create Offers
         self.offer_1 = Offer.objects.get(name=self.offer_contract_1.name)
@@ -246,6 +247,12 @@ class BuyerContractTests(TenantTestCase):
         self.fpi_url = '/api/fpi-download/'
         self.offer_contract_url = '/api/offer-contracts/'
         self.offer_url_url = '/api/offer-urls/'
+
+        # ElasticSearch
+        es_command = Command()
+        es_command.handle(action='rebuild',
+                          models=['buyers.BuyerContract'], force=True,
+                          parallel=False, count=[], refresh=[])
 
     def test_contract_relation_caps(self):
         """
@@ -1088,22 +1095,22 @@ class BuyerContractTests(TenantTestCase):
         is_sister_brand, exceptions = self.buyer_contract.is_sister_brand(data)
         self.assertTrue(is_sister_brand)
         self.assertEquals(str(exceptions), "[ContractIsSisterBrand(<BuyerContract: Online Fitness ({})>)]".format(
-                                                                                            self.buyer_contract.pk))
+            self.buyer_contract.pk))
         sister_brand_pks = Offer.objects.filter(contract__name__icontains='Sister Offer').values_list('pk', flat=True)
         data = {'exclude_sister_brands_by_offer_id': sister_brand_pks}
         is_sister_brand, exceptions = self.buyer_contract.is_sister_brand(data)
         self.assertTrue(is_sister_brand)
         self.assertEquals(str(exceptions), "[ContractIsSisterBrand(<BuyerContract: Online Fitness ({})>)]".format(
-                                                                                            self.buyer_contract.pk))
+            self.buyer_contract.pk))
 
     def test_is_below_minimum_rpl(self):
         self.buyer_contract_tertiary.parent = self.buyer_contract
         self.buyer_contract_tertiary.save()
         is_below_minimum_rpl, exceptions = self.buyer_contract_tertiary.is_below_minimum_rpl(self.partner_contract,
-                                                                     self.buyer_contract_tertiary.inherited_rpl)
+                                                                                             self.buyer_contract_tertiary.inherited_rpl)
         self.assertTrue(is_below_minimum_rpl)
         self.assertEquals(str(exceptions), "[ContractIsBelowMinimumRpl(<BuyerContract: Military Press ({})>)]".format(
-                                                                                self.buyer_contract_tertiary.pk))
+            self.buyer_contract_tertiary.pk))
         self.buyer_contract_tertiary.parent = None
         self.buyer_contract_tertiary.save()
 
@@ -1115,4 +1122,20 @@ class BuyerContractTests(TenantTestCase):
         self.assertEquals(str(exceptions), "[BuyerGroupDuplicateLeadException(<BuyerGroup: BuyerGroup: National Gyms>, "
                                            "<BuyerContract: Home Workouts ({})>, \'apple123@gmail.com\', "
                                            "<QuerySet [<Lead: Lead {} None None>]>)]".format(
-                                            self.buyer_contract_secondary.pk, lead.pk))
+            self.buyer_contract_secondary.pk, lead.pk))
+
+    def test_buyer_document_search_and_update(self):
+        """ Tests that django_elasticsearch_dsl populates and updates Elastic in sync with db """
+        first_contract = BuyerContract.objects.first()
+        contract_in_elastic = BuyerContractDocument.search().query("match", id=first_contract.id).execute()[0]
+        self.assertEqual(first_contract.id, contract_in_elastic.id)
+        self.assertTrue(first_contract.status, 'paused')
+
+        first_contract.status = 'active'
+        first_contract.save()
+        updated_contract = BuyerContractDocument.search().query("match", id=first_contract.id).execute()[0]
+        self.assertEqual(first_contract.status, updated_contract.status)
+
+        first_contract.status = 'paused'
+        first_contract.save()
+
