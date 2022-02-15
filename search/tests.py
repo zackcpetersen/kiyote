@@ -23,6 +23,8 @@ from products.models.education_models import *
 from search import models as search_models
 from search.api.serializers import CompleteOfferContentSerializer, SearchAPISerializer
 
+from django_elasticsearch_dsl.management.commands.search_index import Command
+
 
 class SearchAPITest(TenantTestCase):
     def setUp(self):
@@ -143,6 +145,10 @@ class SearchAPITest(TenantTestCase):
             'ip_address': '127.0.0.1',
             'leadidtoken': 'EJDKFNDA-AJKSDFNE'
         }
+        es_command = Command()
+        es_command.handle(action='rebuild',
+                          models=['buyers.BuyerContract', 'contracts.ContractRelation', 'partners.Channel'], force=True,
+                          parallel=False, count=[], refresh=[])
 
     def test_search_api_suppressions(self):
         """Test SearchAPI For ContractSuppressionMixin.is_suppressed"""

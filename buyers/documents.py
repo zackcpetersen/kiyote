@@ -82,14 +82,17 @@ class BuyerContractDocument(Document):
         if contracts:
             # returns contracts passed in and their descendants
             all_filters = [Q(Q("match", tree_id=contract['tree_id']) & Q("range", lft={"gte": contract['lft'],
-                                                                                   "lte": contract['rght']})) for
-                       contract in contracts]
+                                                                                       "lte": contract['rght']}) & Q(
+                "exists", field="offer_contracts")) for
+                           contract in contracts]
             full_query = Q('bool', should=all_filters, minimum_should_match=1)
             result = self.search().query(full_query).execute().hits
-        else:
+        elif self.id:
             filter = Q(Q("match", tree_id=self.tree_id) & Q("range", lft={"gte": self.lft,
-                                                                                   "lte": self.rght}))
+                                                                          "lte": self.rght}))
             result = self.search().query(filter).execute().hits
+        else:
+            return []
         return result
 
     def filter_descendants(self, contracts, contracts_to_remove):
@@ -104,7 +107,7 @@ class BuyerContractDocument(Document):
         get_attr = operator.attrgetter('tree_id')
         sorted_list = [list(g) for k, g in itertools.groupby(sorted(contracts, key=get_attr), get_attr)]
 
-        descendants_to_remove = []
+        descendants_to_remove = [contract.id for contract in contracts_to_remove]
         for remove_contract in contracts_to_remove:
             if remove_contract.is_leaf_node():
                 continue

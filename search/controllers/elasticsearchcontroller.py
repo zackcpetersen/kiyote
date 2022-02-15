@@ -6,7 +6,6 @@ from datetime import datetime, timedelta, time
 from django.db.models import Q
 from elasticsearch_dsl import MultiSearch, Search, Range
 from buyers import constants as buyer_constants
-from buyers.models import OfferContract
 from contracts import constants as contract_constants
 from leads.models import Lead
 
@@ -102,6 +101,7 @@ class ElasticSearchController:
         leads_with_offer = list(
             Lead.objects.filter(data__lead_data__email=self.email, offer__pk__in=sister_brand_form_data).values_list(
                 'offer__pk', flat=True))
+        leads_with_offer.extend(sister_brand_form_data)
         if leads_with_offer:
             sister_brand_check = Q(offer_contracts__offer__pk__in=leads_with_offer)
             doc_to_queryset = self.buyer_contracts[0].get_queryset().filter(sister_brand_check).distinct().values_list(
@@ -149,11 +149,11 @@ class ElasticSearchController:
     def contract_relation_caps_vendable(self):
         month_lead_search, day_lead_search, month_cap_search, day_cap_search, contracts_with_relation = self.build_caps_multi_search(
             contract_relations=True)
+        if contracts_with_relation:
+            capped_contracts = self.capped_month_or_day(month_cap_search, month_lead_search, contracts_with_relation)
+            capped_contracts.extend(self.capped_month_or_day(day_cap_search, day_lead_search, contracts_with_relation))
 
-        capped_contracts = self.capped_month_or_day(month_cap_search, month_lead_search, contracts_with_relation)
-        capped_contracts.extend(self.capped_month_or_day(day_cap_search, day_lead_search, contracts_with_relation))
-
-        self.buyer_contracts = self.buyer_document.filter_by_id(self.buyer_contracts, capped_contracts)
+            self.buyer_contracts = self.buyer_document.filter_by_id(self.buyer_contracts, capped_contracts)
 
     def build_buyer_group_multi_search(self, contracts_with_group):
         """
