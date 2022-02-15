@@ -7,11 +7,11 @@ class BaseResponseParser:
         pass
 
     def parse(self, *args, **kwargs):
-        raise NotImplementedError("The subclass must override this method.")
+        raise NotImplementedError("The subclass must override this method and return a string.")
 
     @staticmethod
     def is_successful(parsed_response):
-        raise NotImplementedError("The subclass must override this method.")
+        raise NotImplementedError("The subclass must override this method and return a boolean.")
 
     @classmethod
     def label(cls):
@@ -26,7 +26,7 @@ class BaseResponseParser:
 
     @staticmethod
     def get_message(parsed_response):
-        raise NotImplementedError("The subclass must override this method.")
+        raise NotImplementedError("The subclass must override this method and return a string.")
 
 
 class BaseXMLResponseParser(BaseResponseParser):

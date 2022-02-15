@@ -20,6 +20,7 @@ class LeadStageController:
         self.transaction_group_uuid = str(uuid.uuid4())
         self.successful_transactions = []
         self.failed_transactions = []
+        self.transaction_objects = []
 
     def execute_stages(self):
         if self.stages:
@@ -34,6 +35,7 @@ class LeadStageController:
         for order, stage_name, stage_description, stage_class_name in self.stages:
             stage = eval(stage_class_name)
             success, transaction = stage.process(self.lead.pk, self.transaction_group_uuid)
+            self.transaction_objects.append(transaction)
             self.successful_transactions.append(success)
             if not success:
                 self.failed_transactions.append(transaction)

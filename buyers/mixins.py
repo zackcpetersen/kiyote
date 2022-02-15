@@ -4,7 +4,7 @@ from django.core.validators import MaxValueValidator
 from django.db import models
 from django.db.models.signals import m2m_changed, post_save, pre_save
 from django.dispatch import receiver
-
+import buyers
 from buyers import exceptions as buyer_exceptions
 from contracts import exceptions as contract_exceptions
 from forms.models import BooleanField, Form, HiddenField, OptionField, TextField
@@ -261,42 +261,14 @@ class BuyerContractFormMixin(models.Model):
 
 
 class ContractSuppressionMixin:
-    def is_suppressed(self, partner_contract, check_ancestors=True,
-                      lead_stage=False):
-        if check_ancestors:
-            vendability = []
-            exceptions = []
-            if lead_stage:
-                is_vendable, exceptions_list = self.is_suppressed(
-                    partner_contract, False)
-                vendability.append(is_vendable)
-                exceptions.extend(exceptions_list)
-
-                self.check_suppressions_ancestors(partner_contract, self.parent,
-                                                  vendability, exceptions)
-                return any(vendability), exceptions
-            else:
-                self.check_suppressions_ancestors(partner_contract, self,
-                                                  vendability, exceptions)
-                return any(vendability), exceptions
-
-        if hasattr(self, 'contract_relations'):
-            if self.contract_relations.filter(partner_contract=partner_contract,
-                                              suppressed=True).exists():
-                return True, [buyer_exceptions.ContractIsSuppressedException(
-                    self, partner_contract)]
+    def is_suppressed(self, partner_contract):
+        contract, type = self.get_contract_type()
+        if contract.get_ancestors(include_self=True).filter(contract_relations__isnull=False,
+                                                            contract_relations__partner_contract=partner_contract,
+                                                            contract_relations__suppressed=True).exists():
+            return True, [buyer_exceptions.ContractIsSuppressedException(
+                contract, partner_contract)]
         return False, []
-
-    @staticmethod
-    def check_suppressions_ancestors(partner_contract, contract, vendability,
-                                     exceptions):
-        the_ansc = [ancestor.is_suppressed(
-            partner_contract, check_ancestors=False) for ancestor in
-            contract.get_ancestors(
-                ascending=True, include_self=True)]
-        for is_vendable, contract_exceptions in the_ansc:
-            vendability.append(is_vendable)
-            exceptions.extend(contract_exceptions)
 
 
 class ContractGeosMixin(models.Model):

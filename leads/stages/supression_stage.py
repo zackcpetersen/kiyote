@@ -21,7 +21,7 @@ class SuppressionStage(StageInterface):
             group_uuid=transaction_group_uuid)
         contract = lead.offer.contract if lead.offer else lead.api_contract
         partner_contract = lead.campaign.contract
-        is_suppressed, exceptions = contract.is_suppressed(partner_contract, check_ancestors=True)
+        is_suppressed, exceptions = contract.is_suppressed(partner_contract)
         if not is_suppressed:
             transaction.response = "{} {} or ancestor is not suppressed for {}".format(
                 contract.__class__.__name__, contract.pk, partner_contract.pk)

@@ -156,7 +156,7 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin, Contract
             },
             {
                 'method': self.is_suppressed,
-                'args': [partner_contract, False],
+                'args': [partner_contract],
             },
             {
                 'method': self.is_below_minimum_rpl,
