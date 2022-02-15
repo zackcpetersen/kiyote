@@ -3,7 +3,9 @@ from deliveries.base_response_parser import BaseResponseParser
 
 class Email(BaseResponseParser):
     def parse(self, response):
-        return response
+        if isinstance(response, int):
+            return response
+        return str(response)
 
     @staticmethod
     def is_successful(parsed_response):

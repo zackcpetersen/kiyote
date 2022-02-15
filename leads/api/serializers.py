@@ -1,10 +1,12 @@
 from rest_framework import serializers
 
 from buyers.api.serializers import OfferSerializer
-from deliveries.api.serializers import DeliveryRelatedSerializer
+from deliveries.api.serializers import BuyerDeliverySerializer, IntegrationDeliverySerializer
 from integrations.api.serializers import IntegrationSearchSerializer
 from leads import models as lead_models
+from leads import constants as lead_constants
 from locations.models import Location
+from organizations.models import Organization
 from search.api.serializers import ParentSearchSerializer
 
 
@@ -95,6 +97,7 @@ class PingBackTransactionSerializer(serializers.ModelSerializer):
 
 class DeliveryTransactionSerializer(serializers.ModelSerializer):
     mapping_id = serializers.SerializerMethodField()
+    delivery = serializers.SerializerMethodField()
 
     class Meta:
         model = lead_models.DeliveryTransaction
@@ -103,16 +106,17 @@ class DeliveryTransactionSerializer(serializers.ModelSerializer):
     def get_mapping_id(self):
         return self.mapping_id
 
+    def get_delivery(self, transaction):
+        if transaction.buyer_delivery:
+            return BuyerDeliverySerializer(transaction.buyer_delivery).data
+        elif transaction.integration_delivery:
+            return IntegrationDeliverySerializer(transaction.integration_delivery).data
+        raise serializers.ValidationError(f'Unknown delivery type for transaction object {transaction.pk}')
+
 
 class RevenueTransactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = lead_models.RevenueTransaction
-        fields = '__all__'
-
-
-class TestEmailTransactionSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = lead_models.TestEmailTransaction
         fields = '__all__'
 
 
@@ -134,6 +138,8 @@ class LeadSerializer(serializers.ModelSerializer):
     product_group_data = serializers.SerializerMethodField()
     campaign_data = serializers.SerializerMethodField()
     transaction_set = TransactionRelatedField(many=True, read_only=True)
+    all_uuids = serializers.ReadOnlyField()
+    active_uuid = serializers.ReadOnlyField()
 
     class Meta:
         model = lead_models.Lead
@@ -185,24 +191,31 @@ class LeadPageSerializer(LeadSerializer):
     channel_data = serializers.SerializerMethodField()
     product_data = serializers.SerializerMethodField()
     vertical_data = serializers.SerializerMethodField()
+    fusion_url = serializers.SerializerMethodField()
 
     def get_pricing_tier_group_data(self, lead):
         if hasattr(lead.campaign.contract.pricing_tier_group, 'id'):
             return LeadIdNameSerializer(lead.campaign.contract.pricing_tier_group).data
 
     def get_channel_data(self, lead):
-        if hasattr(lead.campaign.contract.channel, 'id'):
+        if lead.campaign.contract.channel:
             return LeadIdNameSerializer(lead.campaign.contract.channel).data
 
     def get_product_data(self, lead):
-        if hasattr(lead, 'offer'):
+        if lead.offer:
             return LeadIdNameSerializer(lead.offer.product).data
 
     def get_vertical_data(self, lead):
-        if hasattr(lead, 'offer'):
+        if lead.offer:
             return lead.offer.contract.parent.vertical.name
-        if hasattr(lead, 'api_contract'):
+        if lead.api_contract:
             return lead.api_contract.vertical.name
+
+    def get_fusion_url(self, lead):
+        organization = Organization.objects.first()
+        fusion_file_id = lead.data.get('fusion_file_id')
+        if fusion_file_id and organization.fusion_slug:
+            return f'{lead_constants.FUSION_URL}/{organization.fusion_slug}/files/{fusion_file_id}'
 
 
 class ReasonSerializer(serializers.ModelSerializer):
@@ -276,3 +289,9 @@ class LookUpByPhoneSerializer(serializers.ModelSerializer):
 
     def get_email(self, lead):
         return lead.lead_data.get('email')
+
+
+class RestartStagesSerializer(serializers.Serializer):
+    transactions = serializers.JSONField(read_only=True)
+    async_stages = serializers.JSONField(read_only=True)
+    transaction_group_uuid = serializers.CharField(read_only=True)

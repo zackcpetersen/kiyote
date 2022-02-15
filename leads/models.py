@@ -45,6 +45,15 @@ class Lead(DeletionProtectionMixin, models.Model):
                     self.data.get('first_name'),
                     self.data.get('last_name'))))
 
+    @property
+    def active_uuid(self):
+        # return most recently created group_uuid associated to lead
+        return self.transaction_set.order_by('created_at').last().group_uuid
+
+    @property
+    def all_uuids(self):
+        return self.transaction_set.values_list('group_uuid', flat=True).distinct('group_uuid')
+
     def get_revenue_method_contract(self):
         if self.offer and self.api_contract:
             raise AttributeError('Lead cannot have both ApiIntegrationContract and Offer')
@@ -69,12 +78,12 @@ class Lead(DeletionProtectionMixin, models.Model):
     def get_deliveries(self, submitting_contract, delivery_contract, lead):
         lead_data = self.data['submit_data']
         if self.offer:
-            main_contract_fields = submitting_contract.form.generate_delivery_data(self.data['submit_data'])
+            main_contract_fields = submitting_contract.form.generate_delivery_data(lead_data)
             contract_hidden_fields = submitting_contract.form.generate_hidden_fields()
             injected_field_data = submitting_contract.form.generate_injected_fields(lead)
 
             combined_form_data = self.convert_to_dict(main_contract_fields, contract_hidden_fields)
-            lead_data = {**combined_form_data, **injected_field_data}
+            lead_data = {**lead_data, **combined_form_data, **injected_field_data}
         return delivery_contract.attempt_deliveries(lead_data)
 
     @property
@@ -298,9 +307,7 @@ class ScoringTransaction(Transaction):
 
 class ReasonMapping(DeletionProtectionMixin, models.Model):
     reason = models.ForeignKey('leads.Reason', on_delete=models.PROTECT)
-    base_delivery = models.ForeignKey('deliveries.BaseDelivery',
-                                 on_delete=models.PROTECT,
-                                 blank=True, null=True)
+    base_delivery = models.ForeignKey('deliveries.BaseDelivery', on_delete=models.PROTECT)
 
     def __str__(self):
         return '{} - Delivery: {}'.format(self.reason.name, self.delivery.pk)

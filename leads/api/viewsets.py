@@ -61,14 +61,20 @@ class RestartStagesView(views.APIView):
     def post(self, request):
         form = RestartStagesForm(request.data)
         if form.is_valid():
-            valid_transactions = form.cleaned_data.get('transactions')
-            if valid_transactions:
-                stages = form.cleaned_data.get('stages')
+            synchronous_stages = form.cleaned_data.get('synchronous_stages')
+            async_stages = form.cleaned_data.get('async_stages')
+            if synchronous_stages or async_stages:
                 stage_controller = LeadStageController(lead=form.cleaned_data['lead'],
-                                                       stages=None, async_stages=stages)
+                                                       stages=synchronous_stages,
+                                                       async_stages=async_stages)
                 stage_controller.execute_stages()
-                return Response(status=200, data={'stages': '{} are now queued'.format(
-                    [stage[3] for stage in stages])})
+                data = {
+                    'transactions': stage_controller.transaction_objects,
+                    'async_stages': [stage[1] for stage in async_stages],
+                    'transaction_group_uuid': stage_controller.transaction_group_uuid
+                }
+                serializer = lead_serializers.RestartStagesSerializer(data)
+                return Response(status=200, data=serializer.data)
             return Response(status=409, data={'stages': 'Successful stages cannot be re-run!'})
         return Response(status=400, data=form.errors)
 
@@ -85,7 +91,20 @@ class LeadRetrieveUpdateViewSet(viewsets.GenericViewSet,
         'offer__product__product_group__brand',
         'offer__product__product_group__campus',
         'offer__product__product_group__employmentlocation',
-        'offer__contract__parent__client')
+        'offer__contract__parent__client').prefetch_related(
+        'transaction_set__deliverytransaction',
+        'transaction_set__channeltransaction',
+        'transaction_set__scoringtransaction',
+        'transaction_set__duplicatetransaction',
+        'transaction_set__geotransaction',
+        'transaction_set__formtransaction',
+        'transaction_set__captransaction',
+        'transaction_set__suppressiontransaction',
+        'transaction_set__buyergrouptransaction',
+        'transaction_set__pingbacktransaction',
+        'transaction_set__revenuetransaction',
+        'transaction_set__testemailtransaction',
+    )
     serializer_class = lead_serializers.LeadPageSerializer
 
 
@@ -142,8 +161,13 @@ class LookupByPhone(views.APIView):
     def get(self, request):
         form = LookupByPhoneForm(request.GET)
         if form.is_valid():
-            lead = lead_models.Lead.objects.filter(data__lead_data__phone=form.cleaned_data['phone']).order_by('created_at').last()
+            lead = lead_models.Lead.objects.filter(data__lead_data__phone=form.cleaned_data['phone']).order_by(
+                'created_at').last()
             serializer = lead_serializers.LookUpByPhoneSerializer(lead)
+            fusion_file_id = form.cleaned_data.get('fusion_file_id')
+            if fusion_file_id:
+                lead.data.update(fusion_file_id=fusion_file_id)
+                lead.save()
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
 
@@ -152,11 +176,11 @@ class TransactionViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAdmin]
 
     queryset = lead_models.Transaction.objects.all()
-    serializer_class = lead_serializers.TransactionSerializer
+    serializer_class = lead_serializers.TransactionRelatedField
 
     def list(self, request, *args, **kwargs):
         queryset = lead_models.Transaction.objects.filter(group_uuid=request.GET.get('group_uuid'))
-        serializer = lead_serializers.TransactionSerializer(queryset, many=True)
+        serializer = lead_serializers.TransactionRelatedField(queryset, many=True)
         return Response(serializer.data)
 
 

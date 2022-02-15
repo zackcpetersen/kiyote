@@ -1,6 +1,8 @@
 import datetime
 import pytz
 
+from django.db.models import F
+
 from leads.api.serializers import DuplicateTransactionSerializer
 from leads.constants import TRANSACTION_STATUS_SUCCESS, \
     TRANSACTION_STATUS_FAILED, TRANSACTION_STATUS_INITIALIZED, \
@@ -23,13 +25,13 @@ class DuplicateStage(StageInterface):
         leads = Lead.objects.filter(
             offer__contract__in=buyer_contract.get_descendants(
                 include_self=True),
-            data=lead.lead_data
+            data__lead_data=lead.lead_data
         ).exclude(pk=lead.pk)
 
         if leads:
             transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
-            transaction.response = "Dupe check failed for leads {}".format(
-                leads)
+            lead_values = leads.values('id', email=F('data__lead_data__email'))
+            transaction.response = "Duplicate lead check failed for leads {}".format(list(lead_values))
             transaction.status = TRANSACTION_STATUS_FAILED
             transaction.save()
             return False, DuplicateTransactionSerializer(transaction).data

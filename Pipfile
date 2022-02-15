@@ -5,7 +5,6 @@ verify_ssl = true
 
 [dev-packages]
 django-debug-toolbar = "*"
-pipenv-setup = "*"
 coverage = "*"
 
 [packages]
@@ -15,7 +14,7 @@ djangorestframework = "*"
 django-currentuser="*"
 django-rest-auth = "*"
 requests = "*"
-psycopg2 = "*"
+psycopg2-binary = "*"
 python-dateutil = "*"
 django-cors-headers = "*"
 django-tenants = "*"
@@ -27,7 +26,6 @@ pillow = "*"
 freezegun = "*"
 PyYAML = "*"
 uritemplate = "*"
-pipenv = "*"
 boto3 = "*"
 django-storages = "*"
 django-celery-beat = "*"
@@ -35,6 +33,7 @@ elasticsearch = "*"
 elasticsearch-dsl = "*"
 ElasticMock = "*"
 ipython = "==7.31.0"
+gunicorn = "*"
 
 [requires]
 python_version = "3.8"
