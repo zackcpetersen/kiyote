@@ -103,8 +103,8 @@ class DeliveryTransactionSerializer(serializers.ModelSerializer):
         model = lead_models.DeliveryTransaction
         fields = '__all__'
 
-    def get_mapping_id(self):
-        return self.mapping_id
+    def get_mapping_id(self, delivery):
+        return delivery.mapping_id
 
     def get_delivery(self, transaction):
         if transaction.buyer_delivery:

@@ -916,20 +916,23 @@ class LeadTests(TenantTestCase):
         self.partner_contract.save()
 
     def test_failed_delivery_lead_reason_(self):
-        mock_preprocessor = MockPreprocessor()
-        mock_response_parser = MockResponseParser()
         base_delivery = BaseDelivery.objects.create(target='https://www.literally-doesnt-matter.com/',
                                                     type='MockHttpPostDelivery')
-        buyer_delivery = BuyerDelivery.objects.create(base_delivery=base_delivery, buyer_contract=self.buyer_contract,
-                                       response_parser=mock_response_parser, preprocessor=mock_preprocessor)
+        BuyerDelivery.objects.create(base_delivery=base_delivery, buyer_contract=self.buyer_contract,
+                                       response_parser='MockResponseTestingParser', preprocessor='MockPreprocessor')
         reason = Reason.objects.create(name="Light Blue Hydroflask")
         reason_mapping = ReasonMapping.objects.create(reason=reason, base_delivery=base_delivery)
-        regex_piece = RegexPiece.objects.create(regex_type=lead_constants.REGEX_VALUE_INVARIANT, regex_pattern='test',
+        reason1 = Reason.objects.create(name="Damnit")
+        reason_mapping1 = ReasonMapping.objects.create(reason=reason1, base_delivery=base_delivery)
+        RegexPiece.objects.create(regex_type=lead_constants.REGEX_VALUE_INVARIANT, regex_pattern='Success',
                                  reason_mapping=reason_mapping, order=0)
+        RegexPiece.objects.create(regex_type=lead_constants.REGEX_VALUE_INVARIANT,
+                                                regex_pattern='Success',
+                                                reason_mapping=reason_mapping1, order=0)
         stage = DeliveryStage()
-        success, revenue_transaction = stage.process(self.lead.pk, str(uuid.uuid4()))
+        stage.process(self.lead.pk, str(uuid.uuid4()))
         self.lead.refresh_from_db()
-        self.assertEqual(self.lead.reason, reason_mapping)
+        self.assertEqual(self.lead.reason, reason1)
 
     def test_duplicate_stage(self):
         email = self.lead_secondary.lead_data.get('email')

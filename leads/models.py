@@ -291,7 +291,8 @@ class DeliveryTransaction(Transaction):
 
     @property
     def mapping_id(self):
-        return self.lead.reason.reasonmapping_set.last().pk
+        if self.lead.reason:
+            return self.lead.reason.reasonmapping_set.last().pk
 
 
 class RevenueTransaction(Transaction):

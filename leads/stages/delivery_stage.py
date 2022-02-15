@@ -49,8 +49,7 @@ class DeliveryStage(StageInterface):
                 delivery_transaction_pks.append(transaction.pk)
             else:
                 if contract.inherited_revenue_method == delivery.delivery:
-                    # TODO make sure this ordering starts at the last ReasonMapping
-                    reason_mappings = ReasonMapping.objects.all().order_by('created_at')
+                    reason_mappings = ReasonMapping.objects.all().order_by('-id')
                     for reason_mapping in reason_mappings:
                         reason, regex_match = reason_mapping.get_reason(transaction.response)
                         if reason:
