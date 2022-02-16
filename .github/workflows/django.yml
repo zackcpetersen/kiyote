@@ -130,13 +130,21 @@ jobs:
           container-name: protonv2_worker
           image: ${{ steps.build-image.outputs.image }}
 
+      - name: STAGING/FLOWER - Fill New Image ID for Task Definition
+        id: task-def-flower
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: docker/prod/aws/task-definition-protonv2_flower_staging.json
+          container-name: protonv2_flower
+          image: ${{ steps.build-image.outputs.image }}
+
       - name: API - Deploy Amazon ECS Task Definition
         uses: aws-actions/amazon-ecs-deploy-task-definition@v1
         with:
           task-definition: ${{ steps.task-def-api.outputs.task-definition }}
           service: protonv2_staging
           cluster: neutron-docker  # could update this to staging vs prod
-          wait-for-service-stability: true
+          wait-for-service-stability: false
 
       - name: WORKER - Deploy Amazon ECS Task Definition
         uses: aws-actions/amazon-ecs-deploy-task-definition@v1
@@ -144,4 +152,12 @@ jobs:
           task-definition: ${{ steps.task-def-worker.outputs.task-definition }}
           service: protonv2_worker_staging
           cluster: neutron-docker  # could update this to staging vs prod
-          wait-for-service-stability: true
+          wait-for-service-stability: false
+
+      - name: FLOWER - Deploy Amazon ECS Task Definition
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v1
+        with:
+          task-definition: ${{ steps.task-def-flower.outputs.task-definition }}
+          service: protonv2_flower_staging
+          cluster: neutron-docker  # could update this to staging vs prod
+          wait-for-service-stability: false
