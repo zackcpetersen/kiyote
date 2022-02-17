@@ -172,7 +172,7 @@ jobs:
           task-definition: ${{ steps.task-def-api.outputs.task-definition }}
           service: protonv2_staging
           cluster: neutron-docker
-          wait-for-service-stability: True
+          wait-for-service-stability: true
 
       - name: WORKER - Deploy Amazon ECS Task Definition
         uses: aws-actions/amazon-ecs-deploy-task-definition@v1
@@ -180,7 +180,7 @@ jobs:
           task-definition: ${{ steps.task-def-worker.outputs.task-definition }}
           service: protonv2_worker_staging
           cluster: neutron-docker
-          wait-for-service-stability: True
+          wait-for-service-stability: true
 
       - name: FLOWER - Deploy Amazon ECS Task Definition
         uses: aws-actions/amazon-ecs-deploy-task-definition@v1
@@ -188,4 +188,4 @@ jobs:
           task-definition: ${{ steps.task-def-flower.outputs.task-definition }}
           service: protonv2_flower_staging
           cluster: neutron-docker
-          wait-for-service-stability: True
+          wait-for-service-stability: true
