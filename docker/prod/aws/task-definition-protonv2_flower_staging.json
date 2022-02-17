@@ -140,7 +140,7 @@
                     "CMD-SHELL",
                     "python manage.py check"
                 ],
-                "timeout": 5,
+                "timeout": 10,
                 "interval": 30
             },
             "essential": true,
