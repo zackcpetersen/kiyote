@@ -83,7 +83,7 @@ jobs:
   deploy:
     name: Build Images to ECR & Deploy to ECS
     runs-on: ubuntu-latest
-#    needs: test
+    needs: test
 
     steps:
       - name: Checkout
@@ -100,19 +100,47 @@ jobs:
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v1
 
-      - name: Build, Tag, and Push Image to Amazon ECR
-        id: build-image
+      - name: API - Build, Tag, and Push Image to Amazon ECR
+        id: build-image-api
         env:
           ECR_REGISTRY: 879326016709.dkr.ecr.us-west-2.amazonaws.com
-          ECR_REPOSITORY: protonv2
+          API_REPOSITORY: protonv2
           LATEST_TAG: latest
           IMAGE_SHA: ${{ github.sha }}
         run: |
           docker build . -f ./docker/prod/Dockerfile \
-            --tag $ECR_REGISTRY/$ECR_REPOSITORY:$LATEST_TAG \
-            --tag $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_SHA
+            --tag $ECR_REGISTRY/$API_REPOSITORY:$LATEST_TAG \
+            --tag $ECR_REGISTRY/$API_REPOSITORY:$IMAGE_SHA
           docker push $ECR_REGISTRY/$ECR_REPOSITORY -a
           echo "::set-output name=image::$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_SHA"
+
+      - name: WORKER - Build, Tag, and Push Image to Amazon ECR
+        id: build-image-worker
+        env:
+          ECR_REGISTRY: 879326016709.dkr.ecr.us-west-2.amazonaws.com
+          WORKER_REPOSITORY: protonv2_worker
+          LATEST_TAG: latest
+          IMAGE_SHA: ${{ github.sha }}
+        run: |
+          docker build . -f ./docker/prod/worker/Dockerfile \
+            --tag $ECR_REGISTRY/$WORKER_REPOSITORY:$LATEST_TAG \
+            --tag $ECR_REGISTRY/$WORKER_REPOSITORY:$IMAGE_SHA
+          docker push $ECR_REGISTRY/$WORKER_REPOSITORY -a
+          echo "::set-output name=image::$ECR_REGISTRY/$WORKER_REPOSITORY:$IMAGE_SHA"
+
+      - name: FLOWER - Build, Tag, and Push Image to Amazon ECR
+        id: build-image-flower
+        env:
+          ECR_REGISTRY: 879326016709.dkr.ecr.us-west-2.amazonaws.com
+          FLOWER_REPOSITORY: protonv2_flower
+          LATEST_TAG: latest
+          IMAGE_SHA: ${{ github.sha }}
+        run: |
+          docker build . -f ./docker/prod/flower/Dockerfile \
+            --tag $ECR_REGISTRY/$FLOWER_REPOSITORY:$LATEST_TAG \
+            --tag $ECR_REGISTRY/$FLOWER_REPOSITORY:$IMAGE_SHA
+          docker push $ECR_REGISTRY/$FLOWER_REPOSITORY -a
+          echo "::set-output name=image::$ECR_REGISTRY/$FLOWER_REPOSITORY:$IMAGE_SHA"
 
       - name: STAGING/API - Fill New Image ID for Task Definition
         id: task-def-api
@@ -120,7 +148,7 @@ jobs:
         with:
           task-definition: docker/prod/aws/task-definition-protonv2_api_staging.json
           container-name: protonv2_api
-          image: ${{ steps.build-image.outputs.image }}
+          image: ${{ steps.build-image-api.outputs.image }}
 
       - name: STAGING/WORKER - Fill New Image ID for Task Definition
         id: task-def-worker
@@ -128,7 +156,7 @@ jobs:
         with:
           task-definition: docker/prod/aws/task-definition-protonv2_worker_staging.json
           container-name: protonv2_worker
-          image: ${{ steps.build-image.outputs.image }}
+          image: ${{ steps.build-image-worker.outputs.image }}
 
       - name: STAGING/FLOWER - Fill New Image ID for Task Definition
         id: task-def-flower
@@ -136,28 +164,28 @@ jobs:
         with:
           task-definition: docker/prod/aws/task-definition-protonv2_flower_staging.json
           container-name: protonv2_flower
-          image: ${{ steps.build-image.outputs.image }}
+          image: ${{ steps.build-image-flower.outputs.image }}
 
       - name: API - Deploy Amazon ECS Task Definition
         uses: aws-actions/amazon-ecs-deploy-task-definition@v1
         with:
           task-definition: ${{ steps.task-def-api.outputs.task-definition }}
           service: protonv2_staging
-          cluster: neutron-docker  # could update this to staging vs prod
-          wait-for-service-stability: false
+          cluster: neutron-docker
+          wait-for-service-stability: True
 
       - name: WORKER - Deploy Amazon ECS Task Definition
         uses: aws-actions/amazon-ecs-deploy-task-definition@v1
         with:
           task-definition: ${{ steps.task-def-worker.outputs.task-definition }}
           service: protonv2_worker_staging
-          cluster: neutron-docker  # could update this to staging vs prod
-          wait-for-service-stability: false
+          cluster: neutron-docker
+          wait-for-service-stability: True
 
       - name: FLOWER - Deploy Amazon ECS Task Definition
         uses: aws-actions/amazon-ecs-deploy-task-definition@v1
         with:
           task-definition: ${{ steps.task-def-flower.outputs.task-definition }}
           service: protonv2_flower_staging
-          cluster: neutron-docker  # could update this to staging vs prod
-          wait-for-service-stability: false
+          cluster: neutron-docker
+          wait-for-service-stability: True
