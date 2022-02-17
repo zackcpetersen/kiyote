@@ -25,6 +25,18 @@ services:
       - web
       - redis
 
+  flower:
+    build:
+      context: ./../../
+      dockerfile: ./docker/prod/flower/Dockerfile
+#    image: 879326016709.dkr.ecr.us-west-2.amazonaws.com/protonv2_flower:latest
+    env_file:
+      - ../dev/dev.env
+    depends_on:
+      - worker
+    ports:
+      - '8888:8888'
+
   redis:
     image: redis:latest
     environment:
