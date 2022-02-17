@@ -111,8 +111,8 @@ jobs:
           docker build . -f ./docker/prod/Dockerfile \
             --tag $ECR_REGISTRY/$API_REPOSITORY:$LATEST_TAG \
             --tag $ECR_REGISTRY/$API_REPOSITORY:$IMAGE_SHA
-          docker push $ECR_REGISTRY/$ECR_REPOSITORY -a
-          echo "::set-output name=image::$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_SHA"
+          docker push $ECR_REGISTRY/$API_REPOSITORY -a
+          echo "::set-output name=image::$ECR_REGISTRY/$API_REPOSITORY:$IMAGE_SHA"
 
       - name: WORKER - Build, Tag, and Push Image to Amazon ECR
         id: build-image-worker
