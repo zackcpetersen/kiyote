@@ -209,55 +209,70 @@ class BuyerContractFormMixin(models.Model):
         return True, []
 
     def search_form_is_valid(self, data, check_ancestors=True):
-        if check_ancestors:
-            vendability = []
-            exceptions = []
-            the_ansc = [ancestor.search_form_is_valid(data, False)
-                        for ancestor in
-                        self.get_ancestors(ascending=True, include_self=True)]
-            for is_vendable, exceptions in the_ansc:
-                vendability.append(is_vendable)
-                exceptions.extend(exceptions)
+        # if check_ancestors:
+        #     vendability = []
+        #     exceptions = []
+        #     the_ansc = [ancestor.search_form_is_valid(data, False)
+        #                 for ancestor in
+        #                 self.get_ancestors(ascending=True, include_self=True)]
+        #     for is_vendable, exceptions in the_ansc:
+        #         vendability.append(is_vendable)
+        #         exceptions.extend(exceptions)
+        #
+        #     return all(vendability), exceptions
 
-            return all(vendability), exceptions
+        # if self.form:
+        # for ancestor in self.get_ancestors(ascending=True, include_self=True):
+        #     form = self.form.generate_search_form(data)
+        #     if form.is_valid():
+        #         return True, []
+        #     else:
+        #         return False, [buyer_exceptions.ContractFormException(
+        #             self, form.errors)]
+        # # else:
+        #     return True, []
 
-        if self.form:
-            form = self.form.generate_search_form(data)
-            if form.is_valid():
-                return True, []
-            else:
+        # need to test this now
+        for ancestor in self.get_ancestors(ascending=True, include_self=True):
+            form = ancestor.form.generate_search_form(data)
+            if form.is_valid()==False:
                 return False, [buyer_exceptions.ContractFormException(
                     self, form.errors)]
-        else:
-            return True, []
+        return True, []
 
     def scrub_form_is_valid(self, data, check_ancestors=True):
-        if check_ancestors:
-            vendability = []
-            exceptions = []
+        # if check_ancestors:
+        #     vendability = []
+        #     exceptions = []
+        #
+        #     is_vendable, exceptions_list = self.scrub_form_is_valid(data, False)
+        #     vendability.append(is_vendable)
+        #     exceptions.append(exceptions_list)
+        #
+        #     the_ansc = [ancestor.scrub_form_is_valid(data, False)
+        #                 for ancestor in self.parent.get_ancestors(
+        #             ascending=True, include_self=True)]
+        #     for is_vendable, exceptions in the_ansc:
+        #         vendability.append(is_vendable)
+        #         exceptions.extend(exceptions)
+        #
+        #     return all(vendability), [exceptions]
 
-            is_vendable, exceptions_list = self.scrub_form_is_valid(data, False)
-            vendability.append(is_vendable)
-            exceptions.append(exceptions_list)
-
-            the_ansc = [ancestor.scrub_form_is_valid(data, False)
-                        for ancestor in self.parent.get_ancestors(
-                    ascending=True, include_self=True)]
-            for is_vendable, exceptions in the_ansc:
-                vendability.append(is_vendable)
-                exceptions.extend(exceptions)
-
-            return all(vendability), [exceptions]
-
-        if self.form:
-            form = self.form.generate_scrub_form(data)
-            if form.is_valid():
-                return True, []
-            else:
+        # if self.form:
+        #     form = self.form.generate_scrub_form(data)
+        #     if form.is_valid():
+        #         return True, []
+        #     else:
+        #         return False, [buyer_exceptions.ContractFormException(
+        #             self, form.errors)]
+        # else:
+        #     return True, []
+        for ancestor in self.get_ancestors(ascending=True, include_self=True):
+            form = ancestor.form.generate_scrub_form(data)
+            if form.is_valid() == False:
                 return False, [buyer_exceptions.ContractFormException(
                     self, form.errors)]
-        else:
-            return True, []
+        return True, []
 
 
 class ContractSuppressionMixin:
@@ -376,22 +391,22 @@ class ContractGeosMixin(models.Model):
             return True, []
         return False, [GeoLocationNotFoundException(self, location)]
 
-    def check_geo_elastic_ancestors(self, location):
-        elastic = ElasticSearchWrapper()
-        vendability = []
-        exceptions = []
-
-        ancestors = self.get_ancestors(ascending=True, include_self=True)
-        for ancestor in ancestors:
-            loc_list = self.location_elastic_search(elastic, ancestor)
-            if location in loc_list or not ancestor.geo.locations.exists():
-                vendability.append(True)
-            else:
-                vendability.append(False)
-                exceptions.append(GeoLocationNotFoundException(
-                    ancestor, location))
-
-        return any(vendability), exceptions
+    # def check_geo_elastic_ancestors(self, location):
+    #     elastic = ElasticSearchWrapper()
+    #     vendability = []
+    #     exceptions = []
+    #
+    #     ancestors = self.get_ancestors(ascending=True, include_self=True)
+    #     for ancestor in ancestors:
+    #         loc_list = self.location_elastic_search(elastic, ancestor)
+    #         if location in loc_list or not ancestor.geo.locations.exists():
+    #             vendability.append(True)
+    #         else:
+    #             vendability.append(False)
+    #             exceptions.append(GeoLocationNotFoundException(
+    #                 ancestor, location))
+    #
+    #     return any(vendability), exceptions
 
     @staticmethod
     def location_elastic_search(elastic, contract):

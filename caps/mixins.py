@@ -34,7 +34,8 @@ class ContractCapsMixin(models.Model):
         exceptions = []
 
         contract, class_name = self.get_contract_type()
-        ancestors = contract.get_ancestors(include_self=True).select_related('caps').prefetch_related('caps__monthcap_set', 'caps__daycap_set')
+        ancestors = contract.get_ancestors(include_self=True).select_related('caps').prefetch_related(
+            'caps__monthcap_set', 'caps__daycap_set')
 
         if class_name == 'OfferContract' and self.caps:
             month_results, month_exceptions = self.month_cap_is_capped(date=date)
