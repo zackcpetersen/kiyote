@@ -27,7 +27,7 @@
                 },
                 {
                     "name": "DJANGO_ALLOWED_HOSTS",
-                    "value": "localhost 127.0.0.1 staging-protonv2.aws.nihosts.net [::1]"
+                    "value": "localhost 127.0.0.1 staging-protonv2.aws.nihosts.net"
                 },
                 {
                     "name": "CORS_ORIGIN_WHITELIST",
@@ -127,14 +127,14 @@
             ],
             "memoryReservation": 512,
             "volumesFrom": [],
-            "image": "879326016709.dkr.ecr.us-west-2.amazonaws.com/protonv2:latest",
+            "image": "879326016709.dkr.ecr.us-west-2.amazonaws.com/protonv2_worker:latest",
             "healthCheck": {
                 "retries": 3,
                 "command": [
                     "CMD-SHELL",
                     "python manage.py check"
                 ],
-                "timeout": 5,
+                "timeout": 10,
                 "interval": 30
             },
             "essential": true,
