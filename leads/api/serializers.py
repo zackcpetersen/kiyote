@@ -96,11 +96,15 @@ class PingBackTransactionSerializer(serializers.ModelSerializer):
 
 
 class DeliveryTransactionSerializer(serializers.ModelSerializer):
+    mapping_id = serializers.SerializerMethodField()
     delivery = serializers.SerializerMethodField()
 
     class Meta:
         model = lead_models.DeliveryTransaction
         fields = '__all__'
+
+    def get_mapping_id(self, delivery):
+        return delivery.mapping_id
 
     def get_delivery(self, transaction):
         if transaction.buyer_delivery:
