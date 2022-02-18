@@ -11,6 +11,7 @@ from buyers.models import BuyerContract, BuyerGroup, Offer, \
     OfferContract, Portal
 from caps.models import MonthCap, DayCap, Caps
 from clients.models import Client as ClientModel
+from contracts.api import serializers as contract_serializers
 from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
 from contracts.models import ContractRelation, Vertical
@@ -33,6 +34,7 @@ from buyers.response_parsers import *
 
 class BuyerContractTests(TenantTestCase):
     def setUp(self):
+        self.maxDiff = None
         # Create Clients
         self.client = ClientModel.objects.create(
             name='Regular Client', slug='regular')
@@ -1007,7 +1009,7 @@ class BuyerContractTests(TenantTestCase):
                 },
                 "offer_urls": [{'name': 'Nether Portal', 'base_url': 'https://minecraft.com/{offer_id}',
                                 'url': 'https://minecraft.com/{}'.format(offer_contract.id)}],
-                'inherited_minimum_score': 0,
+                "inherited_minimum_score": 0,
                 "status": 'paused',
                 "activate_at": None,
                 "notes": None,
@@ -1025,6 +1027,7 @@ class BuyerContractTests(TenantTestCase):
                 "locations_hash": None,
                 "parent": offer_contract.parent.id,
                 "tags": [],
+                "inherited_tags": contract_serializers.TagSerializer(offer_contract.inherited_tags, many=True).data,
                 "watched_by": [],
                 "inherited_notes": []
             }
