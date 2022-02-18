@@ -325,8 +325,8 @@ class ReasonMapping(DeletionProtectionMixin, models.Model):
 
     def get_reason(self, response):
         if self.combined_regex:
-            escaped_reason = str(response)
-            match = re.search(self.combined_regex, escaped_reason)
+            escaped_response = str(response)
+            match = re.search(self.combined_regex, escaped_response)
             if match:
                 return self.reason, match.group()
         return None, ()
