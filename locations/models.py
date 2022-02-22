@@ -55,7 +55,7 @@ class Location(MPTTModel):
 
         if check_locations:
             check_ancestors = list(check_locations.get_ancestors().values_list('code', flat=True))
-            valid_locations = [ancestor for ancestor in ancestors if ancestor in check_ancestors]
+            valid_locations = list(set(check_ancestors).intersection(set(ancestors)))
             if len(valid_locations) == len(ancestors):
                 return check_locations
         raise location_exceptions.InvalidLocationException(location, ancestors)

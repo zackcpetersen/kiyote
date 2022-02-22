@@ -208,68 +208,16 @@ class BuyerContractFormMixin(models.Model):
                 return False, [buyer_exceptions.FormScoreException(form_score, self.minimum_score)]
         return True, []
 
-    def search_form_is_valid(self, data, check_ancestors=True):
-        # if check_ancestors:
-        #     vendability = []
-        #     exceptions = []
-        #     the_ansc = [ancestor.search_form_is_valid(data, False)
-        #                 for ancestor in
-        #                 self.get_ancestors(ascending=True, include_self=True)]
-        #     for is_vendable, exceptions in the_ansc:
-        #         vendability.append(is_vendable)
-        #         exceptions.extend(exceptions)
-        #
-        #     return all(vendability), exceptions
+    def search_form_is_valid(self, data):
+        return self.form_is_valid(data, 'generate_search_form')
 
-        # if self.form:
-        # for ancestor in self.get_ancestors(ascending=True, include_self=True):
-        #     form = self.form.generate_search_form(data)
-        #     if form.is_valid():
-        #         return True, []
-        #     else:
-        #         return False, [buyer_exceptions.ContractFormException(
-        #             self, form.errors)]
-        # # else:
-        #     return True, []
+    def scrub_form_is_valid(self, data):
+        return self.form_is_valid(data, 'generate_scrub_form')
 
-        # need to test this now
+    def form_is_valid(self, data, form_type):
         for ancestor in self.get_ancestors(ascending=True, include_self=True):
-            form = ancestor.form.generate_search_form(data)
+            form = eval("ancestor.form." + form_type)(data)
             if form.is_valid()==False:
-                return False, [buyer_exceptions.ContractFormException(
-                    self, form.errors)]
-        return True, []
-
-    def scrub_form_is_valid(self, data, check_ancestors=True):
-        # if check_ancestors:
-        #     vendability = []
-        #     exceptions = []
-        #
-        #     is_vendable, exceptions_list = self.scrub_form_is_valid(data, False)
-        #     vendability.append(is_vendable)
-        #     exceptions.append(exceptions_list)
-        #
-        #     the_ansc = [ancestor.scrub_form_is_valid(data, False)
-        #                 for ancestor in self.parent.get_ancestors(
-        #             ascending=True, include_self=True)]
-        #     for is_vendable, exceptions in the_ansc:
-        #         vendability.append(is_vendable)
-        #         exceptions.extend(exceptions)
-        #
-        #     return all(vendability), [exceptions]
-
-        # if self.form:
-        #     form = self.form.generate_scrub_form(data)
-        #     if form.is_valid():
-        #         return True, []
-        #     else:
-        #         return False, [buyer_exceptions.ContractFormException(
-        #             self, form.errors)]
-        # else:
-        #     return True, []
-        for ancestor in self.get_ancestors(ascending=True, include_self=True):
-            form = ancestor.form.generate_scrub_form(data)
-            if form.is_valid() == False:
                 return False, [buyer_exceptions.ContractFormException(
                     self, form.errors)]
         return True, []

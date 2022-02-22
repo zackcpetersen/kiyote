@@ -30,27 +30,26 @@ class ContractCapsMixin(models.Model):
         if self.__class__.__name__ == 'ContractRelation':
             return self.handle_contract_relation(date)
 
+        # ask zack to look at this
         vendability = []
-        exceptions = []
 
         contract, class_name = self.get_contract_type()
-        ancestors = contract.get_ancestors(include_self=True).select_related('caps').prefetch_related(
-            'caps__monthcap_set', 'caps__daycap_set')
+        ancestors = contract.get_ancestors(include_self=True).filter(caps__isnull=False).select_related(
+            'caps').prefetch_related('caps__monthcap_set', 'caps__daycap_set')
 
         if class_name == 'OfferContract' and self.caps:
             month_results, month_exceptions = self.month_cap_is_capped(date=date)
             day_results, day_exceptions = self.day_cap_is_capped(date=date)
-            vendability.extend([month_results, day_results])
-            exceptions.extend(month_exceptions + day_exceptions)
+            if month_exceptions or day_exceptions:
+                return any(vendability), (month_exceptions, day_exceptions)
 
         for ancestor in ancestors:
-            if ancestor.caps:
-                ancestor_month_results, ancestor_month_exceptions = ancestor.month_cap_is_capped(date=date)
-                ancestor_day_results, ancestor_day_exceptions = ancestor.day_cap_is_capped(date=date)
-                vendability.extend([ancestor_month_results, ancestor_day_results])
-                exceptions.extend(ancestor_month_exceptions + ancestor_day_exceptions)
-
-        return any(vendability), exceptions
+            ancestor_month_results, ancestor_month_exceptions = ancestor.month_cap_is_capped(date=date)
+            ancestor_day_results, ancestor_day_exceptions = ancestor.day_cap_is_capped(date=date)
+            vendability.extend([ancestor_month_results, ancestor_day_results])
+            if ancestor_day_exceptions or ancestor_month_exceptions:
+                return any(vendability), (ancestor_month_exceptions, ancestor_day_exceptions)
+        return any(vendability), []
 
     def month_cap_is_capped(self, date):
         try:
