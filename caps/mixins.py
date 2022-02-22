@@ -30,7 +30,6 @@ class ContractCapsMixin(models.Model):
         if self.__class__.__name__ == 'ContractRelation':
             return self.handle_contract_relation(date)
 
-        # ask zack to look at this
         vendability = []
 
         contract, class_name = self.get_contract_type()
