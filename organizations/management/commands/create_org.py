@@ -37,6 +37,9 @@ class Command(BaseCommand):
             Domain.objects.create(
                 domain='protonv2backend.neutroninteractive.com',
                 tenant=org, is_primary=True)
+            Domain.objects.create(
+                domain='protonv2.neutroninteractive.com',
+                tenant=org, is_primary=True)
 
         self.stdout.write(self.style.SUCCESS(
             'Successfully created new Org and Domain for neutron tenant'))

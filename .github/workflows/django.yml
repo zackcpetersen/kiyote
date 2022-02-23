@@ -146,7 +146,7 @@ jobs:
         id: task-def-api
         uses: aws-actions/amazon-ecs-render-task-definition@v1
         with:
-          task-definition: docker/prod/aws/task-definition-protonv2_api_staging.json
+          task-definition: docker/prod/aws/staging/task-definition-protonv2_api_staging.json
           container-name: protonv2_api
           image: ${{ steps.build-image-api.outputs.image }}
 
@@ -154,7 +154,7 @@ jobs:
         id: task-def-worker
         uses: aws-actions/amazon-ecs-render-task-definition@v1
         with:
-          task-definition: docker/prod/aws/task-definition-protonv2_worker_staging.json
+          task-definition: docker/prod/aws/staging/task-definition-protonv2_worker_staging.json
           container-name: protonv2_worker
           image: ${{ steps.build-image-worker.outputs.image }}
 
@@ -162,7 +162,7 @@ jobs:
         id: task-def-flower
         uses: aws-actions/amazon-ecs-render-task-definition@v1
         with:
-          task-definition: docker/prod/aws/task-definition-protonv2_flower_staging.json
+          task-definition: docker/prod/aws/staging/task-definition-protonv2_flower_staging.json
           container-name: protonv2_flower
           image: ${{ steps.build-image-flower.outputs.image }}
 
@@ -171,7 +171,7 @@ jobs:
         with:
           task-definition: ${{ steps.task-def-api.outputs.task-definition }}
           service: protonv2_staging
-          cluster: neutron-docker
+          cluster: staging-neutron
           wait-for-service-stability: true
 
       - name: WORKER - Deploy Amazon ECS Task Definition
@@ -179,7 +179,7 @@ jobs:
         with:
           task-definition: ${{ steps.task-def-worker.outputs.task-definition }}
           service: protonv2_worker_staging
-          cluster: neutron-docker
+          cluster: staging-neutron
           wait-for-service-stability: true
 
       - name: FLOWER - Deploy Amazon ECS Task Definition
@@ -187,5 +187,5 @@ jobs:
         with:
           task-definition: ${{ steps.task-def-flower.outputs.task-definition }}
           service: protonv2_flower_staging
-          cluster: neutron-docker
+          cluster: staging-neutron
           wait-for-service-stability: true
