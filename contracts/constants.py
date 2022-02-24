@@ -4,6 +4,8 @@ STATUS_ARCHIVED = 'archived'
 STATUS_TERMINATED = 'terminated'
 STATUS_TESTING = 'testing'
 
+MOCK_PREPROCESSOR_RESPONSE = {"test": "data"}
+
 CONTRACT_STATUS_CHOICES = (
     (STATUS_ACTIVE, 'Active'),
     (STATUS_PAUSED, 'Paused'),

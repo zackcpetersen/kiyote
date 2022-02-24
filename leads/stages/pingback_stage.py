@@ -1,4 +1,5 @@
 import datetime
+import pytz
 
 from leads.api.serializers import PingBackTransactionSerializer
 from leads.constants import TRANSACTION_STATUS_SUCCESS, \
@@ -26,20 +27,20 @@ class PingBackStage(StageInterface):
                 ping_back, response = partner_contract.ping_back(lead)
             except Exception as e:
                 transaction.response = str(e)
-                transaction.completed_at = datetime.datetime.now()
+                transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
                 transaction.status = TRANSACTION_STATUS_FAILED
                 transaction.save()
                 return False, PingBackTransactionSerializer(transaction).data
 
             if ping_back:
                 transaction.response = str(response)
-                transaction.completed_at = datetime.datetime.now()
+                transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
                 transaction.status = TRANSACTION_STATUS_SUCCESS
                 transaction.save()
                 return True, PingBackTransactionSerializer(transaction).data
             else:
                 transaction.response = "No ping back found in partner contracts."
-                transaction.completed_at = datetime.datetime.now()
+                transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
                 transaction.status = TRANSACTION_STATUS_SKIPPED
                 transaction.save()
                 return True, PingBackTransactionSerializer(transaction).data

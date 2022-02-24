@@ -1,4 +1,4 @@
-from deliveries.base_response_parser import BaseResponseParser
+from contracts.response_parsers.base_response_parser import BaseResponseParser
 
 
 class MockResponseParser(BaseResponseParser):

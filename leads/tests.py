@@ -10,10 +10,10 @@ from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
-from buyers.models import BuyerContract, Offer, OfferContract
-from buyers.preprocessors import MockPreprocessor
+from buyers.models import BuyerContract, Offer, OfferContract, BuyerGroup
+from contracts.preprocessors import mock_preprocessor
 from buyers.response_parsers import MockResponseParser
-from caps.models import Caps
+from caps.models import Caps, MonthCap
 from clients.models import Client
 from contracts import constants as contract_constants
 from contracts.models import ContractRelation, Vertical
@@ -99,7 +99,8 @@ class LeadTests(TenantTestCase):
         # Create Partner Contracts
         self.partner_contract = PartnerContract.objects.create(
             client=self.client, name='Meatheads United',
-            pricing_tier_group=self.tier_j, vertical=self.vertical)
+            pricing_tier_group=self.tier_j, vertical=self.vertical, ping_back_url='http://www.google.com',
+            response_parser='TestMockResponseParser', preprocessor='MockPreprocessor')
 
         # Create contract relation
         self.contract_relation = ContractRelation.objects.create(
@@ -268,6 +269,9 @@ class LeadTests(TenantTestCase):
 
         self.forms_buyer.minimum_score = 50
         self.forms_buyer.save()
+
+        self.pingback_lead = Lead.objects.create(campaign=self.campaign, offer=self.forms_offer,
+                                                 sold_at=datetime.now(tz=pytz.UTC), data={})
 
         self.user = User.objects.create_user(email='caps-test@gmail.com',
                                              first_name='zack',
@@ -613,7 +617,11 @@ class LeadTests(TenantTestCase):
         self.assertTrue(success)
 
     def test_pingback_stage(self):
-        pass
+        stage = PingBackStage()
+
+        success, transaction = self.run_stage(stage, self.pingback_lead.pk)
+        self.assertTrue(success)
+        self.assertEqual(transaction['response'], str({'testing': True}))
 
     def test_transaction_reason_mapping(self):
         # create reason
@@ -1135,16 +1143,16 @@ class LeadTests(TenantTestCase):
         base_delivery = BaseDelivery.objects.create(target='https://www.literally-doesnt-matter.com/',
                                                     type='MockHttpPostDelivery')
         BuyerDelivery.objects.create(base_delivery=base_delivery, buyer_contract=self.buyer_contract,
-                                       response_parser='MockResponseTestingParser', preprocessor='MockPreprocessor')
+                                     response_parser='MockResponseTestingParser', preprocessor='MockPreprocessor')
         reason = Reason.objects.create(name="Light Blue Hydroflask")
         reason_mapping = ReasonMapping.objects.create(reason=reason, base_delivery=base_delivery)
         reason1 = Reason.objects.create(name="Damnit")
         reason_mapping1 = ReasonMapping.objects.create(reason=reason1, base_delivery=base_delivery)
         RegexPiece.objects.create(regex_type=lead_constants.REGEX_VALUE_INVARIANT, regex_pattern='Success',
-                                 reason_mapping=reason_mapping, order=0)
+                                  reason_mapping=reason_mapping, order=0)
         RegexPiece.objects.create(regex_type=lead_constants.REGEX_VALUE_INVARIANT,
-                                                regex_pattern='Success',
-                                                reason_mapping=reason_mapping1, order=0)
+                                  regex_pattern='Success',
+                                  reason_mapping=reason_mapping1, order=0)
         stage = DeliveryStage()
         stage.process(self.lead.pk, str(uuid.uuid4()))
         self.lead.refresh_from_db()
