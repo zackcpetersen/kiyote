@@ -183,7 +183,8 @@ class IntegrationSearch(TimestampMixin, models.Model):
 class LeadCurrentIntegrationSearch(IntegrationSearch):
     def standardize_response(self):
         if self.has_results:
-            results = response_controllers.SearchResultController()
+            search_id = self.data.get('search_response', {}).get('search_identifier', '')
+            results = response_controllers.SearchResultController(search_id=search_id)
             for offer in self.parsed_response:
                 offer_controller = response_controllers.SearchOfferController(
                     offer_id=offer.get('result_identifier'),

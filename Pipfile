@@ -5,6 +5,7 @@ verify_ssl = true
 
 [dev-packages]
 django-debug-toolbar = "*"
+pipenv-setup = "*"
 coverage = "*"
 
 [packages]
@@ -26,6 +27,7 @@ pillow = "*"
 freezegun = "*"
 PyYAML = "*"
 uritemplate = "*"
+pipenv = "*"
 boto3 = "*"
 django-storages = "*"
 django-celery-beat = "*"
