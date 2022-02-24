@@ -7,4 +7,10 @@ class MockResponseParser(BaseResponseParser):
 
     @staticmethod
     def is_successful(parsed_response):
-        return parsed_response.get('Success')
+        return parsed_response.get('success')
+
+
+class MockResponseTestingParser(MockResponseParser):
+    @staticmethod
+    def is_successful(parsed_response):
+        return parsed_response.get('testing')
