@@ -32,10 +32,6 @@
                     "value": "neutron.settings.docker"
                 },
                 {
-                    "name": "CORS_ORIGIN_WHITELIST",
-                    "value": "http://localhost:8000 http://0.0.0.0:8000 http://neutron.neutroninteractive.com"
-                },
-                {
                     "name": "SECURE_SSL_REDIRECT",
                     "value": "True"
                 },

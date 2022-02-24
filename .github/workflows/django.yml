@@ -53,8 +53,6 @@ jobs:
           # all below env variables are required with docker.py
           DEBUG: 'False'
           ENV: 'development'
-          DJANGO_ALLOWED_HOSTS: 'localhost 127.0.0.1 0.0.0.0 [::1]'
-          CORS_ORIGIN_WHITELIST: 'http://localhost:8000 http://0.0.0.0:8000 http://127.0.0.1:8000'
           CORS_ORIGIN_ALLOW_ALL: 'True'
           CELERY_TASK_ALWAYS_EAGER: 'False'
           USE_ELASTIC: 'False'
