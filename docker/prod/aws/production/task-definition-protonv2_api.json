@@ -32,10 +32,6 @@
                     "value": "neutron.settings.docker"
                 },
                 {
-                    "name": "DJANGO_ALLOWED_HOSTS",                               # TODO add below to old infrastructure too -- DEPLOY
-                    "value": "localhost 127.0.0.1 protonv2.neutroninteractive.com split-protonv2.neutroninteractive.com"
-                },
-                {
                     "name": "CORS_ORIGIN_WHITELIST",
                     "value": "http://localhost:8000 http://0.0.0.0:8000 http://neutron.neutroninteractive.com"
                 },

@@ -48,7 +48,7 @@ TYPEFORM_EMAIL_RECIPIENTS = ['felicia@neutroninteractive.com',
                              'adamf@neutroninteractive.com',
                              'kevin@neutroninteractive.com']
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = ['127.0.0.1, localhost, *.neutroninteractive.com, *.aws.nihosts.net']
 
 # Django Tenants Database Settings
 

@@ -32,10 +32,6 @@
                     "value": "neutron.settings.docker"
                 },
                 {
-                    "name": "DJANGO_ALLOWED_HOSTS",
-                    "value": "localhost 127.0.0.1 staging-protonv2.aws.nihosts.net"
-                },
-                {
                     "name": "CORS_ORIGIN_WHITELIST",
                     "value": "http://localhost:8000 http://0.0.0.0:8000 http://staging-neutron.neutroninteractive.com"
                 },
