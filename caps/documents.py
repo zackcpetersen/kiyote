@@ -32,7 +32,7 @@ class MonthCapDocument(Document):
         return super(MonthCapDocument, self).get_queryset().select_related('parent')
 
     def get_instances_from_related(self, related_instance):
-        """If related_models is set, define how to retrieve the Car instance(s) from the related model.
+        """If related_models is set, define how to retrieve the Cap instance(s) from the related model.
         The related_models option should be used with caution because it can lead in the index
         to the updating of a lot of items.
         """
@@ -66,7 +66,7 @@ class DayCapDocument(Document):
         return super(DayCapDocument, self).get_queryset().select_related('parent')
 
     def get_instances_from_related(self, related_instance):
-        """If related_models is set, define how to retrieve the Car instance(s) from the related model.
+        """If related_models is set, define how to retrieve the DayCap instance(s) from the related model.
         The related_models option should be used with caution because it can lead in the index
         to the updating of a lot of items.
         """

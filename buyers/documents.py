@@ -126,6 +126,10 @@ class BuyerContractDocument(Document):
             return contracts
 
     def is_leaf_node(self):
+        """
+        Returns ``True`` if this model instance is a leaf node (it has no
+        children), ``False`` otherwise.
+        """
         return not bool((self.rght - self.lft - 1) // 2)
 
     def build_query(self, contracts, extra_fields, path):

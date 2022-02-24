@@ -33,7 +33,3 @@ class LeadDocument(Document):
 
     def get_queryset(self):
         return super(LeadDocument, self).get_queryset().select_related('offer')
-
-    # def get_instances_from_related(self, related_instance):
-    #     if isinstance(related_instance, Offer):
-    #         return related_instance.lead_set.all()

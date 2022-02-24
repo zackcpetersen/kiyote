@@ -29,8 +29,6 @@ from products.models.education_models import Campus, EducationProduct
 from search.api.serializers import SearchAPISerializer
 
 
-
-
 class GeoModelMethodTests(TenantTestCase):
     def setUp(self):
         self.maxDiff = None

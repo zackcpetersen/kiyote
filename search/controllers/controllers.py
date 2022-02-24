@@ -2,6 +2,7 @@ import copy
 import datetime
 import pytz
 
+from django.conf import settings
 from django.db.models import Q
 
 from buyers import constants as buyer_constants
@@ -23,10 +24,10 @@ from integrations.models import LeadHoopIntegrationSearch, LeadCurrentIntegratio
 
 
 class SearchController:
-    def __init__(self, vertical_form, use_db=False, use_elastic=True):
+    def __init__(self, vertical_form, use_db=False):
         self.vertical_form = vertical_form
         self.use_db = use_db
-        self.use_elastic = use_elastic
+        self.use_elastic = settings.USE_ELASTIC
         self.parent_search = None
         self.internal_search = None
         self.internal_offers = None

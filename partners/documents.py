@@ -33,7 +33,7 @@ class ChannelDocument(Document):
         return super(ChannelDocument, self).get_queryset()
 
     def get_instances_from_related(self, related_instance):
-        """If related_models is set, define how to retrieve the Car instance(s) from the related model.
+        """If related_models is set, define how to retrieve the Channel instance(s) from the related model.
         The related_models option should be used with caution because it can lead in the index
         to the updating of a lot of items.
         """
