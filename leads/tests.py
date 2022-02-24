@@ -18,6 +18,7 @@ from contracts.models import ContractRelation, Vertical
 from deliveries import constants as delivery_constants
 from deliveries.models import BuyerDelivery, IntegrationDelivery, BaseDelivery
 from forms import models as form_models
+from geos.models import Geo
 from integrations.models import ApiIntegrationContract, LeadHoopIntegrationSearch, LeadHoopApiIntegration
 from leads.controllers import LeadCreationController, LeadStageController
 from leads import constants as lead_constants
@@ -132,7 +133,8 @@ class LeadTests(TenantTestCase):
 
         self.lead = Lead.objects.create(
             campaign=self.campaign, offer=self.offer, data={'fusion_file_id': '10',
-                'submit_data': {'email': 'test@gmail.com'}, 'lead_data': {'phone': 8011231234}})
+                                                            'submit_data': {'email': 'test@gmail.com'},
+                                                            'lead_data': {'phone': 8011231234}})
         self.lead_secondary = Lead.objects.create(
             campaign=self.campaign, offer=self.offer, data={
                 'submit_data': {'email': 'integration@contract.com'},
@@ -141,6 +143,128 @@ class LeadTests(TenantTestCase):
         )
 
         self.location_84102 = Location.objects.create(name='84102', code='84102', scope=SCOPE_POSTAL_CODE)
+
+        # Channel Stage Test Setup
+        self.channel_buyer = BuyerContract.objects.create(client=self.client,
+                                                          name='Descendant Channel Buyer',
+                                                          vertical=self.vertical,
+                                                          parent=self.buyer_contract, )
+        self.channel_offer_contract = OfferContract.objects.create(client=self.client,
+                                                                   name='Descendant Channel Offer Contract',
+                                                                   parent=self.channel_buyer,
+                                                                   offer_data={'product_id': self.product.id})
+        self.channel_offer = Offer.objects.get(name=self.channel_offer_contract.name)
+
+        self.channel_lead = Lead.objects.create(
+            campaign=self.campaign, offer=self.channel_offer, sold_at=datetime.now(tz=pytz.UTC)
+        )
+
+        # Geo Stage Test Setup
+        test_geo = Geo.objects.create()
+        test_geo.locations.add(self.location_84102)
+
+        self.geo_buyer = BuyerContract.objects.create(client=self.client,
+                                                      name='Descendant Geo Buyer',
+                                                      vertical=self.vertical,
+                                                      parent=self.buyer_contract,
+                                                      geo=test_geo)
+        self.geo_offer_contract = OfferContract.objects.create(client=self.client,
+                                                               name='Descendant Geo Offer Contract',
+                                                               parent=self.geo_buyer,
+                                                               offer_data={'product_id': self.product.id})
+        self.geo_offer = Offer.objects.get(name=self.geo_offer_contract.name)
+
+        self.geo_lead = Lead.objects.create(
+            campaign=self.campaign, offer=self.geo_offer, data={
+                'lead_data': {'postal_code': '84202'}
+            },
+            sold_at=datetime.now(tz=pytz.UTC)
+        )
+        # Buyer Group Stage Setup
+        self.buyer_group = BuyerGroup.objects.create(name='BuyerGroup')
+        self.group_buyer = BuyerContract.objects.create(client=self.client,
+                                                        name='Descendant Buyer Group Contract',
+                                                        vertical=self.vertical, parent=self.buyer_contract,
+                                                        buyer_group=self.buyer_group)
+        self.group_offer_contract = OfferContract.objects.create(client=self.client,
+                                                                 name='Descendant Group Offer Contract',
+                                                                 parent=self.group_buyer,
+                                                                 offer_data={'product_id': self.product.id})
+        self.group_offer = Offer.objects.get(name=self.group_offer_contract.name)
+        self.group_lead = Lead.objects.create(campaign=self.campaign, offer=self.group_offer,
+                                              sold_at=datetime.now(tz=pytz.UTC), data={
+                'lead_data': {'email': 'inbuyergroup@gmail.com'}
+            })
+
+        # Caps Stage Test setup
+        self.caps_buyer = BuyerContract.objects.create(client=self.client, name='Descendant Caps Buyer',
+                                                       vertical=self.vertical,
+                                                       parent=self.buyer_contract, buyer_group=self.buyer_group)
+        self.caps_offer_contract = OfferContract.objects.create(client=self.client,
+                                                                name='Descendant Caps Offer Contract',
+                                                                parent=self.caps_buyer,
+                                                                offer_data={'product_id': self.product.id})
+        self.caps_offer = Offer.objects.get(name=self.caps_offer_contract.name)
+        self.caps_lead = Lead.objects.create(campaign=self.campaign, offer=self.caps_offer,
+                                             sold_at=datetime.now(tz=pytz.UTC), data={
+                'lead_data': {'email': 'inbuyergroup@gmail.com'}
+            })
+
+        self.caps_monthcap = MonthCap.objects.create(parent=self.caps_buyer.caps, date=datetime.now(tz=pytz.UTC),
+                                                     limit=1)
+        # Forms Stage Test Setup
+        self.forms_buyer = BuyerContract.objects.create(client=self.client, name='Descendant Forms Buyer',
+                                                        vertical=self.vertical, parent=self.buyer_contract)
+        self.forms_offer_contract = OfferContract.objects.create(client=self.client,
+                                                                 name='Descendant Forms Offer Contract',
+                                                                 parent=self.forms_buyer,
+                                                                 offer_data={'product_id': self.product.id})
+        self.forms_offer = Offer.objects.get(name=self.forms_offer_contract.name)
+        self.forms_lead = Lead.objects.create(campaign=self.campaign, offer=self.forms_offer,
+                                              sold_at=datetime.now(tz=pytz.UTC), data={
+                'lead_data': {
+                    'succeed': False,
+                    'weighted_guy': '4'
+                }
+            })
+        base_boolean_field = form_models.BaseBooleanField.objects.create(
+            name='should_fail',
+            type='Checkbox',
+            label='Should Fail',
+            required=True
+        )
+        form_models.BooleanField.objects.create(
+            form=self.forms_buyer.form,
+            base_field=base_boolean_field,
+            mapping='succeed',
+            required=True
+        )
+        base_option_field = form_models.BaseOptionField.objects.create(
+            type='select',
+            name='weighted_guy',
+            label='Weight Guy',
+        )
+        base_option = form_models.BaseOption.objects.create(
+            field=base_option_field,
+            label='base option',
+            value='4',
+            score=30
+        )
+        option_field = form_models.OptionField.objects.create(
+            form=self.forms_buyer.form,
+            base_field=base_option_field,
+            mapping='weighted_guy',
+            weight=1
+        )
+        form_models.Option.objects.create(
+            field=option_field,
+            base_option=base_option,
+            score=30,
+            mapping='weighted_guy'
+        )
+
+        self.forms_buyer.minimum_score = 50
+        self.forms_buyer.save()
 
         self.user = User.objects.create_user(email='caps-test@gmail.com',
                                              first_name='zack',
@@ -395,6 +519,98 @@ class LeadTests(TenantTestCase):
         self.assertEqual(float(new_lead.revenue), float(Decimal(9.98)))
         self.assertEqual(float(new_lead.margin), float(Decimal(7.48)))
         self.assertEqual(float(new_lead.payout), float(Decimal(2.5)))
+
+    def test_geos_stage(self):
+        stage = GeoStage()
+
+        success, transaction = self.run_stage(stage, self.geo_lead.pk)
+
+        self.assertFalse(success)
+        # Update geo to pass stage
+        self.geo_lead.data['lead_data']['postal_code'] = '84102'
+        self.geo_lead.save()
+
+        success, transaction = self.run_stage(stage, self.geo_lead.pk)
+        self.assertTrue(success)
+
+    def test_channel_stage(self):
+        stage = ChannelStage()
+
+        success, transaction = self.run_stage(stage, self.channel_lead.pk)
+
+        self.assertFalse(success)
+        # add channel to pass stage
+        self.channel_buyer.channels.add(self.channel)
+        self.partner_contract.channel = self.channel
+        self.partner_contract.save()
+
+        success, transaction = self.run_stage(stage, self.channel_lead.pk)
+        self.assertTrue(success)
+
+    def test_suppressions_stage(self):
+        stage = SuppressionStage()
+
+        self.contract_relation.suppressed = True
+        self.contract_relation.save()
+
+        success, transaction = self.run_stage(stage, self.lead.pk)
+        self.assertFalse(success)
+
+        self.contract_relation.suppressed = False
+        self.contract_relation.save()
+
+        success, transaction = self.run_stage(stage, self.lead.pk)
+        self.assertTrue(success)
+
+    def test_caps_stage(self):
+        stage = CapStage()
+
+        success, transaction = self.run_stage(stage, self.caps_lead.pk)
+        self.assertFalse(success)
+
+        self.caps_monthcap.limit = 2
+        self.caps_monthcap.save()
+        success, transaction = self.run_stage(stage, self.caps_lead.pk)
+        self.assertTrue(success)
+
+    def test_buyer_group_stage(self):
+        stage = BuyerGroupStage()
+
+        success, transaction = self.run_stage(stage, self.group_lead.pk)
+        self.assertFalse(success)
+
+        self.group_buyer.buyer_group = None
+        self.group_buyer.save()
+
+        success, transaction = self.run_stage(stage, self.group_lead.pk)
+        self.assertTrue(success)
+
+    def test_forms_stage(self):
+        stage = FormStage()
+
+        success, transaction = self.run_stage(stage, self.forms_lead.pk)
+        self.assertFalse(success)
+
+        self.forms_lead.data = {'lead_data': {'succeed': True}}
+        self.forms_lead.save()
+
+        success, transaction = self.run_stage(stage, self.forms_lead.pk)
+        self.assertTrue(success)
+
+    def test_score_stage(self):
+        stage = ScoringStage()
+
+        success, transaction = self.run_stage(stage, self.forms_lead.pk)
+        self.assertFalse(success)
+
+        self.forms_buyer.minimum_score = 20
+        self.forms_buyer.save()
+
+        success, transaction = self.run_stage(stage, self.forms_lead.pk)
+        self.assertTrue(success)
+
+    def test_pingback_stage(self):
+        pass
 
     def test_transaction_reason_mapping(self):
         # create reason
@@ -969,3 +1185,12 @@ class LeadTests(TenantTestCase):
         self.assertEqual(current_user_response.json().get('organization').get('fusion_slug'), 'testing-slug')
         leads_response = self.c.get('/api/leads/{}/'.format(self.lead.pk), content_type="application/json")
         self.assertEqual(leads_response.json().get('fusion_url'), 'fusion.neutroninteractive.com/testing-slug/files/10')
+
+    @staticmethod
+    def run_stage(stage, lead_pk):
+        group_uuid = str(uuid.uuid4())
+        DeliveryTransaction.objects.create(
+            type=lead_constants.TRANSACTION_DELIVERIES,
+            status=lead_constants.TRANSACTION_STATUS_SUCCESS,
+            group_uuid=group_uuid)
+        return stage.process(lead_pk, group_uuid)
