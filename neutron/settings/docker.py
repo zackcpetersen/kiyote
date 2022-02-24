@@ -1,5 +1,7 @@
 from django.core.exceptions import ImproperlyConfigured
 
+import requests
+
 from neutron.settings.base import *
 
 
