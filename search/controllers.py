@@ -319,8 +319,7 @@ class SiftController:
         capped_contracts = []
         for contract in contracts:
             contract_is_capped, capped_exceptions = contract.is_capped()
-            is_form_valid, forms_exceptions = contract.search_form_is_valid(
-                self.form_data, check_ancestors=False)
+            is_form_valid, forms_exceptions = contract.search_form_is_valid(self.form_data)
             if contract_is_capped or not is_form_valid:
                 capped_contracts.append(contract.id)
         return contracts.exclude(id__in=capped_contracts)
