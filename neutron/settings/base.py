@@ -49,7 +49,7 @@ TYPEFORM_EMAIL_RECIPIENTS = ['felicia@neutroninteractive.com',
                              'kevin@neutroninteractive.com']
 
 # .neutroninteractive.com will match all subdomains of neutroninteractive.com
-ALLOWED_HOSTS = ['127.0.0.1, localhost, .neutroninteractive.com, .aws.nihosts.net']
+ALLOWED_HOSTS = ['127.0.0.1', 'localhost', '0.0.0.0', '.neutroninteractive.com', '.aws.nihosts.net']
 
 # Django Tenants Database Settings
 
