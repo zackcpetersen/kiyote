@@ -152,7 +152,7 @@ class PortalSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Portal
-        fields = ['name', 'base_url', 'url']
+        fields = ['name', 'base_url', 'url', 'id']
 
     def get_url(self, portal):
         if hasattr(portal, 'offer_id'):
