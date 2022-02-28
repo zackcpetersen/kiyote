@@ -134,8 +134,10 @@ class LeadTests(TenantTestCase):
         self.offer = Offer.objects.get(name=self.offer_contract.name)
 
         self.lead = Lead.objects.create(
-            campaign=self.campaign, offer=self.offer, data={'fusion_file_id': '10',
-                'submit_data': {'email': 'test@gmail.com'}, 'lead_data': {'phone': 8011231234}})
+            campaign=self.campaign, offer=self.offer, data={
+                'fusion_file_id': '10',
+                'submit_data': {'email': 'test@gmail.com', 'phone': 8011231234},
+                'lead_data': {'email': 'test@gmail.com', 'phone': 8011231234}})
         self.lead_secondary = Lead.objects.create(
             campaign=self.campaign, offer=self.offer, data={
                 'submit_data': {'email': 'integration@contract.com'},
