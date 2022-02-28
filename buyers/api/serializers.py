@@ -70,6 +70,9 @@ class BuyerContractBaseSerializer(serializers.ModelSerializer):
     children = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
     offer_contracts = serializers.SerializerMethodField()
     inherited_minimum_score = serializers.ReadOnlyField()
+    ancestor_buyer_group = BuyerContractGroupSerializer(read_only=True)
+    descendant_buyer_groups = BuyerContractGroupSerializer(many=True,
+                                                           read_only=True)
 
     class Meta:
         model = BuyerContract
@@ -83,9 +86,6 @@ class BuyerContractSerializer(BuyerContractBaseSerializer):
     form = FormSerializer(read_only=True)
     client_data = serializers.SerializerMethodField()
     deliveries = BuyerDeliverySerializer(many=True, read_only=True)
-    ancestor_buyer_group = BuyerContractGroupSerializer(read_only=True)
-    descendant_buyer_groups = BuyerContractGroupSerializer(many=True,
-                                                           read_only=True)
     inherited_tags = TagSerializer(read_only=True, many=True)
     inherited_channels = serializers.SerializerMethodField()
     ancestors = serializers.SerializerMethodField()
