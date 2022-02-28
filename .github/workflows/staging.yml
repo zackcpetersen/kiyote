@@ -1,4 +1,4 @@
-name: Test ProtonV2, Build & Push Images to ESC, Deploy To ECS
+name: STAGING - Test ProtonV2, Build & Push Images to ESC, Deploy To ECS
 
 on:
   push:
@@ -168,7 +168,7 @@ jobs:
         uses: aws-actions/amazon-ecs-deploy-task-definition@v1
         with:
           task-definition: ${{ steps.task-def-api.outputs.task-definition }}
-          service: protonv2_staging
+          service: protonv2_api_staging
           cluster: staging-neutron
           wait-for-service-stability: true
 

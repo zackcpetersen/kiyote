@@ -1,0 +1,85 @@
+name: PRODUCTION - Deploy To ECS
+
+on:
+  release:
+    branches: [ master ]
+  workflow_dispatch:
+    # this allows the workflow to be run manually
+    inputs:
+      logLevel:
+        description: 'Log level'
+        required: true
+        default: 'warning'
+        type: choice
+        options:
+        - info
+        - warning
+        - debug
+
+jobs:
+  deploy:
+    name: Build Images to ECR & Deploy to ECS
+    runs-on: ubuntu-latest
+
+    steps:
+#      - name: Checkout
+#        uses: actions/checkout@v2
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v1
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-west-2
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v1
+
+      - name: PRODUCTION/API - Fill New Image ID for Task Definition
+        id: task-def-api
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: docker/prod/aws/production/task-definition-protonv2_api.json
+          container-name: protonv2_api
+          image: 879326016709.dkr.ecr.us-west-2.amazonaws.com/protonv2:latest
+
+      - name: PRODUCTION/WORKER - Fill New Image ID for Task Definition
+        id: task-def-worker
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: docker/prod/aws/production/task-definition-protonv2_worker.json
+          container-name: protonv2_worker
+          image: 879326016709.dkr.ecr.us-west-2.amazonaws.com/protonv2_worker:latest
+
+      - name: PRODUCTION/FLOWER - Fill New Image ID for Task Definition
+        id: task-def-flower
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: docker/prod/aws/production/task-definition-protonv2_flower.json
+          container-name: protonv2_flower
+          image: 879326016709.dkr.ecr.us-west-2.amazonaws.com/protonv2_flower:latest
+
+      - name: API - Deploy Amazon ECS Task Definition
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v1
+        with:
+          task-definition: ${{ steps.task-def-api.outputs.task-definition }}
+          service: protonv2_api
+          cluster: production-neutron
+          wait-for-service-stability: true
+
+      - name: WORKER - Deploy Amazon ECS Task Definition
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v1
+        with:
+          task-definition: ${{ steps.task-def-worker.outputs.task-definition }}
+          service: protonv2_worker
+          cluster: production-neutron
+          wait-for-service-stability: true
+
+      - name: FLOWER - Deploy Amazon ECS Task Definition
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v1
+        with:
+          task-definition: ${{ steps.task-def-flower.outputs.task-definition }}
+          service: protonv2_flower
+          cluster: production-neutron
+          wait-for-service-stability: true
