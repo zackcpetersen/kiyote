@@ -35,6 +35,8 @@ CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
 
 USE_ELASTIC = False
 
+CORS_ALLOW_ALL_ORIGINS = True
+
 # Email Settings
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
