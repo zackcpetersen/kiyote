@@ -46,20 +46,20 @@ class IntegrationRelatedSerializer(serializers.Serializer):
 class ApiIntegrationContractBaseSerializer(serializers.ModelSerializer):
     caps = CapsSerializer(read_only=True)
     apiintegration = IntegrationRelatedSerializer(read_only=True)
+    client_data = serializers.SerializerMethodField()
 
     class Meta:
         model = integration_models.ApiIntegrationContract
         exclude = ['lft', 'rght', 'tree_id', 'level', 'parent']
 
+    def get_client_data(self, integration_contract):
+        return IntegrationIdNameSlugSerializer(integration_contract.client).data
+
 
 class ApiIntegrationContractSerializer(ApiIntegrationContractBaseSerializer):
     form = FormSerializer(read_only=True)
-    client_data = serializers.SerializerMethodField()
     inherited_tags = TagSerializer(many=True, read_only=True)
     inherited_notes = serializers.ReadOnlyField()
-
-    def get_client_data(self, integration_contract):
-        return IntegrationIdNameSlugSerializer(integration_contract.client).data
 
 
 class IntegrationSearchSerializer(serializers.ModelSerializer):

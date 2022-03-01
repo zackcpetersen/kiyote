@@ -1,4 +1,4 @@
-mock_response = {'Data': 'Mock Delivery Successfully Delivered', 'Success': True}
+mock_response = {'data': 'Mock Delivery Successfully Delivered', 'success': True, 'testing': False}
 mock_request = 'Mock deliveries do not have requests'
 
 response = {

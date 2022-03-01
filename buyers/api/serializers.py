@@ -32,6 +32,7 @@ class OfferContractBaseSerializer(serializers.ModelSerializer):
     offer_urls = serializers.SerializerMethodField()
     inherited_minimum_score = serializers.ReadOnlyField()
     inherited_notes = serializers.ReadOnlyField()
+    inherited_tags = TagSerializer(read_only=True, many=True)
 
     class Meta:
         model = OfferContract

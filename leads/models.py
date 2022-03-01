@@ -196,10 +196,10 @@ class Lead(DeletionProtectionMixin, models.Model):
         self.save()
 
     def check_test_email(self):
-        submit_data = self.data.get('submit_data')
-        if submit_data and submit_data.get('email'):
-            if any(test_email in submit_data.get('email') for test_email in leads_constants.TEST_EMAIL_STRINGS):
-                return True, leads_exceptions.LeadEmailIsTestException(submit_data.get('email'))
+        lead_data = self.data.get('lead_data')
+        if lead_data and lead_data.get('email'):
+            if any(test_email in lead_data.get('email') for test_email in leads_constants.TEST_EMAIL_STRINGS):
+                return True, leads_exceptions.LeadEmailIsTestException(lead_data.get('email'))
         return False, []
 
 
@@ -289,6 +289,11 @@ class DeliveryTransaction(Transaction):
     integration_delivery = models.ForeignKey(IntegrationDelivery, on_delete=models.SET_NULL, blank=True, null=True)
     message = models.CharField(max_length=2054, blank=True, null=True)
 
+    @property
+    def mapping_id(self):
+        if self.lead.reason:
+            return self.lead.reason.reasonmapping_set.last().pk
+
 
 class RevenueTransaction(Transaction):
     response = models.JSONField(null=True, blank=True)
@@ -318,10 +323,10 @@ class ReasonMapping(DeletionProtectionMixin, models.Model):
             return regex_builder
         return None
 
-    def get_reason(self, reason):
+    def get_reason(self, response):
         if self.combined_regex:
-            escaped_reason = str(reason)
-            match = re.search(self.combined_regex, escaped_reason)
+            escaped_response = str(response)
+            match = re.search(self.combined_regex, escaped_response)
             if match:
                 return self.reason, match.group()
         return None, ()
@@ -349,7 +354,7 @@ class Reason(DeletionProtectionMixin, models.Model):
 class RegexPiece(models.Model):
     regex_type = models.CharField(choices=leads_constants.REGEX_GENERATOR_VALUES, max_length=255)
     regex_pattern = models.CharField(max_length=255)
-    reason_mapping = models.ForeignKey('leads.ReasonMapping', on_delete=models.PROTECT, related_name="regex_pieces")
+    reason_mapping = models.ForeignKey('leads.ReasonMapping', on_delete=models.CASCADE, related_name="regex_pieces")
     order = models.IntegerField()
 
     class Meta:
