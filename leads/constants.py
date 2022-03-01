@@ -125,4 +125,4 @@ TEST_EMAIL_STRINGS = [
     '@test'
 ]
 
-FUSION_URL = 'fusion.neutroninteractive.com'
+FUSION_URL = 'https://fusion.neutroninteractive.com'

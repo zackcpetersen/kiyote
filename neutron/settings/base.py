@@ -48,7 +48,8 @@ TYPEFORM_EMAIL_RECIPIENTS = ['felicia@neutroninteractive.com',
                              'adamf@neutroninteractive.com',
                              'kevin@neutroninteractive.com']
 
-ALLOWED_HOSTS = ['*']
+# .neutroninteractive.com will match all subdomains of neutroninteractive.com
+ALLOWED_HOSTS = ['127.0.0.1', 'localhost', '0.0.0.0', '.neutroninteractive.com', '.aws.nihosts.net']
 
 # Django Tenants Database Settings
 
@@ -129,6 +130,10 @@ DEFAULT_PARSER_CLASSES = [
     'rest_framework.parsers.MultiPartParser'
 ]
 
+CORS_ALLOWED_ORIGIN_REGEXES = ['http://localhost:8080',
+                               'http://0.0.0.0:8080',
+                               r'^https://\w+\.neutroninteractive.com$',
+                               r'^https://\w+\.aws.nihosts.net']
 CORS_ORIGIN_ALLOW_ALL = True
 
 ROOT_URLCONF = 'neutron.urls'
