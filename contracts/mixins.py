@@ -186,13 +186,14 @@ class InheritedFieldsMixin:
         form_field_pks = contract.get_ancestors(include_self=True).values_list('form__fields__pk', flat=True)
         inherited_fields = Field.objects.filter(pk__in=form_field_pks)
         if 'Buyer' in class_name:
-            inherited_fields = inherited_fields.order_by('form__buyercontract__level', 'order')
+            inherited_fields = inherited_fields
         elif 'Partner' in class_name:
-            inherited_fields = inherited_fields.order_by('form__partnercontract__level', 'order')
+            inherited_fields = inherited_fields
         elif 'Offer' in class_name and self.form.fields.exists():
-            inherited_fields |= self.form.fields.all().order_by('order')
-        return inherited_fields.select_related(
-            'textfield__base_field', 'optionfield__base_field', 'hiddenfield__base_field', 'booleanfield__base_field'
+            inherited_fields |= self.form.fields.all()
+        return inherited_fields.order_by('order').select_related(
+            'textfield__base_field', 'optionfield__base_field',
+            'hiddenfield__base_field', 'booleanfield__base_field'
         ).prefetch_related('optionfield__options', 'optionfield__options__base_option')
 
 
