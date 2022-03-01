@@ -317,6 +317,7 @@ class SearchAPISerializer(serializers.Serializer):
         vendable_offer_list = results.get('offers')
         external_offers = []
         brand_list = []
+        internal_offers = [offer for offer in vendable_offer_list if isinstance(offer, Offer)]
         for offer in vendable_offer_list:
             # Internal offers need formatted
             if isinstance(offer, Offer):
@@ -333,9 +334,9 @@ class SearchAPISerializer(serializers.Serializer):
                             **dict(SearchProductGroupRelatedSerializer(product_group).data),
                             # product data - unique based on product_group and vendable_offer_list
                             'products': self.format_offers(product_group.product_set.filter(
-                                offer__in=vendable_offer_list).distinct(), vendable_offers=vendable_offer_list)
+                                offer__in=internal_offers).distinct(), vendable_offers=vendable_offer_list)
                         } for product_group in brand.productgroup_set.filter(
-                            product__offer__in=vendable_offer_list, brand=brand).distinct()
+                            product__offer__in=internal_offers, brand=brand).distinct()
                         ],
                         # form data - labeled as `custom_questions`.
                         # all vendable offer form fields (including inherited) within a brand's
@@ -343,7 +344,7 @@ class SearchAPISerializer(serializers.Serializer):
                         # only one of each field cloned from any base field will be added (no duplicate fields)
                         **dict(SearchFormRelatedSerializer(Form.objects.filter(
                             pk__in=brand.productgroup_set.filter(
-                                product__offer__in=vendable_offer_list, brand=brand
+                                product__offer__in=internal_offers, brand=brand
                             ).distinct().values_list('product__offer__contract__form__pk', flat=True)),
                             lead_data=self.lead_data).data),
                         'tags': list(offer.contract.inherited_tags.values_list('name', flat=True))
