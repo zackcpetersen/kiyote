@@ -132,8 +132,8 @@ DEFAULT_PARSER_CLASSES = [
 
 CORS_ALLOWED_ORIGIN_REGEXES = ['http://localhost:8080',
                                'http://0.0.0.0:8080',
-                               r'^https?://\w+\.neutroninteractive.com$',
-                               r'^https?://\w+\.aws.nihosts.net']
+                               r'^https?:\/\/[a-zA-Z0-9\-\_]+\.neutroninteractive.com$',
+                               r'^https?:\/\/[a-zA-Z0-9\-\_]+\.aws.nihosts.net']
 
 ROOT_URLCONF = 'neutron.urls'
 
