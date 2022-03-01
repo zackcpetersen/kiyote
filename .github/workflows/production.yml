@@ -2,6 +2,7 @@ name: PRODUCTION - Deploy To ECS
 
 on:
   release:
+    types: [ published ]
     branches: [ master ]
   workflow_dispatch:
     # this allows the workflow to be run manually
@@ -22,6 +23,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Checkout
+        uses: actions/checkout@v2
+
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v1
         with:
