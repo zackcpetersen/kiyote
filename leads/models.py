@@ -292,7 +292,7 @@ class DeliveryTransaction(Transaction):
     @property
     def mapping_id(self):
         if self.lead.reason:
-            if self.lead.reason.reasonmapping_set:
+            if self.lead.reason.reasonmapping_set.exists():
                 return self.lead.reason.reasonmapping_set.last().pk
 
 
