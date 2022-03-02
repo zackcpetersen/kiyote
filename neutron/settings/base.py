@@ -34,11 +34,7 @@ ENV = ENV_DEVELOPMENT
 ADMINS = [
     ('Zack', 'zack@neutroninteractive.com'),
     ('Kevin', 'kevin@neutroninteractive.com'),
-    ('Emily', 'emily@neutroninteractive.com'),
-    ('Mickey', 'mickey@neutroninteractive.com'),
-    ('Felicia', 'felicia@neutroninteractive.com'),
-    ('Ryan', 'ryank@neutroninteractive.com'),
-    ('Adam', 'adamf@neutroninteractive.com'),
+    ('Felicia', 'felicia@neutroninteractive.com')
 ]
 SERVER_EMAIL = 'dev@neutroninteractive.com'
 
