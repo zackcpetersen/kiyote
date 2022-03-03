@@ -1,4 +1,4 @@
-name: Test ProtonV2, Build & Push Images to ESC, Deploy To ECS
+name: STAGING - Test ProtonV2, Build & Push Images to ESC, Deploy To ECS
 
 on:
   push:
@@ -53,8 +53,6 @@ jobs:
           # all below env variables are required with docker.py
           DEBUG: 'False'
           ENV: 'development'
-          DJANGO_ALLOWED_HOSTS: 'localhost 127.0.0.1 0.0.0.0 [::1]'
-          CORS_ORIGIN_WHITELIST: 'http://localhost:8000 http://0.0.0.0:8000 http://127.0.0.1:8000'
           CORS_ORIGIN_ALLOW_ALL: 'True'
           CELERY_TASK_ALWAYS_EAGER: 'False'
           USE_ELASTIC: 'False'
@@ -146,7 +144,7 @@ jobs:
         id: task-def-api
         uses: aws-actions/amazon-ecs-render-task-definition@v1
         with:
-          task-definition: docker/prod/aws/task-definition-protonv2_api_staging.json
+          task-definition: docker/prod/aws/staging/task-definition-protonv2_api_staging.json
           container-name: protonv2_api
           image: ${{ steps.build-image-api.outputs.image }}
 
@@ -154,7 +152,7 @@ jobs:
         id: task-def-worker
         uses: aws-actions/amazon-ecs-render-task-definition@v1
         with:
-          task-definition: docker/prod/aws/task-definition-protonv2_worker_staging.json
+          task-definition: docker/prod/aws/staging/task-definition-protonv2_worker_staging.json
           container-name: protonv2_worker
           image: ${{ steps.build-image-worker.outputs.image }}
 
@@ -162,7 +160,7 @@ jobs:
         id: task-def-flower
         uses: aws-actions/amazon-ecs-render-task-definition@v1
         with:
-          task-definition: docker/prod/aws/task-definition-protonv2_flower_staging.json
+          task-definition: docker/prod/aws/staging/task-definition-protonv2_flower_staging.json
           container-name: protonv2_flower
           image: ${{ steps.build-image-flower.outputs.image }}
 
@@ -170,8 +168,8 @@ jobs:
         uses: aws-actions/amazon-ecs-deploy-task-definition@v1
         with:
           task-definition: ${{ steps.task-def-api.outputs.task-definition }}
-          service: protonv2_staging
-          cluster: neutron-docker
+          service: protonv2_api_staging
+          cluster: staging-neutron
           wait-for-service-stability: true
 
       - name: WORKER - Deploy Amazon ECS Task Definition
@@ -179,7 +177,7 @@ jobs:
         with:
           task-definition: ${{ steps.task-def-worker.outputs.task-definition }}
           service: protonv2_worker_staging
-          cluster: neutron-docker
+          cluster: staging-neutron
           wait-for-service-stability: true
 
       - name: FLOWER - Deploy Amazon ECS Task Definition
@@ -187,5 +185,5 @@ jobs:
         with:
           task-definition: ${{ steps.task-def-flower.outputs.task-definition }}
           service: protonv2_flower_staging
-          cluster: neutron-docker
+          cluster: staging-neutron
           wait-for-service-stability: true

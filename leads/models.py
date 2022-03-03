@@ -196,10 +196,10 @@ class Lead(DeletionProtectionMixin, models.Model):
         self.save()
 
     def check_test_email(self):
-        submit_data = self.data.get('submit_data')
-        if submit_data and submit_data.get('email'):
-            if any(test_email in submit_data.get('email') for test_email in leads_constants.TEST_EMAIL_STRINGS):
-                return True, leads_exceptions.LeadEmailIsTestException(submit_data.get('email'))
+        lead_data = self.data.get('lead_data')
+        if lead_data and lead_data.get('email'):
+            if any(test_email in lead_data.get('email') for test_email in leads_constants.TEST_EMAIL_STRINGS):
+                return True, leads_exceptions.LeadEmailIsTestException(lead_data.get('email'))
         return False, []
 
 
@@ -292,7 +292,8 @@ class DeliveryTransaction(Transaction):
     @property
     def mapping_id(self):
         if self.lead.reason:
-            return self.lead.reason.reasonmapping_set.last().pk
+            if self.lead.reason.reasonmapping_set.exists():
+                return self.lead.reason.reasonmapping_set.last().pk
 
 
 class RevenueTransaction(Transaction):

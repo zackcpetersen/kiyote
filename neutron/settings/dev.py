@@ -11,11 +11,6 @@ MIDDLEWARE += [
     'debug_toolbar.middleware.DebugToolbarMiddleware'
 ]
 
-CORS_ORIGIN_WHITELIST = [
-    'http://localhost:8080',
-    'http://0.0.0.0:8080'
-]
-
 DATABASES = {
     'default': {
         'ENGINE': 'django_tenants.postgresql_backend',
@@ -39,6 +34,8 @@ CELERY_CACHE_BACKEND = 'django-cache'
 CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
 
 USE_ELASTIC = False
+
+CORS_ALLOW_ALL_ORIGINS = True
 
 # Email Settings
 EMAIL_HOST = 'smtp.gmail.com'
