@@ -126,6 +126,32 @@ DEFAULT_PARSER_CLASSES = [
     'rest_framework.parsers.MultiPartParser'
 ]
 
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'null': {
+            'class': 'logging.NullHandler',
+        },
+        'console': {
+            'class': 'logging.StreamHandler'
+        },
+    },
+    'loggers': {
+        'django.security.DisallowedHost': {
+            # Silence SuspiciousOperation.DisallowedHost exception ('Invalid
+            # HTTP_HOST' header messages). Set the handler to 'null' so we don't
+            # get those annoying emails.
+            'handlers': ['null'],
+            'propagate': False,
+        },
+        '': {
+            'handlers': ['console'],
+            'level': 'INFO',
+        },
+    },
+}
+
 CORS_ALLOWED_ORIGIN_REGEXES = ['http://localhost:8080',
                                'http://0.0.0.0:8080',
                                r'^https?:\/\/[a-zA-Z0-9\-\_]+\.neutroninteractive.com$',
