@@ -205,26 +205,12 @@ class InheritedInjectedFieldsMixin:
         Returns all inherited injected fields including self
         """
         contract, class_name = self.get_contract_type()
-        injected_field_pks = []
-        manager = self.assign_manager_for_contract_type(contract)
-        injected_field_pks.extend(manager.get_queryset_ancestors(manager.filter(pk=contract.pk), include_self=True).filter(
+        injected_field_pks = list(contract.get_ancestors(include_self=True).filter(
             form__injected_fields__isnull=False).values_list('form__injected_fields__pk', flat=True))
         if 'Offer' in class_name and self.form.injected_fields.exists():
             injected_field_pks.append(self.form.injected_fields.values_list('pk', flat=True))
         return InjectedField.objects.filter(pk__in=injected_field_pks)
 
-    def assign_manager_for_contract_type(self, contract):
-        if isinstance(contract, buyers.models.BuyerContract):
-            manager = buyers.models.BuyerContract.objects
-        elif isinstance(contract, buyers.models.offerContract):
-            manager = buyers.models.OfferContract.objects
-        elif isinstance(contract, partners.models.PartnerContract):
-            manager = partners.models.PartnerContract.objects
-        elif isinstance(contract, integrations.models.ApiIntegrationContract):
-            manager = integrations.models.ApiIntegrationContract.objects
-        else:
-            return 'Not a valid contract type.'
-        return manager
 
 class RplMixin(models.Model):
     rpl = models.DecimalField(max_digits=20, decimal_places=2, default=0.00)

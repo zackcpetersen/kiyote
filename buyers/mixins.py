@@ -215,9 +215,9 @@ class BuyerContractFormMixin(models.Model):
         return self.form_is_valid(data, 'generate_scrub_form')
 
     def form_is_valid(self, data, form_type):
-        for ancestor in self.get_ancestors(ascending=True, include_self=True):
+        for ancestor in self.get_ancestors(include_self=True):
             form = eval("ancestor.form." + form_type)(data)
-            if form.is_valid()==False:
+            if not form.is_valid():
                 return False, [buyer_exceptions.ContractFormException(
                     self, form.errors)]
         return True, []
@@ -338,23 +338,6 @@ class ContractGeosMixin(models.Model):
         if location_exists or not self.inherited_locations.exists():
             return True, []
         return False, [GeoLocationNotFoundException(self, location)]
-
-    # def check_geo_elastic_ancestors(self, location):
-    #     elastic = ElasticSearchWrapper()
-    #     vendability = []
-    #     exceptions = []
-    #
-    #     ancestors = self.get_ancestors(ascending=True, include_self=True)
-    #     for ancestor in ancestors:
-    #         loc_list = self.location_elastic_search(elastic, ancestor)
-    #         if location in loc_list or not ancestor.geo.locations.exists():
-    #             vendability.append(True)
-    #         else:
-    #             vendability.append(False)
-    #             exceptions.append(GeoLocationNotFoundException(
-    #                 ancestor, location))
-    #
-    #     return any(vendability), exceptions
 
     @staticmethod
     def location_elastic_search(elastic, contract):
