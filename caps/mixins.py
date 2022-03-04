@@ -50,7 +50,7 @@ class ContractCapsMixin(models.Model):
                 vendability.extend([ancestor_month_results, ancestor_day_results])
                 exceptions.extend(ancestor_month_exceptions + ancestor_day_exceptions)
 
-        return all(vendability), exceptions
+        return any(vendability), exceptions
 
     def month_cap_is_capped(self, date):
         try:
