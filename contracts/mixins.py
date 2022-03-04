@@ -11,8 +11,6 @@ from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
 from deliveries.models import BuyerDelivery, IntegrationDelivery
 from forms.models import Field, Form, InjectedField
-import integrations
-import partners
 
 # LEAVE IMPORTED TYPES EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
 from buyers.preprocessors import *
