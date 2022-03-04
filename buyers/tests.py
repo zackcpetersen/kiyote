@@ -573,23 +573,27 @@ class BuyerContractTests(TenantTestCase):
             name='phone1', label='Phone 1', type='text')
         # create duplicate text field
         text_field = TextField.objects.create(
-            form=self.buyer_contract.form, label='Phone', mapping='phone1', order=0, base_field=base_field)
-        self.buyer_contract.name = 'updated name'
-        self.buyer_contract.save()
+            form=self.buyer_contract_tertiary.form, label='Phone', mapping='phone1', order=0, base_field=base_field)
+        self.buyer_contract_tertiary.name = 'updated name'
+        self.buyer_contract_tertiary.parent = self.buyer_contract_secondary
+        self.buyer_contract_tertiary.save()
 
         # assert duplicate field exception gets raised
         with self.assertRaises(contract_exceptions.ContractDuplicateFieldException):
             TextField.objects.create(
-                form=self.buyer_contract.form, label='Phone', mapping='phone1', order=0, base_field=base_field)
+                form=self.buyer_contract_tertiary.form, label='Phone', mapping='phone1', order=0, base_field=base_field)
 
         # Create lead with phone number for search form is valid check
         lead = Lead.objects.create(campaign=self.campaign, offer=self.offer, data={'phone1': '4804206969'})
-        valid, exceptions = self.buyer_contract.search_form_is_valid(lead.data)
+        valid, exceptions = self.buyer_contract_tertiary.search_form_is_valid(lead.data)
         self.assertTrue(valid)
 
         # test scrub form is valid
         valid, exceptions = self.offer_contract.scrub_form_is_valid(lead.data)
         self.assertTrue(valid)
+
+        self.buyer_contract_tertiary.parent = None
+        self.buyer_contract_tertiary.save()
 
     def test_update_buyer_contract_status(self):
         # Assert that there are no archived contracts currently

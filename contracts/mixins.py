@@ -203,11 +203,8 @@ class InheritedInjectedFieldsMixin:
         Returns all inherited injected fields including self
         """
         contract, class_name = self.get_contract_type()
-        ancestors = contract.get_ancestors(include_self=True)
-        injected_field_pks = []
-        for ancestor in ancestors:
-            if ancestor.form.injected_fields.exists():
-                injected_field_pks.append(ancestor.form.injected_fields.values_list('pk', flat=True))
+        injected_field_pks = list(contract.get_ancestors(include_self=True).filter(
+            form__injected_fields__isnull=False).values_list('form__injected_fields__pk', flat=True))
         if 'Offer' in class_name and self.form.injected_fields.exists():
             injected_field_pks.append(self.form.injected_fields.values_list('pk', flat=True))
         return InjectedField.objects.filter(pk__in=injected_field_pks)
