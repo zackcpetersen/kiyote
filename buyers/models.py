@@ -184,7 +184,7 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin, Contract
             },
             {
                 'method': self.search_form_is_valid,
-                'args': [data, False],
+                'args': [data],
             },
         ]
 
@@ -277,7 +277,7 @@ class OfferContract(BuyerContractFormMixin, ContractSuppressionMixin, ContractGe
             },
             {
                 'method': self.search_form_is_valid,
-                'args': [data, False],
+                'args': [data],
             },
         ]
 

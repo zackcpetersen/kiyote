@@ -240,6 +240,7 @@ class ContractTests(TenantTestCase):
         self.schedule_buyer_contract_api = '/api/schedule-start/buyers/'
         self.schedule_partner_contract_api = '/api/schedule-start/partners/'
         self.offer_contract_url = '/api/offer-contracts/'
+        self.tag_url = '/api/tags/'
 
     def test_inherited_revenue_method(self):
         self.assertEqual(self.buyer_contract.revenue_method, self.delivery_main)
@@ -679,6 +680,9 @@ class ContractTests(TenantTestCase):
         for endpoint in [buyer_endpoint, partner_endpoint, integration_endpoint]:
             response = self.c.patch(endpoint, content_type="application/json", data=post_data)
             self.assertEqual(post_data.get("tags"), response.json().get("tags"))
+
+        # tag name case insensitive test
+        self.assertEqual(self.c.post('{}'.format(self.tag_url), {"name": "WHY ARE YOU RUNNING"}).status_code, 400)
 
         # tag unique name test
         with self.assertRaises(IntegrityError):

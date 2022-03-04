@@ -25,7 +25,7 @@ class ContractCapsMixin(models.Model):
 
     def is_capped(self, date=None):
 
-        date = datetime.datetime.now() if date is None else date
+        date = date or datetime.datetime.now()
         # Handles checking caps if instance is ContractRelation
         if self.__class__.__name__ == 'ContractRelation':
             return self.handle_contract_relation(date)
@@ -34,7 +34,8 @@ class ContractCapsMixin(models.Model):
         exceptions = []
 
         contract, class_name = self.get_contract_type()
-        ancestors = contract.get_ancestors(include_self=True).select_related('caps').prefetch_related('caps__monthcap_set', 'caps__daycap_set')
+        ancestors = contract.get_ancestors(include_self=True).select_related('caps').prefetch_related(
+            'caps__monthcap_set', 'caps__daycap_set')
 
         if class_name == 'OfferContract' and self.caps:
             month_results, month_exceptions = self.month_cap_is_capped(date=date)
@@ -49,7 +50,7 @@ class ContractCapsMixin(models.Model):
                 vendability.extend([ancestor_month_results, ancestor_day_results])
                 exceptions.extend(ancestor_month_exceptions + ancestor_day_exceptions)
 
-        return any(vendability), exceptions
+        return all(vendability), exceptions
 
     def month_cap_is_capped(self, date):
         try:
