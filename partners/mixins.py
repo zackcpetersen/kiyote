@@ -5,6 +5,8 @@ from django.dispatch import receiver
 
 from partners.exceptions import PartnerChannelNotAllowedException
 from partners.exceptions import PartnerContractIsSuppressedException
+from partners.preprocessors import *
+from partners.response_parsers import *
 
 
 @receiver(pre_save, sender='partners.PartnerContract')
@@ -25,23 +27,32 @@ class PartnerContractPingBackMixin(models.Model):
         null=True, blank=True,
         help_text='Fields available: [LEAD_ID, CAMPAIGN, '
                   'STATUS, PAYOUT, SUB_CAMPAIGN, SUB_CAMPAIGN_2]')
+    response_parser = models.CharField(max_length=255, blank=True, null=True, choices=PARTNER_RESPONSE_PARSERS)
+    preprocessor = models.CharField(max_length=255, blank=True, null=True,
+                                    choices=PARTNER_PREPROCESSORS)
 
     class Meta:
         abstract = True
 
     def ping_back(self, lead):
-        ping_back_data = {
-            'LEAD_ID': lead.pk,
-            'CAMPAIGN': lead.campaign.code,
-            'STATUS': 'successful' if lead.sold_at else 'failed',
-            'PAYOUT': lead.payout,
-            'SUB_CAMPAIGN': lead.lead_data.get('sub_campaign'),
-            'SUB_CAMPAIGN_2': lead.lead_data.get('sub_campaign_2')
-        }
+
+        if self.preprocessor:
+            ping_back_data = eval(self.preprocessor)().process(lead)
+        else:
+            ping_back_data = {
+                'LEAD_ID': lead.pk,
+                'CAMPAIGN': lead.campaign.code,
+                'STATUS': 'successful' if lead.sold_at else 'failed',
+                'PAYOUT': lead.payout,
+                'SUB_CAMPAIGN': lead.lead_data.get('sub_campaign'),
+                'SUB_CAMPAIGN_2': lead.lead_data.get('sub_campaign_2')
+            }
 
         if self.ping_back_url:
             formatted_url = self.ping_back_url.format(ping_back_data)
             response = requests.get(formatted_url)
+            if self.response_parser:
+                response = eval(self.response_parser)().parse(response)
             return True, response
         else:
             return False, []

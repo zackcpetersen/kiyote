@@ -178,7 +178,7 @@ class BuyerContractFormMixin(models.Model):
 
     @staticmethod
     def handle_single_vs_multi_select_field(option_field, user_options):
-        if option_field.multi_select:
+        if option_field.multi_select and isinstance(user_options, list):
             traversal = models.Q(base_option__value__in=user_options)
         else:
             traversal = models.Q(base_option__value=user_options)
@@ -200,7 +200,7 @@ class BuyerContractFormMixin(models.Model):
                     user_options = json.loads(data.get(base_field_name))
                 except (json.JSONDecodeError, TypeError):
                     user_options = data.get(base_field_name)
-                if user_options and isinstance(user_options, list):
+                if user_options:
                     field_score = self.handle_single_vs_multi_select_field(option_field, user_options)
                     form_score += (option_field.weight * field_score)
 

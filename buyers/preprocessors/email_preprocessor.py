@@ -1,4 +1,4 @@
-from buyers.preprocessors.base_preprocessor import BasePreprocessor
+from contracts.preprocessors.base_preprocessor import BasePreprocessor
 
 
 class EmailPreprocessor(BasePreprocessor):

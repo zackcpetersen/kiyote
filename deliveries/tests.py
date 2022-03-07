@@ -7,7 +7,7 @@ from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
-from buyers.constants import MOCK_PREPROCESSOR_RESPONSE
+from contracts.constants import MOCK_PREPROCESSOR_RESPONSE
 from buyers.models import BuyerContract, Offer, OfferContract
 from buyers.preprocessors import MockPreprocessor
 from buyers.response_parsers import MockResponseParser, Proton
