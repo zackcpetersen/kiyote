@@ -150,6 +150,10 @@ LOGGING = {
             'handlers': ['console'],
             'level': 'INFO',
         },
+        'elasticsearch': {
+            'handlers': ['console'],
+            'level': 'WARNING'
+        }
     },
 }
 
