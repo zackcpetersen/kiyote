@@ -10,7 +10,7 @@ ENV PYTHONDONTWRITEBYTECODE 1  # prevents Python from writing pyc files to disc
 ENV PYTHONUNBUFFERED 1  # prevents Python from buffering stdout and stderr
 
 # update pip
-RUN pip install --upgrade pip
+RUN /usr/local/bin/python -m pip install --upgrade pip
 # copy & install dev_reqs
 COPY ./dev_reqs.txt .
 # install dev_reqs.txt to container
