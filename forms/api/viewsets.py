@@ -150,6 +150,23 @@ class AdditionalFormContentDoubleOptInViewSet(viewsets.ModelViewSet):
     queryset = form_models.AdditionalFormContentDoubleOptIn.objects.all()
     serializer_class = form_serializers.AdditionalFormContentDoubleOptInSerializer
 
+    def list(self, request, *args, **kwargs):
+        """
+        Overriding this view to be able to pass a `default` param
+        and return only the default AdditionalFormContentDoubleOptIn
+        """
+        queryset = self.filter_queryset(self.get_queryset())
+        if request.GET.get('default'):
+            queryset = queryset.filter(default=True)
+
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(serializer.data)
+
 
 class CreateFormFields(views.APIView):
     permission_classes = [IsAdmin]

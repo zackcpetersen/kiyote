@@ -709,6 +709,7 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
         self.create_text_fields_url = '/api/create-text-fields/buyers/'
         self.create_option_fields_url = '/api/create-option-fields/buyers/'
         self.delete_fields_url = '/api/delete-fields/buyers/'
+        self.additional_form_content_double_opt_in_url = '/api/additional-form-content-double-opt-in/'
 
     def test_buyer_contract_form_field_add_delete(self):
         # Assert no form fields exist
@@ -1295,6 +1296,25 @@ class AddDeleteFormFieldsBulkTest(TenantTestCase):
                         "type": "checkbox"}
         boolean_response = self.c.put(boolean_url, boolean_data, content_type='application/json')
         self.base_boolean_field.refresh_from_db()
-        boolean_error_message = {"detail": "Name for BaseField {} cannot be changed since name_mutable is false."
-            .format(self.base_boolean_field.pk)}
+        boolean_error_message = {
+            "detail": "Name for BaseField {} cannot be changed since name_mutable is false.".format(
+                self.base_boolean_field.pk)
+        }
         self.assertEqual(boolean_response.json(), boolean_error_message)
+
+    def test_additional_form_content_double_opt_in_list_default(self):
+        """
+        Test to assert that when `default=True` gets passed to /api/additional-form-content-double-opt-in/
+        it will only return the default AdditionalFormContentDoubleOptIn
+        """
+
+        double_opt_in_content = form_models.AdditionalFormContentDoubleOptIn.objects.create(
+            additional_content_block='By checking the box...')
+        default_double_opt_in_content = form_models.AdditionalFormContentDoubleOptIn.objects.create(
+            additional_content_block='By checking the box...', default=True)
+
+        non_default_response = self.c.get(self.additional_form_content_double_opt_in_url)
+        self.assertEqual(len(non_default_response.json()), 2)
+
+        default_response = self.c.get(self.additional_form_content_double_opt_in_url, data={'default': True})
+        self.assertTrue(default_response.json()[0].get('default'))
