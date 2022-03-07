@@ -6,6 +6,7 @@ from partners.response_parsers.test_mock_response_parser import *
 PARTNER_RESPONSE_PARSERS = [
     (p.__name__, p.label()) for p in locals().values()
     if inspect.isclass(p) and p not in [BaseResponseParser,
-                                        BaseXMLResponseParser] and issubclass(p, BaseResponseParser)
+                                        BaseXMLResponseParser,
+                                        TestMockResponseParser] and issubclass(p, BaseResponseParser)
 ]
 PARTNER_RESPONSE_PARSERS.sort()
