@@ -62,15 +62,16 @@ class LeadCurrentController(BaseIntegrationController):
             data=json.dumps(self.fields),
             headers=self.api_integration.api_headers,
             timeout=self.api_integration.timeout)
-
         self.parse_request_body()
-        # self.parsed response gets overridden in `get_results()`
-        # saving to extra data here to be added to the model in search view
-        parsed_search_response = self.parse_response()
-        self.parsed_response = parsed_search_response
-        self.extra_data['search_response'] = parsed_search_response
-        self.get_results()
-        self.check_results()
+
+        if self.response:
+            # self.parsed response gets overridden in `get_results()`
+            # saving to extra data here to be added to the model in search view
+            parsed_search_response = self.parse_response()
+            self.parsed_response = parsed_search_response
+            self.extra_data['search_response'] = parsed_search_response
+            self.get_results()
+            self.check_results()
 
     def get_results(self):
         if self.parsed_response and isinstance(self.parsed_response, dict):

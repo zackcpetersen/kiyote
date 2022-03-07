@@ -34,11 +34,7 @@ ENV = ENV_DEVELOPMENT
 ADMINS = [
     ('Zack', 'zack@neutroninteractive.com'),
     ('Kevin', 'kevin@neutroninteractive.com'),
-    ('Emily', 'emily@neutroninteractive.com'),
-    ('Mickey', 'mickey@neutroninteractive.com'),
-    ('Felicia', 'felicia@neutroninteractive.com'),
-    ('Ryan', 'ryank@neutroninteractive.com'),
-    ('Adam', 'adamf@neutroninteractive.com'),
+    ('Felicia', 'felicia@neutroninteractive.com')
 ]
 SERVER_EMAIL = 'dev@neutroninteractive.com'
 
@@ -48,7 +44,8 @@ TYPEFORM_EMAIL_RECIPIENTS = ['felicia@neutroninteractive.com',
                              'adamf@neutroninteractive.com',
                              'kevin@neutroninteractive.com']
 
-ALLOWED_HOSTS = ['*']
+# .neutroninteractive.com will match all subdomains of neutroninteractive.com
+ALLOWED_HOSTS = ['127.0.0.1', 'localhost', '0.0.0.0', '.neutroninteractive.com', '.aws.nihosts.net']
 
 # Django Tenants Database Settings
 
@@ -130,7 +127,36 @@ DEFAULT_PARSER_CLASSES = [
     'rest_framework.parsers.MultiPartParser'
 ]
 
-CORS_ORIGIN_ALLOW_ALL = True
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'null': {
+            'class': 'logging.NullHandler',
+        },
+        'console': {
+            'class': 'logging.StreamHandler'
+        },
+    },
+    'loggers': {
+        'django.security.DisallowedHost': {
+            # Silence SuspiciousOperation.DisallowedHost exception ('Invalid
+            # HTTP_HOST' header messages). Set the handler to 'null' so we don't
+            # get those annoying emails.
+            'handlers': ['null'],
+            'propagate': False,
+        },
+        '': {
+            'handlers': ['console'],
+            'level': 'INFO',
+        },
+    },
+}
+
+CORS_ALLOWED_ORIGIN_REGEXES = ['http://localhost:8080',
+                               'http://0.0.0.0:8080',
+                               r'^https?:\/\/[a-zA-Z0-9\-\_]+\.neutroninteractive.com$',
+                               r'^https?:\/\/[a-zA-Z0-9\-\_]+\.aws.nihosts.net']
 
 ROOT_URLCONF = 'neutron.urls'
 

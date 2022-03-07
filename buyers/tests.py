@@ -574,23 +574,27 @@ class BuyerContractTests(TenantTestCase):
             name='phone1', label='Phone 1', type='text')
         # create duplicate text field
         text_field = TextField.objects.create(
-            form=self.buyer_contract.form, label='Phone', mapping='phone1', order=0, base_field=base_field)
-        self.buyer_contract.name = 'updated name'
-        self.buyer_contract.save()
+            form=self.buyer_contract_tertiary.form, label='Phone', mapping='phone1', order=0, base_field=base_field)
+        self.buyer_contract_tertiary.name = 'updated name'
+        self.buyer_contract_tertiary.parent = self.buyer_contract_secondary
+        self.buyer_contract_tertiary.save()
 
         # assert duplicate field exception gets raised
         with self.assertRaises(contract_exceptions.ContractDuplicateFieldException):
             TextField.objects.create(
-                form=self.buyer_contract.form, label='Phone', mapping='phone1', order=0, base_field=base_field)
+                form=self.buyer_contract_tertiary.form, label='Phone', mapping='phone1', order=0, base_field=base_field)
 
         # Create lead with phone number for search form is valid check
         lead = Lead.objects.create(campaign=self.campaign, offer=self.offer, data={'phone1': '4804206969'})
-        valid, exceptions = self.buyer_contract.search_form_is_valid(lead.data)
+        valid, exceptions = self.buyer_contract_tertiary.search_form_is_valid(lead.data)
         self.assertTrue(valid)
 
         # test scrub form is valid
         valid, exceptions = self.offer_contract.scrub_form_is_valid(lead.data)
         self.assertTrue(valid)
+
+        self.buyer_contract_tertiary.parent = None
+        self.buyer_contract_tertiary.save()
 
     def test_update_buyer_contract_status(self):
         # Assert that there are no archived contracts currently
@@ -812,8 +816,11 @@ class BuyerContractTests(TenantTestCase):
         # Check that offer_urls are returned correctly in OfferContractSerializer
         response = self.c.get('{}{}/'.format(self.offer_contract_url, self.offer_contract.id),
                               content_type='application/json')
-        offer_contract_expected_urls = [
-            {"name": portal_expected_name, "base_url": self.portal.base_url, "url": portal_expected_url}]
+        offer_contract_expected_urls = [{
+            "name": portal_expected_name,
+            "base_url": self.portal.base_url,
+            "url": portal_expected_url,
+            "id": self.portal.id}]
         self.assertEqual(response.json().get('offer_urls'), offer_contract_expected_urls)
 
     def update_contract_status(self, contract, status):
@@ -993,6 +1000,7 @@ class BuyerContractTests(TenantTestCase):
 
         buyer_contract_response = self.c.get(buyer_contract_url)
         product_response = self.c.get(product_url)
+        portal = Portal.objects.get(name='Nether Portal', base_url='https://minecraft.com/{offer_id}')
 
         buyer_product_expected_response = [
             {
@@ -1008,8 +1016,10 @@ class BuyerContractTests(TenantTestCase):
                     "name": offer_contract.parent.client.name,
                     "slug": offer_contract.parent.client.slug
                 },
-                "offer_urls": [{'name': 'Nether Portal', 'base_url': 'https://minecraft.com/{offer_id}',
-                                'url': 'https://minecraft.com/{}'.format(offer_contract.id)}],
+                "offer_urls": [{'name': portal.name,
+                                'base_url': portal.base_url,
+                                'url': portal.url(offer_contract.id),
+                                'id': portal.id}],
                 "inherited_minimum_score": 0,
                 "status": 'paused',
                 "activate_at": None,
