@@ -297,6 +297,11 @@ CELERY_RESULT_BACKEND = 'redis://localhost:6379'
 # Elasticsearch
 USE_ELASTIC = False
 ELASTIC_SEARCH_URL = 'http://localhost:9200/'
+ELASTICSEARCH_DSL = {
+    'default': {
+        'hosts': ELASTIC_SEARCH_URL
+    },
+}
 
 # Email Settings
 EMAIL_HOST = 'smtp.gmail.com'
@@ -306,8 +311,3 @@ EMAIL_USE_TLS = True
 DEFAULT_FROM_EMAIL = 'dev@neutroninteractive.com'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
-ELASTICSEARCH_DSL = {
-    'default': {
-        'hosts': 'localhost:9200'
-    },
-}

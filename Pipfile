@@ -31,8 +31,6 @@ pipenv = "*"
 boto3 = "*"
 django-storages = "*"
 django-celery-beat = "*"
-elasticsearch = "*"
-elasticsearch-dsl = "*"
 django_elasticsearch_dsl = '*'
 ElasticMock = "*"
 ipython = "==7.31.0"

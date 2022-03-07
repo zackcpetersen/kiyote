@@ -68,12 +68,13 @@ CELERY_TASK_ALWAYS_EAGER = eval(get_env_variable('CELERY_TASK_ALWAYS_EAGER'))
 # Elasticsearch
 USE_ELASTIC = eval(get_env_variable('USE_ELASTIC'))
 ELASTIC_SEARCH_URL = get_env_variable('ELASTIC_SEARCH_URL')
-
-# Email Settings
-EMAIL_HOST_PASSWORD = get_env_variable('EMAIL_HOST_PASSWORD')
-
 ELASTICSEARCH_DSL = {
     'default': {
         'hosts': get_env_variable('ELASTIC_SEARCH_URL')
     },
 }
+
+# Email Settings
+EMAIL_HOST_PASSWORD = get_env_variable('EMAIL_HOST_PASSWORD')
+
+
