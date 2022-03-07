@@ -815,8 +815,11 @@ class BuyerContractTests(TenantTestCase):
         # Check that offer_urls are returned correctly in OfferContractSerializer
         response = self.c.get('{}{}/'.format(self.offer_contract_url, self.offer_contract.id),
                               content_type='application/json')
-        offer_contract_expected_urls = [
-            {"name": portal_expected_name, "base_url": self.portal.base_url, "url": portal_expected_url}]
+        offer_contract_expected_urls = [{
+            "name": portal_expected_name,
+            "base_url": self.portal.base_url,
+            "url": portal_expected_url,
+            "id": self.portal.id}]
         self.assertEqual(response.json().get('offer_urls'), offer_contract_expected_urls)
 
     def update_contract_status(self, contract, status):
@@ -996,6 +999,7 @@ class BuyerContractTests(TenantTestCase):
 
         buyer_contract_response = self.c.get(buyer_contract_url)
         product_response = self.c.get(product_url)
+        portal = Portal.objects.get(name='Nether Portal', base_url='https://minecraft.com/{offer_id}')
 
         buyer_product_expected_response = [
             {
@@ -1011,8 +1015,10 @@ class BuyerContractTests(TenantTestCase):
                     "name": offer_contract.parent.client.name,
                     "slug": offer_contract.parent.client.slug
                 },
-                "offer_urls": [{'name': 'Nether Portal', 'base_url': 'https://minecraft.com/{offer_id}',
-                                'url': 'https://minecraft.com/{}'.format(offer_contract.id)}],
+                "offer_urls": [{'name': portal.name,
+                                'base_url': portal.base_url,
+                                'url': portal.url(offer_contract.id),
+                                'id': portal.id}],
                 "inherited_minimum_score": 0,
                 "status": 'paused',
                 "activate_at": None,
