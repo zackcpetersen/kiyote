@@ -683,3 +683,4 @@ class AdditionalFormContentDoubleOptIn(AdditionalFormContentBase):
         HiddenField, on_delete=models.CASCADE,
         related_name='additional_form_content_double_opt_in',
         blank=True, null=True)
+    default = models.BooleanField(unique=True, default=False)

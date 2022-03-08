@@ -1,10 +1,10 @@
 import inspect
 
-from buyers.response_parsers.mock_response_parser import *
+from contracts.response_parsers.mock_response_parser import *
 from buyers.response_parsers.proton import *
 from buyers.response_parsers.sparkroom import *
 from buyers.response_parsers.email import *
-from deliveries.base_response_parser import BaseResponseParser, BaseXMLResponseParser
+from contracts.response_parsers.base_response_parser import BaseResponseParser, BaseXMLResponseParser
 
 BUYER_RESPONSE_PARSERS = [
     (p.__name__, p.label()) for p in locals().values()

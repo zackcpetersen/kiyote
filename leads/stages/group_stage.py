@@ -23,7 +23,7 @@ class BuyerGroupStage(StageInterface):
             lead.lead_data.get('email'))
         if buyer_group_dupe:
             transaction.response = str(buyer_group_exceptions)
-            transaction.completed_at = datetime.datetime.now()
+            transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
             transaction.status = TRANSACTION_STATUS_FAILED
             transaction.save()
             return False, BuyerGroupTransactionSerializer(transaction).data

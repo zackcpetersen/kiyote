@@ -2,11 +2,13 @@ from datetime import datetime
 from decimal import Decimal
 
 import pytz
+from django_elasticsearch_dsl.management.commands.search_index import Command
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
 from buyers import exceptions as buyer_exceptions
+from buyers.documents import BuyerContractDocument
 from buyers.models import BuyerContract, BuyerGroup, Offer, \
     OfferContract, Portal
 from caps.models import MonthCap, DayCap, Caps
@@ -186,20 +188,19 @@ class BuyerContractTests(TenantTestCase):
         self.offer = Offer.objects.get(name=self.offer_contract.name)
         self.offer_secondary = Offer.objects.get(name=self.offer_contract_secondary.name)
 
-
         # Create OfferContracts
         self.offer_contract_1 = OfferContract.objects.create(client=self.client,
-                                                        name='Sister OfferContract 1',
-                                                        parent=self.buyer_contract,
-                                                        offer_data={'product_id': self.product.id})
+                                                             name='Sister OfferContract 1',
+                                                             parent=self.buyer_contract,
+                                                             offer_data={'product_id': self.product.id})
         self.offer_contract_2 = OfferContract.objects.create(client=self.client,
-                                                        name='Sister OfferContract 2',
-                                                        parent=self.buyer_contract,
-                                                        offer_data={'product_id': self.product.id})
+                                                             name='Sister OfferContract 2',
+                                                             parent=self.buyer_contract,
+                                                             offer_data={'product_id': self.product.id})
         self.offer_contract_3 = OfferContract.objects.create(client=self.client,
-                                                        name='Sister OfferContract 3',
-                                                        parent=self.buyer_contract,
-                                                        offer_data={'product_id': self.product.id})
+                                                             name='Sister OfferContract 3',
+                                                             parent=self.buyer_contract,
+                                                             offer_data={'product_id': self.product.id})
 
         # Create Offers
         self.offer_1 = Offer.objects.get(name=self.offer_contract_1.name)
@@ -573,23 +574,27 @@ class BuyerContractTests(TenantTestCase):
             name='phone1', label='Phone 1', type='text')
         # create duplicate text field
         text_field = TextField.objects.create(
-            form=self.buyer_contract.form, label='Phone', mapping='phone1', order=0, base_field=base_field)
-        self.buyer_contract.name = 'updated name'
-        self.buyer_contract.save()
+            form=self.buyer_contract_tertiary.form, label='Phone', mapping='phone1', order=0, base_field=base_field)
+        self.buyer_contract_tertiary.name = 'updated name'
+        self.buyer_contract_tertiary.parent = self.buyer_contract_secondary
+        self.buyer_contract_tertiary.save()
 
         # assert duplicate field exception gets raised
         with self.assertRaises(contract_exceptions.ContractDuplicateFieldException):
             TextField.objects.create(
-                form=self.buyer_contract.form, label='Phone', mapping='phone1', order=0, base_field=base_field)
+                form=self.buyer_contract_tertiary.form, label='Phone', mapping='phone1', order=0, base_field=base_field)
 
         # Create lead with phone number for search form is valid check
         lead = Lead.objects.create(campaign=self.campaign, offer=self.offer, data={'phone1': '4804206969'})
-        valid, exceptions = self.buyer_contract.search_form_is_valid(lead.data)
+        valid, exceptions = self.buyer_contract_tertiary.search_form_is_valid(lead.data)
         self.assertTrue(valid)
 
         # test scrub form is valid
         valid, exceptions = self.offer_contract.scrub_form_is_valid(lead.data)
         self.assertTrue(valid)
+
+        self.buyer_contract_tertiary.parent = None
+        self.buyer_contract_tertiary.save()
 
     def test_update_buyer_contract_status(self):
         # Assert that there are no archived contracts currently
@@ -1097,22 +1102,22 @@ class BuyerContractTests(TenantTestCase):
         is_sister_brand, exceptions = self.buyer_contract.is_sister_brand(data)
         self.assertTrue(is_sister_brand)
         self.assertEquals(str(exceptions), "[ContractIsSisterBrand(<BuyerContract: Online Fitness ({})>)]".format(
-                                                                                            self.buyer_contract.pk))
+            self.buyer_contract.pk))
         sister_brand_pks = Offer.objects.filter(contract__name__icontains='Sister Offer').values_list('pk', flat=True)
         data = {'exclude_sister_brands_by_offer_id': sister_brand_pks}
         is_sister_brand, exceptions = self.buyer_contract.is_sister_brand(data)
         self.assertTrue(is_sister_brand)
         self.assertEquals(str(exceptions), "[ContractIsSisterBrand(<BuyerContract: Online Fitness ({})>)]".format(
-                                                                                            self.buyer_contract.pk))
+            self.buyer_contract.pk))
 
     def test_is_below_minimum_rpl(self):
         self.buyer_contract_tertiary.parent = self.buyer_contract
         self.buyer_contract_tertiary.save()
         is_below_minimum_rpl, exceptions = self.buyer_contract_tertiary.is_below_minimum_rpl(self.partner_contract,
-                                                                     self.buyer_contract_tertiary.inherited_rpl)
+                                                                                             self.buyer_contract_tertiary.inherited_rpl)
         self.assertTrue(is_below_minimum_rpl)
         self.assertEquals(str(exceptions), "[ContractIsBelowMinimumRpl(<BuyerContract: Military Press ({})>)]".format(
-                                                                                self.buyer_contract_tertiary.pk))
+            self.buyer_contract_tertiary.pk))
         self.buyer_contract_tertiary.parent = None
         self.buyer_contract_tertiary.save()
 
@@ -1124,4 +1129,26 @@ class BuyerContractTests(TenantTestCase):
         self.assertEquals(str(exceptions), "[BuyerGroupDuplicateLeadException(<BuyerGroup: BuyerGroup: National Gyms>, "
                                            "<BuyerContract: Home Workouts ({})>, \'apple123@gmail.com\', "
                                            "<QuerySet [<Lead: Lead {} None None>]>)]".format(
-                                            self.buyer_contract_secondary.pk, lead.pk))
+            self.buyer_contract_secondary.pk, lead.pk))
+
+    def test_buyer_document_search_and_update(self):
+        """ Tests that django_elasticsearch_dsl populates and updates Elastic in sync with db """
+
+        # Reindex first
+        es_command = Command()
+        es_command.handle(action='rebuild',
+                          models=['buyers.BuyerContract'], force=True,
+                          parallel=False, count=[], refresh=[])
+
+        first_contract = BuyerContract.objects.first()
+        contract_in_elastic = BuyerContractDocument.search().query("match", id=first_contract.id).execute()[0]
+        self.assertEqual(first_contract.id, contract_in_elastic.id)
+        self.assertTrue(first_contract.status, 'paused')
+
+        first_contract.status = 'active'
+        first_contract.save()
+        updated_contract = BuyerContractDocument.search().query("match", id=first_contract.id).execute()[0]
+        self.assertEqual(first_contract.status, updated_contract.status)
+
+        first_contract.status = 'paused'
+        first_contract.save()
