@@ -54,7 +54,7 @@ class ContractCapsMixin(models.Model):
 
     def month_cap_is_capped(self, date):
         try:
-            month_cap = self.caps.monthcap_set.get(date=date)
+            month_cap = self.caps.monthcap_set.get(date__month=date.month, date__year=date.year)
             leads_sold = self.month_cap_leads_sold_count(month_cap)
             if leads_sold >= month_cap.limit:
                 return True, [caps_exceptions.ContractIsCappedException(
@@ -67,7 +67,7 @@ class ContractCapsMixin(models.Model):
 
     def day_cap_is_capped(self, date):
         try:
-            day_cap = self.caps.daycap_set.get(date=date)
+            day_cap = self.caps.daycap_set.get(date__year=date.year, date__month=date.month, date__day=date.day)
             leads_sold = self.day_cap_leads_sold_count(day_cap)
             if leads_sold >= day_cap.limit:
                 return True, [caps_exceptions.ContractIsCappedException(
