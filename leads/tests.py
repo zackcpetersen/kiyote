@@ -11,15 +11,12 @@ from django_tenants.test.client import TenantClient
 
 from accounts.models import User
 from buyers.models import BuyerContract, Offer, OfferContract, BuyerGroup
-from contracts.preprocessors import
-from buyers.response_parsers import MockResponseParser
 from caps.models import Caps, MonthCap
 from clients.models import Client
 from contracts import constants as contract_constants
 from contracts.models import ContractRelation, Vertical
 from deliveries import constants as delivery_constants
 from deliveries.models import BuyerDelivery, IntegrationDelivery, BaseDelivery
-from deliveries.types import MockHttpPostDelivery
 from forms import models as form_models
 from geos.models import Geo
 from integrations.models import ApiIntegrationContract, LeadHoopIntegrationSearch, LeadHoopApiIntegration
@@ -617,9 +614,14 @@ class LeadTests(TenantTestCase):
         self.assertTrue(success)
 
     def test_pingback_stage(self):
-        stage = PingBackStage()
+        group_uuid = str(uuid.uuid4())
+        DeliveryTransaction.objects.create(
+            type=lead_constants.TRANSACTION_DELIVERIES,
+            status=lead_constants.TRANSACTION_STATUS_SUCCESS,
+            group_uuid=group_uuid)
+        stage = PingBackStage(self.pingback_lead.pk, group_uuid)
 
-        success, transaction = self.run_stage(stage, self.pingback_lead.pk)
+        success, transaction = self.run_stage(stage, self.pingback_lead.pk, True, group_uuid)
         self.assertTrue(success)
         self.assertEqual(transaction['response'], str({'testing': True}))
 
@@ -1219,10 +1221,12 @@ class LeadTests(TenantTestCase):
                          'https://fusion.neutroninteractive.com/testing-slug/files/10/')
 
     @staticmethod
-    def run_stage(stage, lead_pk):
-        group_uuid = str(uuid.uuid4())
-        DeliveryTransaction.objects.create(
-            type=lead_constants.TRANSACTION_DELIVERIES,
-            status=lead_constants.TRANSACTION_STATUS_SUCCESS,
-            group_uuid=group_uuid)
-        return stage.process(lead_pk, group_uuid)
+    def run_stage(stage, lead_pk, is_async=False, group_uuid=None):
+        if not is_async:
+            group_uuid = str(uuid.uuid4())
+            DeliveryTransaction.objects.create(
+                type=lead_constants.TRANSACTION_DELIVERIES,
+                status=lead_constants.TRANSACTION_STATUS_SUCCESS,
+                group_uuid=group_uuid)
+            return stage.process(lead_pk, group_uuid)
+        return stage.process(lead_pk, group_uuid, stage.transactions)
