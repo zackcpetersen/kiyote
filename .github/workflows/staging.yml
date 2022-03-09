@@ -23,7 +23,7 @@ jobs:
 
     services:
       db:
-        image: postgres
+        image: postgres:12-alpine
         env:
           POSTGRES_DB: neutron
           POSTGRES_USER: neutron
@@ -78,7 +78,7 @@ jobs:
           REDIS_HOST: 'redis://redis:6379'
           CELERY_BROKER_URL: 'redis://localhost:6379'
           CELERY_RESULT_BACKEND: 'redis://localhost:6379'
-          ELASTIC_SEARCH_URL: 'http://localhost:9200/'
+          ELASTIC_SEARCH_URL: 'http://elasticsearch:9200/'
           EMAIL_HOST_PASSWORD: ${{ secrets.EMAIL_HOST_PASSWORD }}
         run: |
           python manage.py test -v 2
