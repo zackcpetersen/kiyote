@@ -12,22 +12,52 @@ from neutron.celery import app
 
 
 class DeliveryStage(StageInterface):
+    def __init__(self, lead_pk=None, transaction_group_uuid=None, *args, **kwargs):
+        # This is f
+        super(DeliveryStage, self).__init__(*args, **kwargs)
+        if lead_pk and transaction_group_uuid:
+            self.lead = Lead.objects.get(pk=lead_pk)
+            self.transaction_group_uuid = transaction_group_uuid
+            self.transactions = []
+
+            # Create Transactions for each Delivery
+            contract = self.lead.get_revenue_method_contract()
+            contract, class_name = contract.get_contract_type()
+
+            ancestors_deliveries = contract.get_ancestors(ascending=True, include_self=True).filter(
+                deliveries__isnull=False).count()
+
+            for delivery in range(ancestors_deliveries):
+                transaction = DeliveryTransaction.objects.create(
+                    type=TRANSACTION_DELIVERIES, lead=self.lead,
+                    status=TRANSACTION_STATUS_INITIALIZED,
+                    group_uuid=transaction_group_uuid)
+                self.transactions.append(transaction.id)
+
     @staticmethod
     @app.task(name="leads.stages.DeliveryStage.process")
-    def process(lead_pk, transaction_group_uuid):
+    def process(lead_pk, transaction_group_uuid, transaction_ids=None):
         lead = Lead.objects.get(pk=lead_pk)
         contract = lead.get_revenue_method_contract()
-        contract, class_name = contract.get_contract_type()
         submitting_contract = contract if isinstance(contract, ApiIntegrationContract) else lead.offer.contract
-        deliveries = lead.get_deliveries(submitting_contract=submitting_contract, delivery_contract=contract, lead=lead)
+        contract, class_name = contract.get_contract_type()
         delivery_transaction_pks = []
         revenue_transaction = None
 
-        for delivery in deliveries:
-            transaction = DeliveryTransaction(
-                type=TRANSACTION_DELIVERIES, lead=lead,
-                status=TRANSACTION_STATUS_INITIALIZED,
-                group_uuid=transaction_group_uuid)
+        if transaction_ids:
+            transactions = DeliveryTransaction.objects.filter(id__in=transaction_ids)
+
+        deliveries = lead.get_deliveries(submitting_contract=submitting_contract, delivery_contract=contract,
+                                         lead=lead)
+
+        for index, delivery in enumerate(deliveries):
+            if transaction_ids:
+                transaction = transactions[index]
+            else:
+                transaction = DeliveryTransaction(
+                    type=TRANSACTION_DELIVERIES, lead=lead,
+                    status=TRANSACTION_STATUS_INITIALIZED,
+                    group_uuid=transaction_group_uuid)
 
             if class_name == 'BuyerContract':
                 transaction.buyer_delivery = delivery.delivery
