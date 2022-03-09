@@ -11,15 +11,12 @@ from django_tenants.test.client import TenantClient
 
 from accounts.models import User
 from buyers.models import BuyerContract, Offer, OfferContract, BuyerGroup
-from contracts.preprocessors import mock_preprocessor
-from buyers.response_parsers import MockResponseParser
 from caps.models import Caps, MonthCap
 from clients.models import Client
 from contracts import constants as contract_constants
 from contracts.models import ContractRelation, Vertical
 from deliveries import constants as delivery_constants
 from deliveries.models import BuyerDelivery, IntegrationDelivery, BaseDelivery
-from deliveries.types import MockHttpPostDelivery
 from forms import models as form_models
 from geos.models import Geo
 from integrations.models import ApiIntegrationContract, LeadHoopIntegrationSearch, LeadHoopApiIntegration
@@ -470,8 +467,8 @@ class LeadTests(TenantTestCase):
             status=lead_constants.TRANSACTION_STATUS_SUCCESS,
             group_uuid=group_uuid)
 
-        rev_stage = RevenueStage()
-        success, transaction = rev_stage.process(self.lead.pk, group_uuid)
+        rev_stage = RevenueStage(self.lead.pk, group_uuid)
+        success, transaction = rev_stage.process(self.lead.pk, group_uuid, rev_stage.transactions)
         self.lead.refresh_from_db()
 
         self.assertEqual(self.lead.revenue, Decimal(20.0))
@@ -489,7 +486,7 @@ class LeadTests(TenantTestCase):
             status=lead_constants.TRANSACTION_STATUS_SUCCESS,
             group_uuid=group_uuid)
 
-        success, transaction = rev_stage.process(self.lead.pk, group_uuid)
+        success, transaction = rev_stage.process(self.lead.pk, group_uuid, rev_stage.transactions)
         self.lead.refresh_from_db()
 
         self.assertEqual(self.lead.revenue, Decimal(20.0))
@@ -520,7 +517,7 @@ class LeadTests(TenantTestCase):
             status=lead_constants.TRANSACTION_STATUS_SUCCESS,
             group_uuid=group_uuid)
 
-        success, transaction = rev_stage.process(new_lead.pk, group_uuid)
+        success, transaction = rev_stage.process(new_lead.pk, group_uuid, rev_stage.transactions)
         new_lead.refresh_from_db()
 
         self.assertEqual(float(new_lead.revenue), float(Decimal(9.98)))
@@ -617,9 +614,14 @@ class LeadTests(TenantTestCase):
         self.assertTrue(success)
 
     def test_pingback_stage(self):
-        stage = PingBackStage()
+        group_uuid = str(uuid.uuid4())
+        DeliveryTransaction.objects.create(
+            type=lead_constants.TRANSACTION_DELIVERIES,
+            status=lead_constants.TRANSACTION_STATUS_SUCCESS,
+            group_uuid=group_uuid)
+        stage = PingBackStage(self.pingback_lead.pk, group_uuid)
 
-        success, transaction = self.run_stage(stage, self.pingback_lead.pk)
+        success, transaction = self.run_stage(stage, self.pingback_lead.pk, True, group_uuid)
         self.assertTrue(success)
         self.assertEqual(transaction['response'], str({'testing': True}))
 
@@ -1153,8 +1155,9 @@ class LeadTests(TenantTestCase):
         RegexPiece.objects.create(regex_type=lead_constants.REGEX_VALUE_INVARIANT,
                                   regex_pattern='Success',
                                   reason_mapping=reason_mapping1, order=0)
-        stage = DeliveryStage()
-        stage.process(self.lead.pk, str(uuid.uuid4()))
+        group_id = str(uuid.uuid4())
+        stage = DeliveryStage(self.lead.pk, group_id)
+        stage.process(self.lead.pk, group_id, stage.transactions)
         self.lead.refresh_from_db()
         self.assertEqual(self.lead.reason, reason1)
 
@@ -1218,10 +1221,12 @@ class LeadTests(TenantTestCase):
                          'https://fusion.neutroninteractive.com/testing-slug/files/10/')
 
     @staticmethod
-    def run_stage(stage, lead_pk):
-        group_uuid = str(uuid.uuid4())
-        DeliveryTransaction.objects.create(
-            type=lead_constants.TRANSACTION_DELIVERIES,
-            status=lead_constants.TRANSACTION_STATUS_SUCCESS,
-            group_uuid=group_uuid)
-        return stage.process(lead_pk, group_uuid)
+    def run_stage(stage, lead_pk, is_async=False, group_uuid=None):
+        if not is_async:
+            group_uuid = str(uuid.uuid4())
+            DeliveryTransaction.objects.create(
+                type=lead_constants.TRANSACTION_DELIVERIES,
+                status=lead_constants.TRANSACTION_STATUS_SUCCESS,
+                group_uuid=group_uuid)
+            return stage.process(lead_pk, group_uuid)
+        return stage.process(lead_pk, group_uuid, stage.transactions)
