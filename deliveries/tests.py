@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime
 
 import pytz
-from django_tenants.test.cases import TenantTestCase
+from django_tenants.test.cases import FastTenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
@@ -26,7 +26,7 @@ from partners.models import PartnerContract
 from products.models.core_models import Brand, Product, ProductGroup
 
 
-class DeliveryTests(TenantTestCase):
+class DeliveryTests(FastTenantTestCase):
     def setUp(self):
         # Create Clients
         self.client = Client.objects.create(name='Powerlifting Gyms Utah',
