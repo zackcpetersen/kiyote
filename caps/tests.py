@@ -1,7 +1,7 @@
 from datetime import datetime, date
 
 import pytz
-from django_tenants.test.cases import TenantTestCase
+from django_tenants.test.cases import FastTenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
@@ -9,7 +9,7 @@ from buyers.models import BuyerContract
 from caps.models import Caps, DayCap
 
 
-class CapsTests(TenantTestCase):
+class CapsTests(FastTenantTestCase):
     def setUp(self):
         # Create User
         self.user = User.objects.create_user(email='test_admin@gmail.com',
@@ -32,19 +32,16 @@ class CapsTests(TenantTestCase):
         self.day_cap_bulk_url = '/api/day-cap-bulk/'
 
     def test_cap_creation(self):
-        # Test that no caps exist yet
-        caps_get_response = self.c.get(self.caps_url)
-        self.assertFalse(caps_get_response.json())
 
         # Create parent cap
         caps_post_response = self.c.post(self.caps_url)
-        self.assertEqual(caps_post_response.json()['id'], 1)
+        self.assertEqual(caps_post_response.json()['id'], Caps.objects.last().id)
 
         # Create Month and Day caps
         month_cap_data = {
             'date': date.today().replace(day=1),
             'limit': 420,
-            'parent': 1
+            'parent': caps_post_response.json()['id']
         }
         month_cap_post_response = self.c.post(
             self.month_cap_url,
@@ -52,12 +49,12 @@ class CapsTests(TenantTestCase):
             data=month_cap_data
         )
         # Test month cap limits match
-        self.assertEqual(month_cap_post_response.json()['limit'], 420)
+        self.assertEqual(month_cap_post_response.json()['limit'], month_cap_data['limit'])
 
         day_cap_data = {
             'date': date.today(),
             'limit': 69,
-            'parent': 1
+            'parent': caps_post_response.json()['id']
         }
         day_cap_post_response = self.c.post(
             self.day_cap_url,

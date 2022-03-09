@@ -3,7 +3,7 @@ import shutil
 
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django_tenants.test.cases import TenantTestCase
+from django_tenants.test.cases import FastTenantTestCase
 from django_tenants.test.client import TenantClient
 from django.test import override_settings
 
@@ -13,7 +13,7 @@ from accounts.models import User, UserChangeLog
 from clients.models import Client
 
 
-class AccountsTests(TenantTestCase):
+class AccountsTests(FastTenantTestCase):
     def setUp(self):
         self.client = Client.objects.create(name='Powerlifting Gyms',
                                             slug='powerlifting-gym')

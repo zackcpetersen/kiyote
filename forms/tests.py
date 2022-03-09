@@ -2,7 +2,7 @@ import datetime
 from decimal import Decimal
 from tempfile import TemporaryFile
 
-from django_tenants.test.cases import TenantTestCase
+from django_tenants.test.cases import FastTenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
@@ -22,7 +22,7 @@ from partners.models import PartnerContract
 from products.models.core_models import Brand, Product, ProductGroup
 
 
-class CreateFieldsApiTest(TenantTestCase):
+class CreateFieldsApiTest(FastTenantTestCase):
     def setUp(self):
         self.maxDiff = None
 
@@ -448,7 +448,7 @@ class CreateFieldsApiTest(TenantTestCase):
         self.assertTrue(valid)
 
 
-class InjectedFieldTests(TenantTestCase):
+class InjectedFieldTests(FastTenantTestCase):
     def setUp(self):
         User.objects.create_user(email='test@gmail.com', first_name='test',
                                  last_name='test', password='test', is_admin=True)
@@ -516,7 +516,7 @@ class InjectedFieldTests(TenantTestCase):
                          list(actual_fields.values_list('pk', flat=True)))
 
 
-class DuplicateFieldExceptionTest(TenantTestCase):
+class DuplicateFieldExceptionTest(FastTenantTestCase):
     def setUp(self):
         User.objects.create_user(email='test@gmail.com', first_name='test',
                                  last_name='test', password='test', is_admin=True)
@@ -604,7 +604,7 @@ class DuplicateFieldExceptionTest(TenantTestCase):
                                                    base_field=self.base_hidden_field)
 
 
-class AddDeleteFormFieldsBulkTest(TenantTestCase):
+class AddDeleteFormFieldsBulkTest(FastTenantTestCase):
     def setUp(self):
         self.maxDiff = None
 

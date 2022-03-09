@@ -3,7 +3,7 @@ from decimal import Decimal
 
 import pytz
 from django.db import IntegrityError
-from django_tenants.test.cases import TenantTestCase
+from django_tenants.test.cases import FastTenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
@@ -22,7 +22,7 @@ from partners.models import Campaign, PartnerContract, PricingTierGroup, \
 from products.models.core_models import Brand, Product, ProductGroup
 
 
-class ContractTests(TenantTestCase):
+class ContractTests(FastTenantTestCase):
     def setUp(self):
         # Create Clients
         self.client = ClientModel.objects.create(
@@ -872,44 +872,51 @@ class ContractTests(TenantTestCase):
 
         buyer_contract_response = self.c.get('{}{}/'.format(self.buyer_url, self.buyer_contract.pk))
         self.assertEqual(buyer_contract_response.json()['inherited_notes'], [{'pk': self.buyer_contract.pk,
-                                                                             'notes': self.buyer_contract.notes,
+                                                                              'notes': self.buyer_contract.notes,
                                                                               'type': 'BuyerContract'}])
         buyer_contract_secondary_response = self.c.get('{}{}/'.format(self.buyer_url, self.buyer_contract_secondary.pk))
         self.assertEqual(buyer_contract_secondary_response.json()['inherited_notes'], [{'pk': self.buyer_contract.pk,
-                                                                                       'notes': self.buyer_contract.notes,
+                                                                                        'notes': self.buyer_contract.notes,
                                                                                         'type': 'BuyerContract'},
-                                                                                       {'pk': self.buyer_contract_secondary.pk,
-                                                                                        'notes': self.buyer_contract_secondary.notes,
-                                                                                        'type': 'BuyerContract'}])
+                                                                                       {
+                                                                                           'pk': self.buyer_contract_secondary.pk,
+                                                                                           'notes': self.buyer_contract_secondary.notes,
+                                                                                           'type': 'BuyerContract'}])
         partner_contract_response = self.c.get('{}{}/'.format(self.partner_url, self.partner_contract.pk))
         self.assertEqual(partner_contract_response.json()['inherited_notes'], [{'pk': self.partner_contract.pk,
                                                                                 'notes': self.partner_contract.notes,
                                                                                 'type': 'PartnerContract'}])
-        partner_contract_secondary_response = self.c.get('{}{}/'.format(self.partner_url, self.partner_contract_secondary.pk))
-        self.assertEqual(partner_contract_secondary_response.json()['inherited_notes'], [{'pk': self.partner_contract.pk,
-                                                                                          'notes': self.partner_contract.notes,
-                                                                                          'type': 'PartnerContract'},
-                                                                                         {'pk': self.partner_contract_secondary.pk,
-                                                                                          'notes': self.partner_contract_secondary.notes,
-                                                                                          'type': 'PartnerContract'}])
-        integration_contract_response = self.c.get('{}{}/'.format(self.integration_contract_url, self.integration_contract.pk))
+        partner_contract_secondary_response = self.c.get(
+            '{}{}/'.format(self.partner_url, self.partner_contract_secondary.pk))
+        self.assertEqual(partner_contract_secondary_response.json()['inherited_notes'],
+                         [{'pk': self.partner_contract.pk,
+                           'notes': self.partner_contract.notes,
+                           'type': 'PartnerContract'},
+                          {'pk': self.partner_contract_secondary.pk,
+                           'notes': self.partner_contract_secondary.notes,
+                           'type': 'PartnerContract'}])
+        integration_contract_response = self.c.get(
+            '{}{}/'.format(self.integration_contract_url, self.integration_contract.pk))
         self.assertEqual(integration_contract_response.json()['inherited_notes'], [{'pk': self.integration_contract.pk,
                                                                                     'notes': self.integration_contract.notes,
                                                                                     'type': 'ApiIntegrationContract'}])
-        integration_contract_secondary_response = self.c.get('{}{}/'.format(self.integration_contract_url, self.integration_contract_secondary.pk))
-        self.assertEqual(integration_contract_secondary_response.json()['inherited_notes'], [{'pk': self.integration_contract.pk,
-                                                                                              'notes': self.integration_contract.notes,
-                                                                                              'type': 'ApiIntegrationContract'},
-                                                                                             {'pk': self.integration_contract_secondary.pk,
-                                                                                              'notes': self.integration_contract_secondary.notes,
-                                                                                              'type': 'ApiIntegrationContract'}])
+        integration_contract_secondary_response = self.c.get(
+            '{}{}/'.format(self.integration_contract_url, self.integration_contract_secondary.pk))
+        self.assertEqual(integration_contract_secondary_response.json()['inherited_notes'],
+                         [{'pk': self.integration_contract.pk,
+                           'notes': self.integration_contract.notes,
+                           'type': 'ApiIntegrationContract'},
+                          {'pk': self.integration_contract_secondary.pk,
+                           'notes': self.integration_contract_secondary.notes,
+                           'type': 'ApiIntegrationContract'}])
         offer_contract_secondary_response = self.c.get('{}{}/'.format(self.offer_contract_url, self.offer_contract.pk))
-        self.assertEqual(offer_contract_secondary_response.json()['inherited_notes'], [{'pk': self.offer_contract.pk,
-                                                                                        'notes': self.offer_contract.notes,
-                                                                                        'type': 'OfferContract'},
-                                                                                       {'pk': self.buyer_contract.pk,
+        offer_contract_secondary_response.json()['inherited_notes'].sort(key=sort_notes)
+        self.assertEqual(offer_contract_secondary_response.json()['inherited_notes'], [{'pk': self.buyer_contract.pk,
                                                                                         'notes': self.buyer_contract.notes,
-                                                                                        'type': 'BuyerContract'}])
+                                                                                        'type': 'BuyerContract'},
+                                                                                       {'pk': self.offer_contract.pk,
+                                                                                        'notes': self.offer_contract.notes,
+                                                                                        'type': 'OfferContract'}])
 
         self.buyer_contract_secondary.parent = None
         self.partner_contract_secondary.parent = None
@@ -918,3 +925,7 @@ class ContractTests(TenantTestCase):
         self.buyer_contract_secondary.save()
         self.partner_contract_secondary.save()
         self.integration_contract_secondary.save()
+
+
+def sort_notes(note):
+    return note['type']

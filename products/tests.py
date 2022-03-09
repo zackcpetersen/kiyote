@@ -4,7 +4,7 @@ from datetime import datetime
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
-from django_tenants.test.cases import TenantTestCase
+from django_tenants.test.cases import FastTenantTestCase
 from django_tenants.test.client import TenantClient
 from freezegun import freeze_time
 
@@ -18,7 +18,7 @@ from products.models.education_models import *
 from products.models.employment_models import *
 
 
-class ProductTests(TenantTestCase):
+class ProductTests(FastTenantTestCase):
     def setUp(self):
         self.maxDiff = None
         user = User.objects.create_user(email='test@gmail.com',
@@ -171,12 +171,11 @@ class ProductTests(TenantTestCase):
         }
         add_brand_logo_response = self.c.post('/api/brand-logos/',
                                               imagefield_content)
-
         self.assertEqual(
             add_brand_logo_response.json(),
             {'id': brand.logos.first().id, 'created_at': '2020-04-22T12:00:01Z',
              'updated_at': '2020-04-22T12:00:01Z',
-             'image': 'http://tenant.test.com/media/test/products_brandlogo/test_image.jpg',
+             'image': 'http://tenant.fast-test.com/media/test/products_brandlogo/test_image.jpg',
              'height': 300, 'width': 300, 'total_size': 90000,
              'alt': 'test-image', 'scale_name': 'original',
              'file_name': 'test_image.jpg', 'brand': brand.pk}
@@ -271,7 +270,7 @@ class ProductTests(TenantTestCase):
             add_campus_logo_response.json(),
             {'id': campus.logos.first().id, 'created_at': '2020-04-22T12:00:01Z',
              'updated_at': '2020-04-22T12:00:01Z',
-             'image': 'http://tenant.test.com/media/test/products_productgrouplogo/test_image.jpg',
+             'image': 'http://tenant.fast-test.com/media/test/products_productgrouplogo/test_image.jpg',
              'height': 300, 'width': 300, 'total_size': 90000,
              'alt': 'test-image', 'scale_name': 'original',
              'file_name': 'test_image.jpg', 'product_group': campus.pk}

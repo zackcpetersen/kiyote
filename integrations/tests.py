@@ -1,7 +1,7 @@
 import datetime
 import pytz
 
-from django_tenants.test.cases import TenantTestCase
+from django_tenants.test.cases import FastTenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
@@ -20,7 +20,7 @@ from partners.models import Campaign, Channel, PartnerContract
 from search.models import ParentSearch
 
 
-class ApiIntegrationTests(TenantTestCase):
+class ApiIntegrationTests(FastTenantTestCase):
     def setUp(self):
         self.maxDiff = None
         self.api_client = Client.objects.create(name='LeadHoop', slug='leadhoop-api')
@@ -153,12 +153,11 @@ class ApiIntegrationTests(TenantTestCase):
         self.create_leads(self.day_date)
 
         caps_calendar_response = self.c.get(self.integration_caps_calendar_url.format(
-            self.api_integration_astoria.pk), data={
+            self.integration_contract_astoria.pk), data={
             'date': self.day_date.date().strftime('%Y-%m-%d')
         })
 
         calendar = caps_calendar_response.json()
-
         month_date = self.month_date.date()
         day_date = self.day_date.date()
 

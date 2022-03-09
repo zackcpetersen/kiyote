@@ -3,7 +3,7 @@ from decimal import Decimal
 
 import pytz
 from django_elasticsearch_dsl.management.commands.search_index import Command
-from django_tenants.test.cases import TenantTestCase
+from django_tenants.test.cases import FastTenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
@@ -34,7 +34,7 @@ from deliveries.types import HttpPostDelivery, MockHttpPostDelivery
 from buyers.response_parsers import *
 
 
-class BuyerContractTests(TenantTestCase):
+class BuyerContractTests(FastTenantTestCase):
     def setUp(self):
         self.maxDiff = None
         # Create Clients
