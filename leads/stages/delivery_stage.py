@@ -13,7 +13,6 @@ from neutron.celery import app
 
 class DeliveryStage(StageInterface):
     def __init__(self, lead_pk=None, transaction_group_uuid=None, *args, **kwargs):
-        # This is f
         super(DeliveryStage, self).__init__(*args, **kwargs)
         if lead_pk and transaction_group_uuid:
             self.lead = Lead.objects.get(pk=lead_pk)
