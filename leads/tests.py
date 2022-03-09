@@ -6,21 +6,19 @@ from decimal import Decimal
 
 import pytz
 from django.http import QueryDict
-from django_tenants.test.cases import TenantTestCase
+from django_tenants.test.cases import FastTenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
-from buyers.models import BuyerContract, Offer, OfferContract
-from buyers.preprocessors import MockPreprocessor
-from buyers.response_parsers import MockResponseParser
-from caps.models import Caps
+from buyers.models import BuyerContract, Offer, OfferContract, BuyerGroup
+from caps.models import Caps, MonthCap
 from clients.models import Client
 from contracts import constants as contract_constants
 from contracts.models import ContractRelation, Vertical
 from deliveries import constants as delivery_constants
 from deliveries.models import BuyerDelivery, IntegrationDelivery, BaseDelivery
-from deliveries.types import MockHttpPostDelivery
 from forms import models as form_models
+from geos.models import Geo
 from integrations.models import ApiIntegrationContract, LeadHoopIntegrationSearch, LeadHoopApiIntegration
 from leads.controllers import LeadCreationController, LeadStageController
 from leads import constants as lead_constants
@@ -37,7 +35,7 @@ from products.models.core_models import Brand, Product, ProductGroup
 from search.models import ParentSearch
 
 
-class LeadTests(TenantTestCase):
+class LeadTests(FastTenantTestCase):
     def setUp(self):
         self.maxDiff = None
         # Create Clients
@@ -48,6 +46,7 @@ class LeadTests(TenantTestCase):
         self.vertical = Vertical.objects.create(name=contract_constants.VERTICAL_EDUCATION)
         self.channel = Channel.objects.create(name="Test")
         self.buyer_contract = BuyerContract.objects.create(
+            status=contract_constants.STATUS_ACTIVE,
             client=self.client, name='Utah Gyms', vertical=self.vertical)
 
         self.integration_contract = ApiIntegrationContract.objects.create(
@@ -55,6 +54,12 @@ class LeadTests(TenantTestCase):
             order=1,
             name='Integration Contract Main',
             vertical=self.vertical
+        )
+
+        # Create base delivery
+        self.base_delivery = BaseDelivery.objects.create(
+            type='MockHttpPostDelivery',
+            target='localhost:8000/api/submit/',
         )
 
         # Create Tier J
@@ -98,7 +103,9 @@ class LeadTests(TenantTestCase):
         # Create Partner Contracts
         self.partner_contract = PartnerContract.objects.create(
             client=self.client, name='Meatheads United',
-            pricing_tier_group=self.tier_j, vertical=self.vertical)
+            pricing_tier_group=self.tier_j, vertical=self.vertical, ping_back_url='http://www.google.com',
+            status=contract_constants.STATUS_ACTIVE,
+            response_parser='TestMockResponseParser', preprocessor='MockPreprocessor')
 
         # Create contract relation
         self.contract_relation = ContractRelation.objects.create(
@@ -130,14 +137,16 @@ class LeadTests(TenantTestCase):
             client=self.client,
             name='Swole Delivery To Your Utah Door',
             parent=self.buyer_contract,
+            status=contract_constants.STATUS_ACTIVE,
             offer_data={'product_id': self.product.id})
         self.offer = Offer.objects.get(name=self.offer_contract.name)
 
         self.lead = Lead.objects.create(
-            campaign=self.campaign, offer=self.offer, data={
-                'fusion_file_id': '10',
-                'submit_data': {'email': 'test@gmail.com', 'phone': 8011231234},
-                'lead_data': {'email': 'test@gmail.com', 'phone': 8011231234}})
+            campaign=self.campaign, offer=self.offer, data={'fusion_file_id': '10',
+                                                            'submit_data': {'email': 'test@gmail.com',
+                                                                            'phone': 8011231234},
+                                                            'lead_data': {'email': 'test@gmail.com',
+                                                                          'phone': 8011231234}})
         self.lead_secondary = Lead.objects.create(
             campaign=self.campaign, offer=self.offer, data={
                 'submit_data': {'email': 'integration@contract.com'},
@@ -146,6 +155,131 @@ class LeadTests(TenantTestCase):
         )
 
         self.location_84102 = Location.objects.create(name='84102', code='84102', scope=SCOPE_POSTAL_CODE)
+
+        # Channel Stage Test Setup
+        self.channel_buyer = BuyerContract.objects.create(client=self.client,
+                                                          name='Descendant Channel Buyer',
+                                                          vertical=self.vertical,
+                                                          parent=self.buyer_contract, )
+        self.channel_offer_contract = OfferContract.objects.create(client=self.client,
+                                                                   name='Descendant Channel Offer Contract',
+                                                                   parent=self.channel_buyer,
+                                                                   offer_data={'product_id': self.product.id})
+        self.channel_offer = Offer.objects.get(name=self.channel_offer_contract.name)
+
+        self.channel_lead = Lead.objects.create(
+            campaign=self.campaign, offer=self.channel_offer, sold_at=datetime.now(tz=pytz.UTC)
+        )
+
+        # Geo Stage Test Setup
+        test_geo = Geo.objects.create()
+        test_geo.locations.add(self.location_84102)
+
+        self.geo_buyer = BuyerContract.objects.create(client=self.client,
+                                                      name='Descendant Geo Buyer',
+                                                      vertical=self.vertical,
+                                                      parent=self.buyer_contract,
+                                                      geo=test_geo)
+        self.geo_offer_contract = OfferContract.objects.create(client=self.client,
+                                                               name='Descendant Geo Offer Contract',
+                                                               parent=self.geo_buyer,
+                                                               offer_data={'product_id': self.product.id})
+        self.geo_offer = Offer.objects.get(name=self.geo_offer_contract.name)
+
+        self.geo_lead = Lead.objects.create(
+            campaign=self.campaign, offer=self.geo_offer, data={
+                'lead_data': {'postal_code': '84202'}
+            },
+            sold_at=datetime.now(tz=pytz.UTC)
+        )
+        # Buyer Group Stage Setup
+        self.buyer_group = BuyerGroup.objects.create(name='BuyerGroup')
+        self.group_buyer = BuyerContract.objects.create(client=self.client,
+                                                        name='Descendant Buyer Group Contract',
+                                                        vertical=self.vertical, parent=self.buyer_contract,
+                                                        buyer_group=self.buyer_group)
+        self.group_offer_contract = OfferContract.objects.create(client=self.client,
+                                                                 name='Descendant Group Offer Contract',
+                                                                 parent=self.group_buyer,
+                                                                 offer_data={'product_id': self.product.id})
+        self.group_offer = Offer.objects.get(name=self.group_offer_contract.name)
+        self.group_lead = Lead.objects.create(campaign=self.campaign, offer=self.group_offer,
+                                              sold_at=datetime.now(tz=pytz.UTC), data={
+                'lead_data': {'email': 'inbuyergroup@gmail.com'}
+            })
+
+        # Caps Stage Test setup
+        self.caps_buyer = BuyerContract.objects.create(client=self.client, name='Descendant Caps Buyer',
+                                                       vertical=self.vertical,
+                                                       parent=self.buyer_contract, buyer_group=self.buyer_group)
+        self.caps_offer_contract = OfferContract.objects.create(client=self.client,
+                                                                name='Descendant Caps Offer Contract',
+                                                                parent=self.caps_buyer,
+                                                                offer_data={'product_id': self.product.id})
+        self.caps_offer = Offer.objects.get(name=self.caps_offer_contract.name)
+        self.caps_lead = Lead.objects.create(campaign=self.campaign, offer=self.caps_offer,
+                                             sold_at=datetime.now(tz=pytz.UTC), data={
+                'lead_data': {'email': 'inbuyergroup@gmail.com'}
+            })
+
+        self.caps_monthcap = MonthCap.objects.create(parent=self.caps_buyer.caps, date=datetime.now(tz=pytz.UTC),
+                                                     limit=1)
+        # Forms Stage Test Setup
+        self.forms_buyer = BuyerContract.objects.create(client=self.client, name='Descendant Forms Buyer',
+                                                        vertical=self.vertical, parent=self.buyer_contract)
+        self.forms_offer_contract = OfferContract.objects.create(client=self.client,
+                                                                 name='Descendant Forms Offer Contract',
+                                                                 parent=self.forms_buyer,
+                                                                 offer_data={'product_id': self.product.id})
+        self.forms_offer = Offer.objects.get(name=self.forms_offer_contract.name)
+        self.forms_lead = Lead.objects.create(campaign=self.campaign, offer=self.forms_offer,
+                                              sold_at=datetime.now(tz=pytz.UTC), data={
+                'lead_data': {
+                    'succeed': False,
+                    'weighted_guy': '4'
+                }
+            })
+        base_boolean_field = form_models.BaseBooleanField.objects.create(
+            name='should_fail',
+            type='Checkbox',
+            label='Should Fail',
+            required=True
+        )
+        form_models.BooleanField.objects.create(
+            form=self.forms_buyer.form,
+            base_field=base_boolean_field,
+            mapping='succeed',
+            required=True
+        )
+        base_option_field = form_models.BaseOptionField.objects.create(
+            type='select',
+            name='weighted_guy',
+            label='Weight Guy',
+        )
+        base_option = form_models.BaseOption.objects.create(
+            field=base_option_field,
+            label='base option',
+            value='4',
+            score=30
+        )
+        option_field = form_models.OptionField.objects.create(
+            form=self.forms_buyer.form,
+            base_field=base_option_field,
+            mapping='weighted_guy',
+            weight=1
+        )
+        form_models.Option.objects.create(
+            field=option_field,
+            base_option=base_option,
+            score=30,
+            mapping='weighted_guy'
+        )
+
+        self.forms_buyer.minimum_score = 50
+        self.forms_buyer.save()
+
+        self.pingback_lead = Lead.objects.create(campaign=self.campaign, offer=self.forms_offer,
+                                                 sold_at=datetime.now(tz=pytz.UTC), data={})
 
         self.user = User.objects.create_user(email='caps-test@gmail.com',
                                              first_name='zack',
@@ -160,6 +294,7 @@ class LeadTests(TenantTestCase):
         self.restart_stages_endpoint = '/api/restart-stages/'
         self.direct_submit_url = '/api/direct-submit/'
         self.lead_endpoint = '/api/leads/'
+        self.custom_reason_mapping_url = '/api/reason-mapping-regex-piece/'
 
     def test_restart_stages(self):
         stage_controller = LeadStageController(
@@ -196,7 +331,7 @@ class LeadTests(TenantTestCase):
         # add delivery to contract, restart stages by passing 'deliveries' as type - no transaction pks
         base_delivery = BaseDelivery.objects.create(
             type='MockHttpPostDelivery',
-            target='localhost:8000/api/submit/',
+            target='anything.com/api/submit/',
         )
         BuyerDelivery.objects.create(
             base_delivery=base_delivery,
@@ -344,8 +479,8 @@ class LeadTests(TenantTestCase):
             status=lead_constants.TRANSACTION_STATUS_SUCCESS,
             group_uuid=group_uuid)
 
-        rev_stage = RevenueStage()
-        success, transaction = rev_stage.process(self.lead.pk, group_uuid)
+        rev_stage = RevenueStage(self.lead.pk, group_uuid)
+        success, transaction = rev_stage.process(self.lead.pk, group_uuid, rev_stage.transactions)
         self.lead.refresh_from_db()
 
         self.assertEqual(self.lead.revenue, Decimal(20.0))
@@ -363,7 +498,7 @@ class LeadTests(TenantTestCase):
             status=lead_constants.TRANSACTION_STATUS_SUCCESS,
             group_uuid=group_uuid)
 
-        success, transaction = rev_stage.process(self.lead.pk, group_uuid)
+        success, transaction = rev_stage.process(self.lead.pk, group_uuid, rev_stage.transactions)
         self.lead.refresh_from_db()
 
         self.assertEqual(self.lead.revenue, Decimal(20.0))
@@ -394,12 +529,113 @@ class LeadTests(TenantTestCase):
             status=lead_constants.TRANSACTION_STATUS_SUCCESS,
             group_uuid=group_uuid)
 
-        success, transaction = rev_stage.process(new_lead.pk, group_uuid)
+        success, transaction = rev_stage.process(new_lead.pk, group_uuid, rev_stage.transactions)
         new_lead.refresh_from_db()
 
         self.assertEqual(float(new_lead.revenue), float(Decimal(9.98)))
         self.assertEqual(float(new_lead.margin), float(Decimal(7.48)))
         self.assertEqual(float(new_lead.payout), float(Decimal(2.5)))
+
+    def test_geos_stage(self):
+        stage = GeoStage()
+
+        success, transaction = self.run_stage(stage, self.geo_lead.pk)
+
+        self.assertFalse(success)
+        # Update geo to pass stage
+        self.geo_lead.data['lead_data']['postal_code'] = '84102'
+        self.geo_lead.save()
+
+        success, transaction = self.run_stage(stage, self.geo_lead.pk)
+        self.assertTrue(success)
+
+    def test_channel_stage(self):
+        stage = ChannelStage()
+
+        success, transaction = self.run_stage(stage, self.channel_lead.pk)
+
+        self.assertFalse(success)
+        # add channel to pass stage
+        self.channel_buyer.channels.add(self.channel)
+        self.partner_contract.channel = self.channel
+        self.partner_contract.save()
+
+        success, transaction = self.run_stage(stage, self.channel_lead.pk)
+        self.assertTrue(success)
+
+    def test_suppressions_stage(self):
+        stage = SuppressionStage()
+
+        self.contract_relation.suppressed = True
+        self.contract_relation.save()
+
+        success, transaction = self.run_stage(stage, self.lead.pk)
+        self.assertFalse(success)
+
+        self.contract_relation.suppressed = False
+        self.contract_relation.save()
+
+        success, transaction = self.run_stage(stage, self.lead.pk)
+        self.assertTrue(success)
+
+    def test_caps_stage(self):
+        stage = CapStage()
+
+        success, transaction = self.run_stage(stage, self.caps_lead.pk)
+        self.assertFalse(success)
+
+        self.caps_monthcap.limit = 2
+        self.caps_monthcap.save()
+        success, transaction = self.run_stage(stage, self.caps_lead.pk)
+        self.assertTrue(success)
+
+    def test_buyer_group_stage(self):
+        stage = BuyerGroupStage()
+
+        success, transaction = self.run_stage(stage, self.group_lead.pk)
+        self.assertFalse(success)
+
+        self.group_buyer.buyer_group = None
+        self.group_buyer.save()
+
+        success, transaction = self.run_stage(stage, self.group_lead.pk)
+        self.assertTrue(success)
+
+    def test_forms_stage(self):
+        stage = FormStage()
+
+        success, transaction = self.run_stage(stage, self.forms_lead.pk)
+        self.assertFalse(success)
+
+        self.forms_lead.data = {'lead_data': {'succeed': True}}
+        self.forms_lead.save()
+
+        success, transaction = self.run_stage(stage, self.forms_lead.pk)
+        self.assertTrue(success)
+
+    def test_score_stage(self):
+        stage = ScoringStage()
+
+        success, transaction = self.run_stage(stage, self.forms_lead.pk)
+        self.assertFalse(success)
+
+        self.forms_buyer.minimum_score = 20
+        self.forms_buyer.save()
+
+        success, transaction = self.run_stage(stage, self.forms_lead.pk)
+        self.assertTrue(success)
+
+    def test_pingback_stage(self):
+        group_uuid = str(uuid.uuid4())
+        DeliveryTransaction.objects.create(
+            type=lead_constants.TRANSACTION_DELIVERIES,
+            status=lead_constants.TRANSACTION_STATUS_SUCCESS,
+            group_uuid=group_uuid)
+        stage = PingBackStage(self.pingback_lead.pk, group_uuid)
+
+        success, transaction = self.run_stage(stage, self.pingback_lead.pk, True, group_uuid)
+        self.assertTrue(success)
+        self.assertEqual(transaction['response'], str({'testing': True}))
 
     def test_transaction_reason_mapping(self):
         # create reason
@@ -408,13 +644,8 @@ class LeadTests(TenantTestCase):
         reason_response = self.c.post(reason_url, reason_data)
         self.assertEqual(reason_response.status_code, 201)
 
-        # create delivery
-        base_delivery = BaseDelivery.objects.create(
-            type='MockHttpPostDelivery',
-            target='localhost:8000/api/submit/',
-        )
         delivery = BuyerDelivery.objects.create(
-            base_delivery=base_delivery,
+            base_delivery=self.base_delivery,
             response_parser='MockResponseParser',
             buyer_contract=self.buyer_contract
         )
@@ -434,7 +665,7 @@ class LeadTests(TenantTestCase):
         reason_pk = reason_response.json().get('id')
         mapping_data = {
             'reason': reason_pk,
-            'base_delivery': base_delivery.pk
+            'base_delivery': self.base_delivery.pk
         }
         reason_mapping_response = self.c.post(mapping_url, mapping_data)
         self.assertEqual(reason_mapping_response.status_code, 201)
@@ -478,7 +709,7 @@ class LeadTests(TenantTestCase):
 
         base_delivery = BaseDelivery.objects.create(
             type='MockHttpPostDelivery',
-            target='localhost:8000/api/submit/',
+            target='mywebsite.com/api/submit/',
         )
         integration_delivery = IntegrationDelivery.objects.create(
             base_delivery=base_delivery,
@@ -555,7 +786,7 @@ class LeadTests(TenantTestCase):
         # create buyer delivery
         base_delivery = BaseDelivery.objects.create(
             type='MockHttpPostDelivery',
-            target='localhost:8000/api/submit/',
+            target='randomsite.com/api/submit/',
         )
         buyer_delivery = BuyerDelivery.objects.create(
             base_delivery=base_delivery,
@@ -704,15 +935,13 @@ class LeadTests(TenantTestCase):
         reason = Reason.objects.create()
         base_delivery = BaseDelivery.objects.create(
             type='MockHttpPostDelivery',
-            target='localhost:8000/api/submit/',
+            target='theinternet.com/api/submit/',
         )
         delivery = BuyerDelivery.objects.create(
             base_delivery=base_delivery,
             response_parser='MockResponseParser',
             buyer_contract=self.buyer_contract
         )
-
-        custom_reason_mapping_url = '/api/reason-mapping-regex-piece/'
 
         correct_json = {
             "reason": Reason.objects.last().id,
@@ -764,10 +993,10 @@ class LeadTests(TenantTestCase):
             ]
         }
 
-        correct_response = self.c.post(custom_reason_mapping_url, correct_json, content_type='application/json')
-        type_missing_response = self.c.post(custom_reason_mapping_url, type_missing_json,
+        correct_response = self.c.post(self.custom_reason_mapping_url, correct_json, content_type='application/json')
+        type_missing_response = self.c.post(self.custom_reason_mapping_url, type_missing_json,
                                             content_type='application/json')
-        pattern_missing_response = self.c.post(custom_reason_mapping_url, pattern_missing_json,
+        pattern_missing_response = self.c.post(self.custom_reason_mapping_url, pattern_missing_json,
                                                content_type='application/json')
 
         mapping = RegexPiece.objects.filter(reason_mapping=ReasonMapping.objects.last())
@@ -829,7 +1058,7 @@ class LeadTests(TenantTestCase):
             ]
         }
 
-        order_type_not_unique_response = self.c.post(custom_reason_mapping_url, order_type_not_unique_json,
+        order_type_not_unique_response = self.c.post(self.custom_reason_mapping_url, order_type_not_unique_json,
                                                      content_type='application/json')
         self.assertEqual(order_type_not_unique_response.status_code, 409)
 
@@ -921,18 +1150,19 @@ class LeadTests(TenantTestCase):
         base_delivery = BaseDelivery.objects.create(target='https://www.literally-doesnt-matter.com/',
                                                     type='MockHttpPostDelivery')
         BuyerDelivery.objects.create(base_delivery=base_delivery, buyer_contract=self.buyer_contract,
-                                       response_parser='MockResponseTestingParser', preprocessor='MockPreprocessor')
+                                     response_parser='MockResponseTestingParser', preprocessor='MockPreprocessor')
         reason = Reason.objects.create(name="Light Blue Hydroflask")
         reason_mapping = ReasonMapping.objects.create(reason=reason, base_delivery=base_delivery)
         reason1 = Reason.objects.create(name="Damnit")
         reason_mapping1 = ReasonMapping.objects.create(reason=reason1, base_delivery=base_delivery)
         RegexPiece.objects.create(regex_type=lead_constants.REGEX_VALUE_INVARIANT, regex_pattern='Success',
-                                 reason_mapping=reason_mapping, order=0)
+                                  reason_mapping=reason_mapping, order=0)
         RegexPiece.objects.create(regex_type=lead_constants.REGEX_VALUE_INVARIANT,
-                                                regex_pattern='Success',
-                                                reason_mapping=reason_mapping1, order=0)
-        stage = DeliveryStage()
-        stage.process(self.lead.pk, str(uuid.uuid4()))
+                                  regex_pattern='Success',
+                                  reason_mapping=reason_mapping1, order=0)
+        group_id = str(uuid.uuid4())
+        stage = DeliveryStage(self.lead.pk, group_id)
+        stage.process(self.lead.pk, group_id, stage.transactions)
         self.lead.refresh_from_db()
         self.assertEqual(self.lead.reason, reason1)
 
@@ -993,4 +1223,73 @@ class LeadTests(TenantTestCase):
         self.assertEqual(current_user_response.json().get('organization').get('fusion_slug'), 'testing-slug')
         leads_response = self.c.get('/api/leads/{}/'.format(self.lead.pk), content_type="application/json")
         self.assertEqual(leads_response.json().get('fusion_url'),
-                         'https://fusion.neutroninteractive.com/testing-slug/files/10')
+                         'https://fusion.neutroninteractive.com/testing-slug/files/10/')
+
+    def test_historical_deliveries_reason_mapping_create(self):
+        """
+        Checks that `historic_deliveries()` runs properly on the ReasonMappingRegexPieceView
+        """
+        lead = Lead.objects.create(
+            campaign=self.campaign, offer=self.offer, data={
+                'submit_data': {'email': 'hello@contract.com'},
+                'lead_data': {'email': 'hello@contract.com'}})
+
+        delivery = DeliveryTransaction.objects.create(
+            request={}, response=delivery_constants.mock_response, lead=lead)
+
+        reason = Reason.objects.create(name='Testing', description='Lead was a test')
+
+        reason_mapping_json = {
+            "reason": reason.id,
+            "base_delivery": self.base_delivery.id,
+            "regex": [
+                {
+                    "regex_type": "{}",
+                    "regex_pattern": "testing",
+                    "order": 0
+                }
+            ]
+        }
+
+        # def historic_deliveries gets called here and will associated newly created reason mapping to old lead
+        reason_mapping_response = self.c.post(
+            self.custom_reason_mapping_url,
+            reason_mapping_json,
+            content_type='application/json')
+
+        lead.refresh_from_db()
+
+        self.assertEqual(lead.reason.pk, reason.pk)
+
+    def test_paused_direct_submit(self):
+        # Set Status to Paused and then attempt direct submit, should receive two form errors on campaign and offer_contract
+        self.offer_contract.status = contract_constants.STATUS_PAUSED
+        self.offer_contract.save()
+        self.partner_contract.status = contract_constants.STATUS_PAUSED
+        self.partner_contract.save()
+
+        response = self.c.post(self.direct_submit_url,
+                               {"offer_contract": self.offer_contract.pk, "campaign": self.campaign.code,
+                                "email": "paused_contract@gmail.com", "postal_code": self.location_84102.code})
+        self.assertEqual(response.status_code, 400)
+        expected_errors = {
+            'offer_contract': ['Select a valid choice. That choice is not one of the available choices.'],
+            'campaign': ['Select a valid choice. That choice is not one of the available choices.']}
+        self.assertEqual(response.json(), expected_errors)
+
+        # Revert status changes to contracts
+        self.offer_contract.status = contract_constants.STATUS_ACTIVE
+        self.offer_contract.save()
+        self.partner_contract.status = contract_constants.STATUS_ACTIVE
+        self.partner_contract.save()
+
+    @staticmethod
+    def run_stage(stage, lead_pk, is_async=False, group_uuid=None):
+        if not is_async:
+            group_uuid = str(uuid.uuid4())
+            DeliveryTransaction.objects.create(
+                type=lead_constants.TRANSACTION_DELIVERIES,
+                status=lead_constants.TRANSACTION_STATUS_SUCCESS,
+                group_uuid=group_uuid)
+            return stage.process(lead_pk, group_uuid)
+        return stage.process(lead_pk, group_uuid, stage.transactions)

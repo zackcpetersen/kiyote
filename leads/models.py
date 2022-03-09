@@ -312,7 +312,7 @@ class ReasonMapping(DeletionProtectionMixin, models.Model):
     base_delivery = models.ForeignKey('deliveries.BaseDelivery', on_delete=models.PROTECT)
 
     def __str__(self):
-        return '{} - Delivery: {}'.format(self.reason.name, self.delivery.pk)
+        return '{} - BaseDelivery: {}'.format(self.reason.name, self.base_delivery.pk)
 
     @property
     def combined_regex(self):
@@ -334,11 +334,14 @@ class ReasonMapping(DeletionProtectionMixin, models.Model):
 
     def historic_deliveries(self):
         # does this need to be filtered further? currently checking all leads without a reason
-        for delivery in DeliveryTransaction.objects.filter(lead__reason__isnull=True):
+        for delivery in DeliveryTransaction.objects.filter(
+                lead__reason__isnull=True,
+                response__isnull=False).order_by('-created_at'):
             reason, regex_match = self.get_reason(delivery.response)
             if reason:
-                delivery.lead.reason = reason
-                delivery.lead.save()
+                lead = delivery.lead
+                lead.reason = reason
+                lead.save()
 
 
 class Reason(DeletionProtectionMixin, models.Model):

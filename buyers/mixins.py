@@ -178,7 +178,7 @@ class BuyerContractFormMixin(models.Model):
 
     @staticmethod
     def handle_single_vs_multi_select_field(option_field, user_options):
-        if option_field.multi_select:
+        if option_field.multi_select and isinstance(user_options, list):
             traversal = models.Q(base_option__value__in=user_options)
         else:
             traversal = models.Q(base_option__value=user_options)
@@ -200,7 +200,7 @@ class BuyerContractFormMixin(models.Model):
                     user_options = json.loads(data.get(base_field_name))
                 except (json.JSONDecodeError, TypeError):
                     user_options = data.get(base_field_name)
-                if user_options and isinstance(user_options, list):
+                if user_options:
                     field_score = self.handle_single_vs_multi_select_field(option_field, user_options)
                     form_score += (option_field.weight * field_score)
 
@@ -208,56 +208,19 @@ class BuyerContractFormMixin(models.Model):
                 return False, [buyer_exceptions.FormScoreException(form_score, self.minimum_score)]
         return True, []
 
-    def search_form_is_valid(self, data, check_ancestors=True):
-        if check_ancestors:
-            vendability = []
-            exceptions = []
-            the_ansc = [ancestor.search_form_is_valid(data, False)
-                        for ancestor in
-                        self.get_ancestors(ascending=True, include_self=True)]
-            for is_vendable, exceptions in the_ansc:
-                vendability.append(is_vendable)
-                exceptions.extend(exceptions)
+    def search_form_is_valid(self, data):
+        return self.form_is_valid(data, 'generate_search_form')
 
-            return all(vendability), exceptions
+    def scrub_form_is_valid(self, data):
+        return self.form_is_valid(data, 'generate_scrub_form')
 
-        if self.form:
-            form = self.form.generate_search_form(data)
-            if form.is_valid():
-                return True, []
-            else:
+    def form_is_valid(self, data, form_type):
+        for ancestor in self.get_ancestors(include_self=True):
+            form = eval("ancestor.form." + form_type)(data)
+            if not form.is_valid():
                 return False, [buyer_exceptions.ContractFormException(
                     self, form.errors)]
-        else:
-            return True, []
-
-    def scrub_form_is_valid(self, data, check_ancestors=True):
-        if check_ancestors:
-            vendability = []
-            exceptions = []
-
-            is_vendable, exceptions_list = self.scrub_form_is_valid(data, False)
-            vendability.append(is_vendable)
-            exceptions.append(exceptions_list)
-
-            the_ansc = [ancestor.scrub_form_is_valid(data, False)
-                        for ancestor in self.parent.get_ancestors(
-                    ascending=True, include_self=True)]
-            for is_vendable, exceptions in the_ansc:
-                vendability.append(is_vendable)
-                exceptions.extend(exceptions)
-
-            return all(vendability), [exceptions]
-
-        if self.form:
-            form = self.form.generate_scrub_form(data)
-            if form.is_valid():
-                return True, []
-            else:
-                return False, [buyer_exceptions.ContractFormException(
-                    self, form.errors)]
-        else:
-            return True, []
+        return True, []
 
 
 class ContractSuppressionMixin:
@@ -376,23 +339,6 @@ class ContractGeosMixin(models.Model):
             return True, []
         return False, [GeoLocationNotFoundException(self, location)]
 
-    def check_geo_elastic_ancestors(self, location):
-        elastic = ElasticSearchWrapper()
-        vendability = []
-        exceptions = []
-
-        ancestors = self.get_ancestors(ascending=True, include_self=True)
-        for ancestor in ancestors:
-            loc_list = self.location_elastic_search(elastic, ancestor)
-            if location in loc_list or not ancestor.geo.locations.exists():
-                vendability.append(True)
-            else:
-                vendability.append(False)
-                exceptions.append(GeoLocationNotFoundException(
-                    ancestor, location))
-
-        return any(vendability), exceptions
-
     @staticmethod
     def location_elastic_search(elastic, contract):
         res = elastic.conn.search(
@@ -447,7 +393,7 @@ class SisterBrandMixin:
         # check for previously submitted leads by user
         if data.get('email'):
             submitted_leads = Lead.objects.filter(
-                data__lead_data__email=data.get('email'))
+                data__lead_data__email=data.get('email'), offer__pk__in=sister_brands_to_exclude)
 
             # extend list of offer ids with any previously submitted lead offer
             sister_brands_to_exclude.extend(

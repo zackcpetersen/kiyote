@@ -133,7 +133,9 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin, Contract
         # Start at the top of MPTT tree and return 
         # first contract with a buyer group found
         if self.parent:
-            return self.parent.get_ancestors(include_self=True).filter(buyer_group__isnull=False).first()
+            ancestor_group = self.parent.get_ancestors(include_self=True).filter(buyer_group__isnull=False).first()
+            if ancestor_group:
+                return ancestor_group
         return self if self.buyer_group else None
 
     def is_vendable(self, data, postal_code, partner_contract, exit_on_exception=True):
@@ -184,7 +186,7 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin, Contract
             },
             {
                 'method': self.search_form_is_valid,
-                'args': [data, False],
+                'args': [data],
             },
         ]
 
@@ -230,7 +232,7 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin, Contract
                 data__lead_data__email=email,
                 sold_at__gte=datetime.now(tz=pytz.UTC) - timedelta(
                     days=buyer_constants.BUYER_GROUP_DAYS),
-                offer__contract__parent__in=self.buyer_group.buyercontract_set.exclude(
+                offer__contract__parent__in=parent_buyergroup_contract.buyer_group.buyercontract_set.exclude(
                     pk=self.pk).get_descendants(include_self=True))
             if matching_leads:
                 return True, [BuyerGroupDuplicateLeadException(
@@ -277,7 +279,7 @@ class OfferContract(BuyerContractFormMixin, ContractSuppressionMixin, ContractGe
             },
             {
                 'method': self.search_form_is_valid,
-                'args': [data, False],
+                'args': [data],
             },
         ]
 

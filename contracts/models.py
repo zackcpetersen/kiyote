@@ -1,3 +1,4 @@
+from django.core.validators import RegexValidator
 from django.db import models
 from mptt.models import MPTTModel, TreeForeignKey
 
@@ -29,7 +30,9 @@ class Vertical(DeletionProtectionMixin, UserChangeLogMixin, models.Model):
 
 
 class Tag(UserChangeLogMixin, models.Model):
-    name = models.CharField(max_length=150, unique=True)
+    name = models.CharField(max_length=150, unique=True, validators=[RegexValidator(
+        regex=r"^[a-z0-9-_]+$",
+        message='Tag name must be lowercase and not contain any special characters or numbers.')])
 
     def __str__(self):
         return self.name
@@ -47,7 +50,7 @@ class Contract(TimestampMixin, DeletionProtectionMixin, UserChangeLogMixin, Stat
     watched_by = models.ManyToManyField('accounts.User', blank=True, related_name='%(class)ss')
 
     def __str__(self):
-        return '{} ({})'.format(self.name, self.pk)
+        return f'Contract: {self.name}, {self.pk} - Client: {self.client.name}'
 
     class Meta:
         abstract = True

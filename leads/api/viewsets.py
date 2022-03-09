@@ -136,9 +136,9 @@ class ReasonMappingRegexPieceView(views.APIView):
         form = ReasonMappingRegexPieceForm(data=request.data)
         if form.is_valid():
             reason = form.cleaned_data.get('reason')
-            delivery = form.cleaned_data.get('base_delivery')
+            base_delivery = form.cleaned_data.get('base_delivery')
             reason_mapping = lead_models.ReasonMapping.objects.create(reason=reason,
-                                                                      base_delivery=delivery)
+                                                                      base_delivery=base_delivery)
             bulk_create_regex_pieces = form.cleaned_data.get('regex_pieces')
 
             for regex_piece in bulk_create_regex_pieces:
@@ -148,7 +148,7 @@ class ReasonMappingRegexPieceView(views.APIView):
                 created = lead_models.RegexPiece.objects.bulk_create(bulk_create_regex_pieces)
             except IntegrityError as e:
                 raise RegexPieceIntegrityError(str(e))
-
+            reason_mapping.historic_deliveries()
             serializer = lead_serializers.ReasonMappingSerializer(reason_mapping)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
