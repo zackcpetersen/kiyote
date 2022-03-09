@@ -703,7 +703,6 @@ class AnalyticsTests(FastTenantTestCase):
 
         Lead.objects.bulk_create(bulk_lead_list)
 
-
     @staticmethod
     def date_range(start, end):
         for n in range(int((end - start).days)):
