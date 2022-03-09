@@ -53,10 +53,13 @@ class LeadStageController:
         and pass stages you'd like to debug through to self.stages
         https://docs.celeryproject.org/en/stable/userguide/canvas.html#chains
         """
-        chain([eval(stage[3]).process.si(
+        initialized_stages = [eval(stage[3])(lead_pk=self.lead.pk, transaction_group_uuid=self.transaction_group_uuid)
+                              for stage in self.async_stages]
+
+        chain([stage.process.si(
             lead_pk=self.lead.pk,
-            transaction_group_uuid=self.transaction_group_uuid)
-            for stage in self.async_stages]).apply_async()
+            transaction_group_uuid=self.transaction_group_uuid, transaction_ids=stage.transactions)
+            for stage in initialized_stages]).apply_async()
 
 
 class LeadCreationController:
