@@ -50,7 +50,7 @@ class Contract(TimestampMixin, DeletionProtectionMixin, UserChangeLogMixin, Stat
     watched_by = models.ManyToManyField('accounts.User', blank=True, related_name='%(class)ss')
 
     def __str__(self):
-        return '{} ({})'.format(self.name, self.pk)
+        return f'Contract: {self.name}, {self.pk} - Client: {self.client.name}'
 
     class Meta:
         abstract = True

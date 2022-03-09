@@ -535,12 +535,9 @@ class GeoApiTest(FastTenantTestCase):
             'locations': locations_flat_list
         })
 
-        bc1_has_location = BuyerContract.has_location(bc1, location2)
-        self.assertEqual(
-            bc1_has_location[1][0].detail,
-            "Location {} not found in {} ({})".format(location2.code, bc1.name,
-                                                      bc1.pk)
-        )
+        location_exists, exceptions = BuyerContract.has_location(bc1, location2)
+        self.assertFalse(location_exists)
+        self.assertEqual(len(exceptions), 1)
 
     def test_flat_list_remove_locations(self):
         location1 = Location.objects.create(

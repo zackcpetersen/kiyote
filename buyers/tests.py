@@ -1101,14 +1101,12 @@ class BuyerContractTests(FastTenantTestCase):
         data = {'exclude_sister_brands_by_offer_id': sister_brand_pks}
         is_sister_brand, exceptions = self.buyer_contract.is_sister_brand(data)
         self.assertTrue(is_sister_brand)
-        self.assertEquals(str(exceptions), "[ContractIsSisterBrand(<BuyerContract: Online Fitness ({})>)]".format(
-            self.buyer_contract.pk))
+        self.assertEquals(len(exceptions), 1)
         sister_brand_pks = Offer.objects.filter(contract__name__icontains='Sister Offer').values_list('pk', flat=True)
         data = {'exclude_sister_brands_by_offer_id': sister_brand_pks}
         is_sister_brand, exceptions = self.buyer_contract.is_sister_brand(data)
         self.assertTrue(is_sister_brand)
-        self.assertEquals(str(exceptions), "[ContractIsSisterBrand(<BuyerContract: Online Fitness ({})>)]".format(
-            self.buyer_contract.pk))
+        self.assertEquals(len(exceptions), 1)
 
     def test_is_below_minimum_rpl(self):
         self.buyer_contract_tertiary.parent = self.buyer_contract
@@ -1116,8 +1114,7 @@ class BuyerContractTests(FastTenantTestCase):
         is_below_minimum_rpl, exceptions = self.buyer_contract_tertiary.is_below_minimum_rpl(self.partner_contract,
                                                                                              self.buyer_contract_tertiary.inherited_rpl)
         self.assertTrue(is_below_minimum_rpl)
-        self.assertEquals(str(exceptions), "[ContractIsBelowMinimumRpl(<BuyerContract: Military Press ({})>)]".format(
-            self.buyer_contract_tertiary.pk))
+        self.assertEquals(len(exceptions), 1)
         self.buyer_contract_tertiary.parent = None
         self.buyer_contract_tertiary.save()
 
@@ -1126,10 +1123,7 @@ class BuyerContractTests(FastTenantTestCase):
                                    sold_at=datetime.now())
         is_buyer_group_dupe, exceptions = self.buyer_contract_secondary.check_leads_in_buyer_group('apple123@gmail.com')
         self.assertEqual(is_buyer_group_dupe, True)
-        self.assertEquals(str(exceptions), "[BuyerGroupDuplicateLeadException(<BuyerGroup: BuyerGroup: National Gyms>, "
-                                           "<BuyerContract: Home Workouts ({})>, \'apple123@gmail.com\', "
-                                           "<QuerySet [<Lead: Lead {} None None>]>)]".format(
-            self.buyer_contract_secondary.pk, lead.pk))
+        self.assertEquals(len(exceptions), 1)
 
     def test_buyer_document_search_and_update(self):
         """ Tests that django_elasticsearch_dsl populates and updates Elastic in sync with db """
