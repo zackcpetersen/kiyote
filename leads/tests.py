@@ -56,6 +56,12 @@ class LeadTests(FastTenantTestCase):
             vertical=self.vertical
         )
 
+        # Create base delivery
+        self.base_delivery = BaseDelivery.objects.create(
+            type='MockHttpPostDelivery',
+            target='localhost:8000/api/submit/',
+        )
+
         # Create Tier J
         self.tier_j = PricingTierGroup.objects.create(name='Tier J')
 
@@ -288,6 +294,7 @@ class LeadTests(FastTenantTestCase):
         self.restart_stages_endpoint = '/api/restart-stages/'
         self.direct_submit_url = '/api/direct-submit/'
         self.lead_endpoint = '/api/leads/'
+        self.custom_reason_mapping_url = '/api/reason-mapping-regex-piece/'
 
     def test_restart_stages(self):
         stage_controller = LeadStageController(
@@ -324,7 +331,7 @@ class LeadTests(FastTenantTestCase):
         # add delivery to contract, restart stages by passing 'deliveries' as type - no transaction pks
         base_delivery = BaseDelivery.objects.create(
             type='MockHttpPostDelivery',
-            target='localhost:8000/api/submit/',
+            target='anything.com/api/submit/',
         )
         BuyerDelivery.objects.create(
             base_delivery=base_delivery,
@@ -637,13 +644,8 @@ class LeadTests(FastTenantTestCase):
         reason_response = self.c.post(reason_url, reason_data)
         self.assertEqual(reason_response.status_code, 201)
 
-        # create delivery
-        base_delivery = BaseDelivery.objects.create(
-            type='MockHttpPostDelivery',
-            target='localhost:8000/api/submit/',
-        )
         delivery = BuyerDelivery.objects.create(
-            base_delivery=base_delivery,
+            base_delivery=self.base_delivery,
             response_parser='MockResponseParser',
             buyer_contract=self.buyer_contract
         )
@@ -663,7 +665,7 @@ class LeadTests(FastTenantTestCase):
         reason_pk = reason_response.json().get('id')
         mapping_data = {
             'reason': reason_pk,
-            'base_delivery': base_delivery.pk
+            'base_delivery': self.base_delivery.pk
         }
         reason_mapping_response = self.c.post(mapping_url, mapping_data)
         self.assertEqual(reason_mapping_response.status_code, 201)
@@ -707,7 +709,7 @@ class LeadTests(FastTenantTestCase):
 
         base_delivery = BaseDelivery.objects.create(
             type='MockHttpPostDelivery',
-            target='localhost:8000/api/submit/',
+            target='mywebsite.com/api/submit/',
         )
         integration_delivery = IntegrationDelivery.objects.create(
             base_delivery=base_delivery,
@@ -784,7 +786,7 @@ class LeadTests(FastTenantTestCase):
         # create buyer delivery
         base_delivery = BaseDelivery.objects.create(
             type='MockHttpPostDelivery',
-            target='localhost:8000/api/submit/',
+            target='randomsite.com/api/submit/',
         )
         buyer_delivery = BuyerDelivery.objects.create(
             base_delivery=base_delivery,
@@ -933,15 +935,13 @@ class LeadTests(FastTenantTestCase):
         reason = Reason.objects.create()
         base_delivery = BaseDelivery.objects.create(
             type='MockHttpPostDelivery',
-            target='localhost:8000/api/submit/',
+            target='theinternet.com/api/submit/',
         )
         delivery = BuyerDelivery.objects.create(
             base_delivery=base_delivery,
             response_parser='MockResponseParser',
             buyer_contract=self.buyer_contract
         )
-
-        custom_reason_mapping_url = '/api/reason-mapping-regex-piece/'
 
         correct_json = {
             "reason": Reason.objects.last().id,
@@ -993,10 +993,10 @@ class LeadTests(FastTenantTestCase):
             ]
         }
 
-        correct_response = self.c.post(custom_reason_mapping_url, correct_json, content_type='application/json')
-        type_missing_response = self.c.post(custom_reason_mapping_url, type_missing_json,
+        correct_response = self.c.post(self.custom_reason_mapping_url, correct_json, content_type='application/json')
+        type_missing_response = self.c.post(self.custom_reason_mapping_url, type_missing_json,
                                             content_type='application/json')
-        pattern_missing_response = self.c.post(custom_reason_mapping_url, pattern_missing_json,
+        pattern_missing_response = self.c.post(self.custom_reason_mapping_url, pattern_missing_json,
                                                content_type='application/json')
 
         mapping = RegexPiece.objects.filter(reason_mapping=ReasonMapping.objects.last())
@@ -1058,7 +1058,7 @@ class LeadTests(FastTenantTestCase):
             ]
         }
 
-        order_type_not_unique_response = self.c.post(custom_reason_mapping_url, order_type_not_unique_json,
+        order_type_not_unique_response = self.c.post(self.custom_reason_mapping_url, order_type_not_unique_json,
                                                      content_type='application/json')
         self.assertEqual(order_type_not_unique_response.status_code, 409)
 
@@ -1224,6 +1224,42 @@ class LeadTests(FastTenantTestCase):
         leads_response = self.c.get('/api/leads/{}/'.format(self.lead.pk), content_type="application/json")
         self.assertEqual(leads_response.json().get('fusion_url'),
                          'https://fusion.neutroninteractive.com/testing-slug/files/10/')
+
+    def test_historical_deliveries_reason_mapping_create(self):
+        """
+        Checks that `historic_deliveries()` runs properly on the ReasonMappingRegexPieceView
+        """
+        lead = Lead.objects.create(
+            campaign=self.campaign, offer=self.offer, data={
+                'submit_data': {'email': 'hello@contract.com'},
+                'lead_data': {'email': 'hello@contract.com'}})
+
+        delivery = DeliveryTransaction.objects.create(
+            request={}, response=delivery_constants.mock_response, lead=lead)
+
+        reason = Reason.objects.create(name='Testing', description='Lead was a test')
+
+        reason_mapping_json = {
+            "reason": reason.id,
+            "base_delivery": self.base_delivery.id,
+            "regex": [
+                {
+                    "regex_type": "{}",
+                    "regex_pattern": "testing",
+                    "order": 0
+                }
+            ]
+        }
+
+        # def historic_deliveries gets called here and will associated newly created reason mapping to old lead
+        reason_mapping_response = self.c.post(
+            self.custom_reason_mapping_url,
+            reason_mapping_json,
+            content_type='application/json')
+
+        lead.refresh_from_db()
+
+        self.assertEqual(lead.reason.pk, reason.pk)
 
     def test_paused_direct_submit(self):
         # Set Status to Paused and then attempt direct submit, should receive two form errors on campaign and offer_contract
