@@ -2,7 +2,7 @@ from datetime import datetime
 import pytz
 import json
 
-from django_tenants.test.cases import TenantTestCase
+from django_tenants.test.cases import FastTenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
@@ -18,7 +18,7 @@ from partners.models import PartnerContract, Campaign, PricingTier, PricingTierG
 from products.models.core_models import Brand, Product, ProductGroup
 
 
-class BillingTests(TenantTestCase):
+class BillingTests(FastTenantTestCase):
     def setUp(self):
         # Create Leads/Clients/Contracts
         self.client = Client.objects.create(

@@ -19,11 +19,11 @@ from partners.models import Campaign, PartnerContract
 from products.models.core_models import Brand, Product
 from products.models.education_models import Campus
 
-from django_tenants.test.cases import TenantTestCase
+from django_tenants.test.cases import FastTenantTestCase
 from django_tenants.test.client import TenantClient
 
 
-class AnalyticsTests(TenantTestCase):
+class AnalyticsTests(FastTenantTestCase):
     def setUp(self):
         self.maxDiff = None
         self.buyer_client = None
@@ -656,6 +656,7 @@ class AnalyticsTests(TenantTestCase):
                         'Jackson Street', 'Fieldstone Drive', 'Morris Street', ]
         cities = ['Ely', 'Altus', 'Seward', 'Pocatello', 'Muskogee', 'El Centro', 'Dothan', 'College Park',
                   'Saugus', 'Charles Town', ]
+        bulk_lead_list = []
         for campaign in [self.campaign_contract,
                          self.campaign_child1,
                          self.campaign_child2,
@@ -677,7 +678,8 @@ class AnalyticsTests(TenantTestCase):
                     payout = randint(10, 15)
                     margin = revenue - payout
                     address = str(randint(100, 9999)) + ' ' + choice(street_names)
-                    lead = Lead.objects.create(
+                    bulk_lead_list.append(Lead(
+                        created_at=day,
                         revenue=revenue,
                         payout=payout,
                         margin=margin,
@@ -697,9 +699,10 @@ class AnalyticsTests(TenantTestCase):
                         },
                         campaign=campaign,
                         offer=offer_contract.offer,
-                        sold_at=day)
-                    lead.created_at = day
-                    lead.save()
+                        sold_at=day))
+        Lead.objects.bulk_create(bulk_lead_list)
+
+
 
     @staticmethod
     def date_range(start, end):

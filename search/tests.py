@@ -25,8 +25,6 @@ from search import models as search_models
 from search.api.serializers import CompleteOfferContentSerializer, SearchAPISerializer
 
 
-
-
 class SearchAPITest(TenantTestCase):
     def setUp(self):
         self.maxDiff = None

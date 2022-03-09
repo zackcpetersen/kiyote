@@ -6,7 +6,7 @@ from datetime import datetime
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django_elasticsearch_dsl.management.commands.search_index import Command
-from django_tenants.test.cases import TenantTestCase
+from django_tenants.test.cases import FastTenantTestCase
 from django_tenants.test.client import TenantClient
 # from elasticmock import elasticmock
 
@@ -29,7 +29,7 @@ from products.models.education_models import Campus, EducationProduct
 from search.api.serializers import SearchAPISerializer
 
 
-class GeoModelMethodTests(TenantTestCase):
+class GeoModelMethodTests(FastTenantTestCase):
     def setUp(self):
         self.maxDiff = None
 
@@ -106,7 +106,7 @@ class GeoModelMethodTests(TenantTestCase):
         self.assertEqual(actual, expected)
 
 
-class GeoSaveTests(TenantTestCase):
+class GeoSaveTests(FastTenantTestCase):
     def setUp(self):
         self.maxDiff = None
 
@@ -146,7 +146,7 @@ class GeoSaveTests(TenantTestCase):
             self.buyer_contract2.geo.save()
 
 
-class GeoVendabilityTests(TenantTestCase):
+class GeoVendabilityTests(FastTenantTestCase):
     def setUp(self):
         self.maxDiff = None
         user = User.objects.create_user(email='test@gmail.com',
@@ -352,7 +352,7 @@ class GeoVendabilityTests(TenantTestCase):
             nested_contract_geo_vendability_response.json(), expected)
 
 
-class GeoApiTest(TenantTestCase):
+class GeoApiTest(FastTenantTestCase):
     def setUp(self):
         self.maxDiff = None
         user = User.objects.create_user(email='test@gmail.com',
@@ -869,7 +869,7 @@ class GeoApiTest(TenantTestCase):
         )
 
 
-class GeoElasticTests(TenantTestCase):
+class GeoElasticTests(FastTenantTestCase):
     def setUp(self):
         self.maxDiff = None
 

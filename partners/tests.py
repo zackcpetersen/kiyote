@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 
 import pytz
-from django_tenants.test.cases import TenantTestCase
+from django_tenants.test.cases import FastTenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
@@ -19,7 +19,7 @@ from partners.models import Campaign, Channel, PartnerContract, PricingTier, \
 from products.models.core_models import Brand, Product, ProductGroup
 
 
-class PartnerContractTests(TenantTestCase):
+class PartnerContractTests(FastTenantTestCase):
     def setUp(self):
         self.maxDiff = None
         # Create Clients
@@ -410,15 +410,15 @@ class PartnerContractTests(TenantTestCase):
         # Create Pricing Tier Group and Tiers
         group_data = {'name': 'test pricing tier'}
         group_creation_response = self.c.post(self.group_api_url, data=group_data)
-        group_data.update({'id': 1, 'pricingtier_set': []})
+        group_data.update({'id': PricingTierGroup.objects.last().id, 'pricingtier_set': []})
         self.assertEqual(group_creation_response.json(), group_data)
 
         tier_data = {'lower_bound': '0.00',
                      'upper_bound': '10.99',
                      'payout': '2.50',
-                     'pricing_tier_group': 1}
+                     'pricing_tier_group': PricingTierGroup.objects.last().id}
         tier_creation_response = self.c.post(self.tier_api_url, data=tier_data)
-        tier_data.update({'id': 1})
+        tier_data.update({'id': PricingTier.objects.last().id})
         self.assertEqual(tier_creation_response.json(), tier_data)
 
         # Get request to check if they exist now

@@ -1,4 +1,4 @@
-from django_tenants.test.cases import TenantTestCase
+from django_tenants.test.cases import FastTenantTestCase
 from django_tenants.test.client import TenantClient
 from rest_framework.status import HTTP_503_SERVICE_UNAVAILABLE, HTTP_400_BAD_REQUEST, HTTP_200_OK
 
@@ -7,7 +7,7 @@ from clients.models import Client
 from organizations.models import Organization
 
 
-class OrganizationsTests(TenantTestCase):
+class OrganizationsTests(FastTenantTestCase):
     def setUp(self):
         self.client = Client.objects.create(name='nerdn1njacon',
                                             slug='nerdn1nja83')
