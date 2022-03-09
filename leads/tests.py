@@ -331,7 +331,7 @@ class LeadTests(FastTenantTestCase):
         # add delivery to contract, restart stages by passing 'deliveries' as type - no transaction pks
         base_delivery = BaseDelivery.objects.create(
             type='MockHttpPostDelivery',
-            target='localhost:8000/api/submit/',
+            target='anything.com/api/submit/',
         )
         BuyerDelivery.objects.create(
             base_delivery=base_delivery,
@@ -709,7 +709,7 @@ class LeadTests(FastTenantTestCase):
 
         base_delivery = BaseDelivery.objects.create(
             type='MockHttpPostDelivery',
-            target='localhost:8000/api/submit/',
+            target='mywebsite.com/api/submit/',
         )
         integration_delivery = IntegrationDelivery.objects.create(
             base_delivery=base_delivery,
@@ -786,7 +786,7 @@ class LeadTests(FastTenantTestCase):
         # create buyer delivery
         base_delivery = BaseDelivery.objects.create(
             type='MockHttpPostDelivery',
-            target='localhost:8000/api/submit/',
+            target='randomsite.com/api/submit/',
         )
         buyer_delivery = BuyerDelivery.objects.create(
             base_delivery=base_delivery,
@@ -935,7 +935,7 @@ class LeadTests(FastTenantTestCase):
         reason = Reason.objects.create()
         base_delivery = BaseDelivery.objects.create(
             type='MockHttpPostDelivery',
-            target='localhost:8000/api/submit/',
+            target='theinternet.com/api/submit/',
         )
         delivery = BuyerDelivery.objects.create(
             base_delivery=base_delivery,
