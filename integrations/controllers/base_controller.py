@@ -1,4 +1,5 @@
 import json
+import logging
 import requests
 import urllib.parse
 
@@ -87,15 +88,22 @@ class BaseIntegrationController:
             return requests.post(
                 url, data=data, headers=headers, timeout=timeout)
         except requests.exceptions.Timeout as e:
-            self.errors.append({'post_request_timeout': str(e)})
+            self.errors.append(
+                {'post_request': str(e), 'url': url, 'data': data, 'controller': self.__class__.__name__})
+            logging.error('post_request error, error: {} \n url: {} \n data: {} \n controller: {}'.format(e, url, data,
+                                                                                                          self.__class__.__name__))
         except Exception as e:
-            self.errors.append({'post_request': str(e)})
+            self.errors.append(
+                {'post_request': str(e), 'url': url, 'data': data, 'controller': self.__class__.__name__})
+            logging.error('post_request error, error: {} \n url: {} \n data: {} \n controller: {}'.format(e, url, data,
+                                                                                                          self.__class__.__name__))
 
     def results_to_json(self, search_results):
         try:
             return search_results.json()
         except json.JSONDecodeError:
             self.errors.append({'JSONDecodeError': search_results.text})
+            logging.error('JSONDecodeError, {}'.format(search_results))
             return search_results.text
 
     def parse_request_body(self):
