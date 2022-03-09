@@ -700,8 +700,8 @@ class AnalyticsTests(FastTenantTestCase):
                         campaign=campaign,
                         offer=offer_contract.offer,
                         sold_at=day))
-        Lead.objects.bulk_create(bulk_lead_list)
 
+        Lead.objects.bulk_create(bulk_lead_list)
 
 
     @staticmethod
