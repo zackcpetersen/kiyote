@@ -191,9 +191,7 @@ class SearchAPITest(TenantTestCase):
         # Updating search data with new postal NOT included in self.buyer_contract geos
         data['postal_code'] = '84102'
         offer_why_response = self.c.get(offer_why_endpoint, data)
-        expected = {'buyer_contract': [['GeoLocationNotFoundException: Location 84102 not found in Utah Gyms (1)']],
-                    'offer_contract': [], 'product': []}
-        self.assertEqual((offer_why_response.json().get('internal_exceptions')), expected)
+        self.assertEqual(len(offer_why_response.json().get('internal_exceptions').get('buyer_contract')), 1)
 
         # Create new buyer contract that should throw channel exception - only looking at this contract specifically
         channel_invalid_contract = BuyerContract.objects.create(
@@ -208,33 +206,26 @@ class SearchAPITest(TenantTestCase):
         data['offer_contracts'] = [channel_invalid_contract.id]
 
         offer_why_response = self.c.get(offer_why_endpoint, data)
-        expected = {'buyer_contract': [
-            ['BuyerChannelRestrictedException: Meatheads of Utah (1) - Channel Invalid (2)']],
-            'offer_contract': [], 'product': []}
-        self.assertEqual(offer_why_response.json().get('internal_exceptions'), expected)
+        self.assertEqual(len(offer_why_response.json().get('internal_exceptions').get('buyer_contract')), 1)
 
         # OfferWhy using only parent_search
         parent_search = search_models.ParentSearch.objects.create(
             vertical=self.vertical,
             search_params=self.search_data,
             campaign=self.campaign)
-        offer_why_response = self.c.get(offer_why_endpoint, {'parent_search':
-                                                                 search_models.ParentSearch.objects.last().pk})
-        expected_response = {'internal_offers': [{'id': self.offer_contract.pk,
-                                                  'name': self.offer_contract.name}],
-                             'internal_exceptions': expected,
-                             'external_offers': [],
-                             'external_exceptions': []}
-        self.assertEqual(offer_why_response.json(), expected_response)
+        offer_why_response = self.c.get(offer_why_endpoint, {
+            'parent_search': search_models.ParentSearch.objects.last().pk
+        })
+        self.assertEqual(len(offer_why_response.json()['internal_offers']), 1)
+        self.assertEqual(len(offer_why_response.json()['internal_exceptions']['buyer_contract']), 1)
 
         # OfferWhy error testing
-        offer_why_response = self.c.get(offer_why_endpoint, {'parent_search':
-                                                                 '$'})
+        offer_why_response = self.c.get(offer_why_endpoint, {'parent_search': '$'})
         expected_response = 'parent_search must be an integer.'
         self.assertEqual(offer_why_response.json(), expected_response)
 
-        offer_why_response = self.c.get(offer_why_endpoint, {'parent_search':
-                                                                 search_models.ParentSearch.objects.last().pk + 1})
+        offer_why_response = self.c.get(offer_why_endpoint, {
+            'parent_search': search_models.ParentSearch.objects.last().pk + 1})
         expected_response = 'Invalid parent_search pk.'
         self.assertEqual(offer_why_response.json(), expected_response)
 
