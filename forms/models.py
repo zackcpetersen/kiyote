@@ -38,12 +38,6 @@ def change_name_if_name_mutable(sender, instance, **kwargs):
                 raise form_exceptions.NameCannotBeChangedException(instance.pk)
 
 
-def change_default_if_true(sender, instance, **kwargs):
-    if instance.default:
-        # Updates all other additional_form_content_double_opt_in instances to have a default of False
-        AdditionalFormContentDoubleOptIn.objects.exclude(id=instance.id).update(default=False)
-
-
 @receiver(pre_save, sender='forms.Option')
 def check_options_total_score(instance, **kwargs):
     options_excluding_self = instance.field.options.exclude(pk=instance.pk)
@@ -93,7 +87,9 @@ def change_option_field_name(sender, instance, **kwargs):
 
 @receiver(post_save, sender='forms.AdditionalFormContentDoubleOptIn')
 def change_default_field(sender, instance, **kwargs):
-    change_default_if_true(sender, instance, **kwargs)
+    if instance.default:
+        # Updates all other additional_form_content_double_opt_in instances to have a default of False
+        AdditionalFormContentDoubleOptIn.objects.exclude(id=instance.id).update(default=False)
 
 
 pre_save.connect(check_option_field_total_weight, sender='forms.OptionField')
@@ -105,6 +101,7 @@ pre_save.connect(change_text_field_name, sender='forms.BaseTextField')
 pre_save.connect(change_text_field_name, sender='forms.BaseHiddenField')
 pre_save.connect(change_text_field_name, sender='forms.BaseBooleanField')
 pre_save.connect(change_text_field_name, sender='forms.BaseOptionField')
+post_save.connect(change_default_field, sender='forms.AdditionalFormContentDoubleOptIn')
 
 
 class BaseField(TimestampMixin, DeletionProtectionMixin, models.Model):
