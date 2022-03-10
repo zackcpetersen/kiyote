@@ -209,17 +209,11 @@ class OptionFieldSerializer(serializers.ModelSerializer):
 class BooleanFieldSerializer(serializers.ModelSerializer):
     contract = serializers.ReadOnlyField()
     mapping = serializers.CharField(required=False)
-    label = serializers.SerializerMethodField()
     additional_form_content_data = serializers.SerializerMethodField()
 
     class Meta:
         model = form_models.BooleanField
         fields = '__all__'
-
-    def get_label(self, boolean_field):
-        if boolean_field.additional_form_content:
-            return boolean_field.additional_form_content.additional_content_block
-        return boolean_field.label
 
     def get_additional_form_content_data(self, boolean_field):
         if boolean_field.additional_form_content:
