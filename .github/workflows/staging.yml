@@ -23,7 +23,7 @@ jobs:
 
     services:
       db:
-        image: postgres
+        image: postgres:12-alpine
         env:
           POSTGRES_DB: neutron
           POSTGRES_USER: neutron
@@ -36,6 +36,9 @@ jobs:
           - 6379:6379
       elasticsearch:
         image: elasticsearch:7.8.0
+        env:
+          xpack.security.enabled: false
+          discovery.type: single-node
         ports:
           - 9200:9200
           - 9300:9300
