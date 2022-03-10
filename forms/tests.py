@@ -107,7 +107,8 @@ class CreateFieldsApiTest(FastTenantTestCase):
                 "form": boolean_field.form.pk,
                 "base_field": boolean_field.base_field.pk,
                 'required': boolean_field.required,
-                'additional_form_content': None
+                'additional_form_content': None,
+                'additional_form_content_data': None,
             })
 
     def test_api_option_field_create(self):
@@ -356,7 +357,8 @@ class CreateFieldsApiTest(FastTenantTestCase):
             "label": "New Base Boolean Field",
             "required": True,
             "type": "checkbox",
-            'additional_form_content': None
+            "additional_form_content": None,
+            "additional_form_content_data": None,
         }
         self.assertEqual(cloned_field_post_response.json(), expected_response)
 
@@ -1020,7 +1022,7 @@ class AddDeleteFormFieldsBulkTest(FastTenantTestCase):
                                "inactive_options": [],
                                "contract": self.buyer_contract.pk,
                                "mapping": option_field.mapping,
-                               "base_field":  option_field.base_field.pk,
+                               "base_field": option_field.base_field.pk,
                                "label": option_field.label,
                                "order": option_field.order,
                                "deliver": option_field.deliver,
@@ -1048,7 +1050,8 @@ class AddDeleteFormFieldsBulkTest(FastTenantTestCase):
                                "type": boolean_field.type,
                                "required": boolean_field.required,
                                "form": self.buyer_contract.form.pk,
-                               "additional_form_content": boolean_field.additional_form_content}]
+                               "additional_form_content": boolean_field.additional_form_content,
+                               "additional_form_content_data": None}]
         test2 = [{"id": text_field.pk}]
         response2 = self.c.post(url, test2, content_type='application/json')
         expected_response2 = [{"error": "Pass at least one attribute to update."}]
@@ -1058,10 +1061,10 @@ class AddDeleteFormFieldsBulkTest(FastTenantTestCase):
     def test_option_bulk_update(self):
         # Create OptionField
         option_field = form_models.OptionField.objects.create(label='Option Test Field 1',
-                                                                   mapping='option-test-field-1',
-                                                                   deliver=True,
-                                                                   form=self.buyer_contract.form,
-                                                                   base_field=self.base_option_field)
+                                                              mapping='option-test-field-1',
+                                                              deliver=True,
+                                                              form=self.buyer_contract.form,
+                                                              base_field=self.base_option_field)
 
         # Create BaseOptions and Options
         base_option_1 = form_models.BaseOption.objects.create(
@@ -1180,11 +1183,11 @@ class AddDeleteFormFieldsBulkTest(FastTenantTestCase):
     def test_name_mutable(self):
         text_url = '/api/base-text-fields/{}/'.format(self.base_text_field.pk)
         text_data = {"name": "piggy",
-                    "label": "Sanskriti",
-                    "description": "",
-                    "required": False,
-                    "override_id": "",
-                    "type": "text"}
+                     "label": "Sanskriti",
+                     "description": "",
+                     "required": False,
+                     "override_id": "",
+                     "type": "text"}
         text_response = self.c.put(text_url, text_data, content_type='application/json')
         self.base_text_field.refresh_from_db()
         expected_text_response = {"id": self.base_text_field.id,
@@ -1203,7 +1206,7 @@ class AddDeleteFormFieldsBulkTest(FastTenantTestCase):
                        "type": "hidden"}
         hidden_response = self.c.put(hidden_url, hidden_data, content_type='application/json')
         self.base_hidden_field.refresh_from_db()
-        expected_hidden_response = {"id":self.base_hidden_field.pk,
+        expected_hidden_response = {"id": self.base_hidden_field.pk,
                                     "name": self.base_hidden_field.name,
                                     "label": self.base_hidden_field.label,
                                     "description": self.base_hidden_field.description,
@@ -1234,18 +1237,18 @@ class AddDeleteFormFieldsBulkTest(FastTenantTestCase):
 
         boolean_url = '/api/base-boolean-fields/{}/'.format(self.base_boolean_field.pk)
         boolean_data = {"name": "sanskriti",
-                       "label": "New Name",
-                       "type": "checkbox"}
+                        "label": "New Name",
+                        "type": "checkbox"}
         boolean_response = self.c.put(boolean_url, boolean_data, content_type='application/json')
         self.base_boolean_field.refresh_from_db()
         expected_boolean_response = {"id": self.base_boolean_field.pk,
-                                    "name": self.base_boolean_field.name,
-                                    "label": self.base_boolean_field.label,
-                                    "description": self.base_boolean_field.description,
-                                    "required": self.base_boolean_field.required,
-                                    "override_id": self.base_boolean_field.override_id,
-                                    "name_mutable": self.base_boolean_field.name_mutable,
-                                    "type": self.base_boolean_field.type}
+                                     "name": self.base_boolean_field.name,
+                                     "label": self.base_boolean_field.label,
+                                     "description": self.base_boolean_field.description,
+                                     "required": self.base_boolean_field.required,
+                                     "override_id": self.base_boolean_field.override_id,
+                                     "name_mutable": self.base_boolean_field.name_mutable,
+                                     "type": self.base_boolean_field.type}
         self.assertEqual(boolean_response.json(), expected_boolean_response)
 
         self.base_text_field.name_mutable = False
@@ -1318,3 +1321,25 @@ class AddDeleteFormFieldsBulkTest(FastTenantTestCase):
 
         default_response = self.c.get(self.additional_form_content_double_opt_in_url, data={'default': True})
         self.assertTrue(default_response.json()[0].get('default'))
+
+    def test_additional_form_content_double_opt_in_default_signal(self):
+        """
+        Test that when default is set to True on an AdditionalFormContentDoubleOptIn Instance that
+        all other instances default get's set to False
+        """
+        double_opt_in_content = form_models.AdditionalFormContentDoubleOptIn.objects.create(
+            additional_content_block='By checking the box...')
+        default_double_opt_in_content = form_models.AdditionalFormContentDoubleOptIn.objects.create(
+            additional_content_block='By checking the box...', default=True)
+
+        double_opt_in_content.default = True
+        double_opt_in_content.save()
+
+        self.assertFalse(
+            form_models.AdditionalFormContentDoubleOptIn.objects.get(id=default_double_opt_in_content.id).default)
+        self.assertTrue(double_opt_in_content.default)
+
+        default_double_opt_in_content.default = True
+        default_double_opt_in_content.save()
+        self.assertFalse(form_models.AdditionalFormContentDoubleOptIn.objects.get(id=double_opt_in_content.id).default)
+        self.assertTrue(default_double_opt_in_content.default)
