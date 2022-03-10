@@ -12,7 +12,7 @@ from buyers import forms as buyer_forms
 from buyers.api.serializers import BuyerContractBaseSerializer, BuyerContractSerializer, \
     BuyerContractStatusSerializer, BuyerGroupSerializer, OfferSerializer, \
     OfferContractBaseSerializer, OfferContractStatusSerializer, \
-    FpiBuyerSerializer, PortalSerializer
+    OfferContractBaseWithFormSerializer, FpiBuyerSerializer, PortalSerializer
 from buyers.models import BuyerContract, BuyerGroup, Offer, \
     OfferContract, Portal
 from buyers.preprocessors import BUYER_PREPROCESSORS
@@ -57,7 +57,7 @@ class OfferContractViewSet(viewsets.ModelViewSet):
         'tags', 'watched_by', 'caps__monthcap_set', 'caps__daycap_set', 'form__injected_fields',
         'form__additional_form_content', 'form__buyercontract', 'form__partnercontract',
         'form__apiintegrationcontract', 'form__fields')
-    serializer_class = OfferContractBaseSerializer
+    serializer_class = OfferContractBaseWithFormSerializer
 
 
 class BuyerContractViewSet(mixins.CreateModelMixin,

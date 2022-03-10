@@ -51,6 +51,10 @@ class OfferContractBaseSerializer(serializers.ModelSerializer):
         return PortalSerializer(portals, many=True).data
 
 
+class OfferContractBaseWithFormSerializer(OfferContractBaseSerializer):
+    form = FormSerializer(read_only=True)
+
+
 class BuyerContractGroupSerializer(serializers.ModelSerializer):
     contract = serializers.SerializerMethodField('contract_id')
     buyer_group_name = serializers.SerializerMethodField('group_name')
