@@ -11,6 +11,7 @@ from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
 from deliveries.models import BuyerDelivery, IntegrationDelivery
 from forms.models import Field, Form, InjectedField
+from leads.models import DeliveryTransaction, Lead
 
 # LEAVE IMPORTED TYPES EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
 from buyers.preprocessors import *
@@ -126,14 +127,24 @@ class ContractDeliveriesMixin:
 
         for delivery in deliveries:
             if class_name == 'BuyerContract':
+                delivery_filter = models.Q(buyer_delivery=delivery)
                 testing = delivery.buyer_contract.inherited_status == contract_constants.STATUS_TESTING
             else:
+                delivery_filter = models.Q(integration_delivery=delivery)
                 testing = delivery.integration_contract.inherited_status == contract_constants.STATUS_TESTING
-            delivery_thread = threading.Thread(target=self.make_deliveries,
-                                               args=(delivery, lead_data, testing,
-                                                     delivery.base_delivery.type))
-            delivery_thread.start()
-            self.threads.append(delivery_thread)
+
+            lead = Lead.objects.filter(data__lead_data=lead_data).last()
+            successful_transaction = DeliveryTransaction.objects.filter(
+                delivery_filter,
+                status='success',
+                lead=lead).exists()
+            # If a successful delivery has already been made, skip delivery
+            if not successful_transaction:
+                delivery_thread = threading.Thread(target=self.make_deliveries,
+                                                   args=(delivery, lead_data, testing,
+                                                         delivery.base_delivery.type))
+                delivery_thread.start()
+                self.threads.append(delivery_thread)
 
         for thread in self.threads:
             thread.join()

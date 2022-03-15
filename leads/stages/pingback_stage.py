@@ -13,10 +13,12 @@ from neutron.celery import app
 class PingBackStage(StageInterface):
     def __init__(self, lead_pk, transaction_group_uuid, *args, **kwargs):
         super(PingBackStage, self).__init__(*args, **kwargs)
-        self.transactions = PingBackTransaction.objects.create(type=TRANSACTION_PING_BACK,
-                                                               lead=Lead.objects.get(pk=lead_pk),
-                                                               status=TRANSACTION_STATUS_INITIALIZED,
-                                                               group_uuid=transaction_group_uuid).id
+        self.initialized_transactions = [PingBackTransaction.objects.create(
+            type=TRANSACTION_PING_BACK,
+            lead=Lead.objects.get(pk=lead_pk),
+            status=TRANSACTION_STATUS_INITIALIZED,
+            group_uuid=transaction_group_uuid)]
+        self.transactions = self.initialized_transactions[0].id
 
     @staticmethod
     @app.task(name="leads.stages.PingBackStage.process")
