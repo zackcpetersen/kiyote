@@ -41,6 +41,8 @@ services:
     image: redis:latest
     environment:
       - ALLOW_EMPTY_PASSWORD=yes
+    expose:
+      - 6379
     ports:
       - '6379:6379'
     volumes:
@@ -64,9 +66,35 @@ services:
       - POSTGRES_USER=neutron
       - POSTGRES_PASSWORD=neutron
       - POSTGRES_DB=neutron
+    expose:
+      - 5432
     ports:
       - '5432:5432'
+
+  elasticsearch:
+    image: elasticsearch:7.8.0
+    environment:
+      - xpack.security.enabled=false
+      - discovery.type=single-node
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    cap_add:
+      - IPC_LOCK
+    volumes:
+      - elasticsearch-data:/var/lib/elasticsearch/data/
+    ports:
+      - '9200:9200'
+      - '9300:9300'
+    expose:
+      - 9200
+      - 9300
 
 volumes:
   postgres_data:
   redis-data:
+  elasticsearch-data:
