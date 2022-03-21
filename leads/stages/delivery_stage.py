@@ -15,6 +15,13 @@ from neutron.celery import app
 
 class DeliveryStage(StageInterface):
     def __init__(self, lead_pk=None, transaction_group_uuid=None, *args, **kwargs):
+        """
+        The following code exists to create DeliveryTransactions with a status of
+        `initialized` before being queued to celery.
+
+        Celery then takes the transactions created here and continues
+        the stage with them.
+        """
         super(DeliveryStage, self).__init__(*args, **kwargs)
         if lead_pk and transaction_group_uuid:
             self.lead = Lead.objects.get(pk=lead_pk)
@@ -30,24 +37,20 @@ class DeliveryStage(StageInterface):
                 deliveries__isnull=False).values_list('deliveries__pk', flat=True)
 
             for delivery in ancestors_deliveries:
-                transaction = DeliveryTransaction(
-                    type=TRANSACTION_DELIVERIES, lead=self.lead,
-                    status=TRANSACTION_STATUS_INITIALIZED,
-                    group_uuid=transaction_group_uuid)
-                if class_name == 'BuyerContract':
-                    delivery_filter = Q(buyer_delivery=delivery)
-                    transaction.buyer_delivery = BuyerDelivery.objects.get(pk=delivery)
-                else:
-                    # API Integration Contract
-                    delivery_filter = Q(integeration_delivery=delivery)
-                    transaction.integration_delivery = IntegrationDelivery.objects.get(pk=delivery)
+                successful_delivery = self.lead.successful_historic_delivery(
+                    contract_class_name=class_name, ancestor_delivery=delivery)
+                if not successful_delivery:
+                    transaction = DeliveryTransaction(
+                        type=TRANSACTION_DELIVERIES, lead=self.lead,
+                        status=TRANSACTION_STATUS_INITIALIZED,
+                        group_uuid=transaction_group_uuid)
+                    if class_name == 'BuyerContract':
+                        transaction.buyer_delivery = BuyerDelivery.objects.get(pk=delivery)
+                    else:
+                        # API Integration Contract
+                        transaction.integration_delivery = IntegrationDelivery.objects.get(pk=delivery)
 
-                # If a previous transaction for this delivery was successful, do not save
-                if not DeliveryTransaction.objects.filter(
-                        delivery_filter,
-                        lead=self.lead,
-                        status=TRANSACTION_STATUS_SUCCESS
-                ).exists():
+                    # If a previous transaction for this delivery was successful, do not save
                     transaction.save()
                     self.initialized_transactions.append(transaction)
                     self.transactions.append(transaction.id)

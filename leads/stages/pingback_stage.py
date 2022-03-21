@@ -12,6 +12,13 @@ from neutron.celery import app
 
 class PingBackStage(StageInterface):
     def __init__(self, lead_pk, transaction_group_uuid, *args, **kwargs):
+        """
+        The following code exists to create PingBackTransactions with a status of
+        `initialized` before being queued to celery.
+
+        Celery then takes the transactions created here and continues
+        the stage with them.
+        """
         super(PingBackStage, self).__init__(*args, **kwargs)
         self.initialized_transactions = [PingBackTransaction.objects.create(
             type=TRANSACTION_PING_BACK,

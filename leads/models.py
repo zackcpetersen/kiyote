@@ -4,8 +4,6 @@ import re
 from django.db import models
 from django import forms as django_forms
 
-from celery.result import AsyncResult
-
 from deliveries.models import BuyerDelivery, IntegrationDelivery
 from leads import constants as leads_constants
 from leads import exceptions as leads_exceptions
@@ -44,6 +42,19 @@ class Lead(DeletionProtectionMixin, models.Model):
                 'email', '{} {}'.format(
                     self.data.get('first_name'),
                     self.data.get('last_name'))))
+
+    def successful_historic_delivery(self, contract_class_name, ancestor_delivery,
+                                     status=leads_constants.TRANSACTION_STATUS_SUCCESS):
+        """
+        Check if delivery has an associated successful DeliveryTransaction
+
+        contract_class_name should be BuyerContract or ApiIntegrationContract
+        """
+        delivery_filter = models.Q(
+            buyer_delivery=ancestor_delivery) if contract_class_name == 'BuyerContract' \
+            else models.Q(integration_delivery=ancestor_delivery)
+
+        return DeliveryTransaction.objects.filter(delivery_filter, status=status, lead=self).exists()
 
     @property
     def active_uuid(self):
