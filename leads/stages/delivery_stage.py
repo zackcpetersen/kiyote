@@ -39,6 +39,8 @@ class DeliveryStage(StageInterface):
             for delivery in ancestors_deliveries:
                 successful_delivery = self.lead.successful_historic_delivery(
                     contract_class_name=class_name, ancestor_delivery=delivery)
+                # If a previous transaction for this delivery was successful,
+                # do not create a new DeliveryTransaction
                 if not successful_delivery:
                     transaction = DeliveryTransaction(
                         type=TRANSACTION_DELIVERIES, lead=self.lead,
@@ -47,10 +49,8 @@ class DeliveryStage(StageInterface):
                     if class_name == 'BuyerContract':
                         transaction.buyer_delivery = BuyerDelivery.objects.get(pk=delivery)
                     else:
-                        # API Integration Contract
+                        # ApiIntegrationContract
                         transaction.integration_delivery = IntegrationDelivery.objects.get(pk=delivery)
-
-                    # If a previous transaction for this delivery was successful, do not save
                     transaction.save()
                     self.initialized_transactions.append(transaction)
                     self.transactions.append(transaction.id)

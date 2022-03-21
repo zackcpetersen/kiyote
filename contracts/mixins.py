@@ -117,16 +117,16 @@ class ContractDeliveriesMixin:
 
     def attempt_deliveries(self, lead_data):
         class_name = self.__class__.__name__
-        buyer_contract = bool(class_name == 'BuyerContract')
+        is_buyer_contract = bool(class_name == 'BuyerContract')
 
         ancestor_deliveries = self.get_ancestors(ascending=True, include_self=True).filter(
             deliveries__isnull=False).values_list('deliveries__pk', flat=True)
 
-        deliveries = BuyerDelivery.objects.filter(pk__in=ancestor_deliveries) if buyer_contract \
+        deliveries = BuyerDelivery.objects.filter(pk__in=ancestor_deliveries) if is_buyer_contract \
             else IntegrationDelivery.objects.filter(pk__in=ancestor_deliveries)
 
         for delivery in deliveries:
-            contract = delivery.buyer_contract if buyer_contract else delivery.integration_contract
+            contract = delivery.is_buyer_contract if is_buyer_contract else delivery.integration_contract
             testing = bool(contract.inherited_status == contract_constants.STATUS_TESTING)
 
             # If a successful delivery has already been made, skip delivery
