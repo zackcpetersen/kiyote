@@ -126,7 +126,7 @@ class ContractDeliveriesMixin:
             else IntegrationDelivery.objects.filter(pk__in=ancestor_deliveries)
 
         for delivery in deliveries:
-            contract = delivery.is_buyer_contract if is_buyer_contract else delivery.integration_contract
+            contract = delivery.buyer_contract if is_buyer_contract else delivery.integration_contract
             testing = bool(contract.inherited_status == contract_constants.STATUS_TESTING)
 
             # If a successful delivery has already been made, skip delivery
