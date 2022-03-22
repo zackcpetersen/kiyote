@@ -12,11 +12,20 @@ from neutron.celery import app
 
 class RevenueStage(StageInterface):  # TODO we want to rename this stage
     def __init__(self, lead_pk, transaction_group_uuid, *args, **kwargs):
+        """
+        The following code exists to create RevenueTransactions with a status of
+        `initialized` before being queued to celery.
+
+        Celery then takes the transactions created here and continues
+        the stage with them.
+        """
         super(RevenueStage, self).__init__(*args, **kwargs)
-        self.transactions = RevenueTransaction.objects.create(type=TRANSACTION_REVENUE,
-                                                              lead=Lead.objects.get(pk=lead_pk),
-                                                              status=TRANSACTION_STATUS_INITIALIZED,
-                                                              group_uuid=transaction_group_uuid).id
+        self.initialized_transactions = [RevenueTransaction.objects.create(
+            type=TRANSACTION_REVENUE,
+            lead=Lead.objects.get(pk=lead_pk),
+            status=TRANSACTION_STATUS_INITIALIZED,
+            group_uuid=transaction_group_uuid)]
+        self.transactions = self.initialized_transactions[0].id
 
     @staticmethod
     @app.task(name="leads.stages.RevenueStage.process")
