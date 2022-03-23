@@ -40,13 +40,15 @@ class RevenueStage(StageInterface):  # TODO we want to rename this stage
                                              status=TRANSACTION_STATUS_INITIALIZED,
                                              group_uuid=transaction_group_uuid)
         # Must have successful deliveries for revenue
-        if DeliveryTransaction.objects.filter(group_uuid=transaction_group_uuid,
-                                              status=TRANSACTION_STATUS_SUCCESS).exists():
+        if lead.transaction_set.filter(deliverytransaction__status=TRANSACTION_STATUS_SUCCESS).exists():
             if lead.sold_at:
                 lead.calculate_rev_margin_payout()
             if lead.revenue:
                 transaction.response = 'Revenue: {} Payout: {} Margin: {}'.format(
                     lead.revenue, lead.payout, lead.margin)
+                transaction.revenue = lead.revenue
+                transaction.margin = lead.margin
+                transaction.payout = lead.payout
                 transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
                 transaction.status = TRANSACTION_STATUS_SUCCESS
                 transaction.save()

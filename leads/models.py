@@ -309,6 +309,9 @@ class DeliveryTransaction(Transaction):
 
 class RevenueTransaction(Transaction):
     response = models.JSONField(null=True, blank=True)
+    revenue = models.PositiveSmallIntegerField(blank=True, null=True)
+    payout = models.PositiveSmallIntegerField(blank=True, null=True)
+    margin = models.PositiveSmallIntegerField(blank=True, null=True)
 
 
 class ScoringTransaction(Transaction):
