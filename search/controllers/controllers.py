@@ -30,45 +30,53 @@ class SearchController:
         self.use_elastic = settings.USE_ELASTIC
         self.parent_search = None
         self.internal_search = None
-        self.internal_offers = None
+        self.internal_offers = Offer.objects.none()
+        self.api_offers = []
 
     def search(self):
         self.parent_search = self.create_parent_search()
         parent_search_id = self.parent_search.pk
-        if self.use_elastic:
-            elastic_controller = ElasticSearchController(self.vertical_form, SiftController)
-            vendable_offer_contracts = elastic_controller.search()
-            self.internal_offers, exceptions = self.find_offers(
-                vertical_form_data=self.vertical_form.cleaned_data,
-                offer_contracts=vendable_offer_contracts)
+        partner_vendable, exceptions = self.partner_vendable(
+            partner_contract=self.vertical_form.cleaned_data.get('campaign').contract)
+        if partner_vendable:
+            if self.use_elastic:
+                elastic_controller = ElasticSearchController(self.vertical_form, SiftController)
+                vendable_offer_contracts = elastic_controller.search()
+                self.internal_offers, exceptions = self.find_offers(
+                    vertical_form_data=self.vertical_form.cleaned_data,
+                    offer_contracts=vendable_offer_contracts)
 
-        elif self.use_db:
-            sift_controller = SiftController(self.vertical_form)
-            vendable_offer_contracts = sift_controller.sift_contracts()
-            self.internal_offers, product_exceptions = self.find_offers(
-                vertical_form_data=self.vertical_form.cleaned_data,
-                offer_contracts=vendable_offer_contracts)
-            exceptions = {
-                'buyer_contract': [],
-                'offer_contract': [],
-                'product': product_exceptions
-            }
-        else:
-            parent_buyer_contracts = BuyerContract.objects.filter(
-                parent__isnull=True, status=contract_constants.STATUS_ACTIVE)
-            self.internal_offers, exceptions = self.find_internal_offers(parent_buyer_contracts)
-        api_offers, api_exceptions = self.find_api_offers(self.parent_search)
+            elif self.use_db:
+                sift_controller = SiftController(self.vertical_form)
+                vendable_offer_contracts = sift_controller.sift_contracts()
+                self.internal_offers, product_exceptions = self.find_offers(
+                    vertical_form_data=self.vertical_form.cleaned_data,
+                    offer_contracts=vendable_offer_contracts)
+                exceptions = {
+                    'buyer_contract': [],
+                    'offer_contract': [],
+                    'product': product_exceptions
+                }
+            else:
+                parent_buyer_contracts = BuyerContract.objects.filter(
+                    parent__isnull=True, status=contract_constants.STATUS_ACTIVE)
+                self.internal_offers, exceptions = self.find_internal_offers(parent_buyer_contracts)
+            self.api_offers, api_exceptions = self.find_api_offers(self.parent_search)
         results = copy.deepcopy(integration_constants.API_STANDARDIZED_RESPONSE_TEMPLATE)
         results['id'] = parent_search_id
         results['offers'].extend(self.internal_offers.select_related('contract__parent', 'product__product_group',
                                                                      'product__product_group__brand'))
-        results['offers'].extend(api_offers)
+        results['offers'].extend(self.api_offers)
         serializer = search_serializers.SearchAPISerializer(results, lead_data=self.vertical_form.custom_clean())
         # Need to call serializer.data BEFORE passing the serializer into self.save_internal_results
         response_data = serializer.data
         if self.internal_offers:
             self.save_internal_results(serializer)
         return response_data
+
+    def partner_vendable(self, partner_contract):
+        vendable, exceptions = partner_contract.is_vendable()
+        return vendable, exceptions
 
     def create_parent_search(self):
         vertical_params = self.vertical_form.cleaned_data

@@ -23,7 +23,7 @@ class ContractCapsMixin(models.Model):
             self.caps = Caps.objects.create()
         super(ContractCapsMixin, self).save(*args, **kwargs)
 
-    def is_capped(self, date=None):
+    def is_capped(self, date=None, *args):
 
         date = date or datetime.datetime.now()
         # Handles checking caps if instance is ContractRelation
