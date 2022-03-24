@@ -5,11 +5,7 @@ from deliveries.base_response_parser import BaseResponseParser
 
 class Proton(BaseResponseParser):
     def parse(self, response):
-        try:
-            return json.loads(response.content)
-
-        except (json.JSONDecodeError, AttributeError):
-            return response.text
+        return self.response_json(response)
 
     @staticmethod
     def is_successful(parsed_response):
