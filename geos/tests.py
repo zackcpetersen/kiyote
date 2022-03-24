@@ -5,7 +5,8 @@ import time
 from datetime import datetime
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django_tenants.test.cases import TenantTestCase
+from django_elasticsearch_dsl.management.commands.search_index import Command
+from django_tenants.test.cases import FastTenantTestCase
 from django_tenants.test.client import TenantClient
 # from elasticmock import elasticmock
 
@@ -28,7 +29,7 @@ from products.models.education_models import Campus, EducationProduct
 from search.api.serializers import SearchAPISerializer
 
 
-class GeoModelMethodTests(TenantTestCase):
+class GeoModelMethodTests(FastTenantTestCase):
     def setUp(self):
         self.maxDiff = None
 
@@ -105,7 +106,7 @@ class GeoModelMethodTests(TenantTestCase):
         self.assertEqual(actual, expected)
 
 
-class GeoSaveTests(TenantTestCase):
+class GeoSaveTests(FastTenantTestCase):
     def setUp(self):
         self.maxDiff = None
 
@@ -145,7 +146,7 @@ class GeoSaveTests(TenantTestCase):
             self.buyer_contract2.geo.save()
 
 
-class GeoVendabilityTests(TenantTestCase):
+class GeoVendabilityTests(FastTenantTestCase):
     def setUp(self):
         self.maxDiff = None
         user = User.objects.create_user(email='test@gmail.com',
@@ -216,6 +217,12 @@ class GeoVendabilityTests(TenantTestCase):
             'ip_address': '127.0.0.1',
             'leadidtoken': 'EJDKFNDA-AJKSDFNE'
         }
+
+        # ElasticSearch
+        es_command = Command()
+        es_command.handle(action='rebuild',
+                          models=['buyers.BuyerContract', 'partners.Channel', 'contracts.ContractRelation'],
+                          force=True, parallel=False, count=[], refresh=[])
 
     def test_failed_geo_vendability(self):
         new_york_state = Location.objects.create(
@@ -345,7 +352,7 @@ class GeoVendabilityTests(TenantTestCase):
             nested_contract_geo_vendability_response.json(), expected)
 
 
-class GeoApiTest(TenantTestCase):
+class GeoApiTest(FastTenantTestCase):
     def setUp(self):
         self.maxDiff = None
         user = User.objects.create_user(email='test@gmail.com',
@@ -456,8 +463,8 @@ class GeoApiTest(TenantTestCase):
         bc1.geo.locations.add(location1, location2, location3)
         bc1.save()
         buyer_contract2 = BuyerContract.objects.create(name='BuyerContract2',
-                                           client=self.client1,
-                                           parent=bc1, vertical=self.vertical)
+                                                       client=self.client1,
+                                                       parent=bc1, vertical=self.vertical)
         buyer_contract2.geo.locations.add(location4)
 
         nuke_replace_locations_response = self.c.post(
@@ -491,9 +498,9 @@ class GeoApiTest(TenantTestCase):
                                                 self.location3.code,
                                                 self.location4.code)
         city_not_allowed_response = self.c.post(self.add_locations_api, {
-                'geo': bc1.geo.pk,
-                'locations': locations_flat_list
-            })
+            'geo': bc1.geo.pk,
+            'locations': locations_flat_list
+        })
         self.assertEqual(city_not_allowed_response.status_code, 409)
 
     def test_locations_not_in_database(self):
@@ -528,12 +535,9 @@ class GeoApiTest(TenantTestCase):
             'locations': locations_flat_list
         })
 
-        bc1_has_location = BuyerContract.has_location(bc1, location2)
-        self.assertEqual(
-            bc1_has_location[1][0].detail,
-            "Location {} not found in {} ({})".format(location2.code, bc1.name,
-                                                      bc1.pk)
-        )
+        location_exists, exceptions = BuyerContract.has_location(bc1, location2)
+        self.assertFalse(location_exists)
+        self.assertEqual(len(exceptions), 1)
 
     def test_flat_list_remove_locations(self):
         location1 = Location.objects.create(
@@ -570,8 +574,8 @@ class GeoApiTest(TenantTestCase):
         )
 
         buyer_contract2 = BuyerContract.objects.create(name='BuyerContract2',
-                                           client=self.client1,
-                                           parent=bc1, vertical=self.vertical)
+                                                       client=self.client1,
+                                                       parent=bc1, vertical=self.vertical)
         locations_flat_list = '{}'.format(location1.code)
         fail_remove_locations_response = self.c.post(
             self.remove_locations_api,
@@ -641,8 +645,8 @@ class GeoApiTest(TenantTestCase):
         )
 
         buyer_contract2 = BuyerContract.objects.create(name='BuyerContract2',
-                                           client=self.client1,
-                                           parent=bc1, vertical=self.vertical)
+                                                       client=self.client1,
+                                                       parent=bc1, vertical=self.vertical)
         filepath = os.path.join(settings.PROJECT_ROOT,
                                 'geos/test_add_locs_to_geo.csv')
         csv_content = b'tx'
@@ -742,8 +746,8 @@ class GeoApiTest(TenantTestCase):
                                            parent=None, vertical=self.vertical)
         bc1.geo.locations.add(location3)
         buyer_contract2 = BuyerContract.objects.create(name='BuyerContract2',
-                                           client=self.client1,
-                                           parent=bc1, vertical=self.vertical)
+                                                       client=self.client1,
+                                                       parent=bc1, vertical=self.vertical)
         buyer_contract2.geo.locations.add(self.location2)
 
         geo_search_locations_response = self.c.get(
@@ -841,8 +845,8 @@ class GeoApiTest(TenantTestCase):
                                            client=self.client1,
                                            parent=None, vertical=self.vertical)
         buyer_contract2 = BuyerContract.objects.create(name='BuyerContract2',
-                                           client=self.client1,
-                                           parent=bc1, vertical=self.vertical)
+                                                       client=self.client1,
+                                                       parent=bc1, vertical=self.vertical)
         location1 = Location.objects.create(
             name='84101', code='84101',
             scope=location_constants.SCOPE_POSTAL_CODE, parent=self.location3,
@@ -862,7 +866,7 @@ class GeoApiTest(TenantTestCase):
         )
 
 
-class GeoElasticTests(TenantTestCase):
+class GeoElasticTests(FastTenantTestCase):
     def setUp(self):
         self.maxDiff = None
 

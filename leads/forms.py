@@ -3,6 +3,7 @@ from django.forms.utils import ErrorDict
 from django.http import QueryDict
 
 from buyers.models import Offer, OfferContract
+from contracts.constants import STATUS_ACTIVE
 from deliveries.models import BaseDelivery
 from leads import constants as lead_constants
 from leads import models as lead_models
@@ -13,9 +14,10 @@ from search.models import ParentSearch
 
 
 class LeadDirectSubmissionForm(forms.Form):
-    offer_contract = forms.ModelChoiceField(queryset=OfferContract.objects.all(),
-                                            label='Offer Contract')
-    campaign = forms.ModelChoiceField(queryset=Campaign.objects.all(),
+    offer_contract = forms.ModelChoiceField(
+        queryset=OfferContract.objects.filter(status=STATUS_ACTIVE, parent__status=STATUS_ACTIVE),
+        label='Offer Contract')
+    campaign = forms.ModelChoiceField(queryset=Campaign.objects.filter(contract__status=STATUS_ACTIVE),
                                       to_field_name='code', label='Campaign')
     email = forms.EmailField(label='Email')
     postal_code = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(

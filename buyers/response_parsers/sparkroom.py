@@ -1,5 +1,5 @@
 from buyers import constants as buyer_constants
-from deliveries.base_response_parser import BaseXMLResponseParser
+from contracts.response_parsers.base_response_parser import BaseXMLResponseParser
 
 
 class Sparkroom(BaseXMLResponseParser):

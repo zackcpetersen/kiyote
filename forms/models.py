@@ -3,7 +3,7 @@ from decimal import Decimal
 from django import forms as django_forms
 from django.core.validators import RegexValidator, MaxValueValidator, MinValueValidator
 from django.db import models
-from django.db.models.signals import pre_save
+from django.db.models.signals import pre_save, post_save
 from django.dispatch import receiver
 
 from forms import constants as forms_constants
@@ -26,6 +26,7 @@ def check_option_score(option, options_excluding_self):
     option.score = option.score or 0
     if (total_score + option.score) > 100 and option.score > 0:
         raise form_exceptions.OptionScoreException(total_score)
+
 
 def change_name_if_name_mutable(sender, instance, **kwargs):
     if instance.pk:
@@ -66,22 +67,29 @@ def check_base_option_field_choice_type(instance, **kwargs):
 
 @receiver(pre_save, sender='forms.BaseTextField')
 def change_text_field_name(sender, instance, **kwargs):
-    change_name_if_name_mutable(sender,instance, **kwargs)
+    change_name_if_name_mutable(sender, instance, **kwargs)
 
 
 @receiver(pre_save, sender='forms.BaseHiddenField')
 def change_hidden_field_name(sender, instance, **kwargs):
-    change_name_if_name_mutable(sender,instance, **kwargs)
+    change_name_if_name_mutable(sender, instance, **kwargs)
 
 
 @receiver(pre_save, sender='forms.BaseBooleanField')
 def change_boolean_field_name(sender, instance, **kwargs):
-    change_name_if_name_mutable(sender,instance, **kwargs)
+    change_name_if_name_mutable(sender, instance, **kwargs)
 
 
 @receiver(pre_save, sender='forms.BaseOptionField')
 def change_option_field_name(sender, instance, **kwargs):
-    change_name_if_name_mutable(sender,instance, **kwargs)
+    change_name_if_name_mutable(sender, instance, **kwargs)
+
+
+@receiver(post_save, sender='forms.AdditionalFormContentDoubleOptIn')
+def change_default_field(sender, instance, **kwargs):
+    if instance.default:
+        # Updates all other additional_form_content_double_opt_in instances to have a default of False
+        AdditionalFormContentDoubleOptIn.objects.exclude(id=instance.id).update(default=False)
 
 
 pre_save.connect(check_option_field_total_weight, sender='forms.OptionField')
@@ -93,6 +101,7 @@ pre_save.connect(change_text_field_name, sender='forms.BaseTextField')
 pre_save.connect(change_text_field_name, sender='forms.BaseHiddenField')
 pre_save.connect(change_text_field_name, sender='forms.BaseBooleanField')
 pre_save.connect(change_text_field_name, sender='forms.BaseOptionField')
+post_save.connect(change_default_field, sender='forms.AdditionalFormContentDoubleOptIn')
 
 
 class BaseField(TimestampMixin, DeletionProtectionMixin, models.Model):
@@ -460,7 +469,8 @@ class OptionField(Field):
             required=required)
 
     def generate_scrub_field(self):
-        return self.generate(options=self.options.filter(scrub=False).select_related('base_option'), required=self.required)
+        return self.generate(options=self.options.filter(scrub=False).select_related('base_option'),
+                             required=self.required)
 
     def generate_search_field(self):
         return self.generate(options=self.options.filter(scrub=False).select_related('base_option'), required=False)
@@ -683,3 +693,4 @@ class AdditionalFormContentDoubleOptIn(AdditionalFormContentBase):
         HiddenField, on_delete=models.CASCADE,
         related_name='additional_form_content_double_opt_in',
         blank=True, null=True)
+    default = models.BooleanField(default=False)

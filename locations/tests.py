@@ -1,12 +1,12 @@
 import os
 from django.conf import settings
-from django_tenants.test.cases import TenantTestCase
+from django_tenants.test.cases import FastTenantTestCase
 
 from locations.models import Location
 from locations.views import LocationHandler
 
 
-class LocationTests(TenantTestCase):
+class LocationTests(FastTenantTestCase):
     def setUp(self):
         self.maxDiff = None
         location_handler = LocationHandler(os.path.join(

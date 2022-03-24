@@ -1,7 +1,7 @@
 import inspect
 
-from buyers.preprocessors.mock_preprocessor import *
-from buyers.preprocessors.base_preprocessor import BasePreprocessor
+from contracts.preprocessors.mock_preprocessor import *
+from contracts.preprocessors.base_preprocessor import BasePreprocessor
 
 BUYER_PREPROCESSORS = [
     (p.__name__, p.label()) for p in locals().values()

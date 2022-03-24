@@ -1,5 +1,5 @@
 from django.core.cache import cache
-from django_tenants.test.cases import TenantTestCase
+from django_tenants.test.cases import FastTenantTestCase
 from django_tenants.test.client import TenantClient
 from rest_framework import status
 from unittest.mock import patch
@@ -7,7 +7,7 @@ from unittest.mock import patch
 from accounts.models import User
 
 
-class NeutronTests(TenantTestCase):
+class NeutronTests(FastTenantTestCase):
     def setUp(self):
         self.maxDiff = None
         self.login_url = '/api/accounts/login/'

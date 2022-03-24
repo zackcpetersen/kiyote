@@ -101,6 +101,7 @@ TENANT_APPS = [
     'partners',
     'products',
     'search',
+    'django_elasticsearch_dsl'
 ]
 
 INSTALLED_APPS = list(set(SHARED_APPS + TENANT_APPS))
@@ -149,6 +150,10 @@ LOGGING = {
             'handlers': ['console'],
             'level': 'INFO',
         },
+        'elasticsearch': {
+            'handlers': ['console'],
+            'level': 'WARNING'
+        }
     },
 }
 
@@ -296,6 +301,11 @@ CELERY_RESULT_BACKEND = 'redis://localhost:6379'
 # Elasticsearch
 USE_ELASTIC = False
 ELASTIC_SEARCH_URL = 'http://localhost:9200/'
+ELASTICSEARCH_DSL = {
+    'default': {
+        'hosts': ELASTIC_SEARCH_URL
+    },
+}
 
 # Email Settings
 EMAIL_HOST = 'smtp.gmail.com'

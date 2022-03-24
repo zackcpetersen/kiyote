@@ -51,6 +51,19 @@ class OfferContractBaseSerializer(serializers.ModelSerializer):
         return PortalSerializer(portals, many=True).data
 
 
+class OfferContractBaseWithFormSerializer(OfferContractBaseSerializer):
+    form = FormSerializer(read_only=True)
+    buyer_ancestors = serializers.SerializerMethodField()
+    parent_data = serializers.SerializerMethodField()
+
+    def get_parent_data(self, offercontract):
+        return BuyerIdNameSerializer(offercontract.parent).data
+
+    def get_buyer_ancestors(self, offercontract):
+        return BuyerIdNameSerializer(offercontract.parent.get_ancestors(
+            include_self=True), many=True).data
+
+
 class BuyerContractGroupSerializer(serializers.ModelSerializer):
     contract = serializers.SerializerMethodField('contract_id')
     buyer_group_name = serializers.SerializerMethodField('group_name')
@@ -71,6 +84,9 @@ class BuyerContractBaseSerializer(serializers.ModelSerializer):
     children = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
     offer_contracts = serializers.SerializerMethodField()
     inherited_minimum_score = serializers.ReadOnlyField()
+    ancestor_buyer_group = BuyerContractGroupSerializer(read_only=True)
+    descendant_buyer_groups = BuyerContractGroupSerializer(many=True,
+                                                           read_only=True)
 
     class Meta:
         model = BuyerContract
@@ -84,9 +100,6 @@ class BuyerContractSerializer(BuyerContractBaseSerializer):
     form = FormSerializer(read_only=True)
     client_data = serializers.SerializerMethodField()
     deliveries = BuyerDeliverySerializer(many=True, read_only=True)
-    ancestor_buyer_group = BuyerContractGroupSerializer(read_only=True)
-    descendant_buyer_groups = BuyerContractGroupSerializer(many=True,
-                                                           read_only=True)
     inherited_tags = TagSerializer(read_only=True, many=True)
     inherited_channels = serializers.SerializerMethodField()
     ancestors = serializers.SerializerMethodField()

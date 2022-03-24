@@ -1,10 +1,11 @@
 import copy
-
-from django.db.models import Q
-from buyers import constants as buyer_constants
-from datetime import datetime, timedelta
+import datetime
 import pytz
 
+from django.conf import settings
+from django.db.models import Q
+
+from buyers import constants as buyer_constants
 from buyers.models import BuyerContract, Offer, OfferContract
 from contracts import constants as contract_constants
 from contracts.models import ContractRelation
@@ -15,6 +16,7 @@ from leads.models import Lead
 from products.constants import typeform_constants
 from search.api import serializers as search_serializers
 from search.models import InternalSearch, ParentSearch
+from search.controllers.elasticsearchcontroller import ElasticSearchController
 
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
 # from integrations.controllers.leadhoop.controller import LeadHoopController
@@ -25,6 +27,7 @@ class SearchController:
     def __init__(self, vertical_form, use_db=False):
         self.vertical_form = vertical_form
         self.use_db = use_db
+        self.use_elastic = settings.USE_ELASTIC
         self.parent_search = None
         self.internal_search = None
         self.internal_offers = None
@@ -32,7 +35,14 @@ class SearchController:
     def search(self):
         self.parent_search = self.create_parent_search()
         parent_search_id = self.parent_search.pk
-        if self.use_db:
+        if self.use_elastic:
+            elastic_controller = ElasticSearchController(self.vertical_form, SiftController)
+            vendable_offer_contracts = elastic_controller.search()
+            self.internal_offers, exceptions = self.find_offers(
+                vertical_form_data=self.vertical_form.cleaned_data,
+                offer_contracts=vendable_offer_contracts)
+
+        elif self.use_db:
             sift_controller = SiftController(self.vertical_form)
             vendable_offer_contracts = sift_controller.sift_contracts()
             self.internal_offers, product_exceptions = self.find_offers(
@@ -50,7 +60,8 @@ class SearchController:
         api_offers, api_exceptions = self.find_api_offers(self.parent_search)
         results = copy.deepcopy(integration_constants.API_STANDARDIZED_RESPONSE_TEMPLATE)
         results['id'] = parent_search_id
-        results['offers'].extend(self.internal_offers)
+        results['offers'].extend(self.internal_offers.select_related('contract__parent', 'product__product_group',
+                                                                     'product__product_group__brand'))
         results['offers'].extend(api_offers)
         serializer = search_serializers.SearchAPISerializer(results, lead_data=self.vertical_form.custom_clean())
         # Need to call serializer.data BEFORE passing the serializer into self.save_internal_results
@@ -152,9 +163,7 @@ class SearchController:
     def find_api_offers(self, parent_search=None):
         active_integration_contracts = ApiIntegrationContract.objects.filter(
             status=contract_constants.STATUS_ACTIVE,
-            vertical=self.vertical_form.cleaned_data.get('vertical')).select_related(
-            'caps', 'apiintegration').prefetch_related(
-            'caps__daycap_set', 'caps__monthcap_set')
+            vertical=self.vertical_form.cleaned_data.get('vertical')).select_related('apiintegration')
         vendable_integration_contract_pks = []
         vendability_exceptions = []
         for integration_contract in active_integration_contracts:
@@ -233,7 +242,9 @@ class SiftController:
         sister_brand_form_data = list(
             self.form_data.get('exclude_sister_brands_by_offer_id').values_list('id', flat=True)) if self.form_data.get(
             'exclude_sister_brands_by_offer_id') else []
-        leads_with_offer = list(Lead.objects.filter(data__lead_data__email=self.email ).values_list('offer__pk', flat=True))
+        leads_with_offer = list(
+            Lead.objects.filter(data__lead_data__email=self.email, offer__pk__in=sister_brand_form_data).values_list(
+                'offer__pk', flat=True))
         combined_offer_ids = sister_brand_form_data + leads_with_offer
         sister_brand_check = Q(offer_contracts__offer__pk__in=combined_offer_ids) if combined_offer_ids else Q()
 
@@ -259,7 +270,7 @@ class SiftController:
         if buyer_groups:
             matching_leads = Lead.objects.filter(
                 offer__contract__parent__in=buyer_groups,
-                data__lead_data__email=self.email ,
+                data__lead_data__email=self.email,
                 sold_at__gte=datetime.now(tz=pytz.UTC) - timedelta(days=buyer_constants.BUYER_GROUP_DAYS)
             ).values_list('offer__contract__parent_id', flat=True)
             # Grab all descendants of Contracts whos id matches a lead
@@ -280,8 +291,9 @@ class SiftController:
                 geo_code_check).values_list('id', flat=True)
             sifted_contracts = sifted_contracts.exclude(id__in=inherit_off_no_geo_descendants)
 
-        sifted_contracts = self.caps_form_check(sifted_contracts.select_related('caps',  'form').prefetch_related('form__fields',
-                                                    'caps__daycap_set', 'caps__monthcap_set'))
+        sifted_contracts = self.caps_form_check(
+            sifted_contracts.select_related('caps', 'form').prefetch_related('form__fields',
+                                                                             'caps__daycap_set', 'caps__monthcap_set'))
 
         return sifted_contracts
 
@@ -293,8 +305,9 @@ class SiftController:
 
         offer_contracts = OfferContract.objects.filter(geo_code_check, parent__in=buyer_ids)
 
-        offer_contracts = self.caps_form_check(offer_contracts.select_related('caps',  'form').prefetch_related('form__fields',
-                                                    'caps__daycap_set', 'caps__monthcap_set'))
+        offer_contracts = self.caps_form_check(
+            offer_contracts.select_related('caps', 'form').prefetch_related('form__fields',
+                                                                            'caps__daycap_set', 'caps__monthcap_set'))
 
         return offer_contracts
 
@@ -319,8 +332,7 @@ class SiftController:
         capped_contracts = []
         for contract in contracts:
             contract_is_capped, capped_exceptions = contract.is_capped()
-            is_form_valid, forms_exceptions = contract.search_form_is_valid(
-                self.form_data, check_ancestors=False)
+            is_form_valid, forms_exceptions = contract.search_form_is_valid(self.form_data)
             if contract_is_capped or not is_form_valid:
                 capped_contracts.append(contract.id)
         return contracts.exclude(id__in=capped_contracts)
