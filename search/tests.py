@@ -238,8 +238,9 @@ class SearchAPITest(TenantTestCase):
         self.assertEqual(response.status_code, 200)
 
     def test_partner_capped(self):
-        DayCap.objects.create(parent=self.partner_contract.caps, date=datetime.date.today(), limit=0)
+        day_cap = DayCap.objects.create(parent=self.partner_contract.caps, date=datetime.date.today(), limit=0)
         response = self.c.get('/api/search/', self.search_data)
+        day_cap.delete()
         self.assertFalse(response.json().get('offers'))
 
 
