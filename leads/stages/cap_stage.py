@@ -18,18 +18,23 @@ class CapStage(StageInterface):
             type=TRANSACTION_CAPS,
             lead=lead, status=TRANSACTION_STATUS_INITIALIZED,
             group_uuid=transaction_group_uuid)
-        contract = lead.offer.contract if lead.offer else lead.api_contract
-        is_capped, exceptions = contract.is_capped()
-        if not is_capped:
-            transaction.response = "{} {} and ancestors are not Capped".format(
-                contract.__class__.__name__, contract.pk)
-            transaction.status = TRANSACTION_STATUS_SUCCESS
-            transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
-            transaction.save()
-            return True, CapTransactionSerializer(transaction).data
+        partner_contract = lead.campaign.contract
+        partner_capped, exceptions = partner_contract.is_capped()
+        if not partner_capped:
+            contract = lead.offer.contract if lead.offer else lead.api_contract
+            is_capped, exceptions = contract.is_capped()
+            if not is_capped:
+                transaction.response = "{} {} and ancestors are not Capped".format(
+                    contract.__class__.__name__, contract.pk)
+                transaction.status = TRANSACTION_STATUS_SUCCESS
+            else:
+                transaction.response = str(exceptions)
+                transaction.status = TRANSACTION_STATUS_FAILED
         else:
             transaction.response = str(exceptions)
             transaction.status = TRANSACTION_STATUS_FAILED
-            transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
-            transaction.save()
-            return False, CapTransactionSerializer(transaction).data
+
+        transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
+        transaction.save()
+        success = bool(transaction.status == TRANSACTION_STATUS_SUCCESS)
+        return success, CapTransactionSerializer(transaction).data
