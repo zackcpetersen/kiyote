@@ -351,7 +351,7 @@ class ReasonMapping(DeletionProtectionMixin, models.Model):
         for delivery in DeliveryTransaction.objects.filter(
                 lead__reason__isnull=True,
                 response__isnull=False,
-                sold_at__isnull=True).order_by('-created_at'):
+                lead__sold_at__isnull=True).order_by('-created_at'):
             reason, regex_match = self.get_reason(delivery.response)
             if reason:
                 lead = delivery.lead
