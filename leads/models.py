@@ -300,12 +300,6 @@ class DeliveryTransaction(Transaction):
     integration_delivery = models.ForeignKey(IntegrationDelivery, on_delete=models.SET_NULL, blank=True, null=True)
     message = models.CharField(max_length=2054, blank=True, null=True)
 
-    @property
-    def mapping_id(self):
-        if self.lead.reason:
-            if self.lead.reason.reasonmapping_set.exists():
-                return self.lead.reason.reasonmapping_set.last().pk
-
 
 class RevenueTransaction(Transaction):
     response = models.JSONField(null=True, blank=True)
@@ -350,7 +344,8 @@ class ReasonMapping(DeletionProtectionMixin, models.Model):
         # does this need to be filtered further? currently checking all leads without a reason
         for delivery in DeliveryTransaction.objects.filter(
                 lead__reason__isnull=True,
-                response__isnull=False).order_by('-created_at'):
+                response__isnull=False,
+                sold_at__isnull=True).order_by('-created_at'):
             reason, regex_match = self.get_reason(delivery.response)
             if reason:
                 lead = delivery.lead
