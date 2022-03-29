@@ -50,29 +50,35 @@ class BaseDelivery(TimestampMixin, DeletionProtectionMixin, UserChangeLogMixin, 
             models.UniqueConstraint(fields=['target', 'type'],
                                     name='unique_target_type_constraint')
         ]
+        verbose_name_plural = 'Base Deliveries'
 
 
-class BuyerDelivery(UserChangeLogMixin, models.Model):
+class BaseAbstractDelivery(UserChangeLogMixin, models.Model):
     base_delivery = models.ForeignKey('deliveries.BaseDelivery', on_delete=models.PROTECT)
+    headers = models.JSONField(blank=True, null=True, help_text='For request headers on HttpPost or Subject for Email')
+    archived = models.BooleanField(default=False)
+
+    class Meta:
+        abstract = True
+
+
+class BuyerDelivery(BaseAbstractDelivery):
     buyer_contract = models.ForeignKey('buyers.BuyerContract',
                                        on_delete=models.PROTECT,
                                        related_name='deliveries')
     response_parser = models.CharField(max_length=255, choices=BUYER_RESPONSE_PARSERS)
     preprocessor = models.CharField(max_length=255, blank=True, null=True,
                                     choices=BUYER_PREPROCESSORS)
-    headers = models.JSONField(blank=True, null=True, help_text='For request headers on HttpPost or Subject for Email')
 
     class Meta:
         verbose_name_plural = 'Buyer Deliveries'
 
 
-class IntegrationDelivery(UserChangeLogMixin, models.Model):
-    base_delivery = models.ForeignKey('deliveries.BaseDelivery', on_delete=models.PROTECT)
+class IntegrationDelivery(BaseAbstractDelivery):
     integration_contract = models.ForeignKey('integrations.ApiIntegrationContract',
                                              on_delete=models.PROTECT,
                                              related_name='deliveries')
     response_parser = models.CharField(max_length=255, choices=INTEGRATION_RESPONSE_PARSERS)
-    headers = models.JSONField(blank=True, null=True, help_text='For request headers on HttpPost or Subject for Email')
 
     class Meta:
         verbose_name_plural = 'Integration Deliveries'

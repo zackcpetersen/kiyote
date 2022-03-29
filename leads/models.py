@@ -309,6 +309,9 @@ class DeliveryTransaction(Transaction):
 
 class RevenueTransaction(Transaction):
     response = models.JSONField(null=True, blank=True)
+    revenue = models.PositiveSmallIntegerField(blank=True, null=True)
+    payout = models.PositiveSmallIntegerField(blank=True, null=True)
+    margin = models.PositiveSmallIntegerField(blank=True, null=True)
 
 
 class ScoringTransaction(Transaction):
@@ -347,7 +350,8 @@ class ReasonMapping(DeletionProtectionMixin, models.Model):
         # does this need to be filtered further? currently checking all leads without a reason
         for delivery in DeliveryTransaction.objects.filter(
                 lead__reason__isnull=True,
-                response__isnull=False).order_by('-created_at'):
+                response__isnull=False,
+                lead__sold_at__isnull=True).order_by('-created_at'):
             reason, regex_match = self.get_reason(delivery.response)
             if reason:
                 lead = delivery.lead

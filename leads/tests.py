@@ -477,7 +477,7 @@ class LeadTests(FastTenantTestCase):
         DeliveryTransaction.objects.create(
             type=lead_constants.TRANSACTION_DELIVERIES,
             status=lead_constants.TRANSACTION_STATUS_SUCCESS,
-            group_uuid=group_uuid)
+            group_uuid=group_uuid, lead=self.lead)
 
         rev_stage = RevenueStage(self.lead.pk, group_uuid)
         success, transaction = rev_stage.process(self.lead.pk, group_uuid, rev_stage.transactions)
@@ -496,7 +496,7 @@ class LeadTests(FastTenantTestCase):
         DeliveryTransaction.objects.create(
             type=lead_constants.TRANSACTION_DELIVERIES,
             status=lead_constants.TRANSACTION_STATUS_SUCCESS,
-            group_uuid=group_uuid)
+            group_uuid=group_uuid, lead=self.lead)
 
         success, transaction = rev_stage.process(self.lead.pk, group_uuid, rev_stage.transactions)
         self.lead.refresh_from_db()
@@ -527,7 +527,7 @@ class LeadTests(FastTenantTestCase):
         DeliveryTransaction.objects.create(
             type=lead_constants.TRANSACTION_DELIVERIES,
             status=lead_constants.TRANSACTION_STATUS_SUCCESS,
-            group_uuid=group_uuid)
+            group_uuid=group_uuid, lead=new_lead)
 
         success, transaction = rev_stage.process(new_lead.pk, group_uuid, rev_stage.transactions)
         new_lead.refresh_from_db()
@@ -630,7 +630,7 @@ class LeadTests(FastTenantTestCase):
         DeliveryTransaction.objects.create(
             type=lead_constants.TRANSACTION_DELIVERIES,
             status=lead_constants.TRANSACTION_STATUS_SUCCESS,
-            group_uuid=group_uuid)
+            group_uuid=group_uuid, lead=self.pingback_lead)
         stage = PingBackStage(self.pingback_lead.pk, group_uuid)
 
         success, transaction = self.run_stage(stage, self.pingback_lead.pk, True, group_uuid)

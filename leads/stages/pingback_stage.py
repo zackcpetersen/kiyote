@@ -42,11 +42,11 @@ class PingBackStage(StageInterface):
                                               group_uuid=transaction_group_uuid)
 
         # Must have successful deliveries for ping back
-        if DeliveryTransaction.objects.filter(group_uuid=transaction_group_uuid,
-                                              status=TRANSACTION_STATUS_SUCCESS).exists():
+        if lead.transaction_set.filter(deliverytransaction__status=TRANSACTION_STATUS_SUCCESS).exists():
             try:
                 ping_back, response = partner_contract.ping_back(lead)
             except Exception as e:
+                transaction.ping_back_url = partner_contract.ping_back_url
                 transaction.response = str(e)
                 transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
                 transaction.status = TRANSACTION_STATUS_FAILED
@@ -54,6 +54,7 @@ class PingBackStage(StageInterface):
                 return False, PingBackTransactionSerializer(transaction).data
 
             if ping_back:
+                transaction.ping_back_url = partner_contract.ping_back_url
                 transaction.response = str(response)
                 transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
                 transaction.status = TRANSACTION_STATUS_SUCCESS

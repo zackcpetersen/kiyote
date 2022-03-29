@@ -21,6 +21,7 @@ from leads import constants as leads_constants
 from leads.models import DeliveryTransaction
 from leads.models import Lead
 from leads.stages import DeliveryStage
+from neutron.test_utils import MockResponse
 from partners.models import Campaign
 from partners.models import PartnerContract
 from products.models.core_models import Brand, Product, ProductGroup
@@ -156,8 +157,7 @@ class DeliveryTests(FastTenantTestCase):
 
     def test_proton_response_parser(self):
         response_parser = eval('Proton')()
-        json_data = ResponseDict()
-        json_data.content = json.dumps(delivery_constants.response)
+        json_data = MockResponse(request=delivery_constants.response)
         parsed_response = response_parser.parse(json_data)
 
         self.assertEqual(parsed_response, delivery_constants.response)
