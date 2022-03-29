@@ -589,6 +589,24 @@ class LeadTests(FastTenantTestCase):
         success, transaction = self.run_stage(stage, self.caps_lead.pk)
         self.assertTrue(success)
 
+    def test_partner_caps_stage(self):
+        stage = CapStage()
+
+        # set buyer cap above threshold, assert caps is successful
+        self.caps_monthcap.limit = 2
+        self.caps_monthcap.save()
+        success, exceptions = self.run_stage(stage, self.caps_lead.pk)
+        self.assertTrue(success)
+
+        # create partner monthcap, assert cap stage is unsuccessful
+        partner_cap = self.caps_lead.campaign.contract.caps
+        day_cap = MonthCap.objects.create(parent=partner_cap, date=datetime.now(tz=pytz.UTC), limit=0)
+
+        success, exceptions = self.run_stage(stage, self.caps_lead.pk)
+        self.assertFalse(success)
+
+        day_cap.delete()
+
     def test_buyer_group_stage(self):
         stage = BuyerGroupStage()
 
