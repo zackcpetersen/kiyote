@@ -99,10 +99,15 @@ class OfferWhyView(SerializeExceptions, SearchView):
             vertical_offer_why_form = self.get_vertical_form(form, contract_constants.VERTICAL_OFFER_WHY_FORMS)
             if vertical_offer_why_form.is_valid():
                 controller = SearchController(vertical_offer_why_form)
-                buyer_contracts = self.find_buyers(vertical_offer_why_form)
-                internal_offers, internal_exceptions = controller.find_internal_offers(buyer_contracts,
-                                                                                       exit_on_exception=False)
-                external_offers, external_exceptions = controller.find_api_offers()
+                partner_vendable, internal_exceptions = controller.partner_vendable(
+                    vertical_offer_why_form.cleaned_data.get('campaign').contract)
+
+                internal_offers, external_offers, external_exceptions = [], [], []
+                if partner_vendable:
+                    buyer_contracts = self.find_buyers(vertical_offer_why_form)
+                    internal_offers, internal_exceptions = controller.find_internal_offers(buyer_contracts,
+                                                                                           exit_on_exception=False)
+                    external_offers, external_exceptions = controller.find_api_offers()
                 response = {'internal_offers': internal_offers.values('id', 'name'),
                             'internal_exceptions': self.serialize_exceptions(internal_exceptions),
                             'external_offers': external_offers.values('id', 'name'),
