@@ -1,4 +1,5 @@
 import copy
+import datetime
 
 from django_elasticsearch_dsl.management.commands.search_index import Command
 from django_tenants.test.cases import TenantTestCase
@@ -6,6 +7,7 @@ from django_tenants.test.client import TenantClient
 
 from accounts.models import User
 from buyers.models import BuyerContract, Offer, OfferContract, BuyerGroup
+from caps.models import DayCap
 from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
 from contracts.models import ContractRelation, Tag, Vertical
@@ -234,6 +236,12 @@ class SearchAPITest(TenantTestCase):
         data['form_response']['hidden']['campaign'] = self.campaign.code
         response = self.c.post('/api/search/typeform/', data, content_type='application/json')
         self.assertEqual(response.status_code, 200)
+
+    def test_partner_capped(self):
+        day_cap = DayCap.objects.create(parent=self.partner_contract.caps, date=datetime.date.today(), limit=0)
+        response = self.c.get('/api/search/', self.search_data)
+        day_cap.delete()
+        self.assertFalse(response.json().get('offers'))
 
 
 class SearchFilteringTests(TenantTestCase):

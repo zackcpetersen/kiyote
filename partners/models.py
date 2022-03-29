@@ -92,6 +92,26 @@ class PartnerContract(PartnerContractPingBackMixin,
             return None
         return q.order_by('?')[0].random_id
 
+    def is_vendable(self, exit_on_exception=True):
+        """
+        Runs checks on a partner contract to evaluate if it's vendable with the incoming form_data,
+        if exit_on_exception is set to False it'll get a full list of all exceptions that cause the contract
+        to not be vendable.
+
+        :param exit_on_exception: (bool) whether to return all exceptions or exit on any exception
+        :return: If the contract is vendable and/or exceptions
+        """
+        vendable_method_checks = [
+            {
+                'method': self.is_capped,
+                'args': None,
+            },
+        ]
+
+        return self.vendability_check(
+            vendable_method_checks=vendable_method_checks,
+            exit_on_exception=exit_on_exception)
+
 
 class Campaign(TimestampMixin, DeletionProtectionMixin, models.Model):
     contract = models.ForeignKey(PartnerContract, on_delete=models.PROTECT)

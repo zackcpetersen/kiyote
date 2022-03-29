@@ -11,6 +11,7 @@ from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
 from deliveries.models import BuyerDelivery, IntegrationDelivery
 from forms.models import Field, Form, InjectedField
+from leads.models import Lead
 
 # LEAVE IMPORTED TYPES EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
 from buyers.preprocessors import *
@@ -116,24 +117,31 @@ class ContractDeliveriesMixin:
 
     def attempt_deliveries(self, lead_data):
         class_name = self.__class__.__name__
+        is_buyer_contract = bool(class_name == 'BuyerContract')
 
         ancestor_deliveries = self.get_ancestors(ascending=True, include_self=True).filter(
             deliveries__isnull=False).values_list('deliveries__pk', flat=True)
-        if class_name == 'BuyerContract':
-            deliveries = BuyerDelivery.objects.filter(pk__in=ancestor_deliveries)
-        else:
-            deliveries = IntegrationDelivery.objects.filter(pk__in=ancestor_deliveries)
+
+        deliveries = BuyerDelivery.objects.filter(pk__in=ancestor_deliveries) if is_buyer_contract \
+            else IntegrationDelivery.objects.filter(pk__in=ancestor_deliveries)
 
         for delivery in deliveries:
-            if class_name == 'BuyerContract':
-                testing = delivery.buyer_contract.inherited_status == contract_constants.STATUS_TESTING
-            else:
-                testing = delivery.integration_contract.inherited_status == contract_constants.STATUS_TESTING
-            delivery_thread = threading.Thread(target=self.make_deliveries,
-                                               args=(delivery, lead_data, testing,
-                                                     delivery.base_delivery.type))
-            delivery_thread.start()
-            self.threads.append(delivery_thread)
+            contract = delivery.buyer_contract if is_buyer_contract else delivery.integration_contract
+            testing = bool(contract.inherited_status == contract_constants.STATUS_TESTING)
+
+            # If a successful delivery has already been made, skip delivery
+            #  this also has to happen in DeliveryStage.__init__() method
+            successful_delivery = None
+            lead = Lead.objects.filter(data__lead_data=lead_data).last()
+            if lead:
+                successful_delivery = lead.successful_historic_delivery(
+                    contract_class_name=class_name, ancestor_delivery=delivery)
+            if not successful_delivery:
+                delivery_thread = threading.Thread(target=self.make_deliveries,
+                                                   args=(delivery, lead_data, testing,
+                                                         delivery.base_delivery.type))
+                delivery_thread.start()
+                self.threads.append(delivery_thread)
 
         for thread in self.threads:
             thread.join()

@@ -98,10 +98,17 @@ class PingBackTransactionSerializer(serializers.ModelSerializer):
 class DeliveryTransactionSerializer(serializers.ModelSerializer):
     mapping_id = serializers.SerializerMethodField()
     delivery = serializers.SerializerMethodField()
+    revenue_method = serializers.SerializerMethodField()
 
     class Meta:
         model = lead_models.DeliveryTransaction
         fields = '__all__'
+
+    def get_revenue_method(self, transaction):
+        if transaction.lead.offer and transaction.buyer_delivery:
+            return bool(transaction.lead.offer.contract.parent.revenue_method == transaction.buyer_delivery)
+        elif transaction.lead.api_contract and transaction.integration_delivery:
+            return bool(transaction.lead.api_contract.revenue_method == transaction.integration_delivery)
 
     def get_mapping_id(self, delivery):
         return delivery.mapping_id
