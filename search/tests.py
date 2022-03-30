@@ -243,6 +243,12 @@ class SearchAPITest(TenantTestCase):
         day_cap.delete()
         self.assertFalse(response.json().get('offers'))
 
+    def test_partner_capped_offer_why(self):
+        day_cap = DayCap.objects.create(parent=self.partner_contract.caps, date=datetime.date.today(), limit=0)
+        response = self.c.get('/api/search/offer-why/', self.search_data)
+        day_cap.delete()
+        self.assertFalse(response.json().get('internal_offers'))
+
 
 class SearchFilteringTests(TenantTestCase):
     def setUp(self):

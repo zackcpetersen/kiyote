@@ -7,8 +7,9 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from accounts.permissions import IsAdmin
-from buyers.models import BuyerContract
+from buyers.models import BuyerContract, Offer
 from contracts import constants as contract_constants
+from integrations.models import ApiIntegrationContract
 from neutron.controllers.email_controller import EmailController
 from neutron.utils import dict_to_query_dict
 from organizations.utils import is_tenant_paused
@@ -102,7 +103,8 @@ class OfferWhyView(SerializeExceptions, SearchView):
                 partner_vendable, internal_exceptions = controller.partner_vendable(
                     vertical_offer_why_form.cleaned_data.get('campaign').contract)
 
-                internal_offers, external_offers, external_exceptions = [], [], []
+                internal_offers = Offer.objects.none()
+                external_offers, external_exceptions = ApiIntegrationContract.objects.none(), []
                 if partner_vendable:
                     buyer_contracts = self.find_buyers(vertical_offer_why_form)
                     internal_offers, internal_exceptions = controller.find_internal_offers(buyer_contracts,
