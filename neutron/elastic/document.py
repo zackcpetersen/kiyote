@@ -13,10 +13,9 @@ class Document(DocType):
         original_index_name = self._index._name
         self._index._name = '{}_{}'.format(connection.get_schema(), self._index._name)
         super(Document, self).update(*args, **kwargs)
-        self._index._name = original_index_name\
+        self._index._name = original_index_name
 
     @classmethod
     def search(cls, using=None, index=None):
         index_name = '{}_{}'.format(connection.get_schema(), cls._default_index())
         return super(Document, cls).search(using=None, index=index_name)
-

@@ -13,8 +13,6 @@ from elasticsearch import Elasticsearch
 es = Elasticsearch()
 
 
-
-
 class Command(BaseCommand):
     help = "Creates elastic indexes for each organization."
 
