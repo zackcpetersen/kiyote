@@ -1,10 +1,11 @@
-from django_elasticsearch_dsl import Document, fields
+from django_elasticsearch_dsl import fields
 from django_elasticsearch_dsl.registries import registry
 import operator
 import itertools
 
 from elasticsearch_dsl import Q
 from buyers.models import BuyerContract, OfferContract
+from neutron.elastic.document import Document
 from partners.models import Channel
 
 
