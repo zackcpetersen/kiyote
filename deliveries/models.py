@@ -17,6 +17,7 @@ def auto_add_integration_delivery_target(sender, instance, **kwargs):
 
 
 def set_revenue_method(contract, delivery):
+    # archived delivery cannot be revenue method
     if delivery.archived and contract.revenue_method == delivery:
         contract.revenue_method = None
         contract.save()
