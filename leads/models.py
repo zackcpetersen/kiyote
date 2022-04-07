@@ -2,6 +2,8 @@ from decimal import Decimal
 import re
 
 from django.db import models
+from django.db.models.signals import pre_save
+from django.dispatch import receiver
 from django import forms as django_forms
 
 from deliveries.models import BuyerDelivery, IntegrationDelivery
@@ -9,6 +11,13 @@ from leads import constants as leads_constants
 from leads import exceptions as leads_exceptions
 from neutron.mixins import DeletionProtectionMixin
 from search.models import ParentSearch
+
+@receiver(pre_save, sender='leads.Lead')
+def recalculate_revenue(sender, instance, **kwargs):
+    if instance.pk:
+        old_revenue = sender.objects.get(pk=instance.pk).revenue
+        if not old_revenue == instance.revenue:
+            instance.calculate_rev_margin_payout(save=False)
 
 
 class Lead(DeletionProtectionMixin, models.Model):
@@ -185,9 +194,7 @@ class Lead(DeletionProtectionMixin, models.Model):
         return Decimal(0.0)
 
     def calculate_margin(self):
-        if self.revenue:
-            return self.revenue - self.payout
-        raise leads_exceptions.RevenueRequiredException(self.pk)
+        return self.revenue - self.payout
 
     def get_custom_pricing_tier(self):
         if self.offer:
@@ -200,11 +207,12 @@ class Lead(DeletionProtectionMixin, models.Model):
                     return relation.pricing_tier_group.get_applicable_tier(self.revenue)
         return None
 
-    def calculate_rev_margin_payout(self):
-        self.revenue = self.get_revenue()
+    def calculate_rev_margin_payout(self, save=True):
+        self.revenue = self.get_revenue() if not self.revenue else self.revenue
         self.payout = self.calculate_payout()
         self.margin = self.calculate_margin()
-        self.save()
+        if save:
+            self.save()
 
     def check_test_email(self):
         lead_data = self.data.get('lead_data')

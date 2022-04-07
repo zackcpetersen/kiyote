@@ -362,17 +362,6 @@ class LeadTests(FastTenantTestCase):
 
         self.assertEqual(expected, lead_constants.INTERNAL_STAGE_ORDER)
 
-    def test_revenue_payout_margin_exception(self):
-        lead = Lead.objects.create()
-        with self.assertRaises(lead_exceptions.RevenueRequiredException):
-            lead.calculate_margin()
-
-        revenue = Decimal(10.00)
-        lead.revenue = revenue
-        lead.margin = lead.calculate_margin()
-        lead.save()
-        self.assertEqual(lead.margin, revenue)
-
     def test_get_revenue(self):
         # Integration contract RPL
         self.integration_contract.rpl = Decimal(10.0)
@@ -1300,6 +1289,29 @@ class LeadTests(FastTenantTestCase):
         self.offer_contract.save()
         self.partner_contract.status = contract_constants.STATUS_ACTIVE
         self.partner_contract.save()
+
+    def set_revenue(self, lead, revenue):
+        expected_revenue = revenue
+        lead.revenue = expected_revenue
+        expected_payout = lead.calculate_payout()
+        expected_margin = lead.revenue - expected_payout
+        lead.save()
+
+        self.assertEqual(lead.revenue, expected_revenue)
+        self.assertEqual(lead.payout, expected_payout)
+        self.assertEqual(lead.margin, expected_margin)
+
+
+    def test_recalculate_revenue(self):
+        """
+        Test `recalculate_revenue` pre_save signal
+        """
+        self.assertFalse(self.lead.revenue)
+        self.assertFalse(self.lead.payout)
+        self.assertFalse(self.lead.margin)
+
+        self.set_revenue(self.lead, 10)
+        self.set_revenue(self.lead, 0)
 
     @staticmethod
     def run_stage(stage, lead_pk, is_async=False, group_uuid=None):
