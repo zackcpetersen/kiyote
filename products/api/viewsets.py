@@ -117,6 +117,34 @@ class DegreeLevelView(ConstantsApiView):
         return self.format_constants(education_constants.DEGREE_LEVEL)
 
 
+class EducationLevelView(ConstantsApiView):
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        return self.format_constants(education_constants.EDUCATION_LEVEL)
+
+
+class LearningLocationPreferenceView(ConstantsApiView):
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        return self.format_constants(education_constants.LEARNING_LOCATION_PREFERENCE)
+
+
+class StartDateView(ConstantsApiView):
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        return self.format_constants(education_constants.START_DATE)
+
+
+class HowLikelyToEnrollView(ConstantsApiView):
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        return self.format_constants(education_constants.HOW_LIKELY_TO_ENROLL)
+
+
 class WorkTypeView(ConstantsApiView):
     permission_classes = [IsAdmin]
 
