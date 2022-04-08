@@ -21,9 +21,11 @@ urlpatterns = [
     path('degree-levels/', product_views.DegreeLevelView.as_view()),
     path('areas-of-interest/', product_views.AreaOfInterestView.as_view()),
     path('education-levels/', product_views.EducationLevelView.as_view()),
+    path('genders/', product_views.GenderView.as_view()),
+    path('how-likely-to-enroll/', product_views.HowLikelyToEnrollView.as_view()),
+    path('high-school-grad-years/', product_views.HighSchoolGradYearView.as_view()),
     path('learning-location-preferences/', product_views.LearningLocationPreferenceView.as_view()),
     path('start-dates/', product_views.StartDateView.as_view()),
-    path('how-likely-to-enroll/', product_views.HowLikelyToEnrollView.as_view()),
     path('work-types/', product_views.WorkTypeView.as_view()),
     path('product_brand_image_bulk/', product_views.BannerProductGroupImageBulkDeleteView.as_view()),
 ]

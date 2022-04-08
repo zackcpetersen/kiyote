@@ -10,6 +10,7 @@ from products.forms import BannerProductGroupImageBulkDeleteForm
 from products.models import core_models
 from products.models import education_models
 from products.models import employment_models
+from search import constants as search_constants
 
 
 # ---- Generic Views ---- #
@@ -122,6 +123,20 @@ class EducationLevelView(ConstantsApiView):
 
     def get(self, request):
         return self.format_constants(education_constants.EDUCATION_LEVEL)
+
+
+class HighSchoolGradYearView(ConstantsApiView):
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        return self.format_constants(search_constants.HS_GRAD_YEAR_CHOICES)
+
+
+class GenderView(ConstantsApiView):
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        return self.format_constants(search_constants.GENDER)
 
 
 class LearningLocationPreferenceView(ConstantsApiView):
