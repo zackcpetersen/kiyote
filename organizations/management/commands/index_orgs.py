@@ -10,7 +10,7 @@ from organizations.models import Domain, Organization
 
 from elasticsearch import Elasticsearch
 
-es = Elasticsearch()
+es = Elasticsearch(settings.ELASTIC_SEARCH_URL)
 
 
 class Command(BaseCommand):
