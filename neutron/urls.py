@@ -81,21 +81,26 @@ api_url_patterns = accounts_url_patterns + \
                    search_url_patterns
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
-    path('api/', include(api_url_patterns)),
-    path('api-auth/', include('rest_framework.urls', namespace='rest_framework')),
-    path('openapi', get_schema_view(title="Neutron API Docs", version="1.0.0"),
-         name='openapi-schema'),
-    path('swagger-ui/', TemplateView.as_view(
-        template_name='swagger-ui.html',
-        extra_context={'schema_url':'openapi-schema'}
-    ), name='swagger-ui'),
-] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT) + static(
+                  path('admin/', admin.site.urls),
+                  path('api/', include(api_url_patterns)),
+                  path('api-auth/', include('rest_framework.urls', namespace='rest_framework')),
+                  path('openapi', get_schema_view(title="Neutron API Docs", version="1.0.0"),
+                       name='openapi-schema'),
+                  path('swagger-ui/', TemplateView.as_view(
+                      template_name='swagger-ui.html',
+                      extra_context={'schema_url': 'openapi-schema'}
+                  ), name='swagger-ui'),
+                  path('search-docs/', TemplateView.as_view(
+                      template_name='search-submit.html',
+                      extra_context={'schema_url': 'openapi-schema'}
+                  ))
+              ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT) + static(
     settings.STATIC_URL, document_root=settings.STATIC_ROOT)
 
 if settings.ENV == settings.ENV_DEVELOPMENT:
     try:
         import debug_toolbar
+
         urlpatterns += [path('__debug__/', include(debug_toolbar.urls))]
         urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
     except Exception:

@@ -1,0 +1,559 @@
+{
+  "openapi" : "3.0.0",
+  "info" : {
+    "description" : "Api Docs for search and submit. First, hit our search endpoint to see if there are any available offers for that lead. If so use the search id given back in the response, and an offer hash of an offer within the response. You may have to send custom questions if any are returned in the search response. Then in a post request to submit, send the search id, offer hash, and custom questions(if applicable).",
+    "version" : "1.0.0-oas3",
+    "title" : "Neutron Interactive Search Education Docs",
+    "termsOfService" : "www.neutronterms.com",
+    "contact" : {
+      "email" : "admin@neutroninteractive.com"
+    },
+    "license" : {
+      "name" : "Apache 2.0",
+      "url" : "http://www.apache.org/licenses/LICENSE-2.0.html"
+    }
+  },
+  "paths" : {
+    "/api/search" : {
+      "get" : {
+        "tags" : [ "Search" ],
+        "summary" : "Fields necessary to search",
+        "description" : "Endpoint to search our api to see if we have any offers.",
+        "operationId" : "search",
+        "parameters" : [ {
+          "name" : "email",
+          "in" : "query",
+          "description" : "Email address",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "campaign",
+          "in" : "query",
+          "description" : "This is the campaign code we send to you",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          },
+          "example" : "ED-UBWLOP55C"
+        }, {
+          "name" : "vertical",
+          "in" : "query",
+          "description" : "Search our education offers",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "education" ]
+          }
+        }, {
+          "name" : "ip_address",
+          "in" : "query",
+          "description" : "IP Address",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "postal_code",
+          "in" : "query",
+          "description" : "Postal code",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "first_name",
+          "in" : "query",
+          "description" : "First name",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "last_name",
+          "in" : "query",
+          "description" : "Last name",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "phone",
+          "in" : "query",
+          "description" : "Phone number",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "maximum" : 12
+          }
+        }, {
+          "name" : "address",
+          "in" : "query",
+          "description" : "Address",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "education_level",
+          "in" : "query",
+          "description" : "Education level",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "no_hs_diploma", "hs_current", "ged", "hs_grad", "some_college", "associates", "bachelors", "masters", "doctoral", "certificate" ]
+          }
+        }, {
+          "name" : "is_registered_nurse",
+          "in" : "query",
+          "description" : "Is a registered nurse?",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
+          "name" : "is_cna",
+          "in" : "query",
+          "description" : "Is a registered cna?",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
+          "name" : "hs_grad_year",
+          "in" : "query",
+          "description" : "High school graduation year",
+          "required" : true,
+          "schema" : {
+            "type" : "number"
+          },
+          "example" : 2022
+        }, {
+          "name" : "high_school_gpa",
+          "in" : "query",
+          "schema" : {
+            "type" : "number"
+          },
+          "required" : false
+        }, {
+          "name" : "birthdate",
+          "in" : "query",
+          "required" : true,
+          "description" : "Must be in the format MM/DD/YYYY",
+          "schema" : {
+            "type" : "string"
+          },
+          "example" : "01/13/2022"
+        }, {
+          "name" : "gender",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "M", "F" ]
+          }
+        }, {
+          "name" : "military_status",
+          "in" : "query",
+          "description" : "Affiliated with the military?",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        }, {
+          "name" : "learning_location_preference",
+          "in" : "query",
+          "description" : "Learning Preference",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "classroom", "online", "both" ]
+          }
+        }, {
+          "name" : "citizenship",
+          "in" : "query",
+          "description" : "Is a US Citizen?",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean"
+          }
+        }, {
+          "name" : "start_date",
+          "in" : "query",
+          "description" : "Best start date",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "less_than_1_month", "1_to_3_months", "3_to_6_months", "6_to_12_months", "12_to_24_months", "more_than_24_months" ]
+          }
+        }, {
+          "name" : "how_likely_to_enroll",
+          "in" : "query",
+          "description" : "How likely applicant is to enroll",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "very_likely", "somewhat_likely", "not_likely", "unknown" ]
+          }
+        }, {
+          "name" : "xxTrustedFormToken",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "xxTrustedFormCertUrl",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "optin_leadid",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "leadidtoken",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          },
+          "example" : "D6958D54-190F-7F4D-0D29-53C7CD35F1B8"
+        }, {
+          "name" : "area_of_interest",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13" ]
+          },
+          "description" : "Interest Mappings:\n * `1` - Arts\n * `2` - Business & Management\n * `3` - Computers & Technology\n * `4` - Criminal Justice & Legal\n * `5` - Culinary\n * `6` - Education & Teaching\n * `7` - Hospitality, Tourism & Travel\n * `8` - Liberal Arts\n * `9` - Nursing & Healthcare\n * `10` - Psychology & Human Services\n * `11` - Religion\n * `12` - Science, Math & Engineering\n * `13` - Trades & Vocational Education\n"
+        }, {
+          "name" : "degree_level",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "certificate", "associates", "diploma", "bachelors", "masters", "doctorate", "graduate_certificate", "unknown" ]
+          }
+        }, {
+          "name" : "signup_url",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "url"
+          },
+          "example" : "https://someurl.com"
+        }, {
+          "name" : "referrer_url",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "url"
+          },
+          "example" : "https://someurl.com"
+        }, {
+          "name" : "city",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "state",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          },
+          "example" : "ut"
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "A search id, and an array of offers if any were found.",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "properties" : {
+                    "id" : {
+                      "type" : "integer",
+                      "description" : "The search ID."
+                    },
+                    "offers" : {
+                      "type" : "array",
+                      "items" : {
+                        "type" : "object",
+                        "properties" : {
+                          "id" : {
+                            "type" : "integer",
+                            "description" : "The offer Id"
+                          },
+                          "logos" : {
+                            "type" : "array",
+                            "description" : "A list of school logos if any",
+                            "items" : { },
+                            "example" : [ ]
+                          },
+                          "banners" : {
+                            "type" : "array",
+                            "description" : "A list of school logos if any",
+                            "items" : { },
+                            "example" : [ ]
+                          },
+                          "name" : {
+                            "type" : "string",
+                            "description" : "Name of offer",
+                            "example" : "UEI College"
+                          },
+                          "short_description" : {
+                            "type" : "string",
+                            "description" : "Description of the offer",
+                            "nullable" : true,
+                            "example" : "UEI offers vocational and trade program training in California, Arizona, and Georgia."
+                          },
+                          "alias" : {
+                            "type" : "string",
+                            "description" : "alias",
+                            "nullable" : true,
+                            "example" : "UEI"
+                          },
+                          "website" : {
+                            "type" : "string",
+                            "description" : "Url of the offer's website",
+                            "nullable" : true,
+                            "example" : "https://www.uei.edu/"
+                          },
+                          "product_groups" : {
+                            "type" : "array",
+                            "description" : "List of products associated with the offer",
+                            "items" : {
+                              "type" : "object",
+                              "properties" : {
+                                "id" : {
+                                  "type" : "integer",
+                                  "description" : "Product Id"
+                                },
+                                "logos" : {
+                                  "type" : "array",
+                                  "description" : "A list of product logos if any",
+                                  "items" : { },
+                                  "example" : [ ]
+                                },
+                                "banners" : {
+                                  "type" : "array",
+                                  "description" : "A list of product logos if any",
+                                  "items" : { },
+                                  "example" : [ ]
+                                },
+                                "name" : {
+                                  "type" : "string",
+                                  "description" : "Name of product group",
+                                  "example" : "Bakersfield"
+                                },
+                                "short_description" : {
+                                  "type" : "string",
+                                  "description" : "Description of product group",
+                                  "nullable" : true,
+                                  "example" : null
+                                },
+                                "is_online" : {
+                                  "type" : "boolean",
+                                  "nullable" : true,
+                                  "example" : null
+                                },
+                                "address1" : {
+                                  "type" : "string",
+                                  "nullable" : true,
+                                  "example" : "3737 Rosedale Hwy, Bakersfield, CA 93308"
+                                },
+                                "address2" : {
+                                  "type" : "string",
+                                  "nullable" : true,
+                                  "example" : null
+                                },
+                                "city" : {
+                                  "type" : "string",
+                                  "nullable" : true,
+                                  "example" : "Bakersfield"
+                                },
+                                "state" : {
+                                  "type" : "string",
+                                  "nullable" : true,
+                                  "example" : "California"
+                                },
+                                "postal_code" : {
+                                  "type" : "string",
+                                  "nullable" : true,
+                                  "example" : 93308
+                                },
+                                "phone_type" : {
+                                  "type" : "string",
+                                  "enum" : [ "home", "work", "mobile", "fax" ]
+                                },
+                                "phone_number" : {
+                                  "type" : "string",
+                                  "example" : 4804206969
+                                },
+                                "phone_extension" : {
+                                  "type" : "string",
+                                  "nullable" : true,
+                                  "example" : null
+                                },
+                                "description" : {
+                                  "type" : "string",
+                                  "nullable" : true,
+                                  "example" : null
+                                },
+                                "products" : {
+                                  "type" : "array",
+                                  "items" : {
+                                    "type" : "object",
+                                    "properties" : {
+                                      "id" : {
+                                        "type" : "integer"
+                                      },
+                                      "name" : {
+                                        "type" : "string",
+                                        "example" : "Automotive Technician"
+                                      },
+                                      "short_description" : {
+                                        "type" : "string",
+                                        "nullable" : true,
+                                        "example" : null
+                                      },
+                                      "area_of_interest" : {
+                                        "type" : "string",
+                                        "example" : "13",
+                                        "enum" : [ "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13" ],
+                                        "description" : "Interest Mappings: * `1` - Arts * `2` - Business & Management * `3` - Computers & Technology * `4` - Criminal Justice & Legal * `5` - Culinary * `6` - Education & Teaching * `7` - Hospitality, Tourism & Travel * `8` - Liberal Arts * `9` - Nursing & Healthcare * `10` - Psychology & Human Services * `11` - Religion * `12` - Science, Math & Engineering * `13` - Trades & Vocational Education\n"
+                                      },
+                                      "degree_level" : {
+                                        "type" : "string",
+                                        "enum" : [ "certificate", "associates", "diploma", "bachelors", "masters", "doctorate", "graduate_certificate", "unknown" ]
+                                      },
+                                      "description" : {
+                                        "type" : "string",
+                                        "nullable" : true,
+                                        "example" : "Become an automotive Technician in 6 months."
+                                      },
+                                      "product_group" : {
+                                        "type" : "integer",
+                                        "description" : "The product group id this product is associated with"
+                                      },
+                                      "offer_id" : {
+                                        "type" : "integer",
+                                        "description" : "Id of the offer it is associated with"
+                                      },
+                                      "offer_hash" : {
+                                        "type" : "string",
+                                        "description" : "The hash of the offer, this is needed for submit.",
+                                        "example" : 4367910589638307535
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "custom_questions" : {
+                            "type" : "array",
+                            "items" : { },
+                            "example" : [ ],
+                            "description" : "Specific questions from the offer that may be needed for submit."
+                          },
+                          "tags" : {
+                            "type" : "array",
+                            "items" : { },
+                            "example" : [ ]
+                          }
+                        }
+                      },
+                      "description" : "An array of offers."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid values. Missing or incorrect form fields will be included in the response. "
+          }
+        }
+      }
+    },
+    "/api/submit" : {
+      "post" : {
+        "tags" : [ "Submit" ],
+        "summary" : "Submit the lead used in the response from search",
+        "description" : "Use the search id, and an offer hash from search to submit. You may need to send custom questions as well if applicable to the offer selected and were returned in the search response.",
+        "parameters" : [ {
+          "name" : "search_id",
+          "in" : "query",
+          "description" : "The search id given from a search request.",
+          "schema" : {
+            "type" : "integer",
+            "example" : 0
+          }
+        }, {
+          "name" : "offer_hash",
+          "in" : "query",
+          "description" : "An offer hash from the response of the search request.",
+          "schema" : {
+            "type" : "integer"
+          },
+          "example" : 4367910589638307535
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "Successfully submitted lead.",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "object",
+                  "properties" : {
+                    "lead_id" : {
+                      "type" : "integer",
+                      "description" : "Id of the lead submitted."
+                    },
+                    "successful" : {
+                      "type" : "boolean",
+                      "example" : true,
+                      "description" : "Whether the lead being submitted was successful or not."
+                    },
+                    "transactions" : {
+                      "type" : "array",
+                      "items" : { },
+                      "example" : null
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Invalid values. Missing or incorrect form fields will be included in the response. "
+          }
+        }
+      }
+    }
+  },
+  "tags" : [ {
+    "name" : "Search"
+  }, {
+    "name" : "Submit"
+  } ],
+  "servers" : [ {
+    "url" : "https://virtserver.swaggerhub.com/Neutron-Interactive/ProtonV2-Search/1.0.0"
+  } ]
+}
