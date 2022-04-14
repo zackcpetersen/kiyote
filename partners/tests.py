@@ -13,6 +13,7 @@ from contracts import constants as contract_constants
 from contracts.models import ContractRelation, Vertical
 from deliveries.models import BuyerDelivery, BaseDelivery
 from leads.models import Lead
+from partners.api import serializers as partner_serializers
 from partners.exceptions import PricingTierLowerBoundException, UniquePricingTierException
 from partners.models import Campaign, Channel, PartnerContract, PricingTier, \
     PricingTierGroup
@@ -161,6 +162,7 @@ class PartnerContractTests(FastTenantTestCase):
         self.update_partner_contract_status_url = '/api/update-status/partners/'
         self.archived_contracts_url = '/api/archived-contracts/partners/'
         self.update_alternate_id_status_url = '/api/update-alternate-id-status/'
+        self.campaign_by_partner_contract_url = '/api/campaign-by-partner-contract/'
 
     def test_contract_relation_caps(self):
         """
@@ -497,6 +499,14 @@ class PartnerContractTests(FastTenantTestCase):
                     'inherited_notes': []}
 
         self.assertDictEqual(partner_response.json(), expected)
+
+    def test_campaign_by_partner_contract_endpoint(self):
+        data = {'partner_contract': self.partner_contract.pk}
+        expected_response = partner_serializers.CampaignSerializer(
+            self.partner_contract.campaign_set.all(), many=True).data
+        response = self.c.post(self.campaign_by_partner_contract_url, data=data)
+
+        self.assertEqual(response.json(), expected_response)
 
     def create_leads(self):
         for i in range(1, 5):
