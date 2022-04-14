@@ -106,7 +106,8 @@ class ElasticSearchController:
         leads_with_offer.extend(sister_brand_form_data)
         if leads_with_offer:
             sister_brand_check = Q(offer_contracts__offer__pk__in=leads_with_offer)
-            doc_to_queryset = self.buyer_contracts[0].get_queryset().filter(sister_brand_check).distinct().values_list(
+            doc_to_queryset = BuyerContractDocument(**self.buyer_contracts[0].to_dict()).get_queryset().filter(
+                sister_brand_check).distinct().values_list(
                 'id', flat=True)
             self.buyer_contracts = self.buyer_document.filter_by_id(self.buyer_contracts, doc_to_queryset)
 
@@ -117,7 +118,8 @@ class ElasticSearchController:
         for contract in self.buyer_contracts:
             # gets the highest level contract with a buyer_group
             top_level_multi_search = top_level_multi_search.add(
-                BuyerContractDocument(**contract.to_dict()).get_ancestors(execute=False).filter("exists", field="buyer_group"))
+                BuyerContractDocument(**contract.to_dict()).get_ancestors(execute=False).filter("exists",
+                                                                                                field="buyer_group"))
 
         top_results = top_level_multi_search.execute()
         contracts_to_filter, buyer_group_results = self.build_buyer_group_multi_search(top_results)
@@ -132,7 +134,8 @@ class ElasticSearchController:
 
     def locations_vendable(self):
         # Using the locations_vendable check from the sift_controller
-        doc_to_queryset = BuyerContractDocument(**self.buyer_contracts[0].to_dict()).get_queryset().filter(geo__locations__isnull=False).distinct()
+        doc_to_queryset = BuyerContractDocument(**self.buyer_contracts[0].to_dict()).get_queryset().filter(
+            geo__locations__isnull=False).distinct()
 
         if doc_to_queryset:
             geo_code_check = (
@@ -227,7 +230,7 @@ class ElasticSearchController:
             contracts_with_relation = ContractRelationDocument.search().query(query).execute()
             for hit in contracts_with_relation:
                 buyer_contract = BuyerContractDocument.search().query("match", id=hit.buyer_contract.id).execute()[0]
-                offer_id_query = self.buyer_document.get_offers_query(contracts=buyer_contract.get_descendants())
+                offer_id_query = self.buyer_document.get_offers_query(contracts=BuyerContractDocument(**buyer_contract.to_dict()).get_descendants())
                 ml_multi_search = ml_multi_search.add(
                     LeadDocument.search().query(offer_id_query).query("range", sold_at=month_filter))
                 dl_multi_search = dl_multi_search.add(
@@ -245,7 +248,8 @@ class ElasticSearchController:
                 dl_multi_search = dl_multi_search.add(
                     LeadDocument.search().query(offer_id_query).query("range", sold_at=day_filter))
                 mc_multi_search = mc_multi_search.add(
-                    MonthCapDocument.search().query('match', parent__id=contract.caps).query("range", date=month_filter))
+                    MonthCapDocument.search().query('match', parent__id=contract.caps).query("range",
+                                                                                             date=month_filter))
                 dc_multi_search = dc_multi_search.add(
                     DayCapDocument.search().query('match', parent__id=contract.caps).query("range", date=day_filter))
         return ml_multi_search, dl_multi_search, mc_multi_search, dc_multi_search,

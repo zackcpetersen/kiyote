@@ -1,7 +1,7 @@
 import copy
 import datetime
 
-from django_elasticsearch_dsl.management.commands.search_index import Command
+from organizations.management.commands.index_orgs import Command
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
@@ -149,9 +149,7 @@ class SearchAPITest(TenantTestCase):
 
         # ElasticSearch
         es_command = Command()
-        es_command.handle(action='rebuild',
-                          models=['buyers.BuyerContract', 'contracts.ContractRelation', 'partners.Channel'], force=True,
-                          parallel=False, count=[], refresh=[])
+        es_command.handle()
 
     def test_search_api_suppressions(self):
         """Test SearchAPI For ContractSuppressionMixin.is_suppressed"""

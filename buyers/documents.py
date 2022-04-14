@@ -110,7 +110,7 @@ class BuyerContractDocument(Document):
 
         descendants_to_remove = [contract.id for contract in contracts_to_remove]
         for remove_contract in contracts_to_remove:
-            if remove_contract.is_leaf_node():
+            if BuyerContractDocument(**remove_contract.to_dict()).is_leaf_node():
                 continue
             for tree_list in sorted_list:
                 # This is so we don't loop over contracts that are not in the same tree as the remove_contract
