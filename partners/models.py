@@ -11,7 +11,7 @@ from neutron.mixins import DeletionProtectionMixin, TimestampMixin
 from partners import constants as partners_constants
 from partners.exceptions import PricingTierLowerBoundException, \
     UniquePricingTierException, PricingTierDoesNotExist
-from partners.mixins import PartnerContractPingBackMixin
+from partners.mixins import PartnerContractChannelMixin, PartnerContractPingBackMixin
 
 
 @receiver(pre_save, sender='partners.PricingTier')
@@ -68,11 +68,9 @@ class Channel(DeletionProtectionMixin, models.Model):
         return '{}'.format(self.name)
 
 
-class PartnerContract(PartnerContractPingBackMixin,
+class PartnerContract(PartnerContractPingBackMixin, PartnerContractChannelMixin,
                       ContractBillingIdMixin, ContractFormMixin, RevenueMethodMixin,
                       ContractWarmCallMixin, ContractVerticalMixin, Contract):
-    channel = models.ForeignKey('partners.Channel', on_delete=models.PROTECT,
-                                null=True, blank=True)
     pricing_tier_group = models.ForeignKey('partners.PricingTierGroup',
                                            on_delete=models.SET_NULL,
                                            null=True, blank=True)

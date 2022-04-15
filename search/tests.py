@@ -444,6 +444,62 @@ class SearchFilteringTests(TenantTestCase):
         self.assertEqual(len(exception), 1)
         self.assertEqual(len(all_exceptions), 2)
 
+    def test_inherited_partner_contract_channel(self):
+        new_channel = Channel.objects.create(name='new channel')
+        # Create secondary partner contract/campaign - inherits from self.partner_contract
+        partner_contract_secondary = PartnerContract.objects.create(
+            client=self.client,
+            name='Secondary Contract',
+            vertical=self.vertical,
+            channel=new_channel)
+        campaign_secondary = Campaign.objects.create(
+            contract=partner_contract_secondary,
+            name='child of meatheads')
+        # assert that buyer_contract_secondary has no channels
+        self.assertFalse(self.buyer_contract_secondary.channels.all())
+
+        # search should have no results at this point
+        search_data = copy.deepcopy(self.search_data)
+        search_data.update({'campaign': campaign_secondary.code})
+        response = self.c.get(self.search_endpoint, search_data)
+        self.assertFalse(response.json().get('offers'))
+
+        # make child for partner_contract_secondary
+        partner_contract_secondary_child = PartnerContract.objects.create(
+            client=self.client,
+            name='Child of secondary contract',
+            vertical=self.vertical,
+            parent=partner_contract_secondary)
+        # assert that partner_contract_secondary has inherited channel
+        self.assertEqual(partner_contract_secondary_child.inherited_channel_contract,
+                         partner_contract_secondary)
+        self.assertEqual(partner_contract_secondary_child.inherited_channel_contract.channel, new_channel)
+
+        # add channel to buyer_contract_secondary
+        self.buyer_contract_secondary.channels.add(
+            partner_contract_secondary_child.inherited_channel_contract.channel)
+
+        # assert channel exists in buyer
+        self.buyer_contract_secondary.refresh_from_db()
+        self.assertEqual(self.buyer_contract_secondary.channels.first(),
+                         partner_contract_secondary_child.inherited_channel_contract.channel)
+
+        # create offer_contract for buyer_contract_secondary
+        my_offer_contract = OfferContract.objects.create(
+            client=self.client,
+            name='my offer',
+            parent=self.buyer_contract_secondary,
+            offer_data={'product_id': self.product.id})
+
+        # hit search endpoint - buyer contract secondary should now be vendable
+        response = self.c.get(self.search_endpoint, search_data)
+        json_response = response.json()
+        returned_product_id = json_response.get(
+            'offers', [])[0].get(
+            'product_groups', [])[0].get(
+            'products', [])[0].get('id')
+        self.assertEqual(returned_product_id, self.product.id)
+
 
 class SearchFullTest(TenantTestCase):
     def setUp(self):

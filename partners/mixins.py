@@ -56,3 +56,18 @@ class PartnerContractPingBackMixin(models.Model):
             return True, response
         else:
             return False, []
+
+
+class PartnerContractChannelMixin(models.Model):
+    channel = models.ForeignKey('partners.Channel',
+                                on_delete=models.PROTECT,
+                                null=True, blank=True)
+
+    class Meta:
+        abstract = True
+
+    @property
+    def inherited_channel_contract(self):
+        contract_with_channel = self.get_ancestors(
+            include_self=True).filter(channel__isnull=False).first()
+        return contract_with_channel or self
