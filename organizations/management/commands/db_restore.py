@@ -479,7 +479,7 @@ class Command(BaseCommand):
             payout = randint(10, 15)
             margin = revenue - payout
             address = str(randint(100, 9999)) + ' ' + choice(street_names)
-            self.bulk_leads_list.append(Lead.objects.create(
+            self.bulk_leads_list.append(Lead(
                 created_at=day,
                 revenue=revenue,
                 payout=payout,
