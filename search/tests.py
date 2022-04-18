@@ -471,18 +471,18 @@ class SearchFilteringTests(TenantTestCase):
             vertical=self.vertical,
             parent=partner_contract_secondary)
         # assert that partner_contract_secondary has inherited channel
-        self.assertEqual(partner_contract_secondary_child.inherited_channel_contract,
-                         partner_contract_secondary)
-        self.assertEqual(partner_contract_secondary_child.inherited_channel_contract.channel, new_channel)
+        self.assertEqual(partner_contract_secondary_child.inherited_channel,
+                         partner_contract_secondary.channel)
+        self.assertEqual(partner_contract_secondary_child.inherited_channel, new_channel)
 
         # add channel to buyer_contract_secondary
         self.buyer_contract_secondary.channels.add(
-            partner_contract_secondary_child.inherited_channel_contract.channel)
+            partner_contract_secondary_child.inherited_channel)
 
         # assert channel exists in buyer
         self.buyer_contract_secondary.refresh_from_db()
         self.assertEqual(self.buyer_contract_secondary.channels.first(),
-                         partner_contract_secondary_child.inherited_channel_contract.channel)
+                         partner_contract_secondary_child.inherited_channel)
 
         # create offer_contract for buyer_contract_secondary
         my_offer_contract = OfferContract.objects.create(
