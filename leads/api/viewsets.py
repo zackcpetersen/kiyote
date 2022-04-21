@@ -1,3 +1,5 @@
+import copy
+
 from django.db import IntegrityError
 from rest_framework import mixins
 from rest_framework import views, viewsets
@@ -259,3 +261,10 @@ class TestLeadTransactionViewset(viewsets.ReadOnlyModelViewSet):
 
     queryset = lead_models.TestEmailTransaction.objects.all()
     serializer_class = lead_serializers.TestEmailTransactionSerializer
+
+
+class LeadCommentViewset(viewsets.ModelViewSet):
+    permission_classes = [IsAdmin]
+
+    queryset = lead_models.LeadComment.objects.all()
+    serializer_class = lead_serializers.LeadCommentSerializer

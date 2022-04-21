@@ -6,11 +6,13 @@ from django.db.models.signals import pre_save
 from django.dispatch import receiver
 from django import forms as django_forms
 
+from accounts.mixins import UserChangeLogMixin
 from deliveries.models import BuyerDelivery, IntegrationDelivery
 from leads import constants as leads_constants
 from leads import exceptions as leads_exceptions
-from neutron.mixins import DeletionProtectionMixin
+from neutron.mixins import TimestampMixin, DeletionProtectionMixin
 from search.models import ParentSearch
+
 
 @receiver(pre_save, sender='leads.Lead')
 def recalculate_revenue(sender, instance, **kwargs):
@@ -20,10 +22,22 @@ def recalculate_revenue(sender, instance, **kwargs):
             instance.calculate_rev_margin_payout(save=False)
 
 
+@receiver(pre_save, sender='leads.Lead')
+def returned_lead(sender, instance, **kwargs):
+    if instance.returned_at and instance.sold_at:
+        instance.sold_at = None
+
+
+pre_save.connect(recalculate_revenue, sender='leads.Lead')
+pre_save.connect(returned_lead, sender='leads.Lead')
+
+
 class Lead(DeletionProtectionMixin, models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     sold_at = models.DateTimeField(blank=True, null=True)
+    rejected_at = models.DateTimeField(blank=True, null=True)
+    returned_at = models.DateTimeField(blank=True, null=True)
 
     margin = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal(0.0))
     payout = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal(0.0))
@@ -401,3 +415,9 @@ class LeadRequest(models.Model):
     headers = models.JSONField(default=dict)
     # TODO some middleware is preventing me from saving request.body.decode() - could remove this altogether
     raw = models.CharField(max_length=10000, blank=True, null=True)
+
+
+class LeadComment(TimestampMixin, UserChangeLogMixin, models.Model):
+    description = models.TextField()
+    lead = models.ForeignKey('leads.Lead', on_delete=models.CASCADE)
+    created_by = models.ForeignKey('accounts.User', on_delete=models.CASCADE)

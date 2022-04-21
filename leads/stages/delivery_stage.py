@@ -102,6 +102,7 @@ class DeliveryStage(StageInterface):
                     for reason_mapping in reason_mappings:
                         reason, regex_match = reason_mapping.get_reason(transaction.response)
                         if reason:
+                            lead.rejected_at = datetime.datetime.now(tz=pytz.UTC)
                             lead.reason = reason
                             lead.save()
                             break

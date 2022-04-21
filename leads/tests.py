@@ -1313,6 +1313,23 @@ class LeadTests(FastTenantTestCase):
         self.set_revenue(self.lead, 10)
         self.set_revenue(self.lead, 0)
 
+    def test_returned_lead(self):
+        """
+        Test `returned_lead` pre_save signal
+        Should set sold_at to null if returned_at set
+        """
+        lead = Lead.objects.create(campaign=self.campaign, offer=self.forms_offer,
+                                              sold_at=datetime.now(tz=pytz.UTC), data={
+                'lead_data': {}
+            })
+        current_time = datetime.now(tz=pytz.UTC)
+        lead.returned_at = current_time
+        lead.save()
+        self.assertEqual(lead.returned_at, current_time)
+        self.assertFalse(lead.sold_at)
+
+
+
     @staticmethod
     def run_stage(stage, lead_pk, is_async=False, group_uuid=None):
         if not is_async:
