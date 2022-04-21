@@ -120,7 +120,6 @@ class ContractCapsMixin(models.Model):
     def month_cap_leads_count(self, month_cap):
         return Lead.objects.filter(
             self.get_traversal(),
-            returned_at__null=True,
             created_at__month=month_cap.date.month,
             created_at__year=month_cap.date.year).count()
 
@@ -128,7 +127,6 @@ class ContractCapsMixin(models.Model):
     def day_cap_leads_count(self, day_cap):
         return Lead.objects.filter(
             self.get_traversal(),
-            returned_at__null=True,
             created_at__year=day_cap.date.year,
             created_at__month=day_cap.date.month,
             created_at__day=day_cap.date.day).count()
