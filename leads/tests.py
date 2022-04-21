@@ -210,7 +210,7 @@ class LeadTests(FastTenantTestCase):
 
         # Caps Stage Test setup
         self.caps_buyer = BuyerContract.objects.create(client=self.client, name='Descendant Caps Buyer',
-                                                       vertical=self.vertical,
+                                                       vertical=self.vertical, rpl=2.00,
                                                        parent=self.buyer_contract, buyer_group=self.buyer_group)
         self.caps_offer_contract = OfferContract.objects.create(client=self.client,
                                                                 name='Descendant Caps Offer Contract',
@@ -418,6 +418,8 @@ class LeadTests(FastTenantTestCase):
         # Set metrics
         self.buyer_contract.rpl = Decimal(10.0)
         self.buyer_contract.save()
+        revenue = self.lead.get_revenue()
+        self.lead.revenue = revenue
         self.lead.calculate_rev_margin_payout()
 
         self.assertEqual(self.lead.revenue, Decimal(10.0))
@@ -439,6 +441,8 @@ class LeadTests(FastTenantTestCase):
         self.contract_relation.save()
 
         # Set metrics
+        revenue = self.lead.get_revenue()
+        self.lead.revenue = revenue
         self.lead.calculate_rev_margin_payout()
 
         self.assertEqual(self.lead.revenue, Decimal(175.0))
@@ -1312,6 +1316,27 @@ class LeadTests(FastTenantTestCase):
 
         self.set_revenue(self.lead, 10)
         self.set_revenue(self.lead, 0)
+
+    def test_lead_reattribute_payout(self):
+        """
+        Test `lead_reattribute_payout` signal
+        """
+        new_campaign = Campaign.objects.create(
+            contract=self.partner_contract,
+            name='New Guy',
+            code='new_guy')
+
+        self.assertEqual(self.lead.payout, 0)
+        self.assertEqual(self.lead.margin, 0)
+        self.lead.campaign = new_campaign
+        self.lead.save()
+        self.assertEqual(self.lead.payout, 2.50)
+        self.assertEqual(self.lead.margin, -2.50)
+
+        self.lead.offer = self.caps_offer
+        self.lead.save()
+        self.assertEqual(self.lead.revenue, self.caps_buyer.rpl)
+
 
     @staticmethod
     def run_stage(stage, lead_pk, is_async=False, group_uuid=None):

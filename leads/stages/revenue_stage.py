@@ -42,6 +42,8 @@ class RevenueStage(StageInterface):  # TODO we want to rename this stage
         # Must have successful deliveries for revenue
         if lead.transaction_set.filter(deliverytransaction__status=TRANSACTION_STATUS_SUCCESS).exists():
             if lead.sold_at:
+                revenue = lead.get_revenue()
+                lead.revenue = revenue
                 lead.calculate_rev_margin_payout()
             if lead.revenue:
                 transaction.response = 'Revenue: {} Payout: {} Margin: {}'.format(

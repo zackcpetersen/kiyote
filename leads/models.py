@@ -19,6 +19,18 @@ def recalculate_revenue(sender, instance, **kwargs):
         if not old_revenue == instance.revenue:
             instance.calculate_rev_margin_payout(save=False)
 
+@receiver(pre_save, sender='leads.Lead')
+def lead_reattribute_payout(sender, instance, **kwargs):
+    if instance.pk:
+        original = sender.objects.get(id=instance.pk)
+        if original.offer != instance.offer:
+            revenue = instance.get_revenue()
+            instance.revenue = revenue
+            instance.calculate_rev_margin_payout(save=False)
+        elif original.campaign != instance.campaign:
+            instance.calculate_rev_margin_payout(save=False)
+
+pre_save.connect(lead_reattribute_payout, sender='leads.Lead')
 
 class Lead(DeletionProtectionMixin, models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
@@ -208,7 +220,6 @@ class Lead(DeletionProtectionMixin, models.Model):
         return None
 
     def calculate_rev_margin_payout(self, save=True):
-        self.revenue = self.get_revenue() if not self.revenue else self.revenue
         self.payout = self.calculate_payout()
         self.margin = self.calculate_margin()
         if save:
