@@ -305,14 +305,14 @@ class RestartStagesSerializer(serializers.Serializer):
 
 
 class LeadCommentSerializer(serializers.ModelSerializer):
-    created_by = serializers.SerializerMethodField()
+    created_by_data = serializers.SerializerMethodField()
 
     class Meta:
         model = lead_models.LeadComment
         fields = '__all__'
 
     @staticmethod
-    def get_created_by(comment):
+    def get_created_by_data(comment):
         user = comment.created_by
         return {'id': user.id,
                 'name': '{} {}'.format(user.first_name, user.last_name)}

@@ -295,6 +295,7 @@ class LeadTests(FastTenantTestCase):
         self.direct_submit_url = '/api/direct-submit/'
         self.lead_endpoint = '/api/leads/'
         self.custom_reason_mapping_url = '/api/reason-mapping-regex-piece/'
+        self.lead_comment_endpoint = '/api/lead-comments/'
 
     def test_restart_stages(self):
         stage_controller = LeadStageController(
@@ -1335,6 +1336,15 @@ class LeadTests(FastTenantTestCase):
         response = self.c.patch('{}{}/'.format(self.lead_endpoint, self.lead.id), data=lead_data,
                                 content_type="application/json")
         self.assertEqual(lead_exceptions.MultipleDateSet().detail, response.json()['detail'])
+
+    def test_lead_comment(self):
+        comment_data = {
+            "description": 'lead comment guy',
+            "lead": self.lead.id,
+            "created_by": self.user.id
+        }
+        response = self.c.post(self.lead_comment_endpoint, comment_data)
+        self.assertEqual(response.json()['created_by_data'], {'id': self.user.id, 'name': '{} {}'.format(self.user.first_name, self.user.last_name)})
 
     @staticmethod
     def run_stage(stage, lead_pk, is_async=False, group_uuid=None):
