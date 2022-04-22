@@ -1301,7 +1301,6 @@ class LeadTests(FastTenantTestCase):
         self.assertEqual(lead.payout, expected_payout)
         self.assertEqual(lead.margin, expected_margin)
 
-
     def test_recalculate_revenue(self):
         """
         Test `recalculate_revenue` pre_save signal
@@ -1319,7 +1318,7 @@ class LeadTests(FastTenantTestCase):
         Should set sold_at to null if returned_at set
         """
         lead = Lead.objects.create(campaign=self.campaign, offer=self.forms_offer,
-                                              sold_at=datetime.now(tz=pytz.UTC), data={
+                                   sold_at=datetime.now(tz=pytz.UTC), data={
                 'lead_data': {}
             })
         current_time = datetime.now(tz=pytz.UTC)
@@ -1328,7 +1327,14 @@ class LeadTests(FastTenantTestCase):
         self.assertEqual(lead.returned_at, current_time)
         self.assertFalse(lead.sold_at)
 
-
+    def test_set_lead_exception(self):
+        lead_data = {
+            "returned_at": datetime.now(tz=pytz.UTC),
+            "sold_at": datetime.now(tz=pytz.UTC)
+        }
+        response = self.c.patch('{}{}/'.format(self.lead_endpoint, self.lead.id), data=lead_data,
+                                content_type="application/json")
+        self.assertEqual(lead_exceptions.MultipleDateSet().detail, response.json()['detail'])
 
     @staticmethod
     def run_stage(stage, lead_pk, is_async=False, group_uuid=None):

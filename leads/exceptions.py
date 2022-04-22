@@ -20,3 +20,10 @@ class SubmissionException(APIException):
 
     def __init__(self, message):
         self.detail = str(message)
+
+
+class MultipleDateSet(APIException):
+    status_code = 409
+
+    def __init__(self):
+        self.detail = 'Can only set sold_at, rejected_at, or returned_at one at a time.'

@@ -23,13 +23,34 @@ def recalculate_revenue(sender, instance, **kwargs):
 
 
 @receiver(pre_save, sender='leads.Lead')
-def returned_lead(sender, instance, **kwargs):
-    if instance.returned_at and instance.sold_at:
-        instance.sold_at = None
+def sold_rejected_or_returned(sender, instance, **kwargs):
+    if instance.pk:
+        old_lead = sender.objects.get(pk=instance.pk)
+
+        returned_field_set = bool(old_lead.returned_at != instance.returned_at)
+        sold_field_set = bool(old_lead.sold_at != instance.sold_at)
+        rejected_field_set = bool(old_lead.rejected_at != instance.rejected_at)
+
+        if sum([returned_field_set, sold_field_set, rejected_field_set]) >= 2:
+            raise leads_exceptions.MultipleDateSet()
+
+        if returned_field_set:
+            instance.sold_at = None
+            instance.rejected_at = None
+        elif sold_field_set:
+            instance.reason = None
+            instance.revenue = instance.get_revenue()
+            instance.rejected_at = None
+            instance.returned_at = None
+        elif rejected_field_set:
+            instance.sold_at = None
+            instance.returned_at = None
+    elif sum([bool(instance.sold_at), bool(instance.returned_at), bool(instance.rejected_at)]) >= 2:
+        raise leads_exceptions.MultipleDateSet()
 
 
 pre_save.connect(recalculate_revenue, sender='leads.Lead')
-pre_save.connect(returned_lead, sender='leads.Lead')
+pre_save.connect(sold_rejected_or_returned, sender='leads.Lead')
 
 
 class Lead(DeletionProtectionMixin, models.Model):
