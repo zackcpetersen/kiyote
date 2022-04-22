@@ -35,11 +35,14 @@ def sold_rejected_or_returned(sender, instance, **kwargs):
             raise leads_exceptions.MultipleDateSet()
 
         if returned_field_set:
+            instance.revenue = 0
+            instance.calculate_rev_margin_payout(save=False)
             instance.sold_at = None
             instance.rejected_at = None
         elif sold_field_set:
             instance.reason = None
             instance.revenue = instance.get_revenue()
+            instance.calculate_rev_margin_payout(save=False)
             instance.rejected_at = None
             instance.returned_at = None
         elif rejected_field_set:
