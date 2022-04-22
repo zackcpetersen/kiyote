@@ -12,12 +12,14 @@ from leads import exceptions as leads_exceptions
 from neutron.mixins import DeletionProtectionMixin
 from search.models import ParentSearch
 
+
 @receiver(pre_save, sender='leads.Lead')
 def recalculate_revenue(sender, instance, **kwargs):
     if instance.pk:
         old_revenue = sender.objects.get(pk=instance.pk).revenue
         if not old_revenue == instance.revenue:
             instance.calculate_rev_margin_payout(save=False)
+
 
 @receiver(pre_save, sender='leads.Lead')
 def lead_reattribute_payout(sender, instance, **kwargs):
@@ -30,7 +32,9 @@ def lead_reattribute_payout(sender, instance, **kwargs):
         elif original.campaign != instance.campaign:
             instance.calculate_rev_margin_payout(save=False)
 
+
 pre_save.connect(lead_reattribute_payout, sender='leads.Lead')
+
 
 class Lead(DeletionProtectionMixin, models.Model):
     created_at = models.DateTimeField(auto_now_add=True)

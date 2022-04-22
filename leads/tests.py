@@ -1334,6 +1334,7 @@ class LeadTests(FastTenantTestCase):
         self.assertEqual(self.lead.margin, -2.50)
 
         self.lead.offer = self.caps_offer
+        self.assertEqual(self.lead.revenue, 0)
         self.lead.save()
         self.assertEqual(self.lead.revenue, self.caps_buyer.rpl)
 
