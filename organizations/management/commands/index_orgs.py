@@ -8,7 +8,7 @@ from django_elasticsearch_dsl.registries import registry
 
 from organizations.models import Domain, Organization
 
-from elasticsearch import Elasticsearch
+from elasticsearch import Elasticsearch, exceptions
 
 es = Elasticsearch(settings.ELASTIC_SEARCH_URL)
 
@@ -18,19 +18,19 @@ class Command(BaseCommand):
 
     def handle(self, *args, **kwargs):
         tenants = get_tenant_model().objects.all()
-        # Search all Indices and delete any that don't start with . (typically kibana indexes, and config indexes)
-        for indice in es.indices.get('*'):
-            if indice[0] != '.':
-                self.stdout.write("Deleting index {}".format(indice))
-                es.indices.delete(index=indice, ignore=[400, 404])
         tenant_indexes = [indice._name for indice in registry.get_indices()]
+        es_indices = es.indices.get('*')
 
         # For each tenant create an index and then populate that index with data from the tenant
         for tenant in tenants:
             for indice in tenant_indexes:
                 indice_name = '{}_{}'.format(tenant.schema_name, indice)
+                if indice_name in es_indices:
+                    print('Index {} already exists, deleting and recreating.'.format(indice_name))
+                    es.indices.delete(index=indice_name, ignore=[400, 404])
                 es.indices.create(index=indice_name)
                 print('Creating index {}'.format(indice_name))
+
 
             with tenant_context(tenant):
                 for document in copy.deepcopy(registry.get_documents()):

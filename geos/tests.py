@@ -219,8 +219,9 @@ class GeoVendabilityTests(FastTenantTestCase):
         }
 
         # ElasticSearch
-        es_command = Command()
-        es_command.handle()
+        if settings.USE_ELASTIC:
+            es_command = Command()
+            es_command.handle()
 
     def test_failed_geo_vendability(self):
         new_york_state = Location.objects.create(

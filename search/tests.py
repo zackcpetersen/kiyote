@@ -11,6 +11,7 @@ from caps.models import DayCap
 from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
 from contracts.models import ContractRelation, Tag, Vertical
+from django.conf import settings
 from deliveries.models import BuyerDelivery, BaseDelivery
 from forms import constants as form_constants
 from forms.models import BaseOptionField, BaseOption, \
@@ -148,8 +149,9 @@ class SearchAPITest(TenantTestCase):
         }
 
         # ElasticSearch
-        es_command = Command()
-        es_command.handle()
+        if settings.USE_ELASTIC:
+            es_command = Command()
+            es_command.handle()
 
     def test_search_api_suppressions(self):
         """Test SearchAPI For ContractSuppressionMixin.is_suppressed"""

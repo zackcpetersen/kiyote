@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 
 import pytz
-from django_elasticsearch_dsl.management.commands.search_index import Command
+from organizations.management.commands.index_orgs import Command
 from django_tenants.test.cases import FastTenantTestCase
 from django_tenants.test.client import TenantClient
 
@@ -18,6 +18,7 @@ from contracts import constants as contract_constants
 from contracts import exceptions as contract_exceptions
 from contracts.models import ContractRelation, Vertical
 from deliveries.models import BuyerDelivery, BaseDelivery
+from django.conf import settings
 from forms import constants as form_constants
 from forms import exceptions as form_exceptions
 from forms.models import BaseOption, BaseOptionField, BaseTextField, Option, OptionField, TextField
@@ -1129,20 +1130,19 @@ class BuyerContractTests(FastTenantTestCase):
         """ Tests that django_elasticsearch_dsl populates and updates Elastic in sync with db """
 
         # Reindex first
-        es_command = Command()
-        es_command.handle(action='rebuild',
-                          models=['buyers.BuyerContract'], force=True,
-                          parallel=False, count=[], refresh=[])
+        if settings.USE_ELASTIC:
+            es_command = Command()
+            es_command.handle()
 
-        first_contract = BuyerContract.objects.first()
-        contract_in_elastic = BuyerContractDocument.search().query("match", id=first_contract.id).execute()[0]
-        self.assertEqual(first_contract.id, contract_in_elastic.id)
-        self.assertTrue(first_contract.status, 'paused')
+            first_contract = BuyerContract.objects.first()
+            contract_in_elastic = BuyerContractDocument.search().query("match", id=first_contract.id).execute()[0]
+            self.assertEqual(first_contract.id, contract_in_elastic.id)
+            self.assertTrue(first_contract.status, 'paused')
 
-        first_contract.status = 'active'
-        first_contract.save()
-        updated_contract = BuyerContractDocument.search().query("match", id=first_contract.id).execute()[0]
-        self.assertEqual(first_contract.status, updated_contract.status)
+            first_contract.status = 'active'
+            first_contract.save()
+            updated_contract = BuyerContractDocument.search().query("match", id=first_contract.id).execute()[0]
+            self.assertEqual(first_contract.status, updated_contract.status)
 
-        first_contract.status = 'paused'
-        first_contract.save()
+            first_contract.status = 'paused'
+            first_contract.save()
