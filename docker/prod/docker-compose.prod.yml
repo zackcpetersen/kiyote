@@ -9,12 +9,9 @@ services:
     expose:
       - 8000
     env_file:
-#      - ./prod.env
-      - ../dev/dev.env
+      - ../dev/dev.env  # ./prod.env
     depends_on:
       - postgresql
-      - redis
-      - elasticsearch
 
   worker:
     build:
@@ -22,8 +19,7 @@ services:
       dockerfile: ./docker/prod/worker/Dockerfile
 #    image: 879326016709.dkr.ecr.us-west-2.amazonaws.com/protonv2_worker:latest
     env_file:
-#      - ./prod.env
-      - ../dev/dev.env
+      - ../dev/dev.env  # ./prod.env
     depends_on:
       - postgresql
       - web
@@ -35,7 +31,6 @@ services:
       dockerfile: ./docker/prod/flower/Dockerfile
 #    image: 879326016709.dkr.ecr.us-west-2.amazonaws.com/protonv2_flower:latest
     env_file:
-#      - ./prod.env
       - ../dev/dev.env
     depends_on:
       - worker
