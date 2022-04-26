@@ -208,8 +208,6 @@ class LeadSerializer(serializers.ModelSerializer):
             return LeadIdNameCodeSerializer(lead.campaign).data
 
 
-
-
 class LeadPageSerializer(LeadSerializer):
     pricing_tier_group_data = serializers.SerializerMethodField()
     channel_data = serializers.SerializerMethodField()
