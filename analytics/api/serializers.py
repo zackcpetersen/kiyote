@@ -217,6 +217,8 @@ class LeadExportSerializer(serializers.ModelSerializer):
     sub_campaign = serializers.SerializerMethodField()
     sub_campaign2 = serializers.SerializerMethodField()
 
+    reason = serializers.SerializerMethodField()
+
     def get_email(self, lead):
         return lead.lead_data.get('email')
 
@@ -288,3 +290,7 @@ class LeadExportSerializer(serializers.ModelSerializer):
 
     def get_sub_campaign2(self, lead):
         return lead.lead_data.get('sub_campaign2')
+
+    def get_reason(self, lead):
+        if lead.reason:
+            return lead.reason.name

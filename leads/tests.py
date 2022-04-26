@@ -301,6 +301,7 @@ class LeadTests(FastTenantTestCase):
         stage_controller = LeadStageController(
             self.lead, stages=lead_constants.INTERNAL_STAGE_ORDER, async_stages=None)
         successful, transactions = stage_controller.execute_stages()
+        self.assertEqual(self.lead.reason.name, 'Internal Scrub')
 
         transaction_pks = self.lead.transaction_set.filter(
             status__in=[lead_constants.TRANSACTION_STATUS_FAILED]).values_list('pk', flat=True)
