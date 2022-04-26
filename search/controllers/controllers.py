@@ -171,6 +171,7 @@ class SearchController:
     def find_api_offers(self, parent_search=None):
         active_integration_contracts = ApiIntegrationContract.objects.filter(
             status=contract_constants.STATUS_ACTIVE,
+            apiintegration__isnull=False,
             vertical=self.vertical_form.cleaned_data.get('vertical')).select_related('apiintegration')
         vendable_integration_contract_pks = []
         vendability_exceptions = []
