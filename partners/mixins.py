@@ -3,23 +3,8 @@ from django.db import models
 from django.db.models.signals import pre_save
 from django.dispatch import receiver
 
-from partners.exceptions import PartnerChannelNotAllowedException
-from partners.exceptions import PartnerContractIsSuppressedException
 from partners.preprocessors import *
 from partners.response_parsers import *
-
-
-@receiver(pre_save, sender='partners.PartnerContract')
-def check_partner_contract_family_channels(sender, instance, **kwargs):
-    if instance.pk and instance.channel:
-        contract_with_channels = instance.get_family().filter(
-            channel__isnull=False).exclude(pk=instance.pk).distinct()
-        if contract_with_channels:
-            raise PartnerChannelNotAllowedException(
-                instance, contract_with_channels.first(), instance.channel)
-
-
-pre_save.connect(check_partner_contract_family_channels, sender='partners.PartnerContract')
 
 
 class PartnerContractPingBackMixin(models.Model):
@@ -56,3 +41,22 @@ class PartnerContractPingBackMixin(models.Model):
             return True, response
         else:
             return False, []
+
+
+class PartnerContractChannelMixin(models.Model):
+    channel = models.ForeignKey('partners.Channel',
+                                on_delete=models.PROTECT,
+                                null=True, blank=True)
+
+    class Meta:
+        abstract = True
+
+    @property
+    def inherited_channel(self):
+        """
+        Starting at bottom of ancestry tree, return first channel found or None
+        """
+        contract_with_channel = self.get_ancestors(
+            include_self=True, ascending=True).filter(channel__isnull=False).first()
+        if contract_with_channel:
+            return contract_with_channel.channel

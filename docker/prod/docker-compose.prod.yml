@@ -12,6 +12,8 @@ services:
       - ../dev/dev.env  # ./prod.env
     depends_on:
       - postgresql
+      - redis
+      - elasticsearch
 
   worker:
     build:

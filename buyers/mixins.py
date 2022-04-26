@@ -364,7 +364,7 @@ class BuyerContractChannelMixin(models.Model):
         return Channel.objects.filter(pk__in=inherited_channel_pks)
 
     def check_channels(self, partner_contract):
-        if self.inherited_channels.filter(partnercontract=partner_contract).exists():
+        if partner_contract.inherited_channel in self.inherited_channels:
             return True, []
         return False, [buyer_exceptions.BuyerChannelRestrictedException(
             partner_contract, self)]
