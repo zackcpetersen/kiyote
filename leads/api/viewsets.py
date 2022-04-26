@@ -259,3 +259,10 @@ class TestLeadTransactionViewset(viewsets.ReadOnlyModelViewSet):
 
     queryset = lead_models.TestEmailTransaction.objects.all()
     serializer_class = lead_serializers.TestEmailTransactionSerializer
+
+
+class LeadCommentViewset(viewsets.ModelViewSet):
+    permission_classes = [IsAdmin]
+
+    queryset = lead_models.LeadComment.objects.all()
+    serializer_class = lead_serializers.LeadCommentSerializer
