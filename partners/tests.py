@@ -13,6 +13,7 @@ from contracts import constants as contract_constants
 from contracts.models import ContractRelation, Vertical
 from deliveries.models import BuyerDelivery, BaseDelivery
 from leads.models import Lead
+from partners.api import serializers as partner_serializers
 from partners.exceptions import PricingTierLowerBoundException, UniquePricingTierException
 from partners.models import Campaign, Channel, PartnerContract, PricingTier, \
     PricingTierGroup
@@ -161,6 +162,7 @@ class PartnerContractTests(FastTenantTestCase):
         self.update_partner_contract_status_url = '/api/update-status/partners/'
         self.archived_contracts_url = '/api/archived-contracts/partners/'
         self.update_alternate_id_status_url = '/api/update-alternate-id-status/'
+        self.campaign_by_partner_contract_url = '/api/campaign-by-partner-contract/'
 
     def test_contract_relation_caps(self):
         """
@@ -352,33 +354,20 @@ class PartnerContractTests(FastTenantTestCase):
             content_type='application/json',
             data={'channel': channel.pk}
         )
-        buyer_response_after_update = self.c.get(partner_contract_url)
+        partner_response_after_update = self.c.get(partner_contract_url)
 
         # Test that channels exist
-        self.assertEqual(buyer_response_after_update.json().get('channel'), channel.pk)
+        self.assertEqual(partner_response_after_update.json().get('channel'), channel.pk)
 
-        # Test that descendant partner contract cannot add channel if anscestor has one
-        # Create descendant partner contract
-        desc_pc = PartnerContract.objects.create(
-            client=self.client, name='child pc',
-            parent=self.partner_contract, vertical=self.vertical)
+        # create child contract and test that inherited channel is working
+        child_contract = PartnerContract.objects.create(
+            client=self.client,
+            name='PC Main',
+            vertical=self.vertical,
+            parent=self.partner_contract
+        )
 
-        # get partner contract data for patch request
-        desc_partner_contract_url = '{}{}/'.format(self.partner_url, desc_pc.pk)
-
-        desc_partner_contract_get_response = self.c.get(desc_partner_contract_url)
-        desc_partner_contract_data = desc_partner_contract_get_response.json()
-        desc_partner_contract_data.update({
-            'id': desc_pc.pk,
-            'channel': channel.pk
-        })
-
-        # Patch partner contract with channel
-        desc_partner_contract_patch_response = self.c.patch(
-            desc_partner_contract_url, content_type='application/json', data=desc_partner_contract_data)
-
-        # Assert that it isn't allowed
-        self.assertEqual(desc_partner_contract_patch_response.status_code, 409)
+        self.assertEqual(self.partner_contract.channel, child_contract.channel)
 
     def test_partner_channel_api(self):
         partner_contract_url = '{}{}/'.format(self.partner_url, self.partner_contract.pk)
@@ -466,6 +455,9 @@ class PartnerContractTests(FastTenantTestCase):
         url = '{}{}/'.format(self.partner_url, self.partner_contract.pk)
         datetime_format = '%Y-%m-%dT%H:%M:%S.%fZ'
         partner_response = self.c.get(url)
+        inherited_channel = self.partner_contract.inherited_channel
+        inherited_channel_data = partner_serializers.ChannelSerializer(
+            inherited_channel).data if inherited_channel else None
         expected = {'id': self.partner_contract.pk, 'client_data': {'id': self.partner_contract.client.pk,
                                                                     'name': 'Regular Client', 'slug': 'regular'},
                     'caps': {'id': self.partner_contract.caps.pk, 'month_caps': [], 'day_caps': []}, 'children': [],
@@ -479,12 +471,17 @@ class PartnerContractTests(FastTenantTestCase):
                                        } for code in self.partner_contract.campaigncodealternateid_set.order_by('id')],
                     'created_at': self.partner_contract.created_at.strftime(datetime_format),
                     'updated_at': self.partner_contract.updated_at.strftime(datetime_format),
-                    'status': self.partner_contract.status, 'activate_at': self.partner_contract.activate_at,
-                    'name': self.partner_contract.name, 'ping_back_url': self.partner_contract.ping_back_url,
+                    'status': self.partner_contract.status,
+                    'activate_at': self.partner_contract.activate_at,
+                    'name': self.partner_contract.name,
+                    'ping_back_url': self.partner_contract.ping_back_url,
                     'minimum_rpl': self.partner_contract.minimum_rpl,
                     'warm_call_transfer': self.partner_contract.warm_call_transfer,
-                    'client': self.partner_contract.client.pk, 'parent': self.partner_contract.parent,
-                    'channel': self.partner_contract.channel, 'tags': list(self.partner_contract.tags.all()),
+                    'client': self.partner_contract.client.pk,
+                    'parent': self.partner_contract.parent,
+                    'channel': self.partner_contract.channel,
+                    'inherited_channel': inherited_channel_data,
+                    'tags': list(self.partner_contract.tags.all()),
                     'preprocessor': None,
                     'pricing_tier_group': self.partner_contract.pricing_tier_group,
                     'response_parser': None,
@@ -497,6 +494,14 @@ class PartnerContractTests(FastTenantTestCase):
                     'inherited_notes': []}
 
         self.assertDictEqual(partner_response.json(), expected)
+
+    def test_campaign_by_partner_contract_endpoint(self):
+        data = {'partner_contract': self.partner_contract.pk}
+        expected_response = partner_serializers.CampaignSerializer(
+            self.partner_contract.campaign_set.all(), many=True).data
+        response = self.c.post(self.campaign_by_partner_contract_url, data=data)
+
+        self.assertEqual(response.json(), expected_response)
 
     def create_leads(self):
         for i in range(1, 5):

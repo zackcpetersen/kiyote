@@ -210,7 +210,7 @@ class LeadTests(FastTenantTestCase):
 
         # Caps Stage Test setup
         self.caps_buyer = BuyerContract.objects.create(client=self.client, name='Descendant Caps Buyer',
-                                                       vertical=self.vertical,
+                                                       vertical=self.vertical, rpl=2.00,
                                                        parent=self.buyer_contract, buyer_group=self.buyer_group)
         self.caps_offer_contract = OfferContract.objects.create(client=self.client,
                                                                 name='Descendant Caps Offer Contract',
@@ -295,6 +295,7 @@ class LeadTests(FastTenantTestCase):
         self.direct_submit_url = '/api/direct-submit/'
         self.lead_endpoint = '/api/leads/'
         self.custom_reason_mapping_url = '/api/reason-mapping-regex-piece/'
+        self.lead_comment_endpoint = '/api/lead-comments/'
 
     def test_restart_stages(self):
         stage_controller = LeadStageController(
@@ -362,17 +363,6 @@ class LeadTests(FastTenantTestCase):
 
         self.assertEqual(expected, lead_constants.INTERNAL_STAGE_ORDER)
 
-    def test_revenue_payout_margin_exception(self):
-        lead = Lead.objects.create()
-        with self.assertRaises(lead_exceptions.RevenueRequiredException):
-            lead.calculate_margin()
-
-        revenue = Decimal(10.00)
-        lead.revenue = revenue
-        lead.margin = lead.calculate_margin()
-        lead.save()
-        self.assertEqual(lead.margin, revenue)
-
     def test_get_revenue(self):
         # Integration contract RPL
         self.integration_contract.rpl = Decimal(10.0)
@@ -429,6 +419,8 @@ class LeadTests(FastTenantTestCase):
         # Set metrics
         self.buyer_contract.rpl = Decimal(10.0)
         self.buyer_contract.save()
+        revenue = self.lead.get_revenue()
+        self.lead.revenue = revenue
         self.lead.calculate_rev_margin_payout()
 
         self.assertEqual(self.lead.revenue, Decimal(10.0))
@@ -450,6 +442,8 @@ class LeadTests(FastTenantTestCase):
         self.contract_relation.save()
 
         # Set metrics
+        revenue = self.lead.get_revenue()
+        self.lead.revenue = revenue
         self.lead.calculate_rev_margin_payout()
 
         self.assertEqual(self.lead.revenue, Decimal(175.0))
@@ -1300,6 +1294,83 @@ class LeadTests(FastTenantTestCase):
         self.offer_contract.save()
         self.partner_contract.status = contract_constants.STATUS_ACTIVE
         self.partner_contract.save()
+
+    def set_revenue(self, lead, revenue):
+        expected_revenue = revenue
+        lead.revenue = expected_revenue
+        expected_payout = lead.calculate_payout()
+        expected_margin = lead.revenue - expected_payout
+        lead.save()
+
+        self.assertEqual(lead.revenue, expected_revenue)
+        self.assertEqual(lead.payout, expected_payout)
+        self.assertEqual(lead.margin, expected_margin)
+
+
+    def test_recalculate_revenue(self):
+        """
+        Test `recalculate_revenue` pre_save signal
+        """
+        self.assertFalse(self.lead.revenue)
+        self.assertFalse(self.lead.payout)
+        self.assertFalse(self.lead.margin)
+
+        self.set_revenue(self.lead, 10)
+        self.set_revenue(self.lead, 0)
+
+    def test_lead_reattribute_payout(self):
+        """
+        Test `lead_reattribute_payout` signal
+        """
+        new_campaign = Campaign.objects.create(
+            contract=self.partner_contract,
+            name='New Guy',
+            code='new_guy')
+
+        self.assertEqual(self.lead.payout, 0)
+        self.assertEqual(self.lead.margin, 0)
+        self.lead.campaign = new_campaign
+        self.lead.save()
+        self.assertEqual(self.lead.payout, 2.50)
+        self.assertEqual(self.lead.margin, -2.50)
+
+        self.lead.offer = self.caps_offer
+        self.assertEqual(self.lead.revenue, 0)
+        self.lead.save()
+        self.assertEqual(self.lead.revenue, self.caps_buyer.rpl)
+
+    def test_returned_lead(self):
+        """
+        Test `returned_lead` pre_save signal
+        Should set sold_at to null if returned_at set
+        """
+        lead = Lead.objects.create(campaign=self.campaign, offer=self.forms_offer,
+                                   sold_at=datetime.now(tz=pytz.UTC), data={
+                'lead_data': {}
+            })
+        current_time = datetime.now(tz=pytz.UTC)
+        lead.returned_at = current_time
+        lead.save()
+        self.assertEqual(lead.returned_at, current_time)
+        self.assertFalse(lead.sold_at)
+
+    def test_set_lead_exception(self):
+        lead_data = {
+            "returned_at": datetime.now(tz=pytz.UTC),
+            "sold_at": datetime.now(tz=pytz.UTC)
+        }
+        response = self.c.patch('{}{}/'.format(self.lead_endpoint, self.lead.id), data=lead_data,
+                                content_type="application/json")
+        self.assertEqual(lead_exceptions.MultipleDateSet().detail, response.json()['detail'])
+
+    def test_lead_comment(self):
+        comment_data = {
+            "description": 'lead comment guy',
+            "lead": self.lead.id,
+            "created_by": self.user.id
+        }
+        response = self.c.post(self.lead_comment_endpoint, comment_data)
+        self.assertEqual(response.json()['created_by_data'], {'id': self.user.id, 'name': '{} {}'.format(self.user.first_name, self.user.last_name)})
 
     @staticmethod
     def run_stage(stage, lead_pk, is_async=False, group_uuid=None):

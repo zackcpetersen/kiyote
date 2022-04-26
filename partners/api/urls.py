@@ -16,5 +16,6 @@ urlpatterns = [
     path('update-status/partners/', partner_views.BulkUpdatePartnerContractStatus.as_view()),
     path('archived-contracts/partners/', partner_views.ArchivedPartnerContracts.as_view()),
     path('schedule-start/partners/', partner_views.SchedulePartnerContract.as_view()),
-    path('update-alternate-id-status/', partner_views.UpdateAlternateIdStatus.as_view())
+    path('update-alternate-id-status/', partner_views.UpdateAlternateIdStatus.as_view()),
+    path('campaign-by-partner-contract/', partner_views.CampaignByPartnerContractView.as_view())
 ]

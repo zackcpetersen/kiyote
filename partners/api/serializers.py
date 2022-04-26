@@ -67,13 +67,19 @@ class PartnerContractBaseSerializer(serializers.ModelSerializer):
     caps = CapsSerializer(read_only=True)
     children = serializers.PrimaryKeyRelatedField(many=True, read_only=True)
     campaigns = serializers.SerializerMethodField()
+    inherited_channel = serializers.SerializerMethodField()
 
     class Meta:
         model = PartnerContract
         exclude = ['lft', 'rght', 'tree_id', 'level']
 
     def get_campaigns(self, partner_contract):
-        return partner_contract.campaign_set.values_list('pk',flat=True)
+        return partner_contract.campaign_set.values_list('pk', flat=True)
+
+    def get_inherited_channel(self, partner_contract):
+        inherited_channel = partner_contract.inherited_channel
+        if inherited_channel:
+            return ChannelSerializer(inherited_channel).data
 
 
 class PartnerContractSerializer(PartnerContractBaseSerializer):
