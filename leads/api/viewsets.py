@@ -1,5 +1,3 @@
-import copy
-
 from django.db import IntegrityError
 from rest_framework import mixins
 from rest_framework import views, viewsets
