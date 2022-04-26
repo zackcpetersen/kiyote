@@ -443,5 +443,5 @@ class LeadRequest(models.Model):
 
 class LeadComment(TimestampMixin, UserChangeLogMixin, models.Model):
     description = models.TextField()
-    lead = models.ForeignKey('leads.Lead', on_delete=models.CASCADE)
+    lead = models.ForeignKey('leads.Lead', on_delete=models.CASCADE, related_name='comments')
     created_by = models.ForeignKey('accounts.User', on_delete=models.CASCADE)
