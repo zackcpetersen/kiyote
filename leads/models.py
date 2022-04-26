@@ -6,10 +6,11 @@ from django.db.models.signals import pre_save
 from django.dispatch import receiver
 from django import forms as django_forms
 
+from accounts.mixins import UserChangeLogMixin
 from deliveries.models import BuyerDelivery, IntegrationDelivery
 from leads import constants as leads_constants
 from leads import exceptions as leads_exceptions
-from neutron.mixins import DeletionProtectionMixin
+from neutron.mixins import TimestampMixin, DeletionProtectionMixin
 from search.models import ParentSearch
 
 
@@ -19,6 +20,36 @@ def recalculate_revenue(sender, instance, **kwargs):
         old_revenue = sender.objects.get(pk=instance.pk).revenue
         if not old_revenue == instance.revenue:
             instance.calculate_rev_margin_payout(save=False)
+
+
+@receiver(pre_save, sender='leads.Lead')
+def sold_rejected_or_returned(sender, instance, **kwargs):
+    if instance.pk:
+        old_lead = sender.objects.get(pk=instance.pk)
+
+        returned_field_set = bool(old_lead.returned_at != instance.returned_at)
+        sold_field_set = bool(old_lead.sold_at != instance.sold_at)
+        rejected_field_set = bool(old_lead.rejected_at != instance.rejected_at)
+
+        if sum([returned_field_set, sold_field_set, rejected_field_set]) >= 2:
+            raise leads_exceptions.MultipleDateSet()
+
+        if returned_field_set:
+            instance.revenue = 0
+            instance.calculate_rev_margin_payout(save=False)
+            instance.sold_at = None
+            instance.rejected_at = None
+        elif sold_field_set:
+            instance.reason = None
+            instance.revenue = instance.get_revenue()
+            instance.calculate_rev_margin_payout(save=False)
+            instance.rejected_at = None
+            instance.returned_at = None
+        elif rejected_field_set:
+            instance.sold_at = None
+            instance.returned_at = None
+    elif sum([bool(instance.sold_at), bool(instance.returned_at), bool(instance.rejected_at)]) >= 2:
+        raise leads_exceptions.MultipleDateSet()
 
 
 @receiver(pre_save, sender='leads.Lead')
@@ -33,6 +64,8 @@ def lead_reattribute_payout(sender, instance, **kwargs):
             instance.calculate_rev_margin_payout(save=False)
 
 
+pre_save.connect(recalculate_revenue, sender='leads.Lead')
+pre_save.connect(sold_rejected_or_returned, sender='leads.Lead')
 pre_save.connect(lead_reattribute_payout, sender='leads.Lead')
 
 
@@ -40,6 +73,8 @@ class Lead(DeletionProtectionMixin, models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     sold_at = models.DateTimeField(blank=True, null=True)
+    rejected_at = models.DateTimeField(blank=True, null=True)
+    returned_at = models.DateTimeField(blank=True, null=True)
 
     margin = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal(0.0))
     payout = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal(0.0))
@@ -416,3 +451,9 @@ class LeadRequest(models.Model):
     headers = models.JSONField(default=dict)
     # TODO some middleware is preventing me from saving request.body.decode() - could remove this altogether
     raw = models.CharField(max_length=10000, blank=True, null=True)
+
+
+class LeadComment(TimestampMixin, UserChangeLogMixin, models.Model):
+    description = models.TextField()
+    lead = models.ForeignKey('leads.Lead', on_delete=models.CASCADE, related_name='comments')
+    created_by = models.ForeignKey('accounts.User', on_delete=models.CASCADE)

@@ -133,6 +133,20 @@ class TestEmailTransactionSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
+class LeadCommentSerializer(serializers.ModelSerializer):
+    created_by_data = serializers.SerializerMethodField()
+
+    class Meta:
+        model = lead_models.LeadComment
+        fields = '__all__'
+
+    @staticmethod
+    def get_created_by_data(comment):
+        user = comment.created_by
+        return {'id': user.id,
+                'name': '{} {}'.format(user.first_name, user.last_name)}
+
+
 class LeadSerializer(serializers.ModelSerializer):
     integration_client_data = serializers.SerializerMethodField()
     integration_contract_data = serializers.SerializerMethodField()
@@ -147,6 +161,7 @@ class LeadSerializer(serializers.ModelSerializer):
     transaction_set = TransactionRelatedField(many=True, read_only=True)
     all_uuids = serializers.ReadOnlyField()
     active_uuid = serializers.ReadOnlyField()
+    comments = LeadCommentSerializer(many=True, read_only=True)
 
     class Meta:
         model = lead_models.Lead
