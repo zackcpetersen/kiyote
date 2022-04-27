@@ -1,0 +1,327 @@
+locals {
+  nginx_container_name = "${var.name}_nginx"
+  web_container_name   = "${var.name}_web"
+  ports                = [80, 443]
+}
+
+# Configure logging for service
+resource "aws_cloudwatch_log_group" "ecs_logs" {
+  name              = "${var.name}_${var.env}"
+  retention_in_days = 30
+}
+
+# create task definition
+# TODOS
+#  - create storage bucket for media
+#  - update DEBUG to False
+#  - set SECURE_SSL_REDIRECT to True
+resource "aws_ecs_task_definition" "api" {
+  family                   = var.name
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  cpu                      = 1024
+  memory                   = 2048
+  execution_role_arn       = var.ecs_task_execution_role
+  container_definitions = jsonencode([
+    {
+      "logConfiguration" : {
+        "logDriver" : "awslogs",
+        "options" : {
+          "awslogs-group" : aws_cloudwatch_log_group.ecs_logs.name,
+          "awslogs-region" : var.aws_region,
+          "awslogs-stream-prefix" : "ecs"
+        }
+      },
+      "portMappings" : [
+        {
+          "hostPort" : 8000,
+          "protocol" : "tcp",
+          "containerPort" : 8000
+        }
+      ],
+      "cpu" : 768,
+      "environment" : [
+        {
+          "name" : "DEBUG",
+          "value" : "True"
+        },
+        {
+          "name" : "ENV",
+          "value" : var.env
+        },
+        {
+          "name" : "DJANGO_SETTINGS_MODULE",
+          "value" : "${var.github_repo}.settings.docker"
+        },
+        {
+          "name" : "SECURE_SSL_REDIRECT",
+          "value" : "False"
+        },
+        {
+          "name" : "CORS_ORIGIN_ALLOW_ALL",
+          "value" : "False"
+        },
+        {
+          "name" : "CELERY_TASK_ALWAYS_EAGER",
+          "value" : "True"
+        },
+        {
+          "name" : "USE_ELASTIC",
+          "value" : "False"
+        },
+        {
+          "name" : "DEFAULT_FILE_STORAGE",
+          "value" : "${var.github_repo}.storage_backends.PublicMediaStorage"
+        },
+        {
+          "name" : "STATICFILES_STORAGE",
+          "value" : "${var.github_repo}.storage_backends.StaticStorage"
+        },
+        {
+          "name" : "USE_S3",
+          "value" : "True"
+        },
+        {
+          "name" : "AWS_STORAGE_BUCKET_NAME",
+          "value" : "production-neutron-media"
+        },
+        {
+          "name" : "AWS_QUERYSTRING_AUTH",
+          "value" : "False"
+        },
+        {
+          "name" : "DB_PORT",
+          "value" : tostring(var.db_port)
+        }
+      ],
+      "mountPoints" : [],
+      "secrets" : [
+        {
+          "valueFrom" : aws_ssm_parameter.django_secret_key.arn,
+          "name" : aws_ssm_parameter.django_secret_key.name
+        },
+        {
+          "valueFrom" : aws_ssm_parameter.db_name.arn,
+          "name" : aws_ssm_parameter.db_name.name
+        },
+        {
+          "valueFrom" : aws_ssm_parameter.db_user.arn,
+          "name" : aws_ssm_parameter.db_user.name
+        },
+        {
+          "valueFrom" : aws_ssm_parameter.db_password.arn,
+          "name" : aws_ssm_parameter.db_password.name
+        },
+        {
+          "valueFrom" : aws_ssm_parameter.db_host.arn,
+          "name" : aws_ssm_parameter.db_host.name
+        },
+        {
+          "valueFrom" : aws_ssm_parameter.aws_access_key_id.arn,
+          "name" : aws_ssm_parameter.aws_access_key_id.name
+        },
+        {
+          "valueFrom" : aws_ssm_parameter.aws_secret_access_key.arn,
+          "name" : aws_ssm_parameter.aws_secret_access_key.name
+        },
+        {
+          "valueFrom" : aws_ssm_parameter.redis_host.arn,
+          "name" : aws_ssm_parameter.redis_host.name
+        },
+        {
+          "valueFrom" : aws_ssm_parameter.celery_broker_url.arn,
+          "name" : aws_ssm_parameter.celery_broker_url.name
+        },
+        {
+          "valueFrom" : aws_ssm_parameter.celery_result_backend.arn,
+          "name" : aws_ssm_parameter.celery_result_backend.name
+        },
+        {
+          "valueFrom" : aws_ssm_parameter.elastic_search_url.arn,
+          "name" : aws_ssm_parameter.elastic_search_url.name
+        },
+        {
+          "valueFrom" : aws_ssm_parameter.email_host_password.arn,
+          "name" : aws_ssm_parameter.email_host_password.name
+        }
+      ],
+      "memoryReservation" : 1792,
+      "volumesFrom" : [],
+      "image" : "${var.ecr_web_url}:latest",
+      "healthCheck" : {
+        "retries" : 3,
+        "command" : [
+          "CMD-SHELL",
+          "python manage.py check"
+        ],
+        "timeout" : 5,
+        "interval" : 30
+      },
+      "essential" : true,
+      "links" : [],
+      "dockerLabels" : {
+        "name" : "${local.web_container_name}-${var.env}",
+        "env" : var.env
+      },
+      "name" : local.web_container_name
+    },
+    {
+      "logConfiguration" : {
+        "logDriver" : "awslogs",
+        "options" : {
+          "awslogs-group" : aws_cloudwatch_log_group.ecs_logs.name,
+          "awslogs-region" : var.aws_region,
+          "awslogs-stream-prefix" : "ecs"
+        }
+      },
+      "entryPoint" : [],
+      "portMappings" : [
+        {
+          "hostPort" : 80,
+          "protocol" : "tcp",
+          "containerPort" : 80
+        }
+      ],
+      "command" : [],
+      "cpu" : 0,
+      "environment" : [],
+      "mountPoints" : [],
+      "memoryReservation" : 256,
+      "volumesFrom" : [],
+      "image" : "${var.ecr_nginx_url}:latest",
+      "dependsOn" : [
+        {
+          "containerName" : local.web_container_name,
+          "condition" : "HEALTHY"
+        }
+      ],
+      "essential" : true,
+      "links" : [],
+      "name" : local.nginx_container_name
+    }
+    ],
+  )
+}
+
+resource "aws_security_group" "ecs_lb_sg" {
+  name        = "${var.name}-ecs-sg"
+  description = "Allows access to port 80, 443 inside ${var.name} ECS tasks from load balancer"
+  vpc_id      = var.vpc_id
+
+  dynamic "ingress" {
+    for_each = local.ports
+
+    content {
+      from_port   = ingress.value
+      to_port     = ingress.value
+      protocol    = "tcp"
+      cidr_blocks = ["0.0.0.0/0"]
+    }
+  }
+
+  egress {
+    from_port        = 0
+    to_port          = 0
+    protocol         = "-1"
+    cidr_blocks      = ["0.0.0.0/0"]
+    ipv6_cidr_blocks = ["::/0"]
+  }
+}
+
+# create load balancer
+resource "aws_lb" "ecs_lb" {
+  name               = "${var.env}-${var.name}-ecs-lb"
+  internal           = false
+  load_balancer_type = "application"
+  security_groups    = [aws_security_group.ecs_lb_sg.id]
+  subnets            = [for subnet in var.public_subnets : subnet]
+  # enable_deletion_protection = true
+
+  # access_logs {
+  #   bucket = ""  # TODO create bucket for all ECS logs
+  #   prefix = "${var.env}-${var.name}-ecs-lb"
+  #   enabled = true
+  # }
+
+  # tags = var.tags
+}
+
+# load balancer target group for ECS
+resource "aws_lb_target_group" "ecs_lb_target_group" {
+  name        = "ecs-${var.name}-api-${var.env}"
+  port        = 80
+  protocol    = "HTTP"
+  target_type = "ip"
+  vpc_id      = var.vpc_id
+
+  health_check {
+    enabled             = true
+    healthy_threshold   = 3
+    unhealthy_threshold = 3
+    interval            = 30
+    matcher             = "200,418" # 418 is custom status code returned by nginx for DisallowedHosts errors
+    path                = "/api/"
+    port                = "traffic-port"
+    protocol            = "HTTP"
+    timeout             = 10
+  }
+}
+
+resource "aws_lb_listener" "port_80" {
+  load_balancer_arn = aws_lb.ecs_lb.arn
+  port              = "80"
+  protocol          = "HTTP"
+
+  default_action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.ecs_lb_target_group.arn
+  }
+
+  tags = var.tags
+}
+
+# TODO add listener for 443 after creating ssl policy and certificate arn
+# resource "aws_lb_listener" "port_443" {
+#   load_balancer_arn = aws_lb.ecs_lb.arn
+#   port = "443"
+#   protocol = "HTTPS"
+#   ssl_policy = ""  # TODO add ssl policy
+#   certificate_arn = ""  # TODO add certificate arn
+#
+#   default_action {
+#     type = "forward"
+#     target_group_arn = aws_lb_target_group.ecs_lb_target_group.arn
+#   }
+#
+#   tags = var.tags
+# }
+
+# ECS service
+resource "aws_ecs_service" "ecs_api" {
+  name            = "${var.name}_api"
+  cluster         = var.cluster_id
+  task_definition = aws_ecs_task_definition.api.arn
+  desired_count   = 1
+  depends_on      = [var.ecs_task_execution_role, aws_lb_target_group.ecs_lb_target_group]
+  launch_type     = "FARGATE"
+  # wait_for_steady_state = true  TODO
+
+  load_balancer {
+    target_group_arn = aws_lb_target_group.ecs_lb_target_group.arn
+    container_name   = local.nginx_container_name
+    container_port   = 80
+  }
+
+  network_configuration {
+    subnets          = var.public_subnets
+    security_groups  = [aws_security_group.ecs_lb_sg.id]
+    assign_public_ip = true
+  }
+
+  lifecycle {
+    ignore_changes = [desired_count]
+  }
+
+  deployment_maximum_percent         = 100
+  deployment_minimum_healthy_percent = 0
+}

@@ -1,0 +1,51 @@
+variable "env" {
+  type = string
+}
+
+variable "aws_region" {
+  type = string
+}
+
+variable "name" {
+  type = string
+}
+
+variable "github_repo" {
+  type = string
+}
+
+variable "ecs_task_execution_role" {
+  type = string
+}
+
+variable "vpc_id" {
+  type = string
+}
+
+variable "public_subnets" {
+  type = list(string)
+}
+
+variable "db_name" {
+  type = string
+}
+
+variable "db_user" {
+  type = string
+}
+
+variable "db_password" {
+  type = string
+}
+
+variable "db_host" {
+  type = string
+}
+
+variable "db_port" {
+  type = number
+}
+
+variable "tags" {
+  type = map(string)
+}
