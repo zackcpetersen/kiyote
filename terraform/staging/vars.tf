@@ -1,0 +1,68 @@
+variable "profile" {
+  type        = string
+  description = "Profile linking to login creds for terraform to create AWS resources"
+  default     = "neutron_terraform"
+}
+
+variable "env" {
+  type        = string
+  description = "Environment currently working in"
+  default     = "staging"
+}
+
+variable "aws_region" {
+  type        = string
+  description = "Default AWS_REGION"
+  default     = "us-west-2"
+}
+
+variable "users" {
+  type        = list(string)
+  description = "Names of IAM users to create"
+  default     = ["zack", "kevin"]
+}
+
+variable "product_name" {
+  type        = string
+  description = "Name of product that resources are being created for"
+  default     = "protonv2"
+}
+
+variable "github_repo" {
+  type        = string
+  description = "Name of GitHub repository, used for ECS container definition ENV variables"
+  default     = "neutron"
+}
+
+variable "db_instance_class" {
+  type        = string
+  description = "Determines size of database to be created - https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.DBInstanceClass.html"
+  default     = "db.t2.micro" # "db.t3.medium" 
+}
+
+variable "db_allocated_storage" {
+  type        = number
+  description = "Number in GB for database initial size"
+  default     = 10
+}
+
+variable "db_max_storage" {
+  type        = number
+  description = "Max size for database in GB"
+  default     = 100
+}
+
+variable "db_port" {
+  type        = number
+  description = "Port to access db"
+  default     = 5432
+}
+
+variable "global_tags" {
+  type        = map(string)
+  description = "Map of tags to apply to all resources"
+  default = {
+    Environment = "staging"
+    Terraform   = true
+  }
+}

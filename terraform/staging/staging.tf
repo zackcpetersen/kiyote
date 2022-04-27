@@ -1,0 +1,44 @@
+module "vpc" {
+  source     = "../modules/vpc"
+  env        = var.env
+  aws_region = var.aws_region
+  tags       = var.global_tags
+}
+
+module "iam" {
+  source = "../modules/iam"
+  name   = var.product_name
+  users  = var.users
+  tags   = var.global_tags
+}
+
+module "rds" {
+  source               = "../modules/rds"
+  env                  = var.env
+  private_subnets      = module.vpc.private_subnets
+  private_cidr_blocks  = module.vpc.private_subnets_cidr_blocks
+  vpc_id               = module.vpc.vpc_id
+  tags                 = var.global_tags
+  name                 = var.product_name
+  db_port              = var.db_port
+  db_instance_class    = var.db_instance_class
+  db_allocated_storage = var.db_allocated_storage
+  db_max_storage       = var.db_max_storage
+}
+
+module "protonv2_ecs" {
+  source                  = "../modules/ecs"
+  env                     = var.env
+  aws_region              = var.aws_region
+  name                    = var.product_name
+  github_repo             = var.github_repo
+  tags                    = var.global_tags
+  ecs_task_execution_role = module.iam.ecs_task_execution_role
+  vpc_id                  = module.vpc.vpc_id
+  public_subnets          = module.vpc.public_subnets
+  db_name                 = module.rds.db_name
+  db_user                 = module.rds.db_user
+  db_password             = module.rds.db_password
+  db_host                 = module.rds.db_host
+  db_port                 = module.rds.db_port
+}
