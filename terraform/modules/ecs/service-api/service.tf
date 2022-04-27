@@ -8,6 +8,7 @@ locals {
 resource "aws_cloudwatch_log_group" "ecs_logs" {
   name              = "${var.name}_${var.env}"
   retention_in_days = 30
+  tags              = var.tags
 }
 
 # create task definition
@@ -22,6 +23,7 @@ resource "aws_ecs_task_definition" "api" {
   cpu                      = 1024
   memory                   = 2048
   execution_role_arn       = var.ecs_task_execution_role
+  tags                     = var.tags
   container_definitions = jsonencode([
     {
       "logConfiguration" : {
@@ -203,10 +205,12 @@ resource "aws_ecs_task_definition" "api" {
   )
 }
 
+# create security group for ECS loadbalancer
 resource "aws_security_group" "ecs_lb_sg" {
   name        = "${var.name}-ecs-sg"
   description = "Allows access to port 80, 443 inside ${var.name} ECS tasks from load balancer"
   vpc_id      = var.vpc_id
+  tags        = var.tags
 
   dynamic "ingress" {
     for_each = local.ports
@@ -243,7 +247,7 @@ resource "aws_lb" "ecs_lb" {
   #   enabled = true
   # }
 
-  # tags = var.tags
+  tags = var.tags
 }
 
 # load balancer target group for ECS
@@ -253,6 +257,7 @@ resource "aws_lb_target_group" "ecs_lb_target_group" {
   protocol    = "HTTP"
   target_type = "ip"
   vpc_id      = var.vpc_id
+  tags        = var.tags
 
   health_check {
     enabled             = true
@@ -267,6 +272,7 @@ resource "aws_lb_target_group" "ecs_lb_target_group" {
   }
 }
 
+# add listener for port 80 on loadbalancer
 resource "aws_lb_listener" "port_80" {
   load_balancer_arn = aws_lb.ecs_lb.arn
   port              = "80"
@@ -281,6 +287,7 @@ resource "aws_lb_listener" "port_80" {
 }
 
 # TODO add listener for 443 after creating ssl policy and certificate arn
+# add listener for port 443 on loadbalancer
 # resource "aws_lb_listener" "port_443" {
 #   load_balancer_arn = aws_lb.ecs_lb.arn
 #   port = "443"
@@ -298,13 +305,14 @@ resource "aws_lb_listener" "port_80" {
 
 # ECS service
 resource "aws_ecs_service" "ecs_api" {
-  name            = "${var.name}_api"
-  cluster         = var.cluster_id
-  task_definition = aws_ecs_task_definition.api.arn
-  desired_count   = 1
-  depends_on      = [var.ecs_task_execution_role, aws_lb_target_group.ecs_lb_target_group]
-  launch_type     = "FARGATE"
-  # wait_for_steady_state = true  TODO
+  name                  = "${var.name}_api"
+  cluster               = var.cluster_id
+  task_definition       = aws_ecs_task_definition.api.arn
+  desired_count         = 1
+  depends_on            = [var.ecs_task_execution_role, aws_lb_target_group.ecs_lb_target_group]
+  launch_type           = "FARGATE"
+  # wait_for_steady_state = true  # TODO
+  tags                  = var.tags
 
   load_balancer {
     target_group_arn = aws_lb_target_group.ecs_lb_target_group.arn

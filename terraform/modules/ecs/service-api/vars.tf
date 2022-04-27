@@ -1,3 +1,5 @@
+# All variable descriptions live in base staging/production vars.tf file
+
 variable "cluster_id" {
   type = string
 }

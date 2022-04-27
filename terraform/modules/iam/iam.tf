@@ -3,9 +3,10 @@ data "aws_partition" "current" {}
 # create admin group
 resource "aws_iam_group" "admins" {
   name = "admins"
+  tags = var.tags
 }
 
-# create attachment
+# attach AWS managed AdministratorAccess policy to admin group
 #  WARNING - running `terraform destroy will remove admin access 
 #   for ALL users/groups/roles, not just those managed in terraform
 resource "aws_iam_policy_attachment" "admins-attach" {
@@ -17,7 +18,8 @@ resource "aws_iam_policy_attachment" "admins-attach" {
 # add users
 resource "aws_iam_user" "users" {
   count = length(var.users)
-  name = lower(var.users[count.index])
+  name  = lower(var.users[count.index])
+  tags  = var.tags
 }
 
 # add users to group
@@ -30,6 +32,7 @@ resource "aws_iam_group_membership" "admins-users" {
 # role for ecs task execution
 resource "aws_iam_role" "ECSTaskExecutionRole" {
   name = "${var.name}ECSTaskExecutionRole"
+  tags = var.tags
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -38,7 +41,7 @@ resource "aws_iam_role" "ECSTaskExecutionRole" {
         Action = "sts:AssumeRole"
         Effect = "Allow"
         Principal = {
-          Service = "ecs-tasks.amazonaws.com"  # ecs.amazonaws.com
+          Service = "ecs-tasks.amazonaws.com" # ecs.amazonaws.com
         }
       },
     ]
@@ -49,6 +52,7 @@ resource "aws_iam_role" "ECSTaskExecutionRole" {
 resource "aws_iam_policy" "kms_decrypt" {
   name        = "KMSDecrypt"
   description = "Used to decrypt KMS keys"
+  tags        = var.tags
   policy = jsonencode({
     "Version" : "2012-10-17",
     "Statement" : [
@@ -66,7 +70,7 @@ resource "aws_iam_policy" "kms_decrypt" {
 }
 
 
-# attach policies to role
+# attach policies to ECS role
 resource "aws_iam_role_policy_attachment" "ecs_task_execution" {
   role       = aws_iam_role.ECSTaskExecutionRole.id
   policy_arn = "arn:${data.aws_partition.current.partition}:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"

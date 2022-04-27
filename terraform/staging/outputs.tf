@@ -2,8 +2,8 @@
 ### IAM OUTPUTS ###
 # --------------- #
 output "iam_users" {
-    description = "IAM users managed by terraform"
-    value = module.iam.iam_users
+  description = "IAM users managed by terraform"
+  value       = module.iam.iam_users
 }
 
 # --------------- #
@@ -14,5 +14,5 @@ output "db_host" {
 }
 
 output "db_port" {
-    value = module.rds.db_port
+  value = module.rds.db_port
 }

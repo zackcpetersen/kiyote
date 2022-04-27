@@ -1,4 +1,4 @@
-# Variable descriptions live in base staging/production vars.tf file
+# All variable descriptions live in base staging/production vars.tf file
 
 variable "vpc_id" {
   type = string
