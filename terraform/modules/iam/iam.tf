@@ -7,7 +7,7 @@ resource "aws_iam_group" "admins" {
 }
 
 # attach AWS managed AdministratorAccess policy to admin group
-#  WARNING - running `terraform destroy will remove admin access 
+#  WARNING - running `terraform destroy` will remove admin access 
 #   for ALL users/groups/roles, not just those managed in terraform
 resource "aws_iam_policy_attachment" "admins-attach" {
   name       = "admins-attach"
