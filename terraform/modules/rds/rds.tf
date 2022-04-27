@@ -66,20 +66,16 @@ resource "aws_db_instance" "main_db" {
 output "db_name" {
   value = aws_db_instance.main_db.name
 }
-
 output "db_user" {
   value = aws_db_instance.main_db.username
 }
-
 output "db_password" {
   value     = random_password.db_password.result
   sensitive = true
 }
-
 output "db_host" {
   value     = aws_db_instance.main_db.address
 }
-
 output "db_port" {
   value = aws_db_instance.main_db.port
 }
