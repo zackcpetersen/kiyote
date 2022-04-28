@@ -6,10 +6,11 @@ module "vpc" {
 }
 
 module "iam" {
-  source = "../modules/iam"
-  name   = var.product_name
-  users  = var.users
-  tags   = var.global_tags
+  source            = "../modules/iam"
+  name              = var.product_name
+  users             = var.users
+  tags              = var.global_tags
+  # ecs_s3_bucket_arn = module.s3.ecs_s3_bucket_arn
 }
 
 module "rds" {
@@ -26,7 +27,7 @@ module "rds" {
   db_max_storage       = var.db_max_storage
 }
 
-module "protonv2_ecs" {
+module "ecs" {
   source                  = "../modules/ecs"
   env                     = var.env
   aws_region              = var.aws_region

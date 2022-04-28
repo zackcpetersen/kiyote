@@ -3,7 +3,6 @@ data "aws_partition" "current" {}
 # create admin group
 resource "aws_iam_group" "admins" {
   name = "admins"
-  tags = var.tags
 }
 
 # attach AWS managed AdministratorAccess policy to admin group
@@ -16,14 +15,14 @@ resource "aws_iam_policy_attachment" "admins-attach" {
 }
 
 # add users
-resource "aws_iam_user" "users" {
+resource "aws_iam_user" "admin_users" {
   count = length(var.users)
   name  = lower(var.users[count.index])
   tags  = var.tags
 }
 
 # add users to group
-resource "aws_iam_group_membership" "admins-users" {
+resource "aws_iam_group_membership" "admin_membership" {
   name  = "admins-users"
   users = var.users
   group = aws_iam_group.admins.name
@@ -84,6 +83,44 @@ resource "aws_iam_role_policy_attachment" "kms_decrypt" {
   policy_arn = aws_iam_policy.kms_decrypt.arn
 }
 
+# User to access S3 buckets from inside ECS api/worker app
+# resource "aws_iam_user" "ecs_s3_access" {
+#   name = "${var.name}-ecs-s3-access"
+#   tags = var.tags
+# }
+
+# custom S3 bucket policy for ecs_task_user
+# resource "aws_iam_policy" "ecs_s3_access" {
+#   name        = "${var.name}-ecs-s3-access"
+#   description = "Allows ECS tasks to access S3 bucket contents for django-storages"
+#   tags        = var.tags
+#   policy = jsonencode({
+#     "Version" : "2012-10-17",
+#     "Statement" : [
+#       {
+#         "Effect" : "Allow",
+#         "Action" : [
+#           "s3:PutObject",
+#           "s3:GetObjectAcl",
+#           "s3:GetObject",
+#           "s3:ListBucket",
+#           "s3:DeleteObject",
+#           "s3:PutObjectAcl"
+#         ],
+#         "Resource" : [
+#           "${var.ecs_s3_bucket_arn}/*",
+#           "${var.ecs_s3_bucket_arn}"
+#         ]
+#       }
+#     ]
+#   })
+# }
+
+# resource "aws_iam_user_policy_attachment" "ecs_s3_access" {
+#   user       = aws_iam_user.ecs_s3_access.id
+#   policy_arn = aws_iam_policy.ecs_s3_access.arn
+# }
+
 
 # output to be used as variable in ECS module
 output "ecs_task_execution_role" {
@@ -92,5 +129,5 @@ output "ecs_task_execution_role" {
 }
 
 output "iam_users" {
-  value = aws_iam_user.users[*].name
+  value = aws_iam_user.admin_users[*].name
 }

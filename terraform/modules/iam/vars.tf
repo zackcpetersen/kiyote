@@ -11,3 +11,7 @@ variable "users" {
 variable "tags" {
   type = map(string)
 }
+
+# variable "ecs_s3_bucket_arn" {
+#   type = string
+# }
