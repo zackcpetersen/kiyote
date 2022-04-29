@@ -1,3 +1,4 @@
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError
 from rest_framework import mixins
 from rest_framework import views, viewsets
@@ -6,10 +7,11 @@ from rest_framework.permissions import AllowAny
 
 from accounts.permissions import IsAdmin
 from leads.api import serializers as lead_serializers
+from leads.constants import ALLOWED_BULK_UPDATE_LEAD_FIELDS
 from leads.controllers import LeadCreationController, LeadStageController
 from leads.exceptions import RegexPieceIntegrityError, SubmissionException
 from leads.forms import LeadDirectSubmissionForm, LeadSubmitForm, ReasonMappingRegexPieceForm, RestartStagesForm, \
-    LookupByPhoneForm
+    LookupByPhoneForm, BulkUpdateLeadsForm
 from leads import models as lead_models
 from organizations.utils import is_tenant_paused
 
@@ -170,6 +172,48 @@ class LookupByPhone(views.APIView):
                 lead.save()
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)
+
+
+class BulkUpdateLeadView(views.APIView):
+    permission_classes = [IsAdmin]
+
+    def post(self, request):
+        form = BulkUpdateLeadsForm(request.data)
+        if form.is_valid():
+            queryset_leads = list(form.cleaned_data.get('leads'))
+            leads = self.change_lead_fields(form.cleaned_data, queryset_leads)
+            try:
+                lead_models.Lead.objects.bulk_update(leads, fields=[name[0] for name in
+                                                                              ALLOWED_BULK_UPDATE_LEAD_FIELDS])
+                serializer = lead_serializers.BulkUpdateLeadSerializer(form.cleaned_data)
+                return Response(status=200, data=serializer.data)
+            except ValidationError as e:
+                return Response(status=400, data=e)
+        return Response(status=400, data=form.errors)
+
+    @staticmethod
+    def change_lead_fields(form_data, leads):
+        # This method handles all the logic for what fields to update
+        # Refer to signals in leads/models
+        field = form_data.get('field')
+        value = form_data.get('value')
+
+
+        for lead in leads:
+            setattr(lead, field, value)
+
+            if field == 'sold_at':
+                setattr(lead, 'reason', None)
+                setattr(lead, 'returned_at', None)
+                setattr(lead, 'rejected_at', None)
+            elif field == 'offer' or field == 'api_contract':
+                setattr(lead, 'revenue', lead.get_revenue())
+            elif field == 'returned_at':
+                setattr(lead, 'sold_at', None)
+                setattr(lead, 'rejected_at', None)
+                setattr(lead, 'revenue', 0)
+            lead.calculate_rev_margin_payout(save=False)
+        return leads
 
 
 class TransactionViewSet(viewsets.ReadOnlyModelViewSet):

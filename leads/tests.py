@@ -140,6 +140,14 @@ class LeadTests(FastTenantTestCase):
             status=contract_constants.STATUS_ACTIVE,
             offer_data={'product_id': self.product.id})
         self.offer = Offer.objects.get(name=self.offer_contract.name)
+        self.offer_contract_secondary = OfferContract.objects.create(
+            client=self.client,
+            name='Secondary Offer Contract',
+            parent=self.buyer_contract,
+            status=contract_constants.STATUS_ACTIVE,
+            offer_data={'product_id': self.product.id}
+        )
+        self.offer_secondary = Offer.objects.get(name=self.offer_contract_secondary.name)
 
         self.lead = Lead.objects.create(
             campaign=self.campaign, offer=self.offer, data={'fusion_file_id': '10',
@@ -296,6 +304,7 @@ class LeadTests(FastTenantTestCase):
         self.lead_endpoint = '/api/leads/'
         self.custom_reason_mapping_url = '/api/reason-mapping-regex-piece/'
         self.lead_comment_endpoint = '/api/lead-comments/'
+        self.bulk_lead_update_endpoint = '/api/bulk-update-leads/'
 
     def test_restart_stages(self):
         stage_controller = LeadStageController(
@@ -1306,7 +1315,6 @@ class LeadTests(FastTenantTestCase):
         self.assertEqual(lead.payout, expected_payout)
         self.assertEqual(lead.margin, expected_margin)
 
-
     def test_recalculate_revenue(self):
         """
         Test `recalculate_revenue` pre_save signal
@@ -1370,7 +1378,59 @@ class LeadTests(FastTenantTestCase):
             "created_by": self.user.id
         }
         response = self.c.post(self.lead_comment_endpoint, comment_data)
-        self.assertEqual(response.json()['created_by_data'], {'id': self.user.id, 'name': '{} {}'.format(self.user.first_name, self.user.last_name)})
+        self.assertEqual(response.json()['created_by_data'],
+                         {'id': self.user.id, 'name': '{} {}'.format(self.user.first_name, self.user.last_name)})
+
+    def test_bulk_lead_update_endpoint(self):
+        # Tests multiple different use cases for the Bulk Lead Update Endpoint
+
+        # Validate a form error is returned if offer does not exist
+        bulk_update_data = {
+            "leads": [self.lead.id, self.lead_secondary.id],
+            "field": "offer",
+            "value": "1000000"
+        }
+        error_response = self.c.post(self.bulk_lead_update_endpoint, bulk_update_data).json()
+        self.assertEqual({'value': ['A offer with that id does not exist']}, error_response)
+
+        bulk_update_data.update({"value": "test"})
+        bad_val_response = self.c.post(self.bulk_lead_update_endpoint, bulk_update_data).json()
+        expected_bad_val_response = {'value': ['Field: `offer` expects an id but got value: `test`']}
+        self.assertEqual(expected_bad_val_response, bad_val_response)
+
+        bulk_update_data.update({"value": self.offer_secondary.id})
+        # Make sure the lead doesn't have offer_secondary's id on it.
+        self.assertNotEqual(self.lead.offer.id, self.offer_secondary.id)
+
+        # Bulk Update Offer
+        response = self.c.post(self.bulk_lead_update_endpoint, bulk_update_data).json()
+        expected_response = {'leads': [self.lead.id, self.lead_secondary.id], 'field': 'offer',
+                             'value': self.offer_secondary.id}
+        self.assertEqual(response, expected_response)
+
+        # Bulk Update revenue on lead and make sure payout gets set if revenue set
+        bulk_update_data.update({"field": 'revenue', "value": 3})
+        update_revenue_response = self.c.post(self.bulk_lead_update_endpoint, bulk_update_data).json()
+        expected_revenue_response = {'leads': [1, 2], 'field': 'revenue', 'value': 3.0}
+        self.assertEqual(update_revenue_response, expected_revenue_response)
+        self.lead.refresh_from_db()
+        self.assertEqual(self.lead.revenue, 3)
+
+        Lead.objects.filter(id__in=[self.lead.id, self.lead_secondary.id]).update(returned_at=datetime.now(tz=pytz.UTC))
+
+        # Test that setting sold at will set returned_at to None
+        current_time = datetime.now(tz=pytz.UTC)
+        bulk_update_data.update({"field": 'sold_at', "value": current_time})
+        self.c.post(self.bulk_lead_update_endpoint, bulk_update_data).json()
+        self.lead.refresh_from_db()
+        self.assertIsNone(self.lead.returned_at)
+        self.assertEqual(current_time, self.lead.sold_at)
+
+        # Reset lead to state before test
+        self.lead.offer = self.offer
+        self.lead.revenue = 0
+        self.lead.sold_at = None
+        self.lead.save()
 
     @staticmethod
     def run_stage(stage, lead_pk, is_async=False, group_uuid=None):

@@ -126,3 +126,12 @@ TEST_EMAIL_STRINGS = [
 ]
 
 FUSION_URL = 'https://fusion.neutroninteractive.com'
+
+ALLOWED_BULK_UPDATE_LEAD_FIELDS = [
+    ('sold_at', 'sold_at'),
+    ('returned_at', 'returned_at'),
+    ('revenue', 'revenue'),
+    ('campaign', 'campaign'),
+    ('offer', 'offer'),
+    ('api_contract', 'api_contract')
+]

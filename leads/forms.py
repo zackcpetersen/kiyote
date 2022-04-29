@@ -1,3 +1,5 @@
+from decimal import Decimal, InvalidOperation
+
 from django import forms
 from django.forms.utils import ErrorDict
 from django.http import QueryDict
@@ -5,6 +7,8 @@ from django.http import QueryDict
 from buyers.models import Offer, OfferContract
 from contracts.constants import STATUS_ACTIVE
 from deliveries.models import BaseDelivery
+from django.db import models
+from integrations.models import ApiIntegrationContract
 from leads import constants as lead_constants
 from leads import models as lead_models
 from locations import constants as location_constants
@@ -199,3 +203,29 @@ class LookupByPhoneForm(forms.Form):
             return converted
         except ValueError:
             self.add_error('phone', 'Invalid Phone Number Value {}'.format(self.cleaned_data['phone']))
+
+
+class BulkUpdateLeadsForm(forms.Form):
+    leads = forms.ModelMultipleChoiceField(queryset=lead_models.Lead.objects.all())
+    field = forms.ChoiceField(choices=lead_constants.ALLOWED_BULK_UPDATE_LEAD_FIELDS)
+    value = forms.CharField(max_length=255)
+
+    def clean_value(self):
+        field = self.cleaned_data.get('field')
+        value = self.cleaned_data.get('value')
+        try:
+            if field == 'offer':
+                value = Offer.objects.get(id=value)
+            elif field == 'campaign':
+                value = Campaign.objects.get(id=value)
+            elif field == 'api_contract':
+                value = ApiIntegrationContract.objects.get(id=value)
+            elif field == 'revenue':
+                value = Decimal(value)
+            return value
+        except ValueError:
+            self.add_error('value', 'Field: `{}` expects an id but got value: `{}`'.format(field, value))
+        except models.ObjectDoesNotExist:
+            self.add_error('value', 'A {} with that id does not exist'.format(field))
+        except InvalidOperation:
+            self.add_error('value', 'Value: `{}` for field {}, needs to be a number.'.format(value, field))
