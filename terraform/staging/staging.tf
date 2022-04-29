@@ -6,11 +6,18 @@ module "vpc" {
 }
 
 module "iam" {
-  source            = "../modules/iam"
-  name              = var.product_name
-  users             = var.users
-  tags              = var.global_tags
-  # ecs_s3_bucket_arn = module.s3.ecs_s3_bucket_arn
+  source                       = "../modules/iam"
+  name                         = var.product_name
+  users                        = var.users
+  tags                         = var.global_tags
+  django_ecs_static_bucket_arn = module.s3.django_ecs_static_bucket_arn
+}
+
+module "s3" {
+  source = "../modules/s3"
+  name   = var.product_name
+  env    = var.env
+  tags   = var.global_tags
 }
 
 module "rds" {
@@ -28,18 +35,19 @@ module "rds" {
 }
 
 module "ecs" {
-  source                  = "../modules/ecs"
-  env                     = var.env
-  aws_region              = var.aws_region
-  name                    = var.product_name
-  github_repo             = var.github_repo
-  tags                    = var.global_tags
-  ecs_task_execution_role = module.iam.ecs_task_execution_role
-  vpc_id                  = module.vpc.vpc_id
-  public_subnets          = module.vpc.public_subnets
-  db_name                 = module.rds.db_name
-  db_user                 = module.rds.db_user
-  db_password             = module.rds.db_password
-  db_host                 = module.rds.db_host
-  db_port                 = module.rds.db_port
+  source                            = "../modules/ecs"
+  env                               = var.env
+  aws_region                        = var.aws_region
+  name                              = var.product_name
+  github_repo                       = var.github_repo
+  tags                              = var.global_tags
+  ecs_task_execution_role           = module.iam.ecs_task_execution_role
+  vpc_id                            = module.vpc.vpc_id
+  public_subnets                    = module.vpc.public_subnets
+  ecs_django_static_s3_access_creds = module.iam.ecs_django_static_s3_access_creds
+  db_name                           = module.rds.db_name
+  db_user                           = module.rds.db_user
+  db_password                       = module.rds.db_password
+  db_host                           = module.rds.db_host
+  db_port                           = module.rds.db_port
 }

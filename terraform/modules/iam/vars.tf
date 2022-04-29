@@ -12,6 +12,6 @@ variable "tags" {
   type = map(string)
 }
 
-# variable "ecs_s3_bucket_arn" {
-#   type = string
-# }
+variable "django_ecs_static_bucket_arn" {
+  type = string
+}

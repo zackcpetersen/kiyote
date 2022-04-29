@@ -48,10 +48,11 @@ module "service-api" {
   ecr_worker_url = aws_ecr_repository.worker.repository_url
   ecr_flower_url = aws_ecr_repository.flower.repository_url
 
-  db_name     = var.db_name
-  db_user     = var.db_user
-  db_password = var.db_password
-  db_host     = var.db_host
-  db_port     = var.db_port
+  ecs_django_static_s3_access_creds = var.ecs_django_static_s3_access_creds
+  db_name                           = var.db_name
+  db_user                           = var.db_user
+  db_password                       = var.db_password
+  db_host                           = var.db_host
+  db_port                           = var.db_port
 }
 

@@ -17,7 +17,7 @@ resource "aws_iam_policy_attachment" "admins-attach" {
 # add users
 resource "aws_iam_user" "admin_users" {
   count = length(var.users)
-  name  = lower(var.users[count.index])
+  name  = var.users[count.index]
   tags  = var.tags
 }
 
@@ -68,7 +68,6 @@ resource "aws_iam_policy" "kms_decrypt" {
   )
 }
 
-
 # attach policies to ECS role
 resource "aws_iam_role_policy_attachment" "ecs_task_execution" {
   role       = aws_iam_role.ECSTaskExecutionRole.id
@@ -84,42 +83,53 @@ resource "aws_iam_role_policy_attachment" "kms_decrypt" {
 }
 
 # User to access S3 buckets from inside ECS api/worker app
-# resource "aws_iam_user" "ecs_s3_access" {
-#   name = "${var.name}-ecs-s3-access"
-#   tags = var.tags
-# }
-
-# custom S3 bucket policy for ecs_task_user
-# resource "aws_iam_policy" "ecs_s3_access" {
-#   name        = "${var.name}-ecs-s3-access"
-#   description = "Allows ECS tasks to access S3 bucket contents for django-storages"
-#   tags        = var.tags
-#   policy = jsonencode({
-#     "Version" : "2012-10-17",
-#     "Statement" : [
-#       {
-#         "Effect" : "Allow",
-#         "Action" : [
-#           "s3:PutObject",
-#           "s3:GetObjectAcl",
-#           "s3:GetObject",
-#           "s3:ListBucket",
-#           "s3:DeleteObject",
-#           "s3:PutObjectAcl"
-#         ],
-#         "Resource" : [
-#           "${var.ecs_s3_bucket_arn}/*",
-#           "${var.ecs_s3_bucket_arn}"
-#         ]
-#       }
-#     ]
-#   })
-# }
-
-# resource "aws_iam_user_policy_attachment" "ecs_s3_access" {
-#   user       = aws_iam_user.ecs_s3_access.id
-#   policy_arn = aws_iam_policy.ecs_s3_access.arn
-# }
+resource "aws_iam_user" "ecs_s3_access" {
+  name = "${var.name}-ecs-s3-access"
+  tags = var.tags
+}
+# custom S3 bucket policy for ecs_s3_access
+resource "aws_iam_policy" "ecs_s3_access" {
+  name        = "${var.name}-ecs-s3-access"
+  description = "Allows ECS tasks to access S3 bucket contents for django-storages"
+  tags        = var.tags
+  policy = jsonencode({
+    "Version" : "2012-10-17",
+    "Statement" : [
+      {
+        "Effect" : "Allow",
+        "Action" : [
+          "s3:PutObject",
+          "s3:GetObjectAcl",
+          "s3:GetObject",
+          "s3:ListBucket",
+          "s3:DeleteObject",
+          "s3:PutObjectAcl"
+        ],
+        "Resource" : [
+          "${var.django_ecs_static_bucket_arn}/*",
+          "${var.django_ecs_static_bucket_arn}"
+        ]
+      }
+    ]
+  })
+}
+# attach policy to user
+resource "aws_iam_user_policy_attachment" "ecs_s3_access" {
+  user       = aws_iam_user.ecs_s3_access.id
+  policy_arn = aws_iam_policy.ecs_s3_access.arn
+}
+# create access key and secret access key for IAM user to be used in ECS
+resource "aws_iam_access_key" "ecs_s3_access_key" {
+  user = aws_iam_user.ecs_s3_access.name
+}
+# output access_key and secret_access_key
+output "ecs_django_static_s3_access_creds" {
+  value = {
+    access_key = aws_iam_access_key.ecs_s3_access_key.id
+    secret_access_key = aws_iam_access_key.ecs_s3_access_key.secret
+  }
+  sensitive = true
+}
 
 
 # output to be used as variable in ECS module

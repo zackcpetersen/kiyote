@@ -55,7 +55,7 @@ resource "aws_ssm_parameter" "aws_access_key_id" {
   name        = "/${var.name}/${var.env}/AWS_ACCESS_KEY_ID"
   description = "Access key for AWS login"
   type        = "SecureString"
-  value       = var.aws_access_key_id
+  value       = var.ecs_django_static_s3_access_creds["access_key"]
 
   tags = local.tags
 }
@@ -63,7 +63,7 @@ resource "aws_ssm_parameter" "aws_secret_access_key" {
   name        = "/${var.name}/${var.env}/AWS_SECRET_ACCESS_KEY"
   description = "Password for AWS login"
   type        = "SecureString"
-  value       = var.aws_secret_access_key
+  value       = var.ecs_django_static_s3_access_creds["secret_access_key"]
 
   tags = local.tags
 }

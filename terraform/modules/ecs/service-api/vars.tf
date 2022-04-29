@@ -77,14 +77,8 @@ variable "db_port" {
   type = number
 }
 
-variable "aws_access_key_id" {
-  type    = string
-  default = "TODO UPDATE ME"
-}
-
-variable "aws_secret_access_key" {
-  type    = string
-  default = "TODO UPDATE ME"
+variable "ecs_django_static_s3_access_creds" {
+  type = map(string)
 }
 
 variable "redis_host" {
