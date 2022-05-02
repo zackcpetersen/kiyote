@@ -54,5 +54,6 @@ module "service-api" {
   db_password                       = var.db_password
   db_host                           = var.db_host
   db_port                           = var.db_port
+  redis_primary_endpoint            = var.redis_primary_endpoint
 }
 

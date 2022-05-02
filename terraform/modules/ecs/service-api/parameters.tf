@@ -67,14 +67,6 @@ resource "aws_ssm_parameter" "aws_secret_access_key" {
 
   tags = local.tags
 }
-resource "aws_ssm_parameter" "redis_host" {
-  name        = "/${var.name}/${var.env}/REDIS_HOST"
-  description = "URL for redis host"
-  type        = "SecureString"
-  value       = var.redis_host
-
-  tags = local.tags
-}
 resource "aws_ssm_parameter" "celery_broker_url" {
   name        = "/${var.name}/${var.env}/CELERY_BROKER_URL"
   description = "URL for celery broker"

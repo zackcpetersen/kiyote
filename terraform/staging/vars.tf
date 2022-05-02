@@ -58,6 +58,18 @@ variable "db_port" {
   default     = 5432
 }
 
+variable "elastic_node_type" {
+  type        = string
+  description = "Size of nodes to spin up - https://docs.aws.amazon.com/AmazonElastiCache/latest/red-ug/CacheNodes.SupportedTypes.html"
+  default     = "cache.t3.micro"
+}
+
+variable "elastic_replication_nodes" {
+  type        = number
+  description = "Number of replication nodes to create"
+  default     = 2
+}
+
 variable "global_tags" {
   type        = map(string)
   description = "Map of tags to apply to all resources"
@@ -66,3 +78,5 @@ variable "global_tags" {
     Terraform   = true
   }
 }
+
+# TODO add global maintenance windows? apply immediately?

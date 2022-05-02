@@ -4,9 +4,13 @@ module "vpc" {
   name = "vpc-${var.env}"
   cidr = "10.0.0.0/16"
 
-  azs             = ["${var.aws_region}a", "${var.aws_region}b", "${var.aws_region}c"]
-  private_subnets = ["10.0.1.0/24", "10.0.2.0/24", "10.0.3.0/24"]
-  public_subnets  = ["10.0.101.0/24", "10.0.102.0/24", "10.0.103.0/24"]
+  azs                 = ["${var.aws_region}a", "${var.aws_region}b", "${var.aws_region}c"]
+  private_subnets     = ["10.0.1.0/24", "10.0.2.0/24", "10.0.3.0/24"]
+  public_subnets      = ["10.0.101.0/24", "10.0.102.0/24", "10.0.103.0/24"]
+  elasticache_subnets = ["10.0.31.0/24", "10.0.32.0/24"]
+
+  elasticache_subnet_group_name = "${var.name}-${var.env}-redis-subnet"
+
 
   enable_nat_gateway = false
   enable_vpn_gateway = true
@@ -14,7 +18,31 @@ module "vpc" {
   tags = var.tags
 }
 
+# Create security group for ElastiCache
+resource "aws_security_group" "elasticache_sg" {
+  name        = "${var.env}-elasticache-sg"
+  description = "Allow incoming traffic to port 6379 from private VPC CIDR blocks"
+  vpc_id      = module.vpc.vpc_id
 
+  ingress {
+    from_port   = 6379
+    to_port     = 6379
+    protocol    = "tcp"
+    cidr_blocks = [for block in module.vpc.private_subnets_cidr_blocks : block]
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = var.tags
+}
+
+
+# outputs for variables in other modules
 output "vpc_id" {
   description = "The ID of the VPC"
   value       = module.vpc.vpc_id
@@ -30,4 +58,10 @@ output "public_subnets" {
 output "private_subnets_cidr_blocks" {
   description = "CIDR blocks for private subnets"
   value       = module.vpc.private_subnets_cidr_blocks
+}
+output "elasticache_sg_id" {
+  value = aws_security_group.elasticache_sg.id
+}
+output "elasticache_subnet_group_name" {
+  value = module.vpc.elasticache_subnet_group_name
 }

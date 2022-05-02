@@ -1,5 +1,6 @@
 module "vpc" {
   source     = "../modules/vpc"
+  name       = var.product_name
   env        = var.env
   aws_region = var.aws_region
   tags       = var.global_tags
@@ -20,6 +21,7 @@ module "s3" {
   tags   = var.global_tags
 }
 
+TODO refactor sg creation into VPC module instead of RDS module
 module "rds" {
   source               = "../modules/rds"
   env                  = var.env
@@ -32,6 +34,18 @@ module "rds" {
   db_instance_class    = var.db_instance_class
   db_allocated_storage = var.db_allocated_storage
   db_max_storage       = var.db_max_storage
+}
+
+module "elasticache" {
+  source                        = "../modules/elasticache"
+  name                          = var.product_name
+  env                           = var.env
+  aws_region                    = var.aws_region
+  elastic_node_type             = var.elastic_node_type
+  elastic_replication_nodes     = var.elastic_replication_nodes
+  elasticache_sg_id             = module.vpc.elasticache_sg_id
+  elasticache_subnet_group_name = module.vpc.elasticache_subnet_group_name
+  tags                          = var.global_tags
 }
 
 module "ecs" {
@@ -50,4 +64,5 @@ module "ecs" {
   db_password                       = module.rds.db_password
   db_host                           = module.rds.db_host
   db_port                           = module.rds.db_port
+  redis_primary_endpoint            = module.elasticache.redis_primary_endpoint
 }

@@ -94,6 +94,10 @@ resource "aws_ecs_task_definition" "api" {
         {
           "name" : "DB_PORT",
           "value" : tostring(var.db_port)
+        },
+        {
+          "name" : "REDIS_HOST",
+          "value" : var.redis_primary_endpoint
         }
       ],
       "mountPoints" : [],
@@ -125,10 +129,6 @@ resource "aws_ecs_task_definition" "api" {
         {
           "valueFrom" : aws_ssm_parameter.aws_secret_access_key.arn,
           "name" : aws_ssm_parameter.aws_secret_access_key.name
-        },
-        {
-          "valueFrom" : aws_ssm_parameter.redis_host.arn,
-          "name" : aws_ssm_parameter.redis_host.name
         },
         {
           "valueFrom" : aws_ssm_parameter.celery_broker_url.arn,

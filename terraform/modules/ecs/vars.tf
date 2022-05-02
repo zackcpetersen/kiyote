@@ -52,6 +52,10 @@ variable "db_port" {
   type = number
 }
 
+variable "redis_primary_endpoint" {
+  type = string
+}
+
 variable "tags" {
   type = map(string)
 }

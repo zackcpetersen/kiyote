@@ -81,9 +81,8 @@ variable "ecs_django_static_s3_access_creds" {
   type = map(string)
 }
 
-variable "redis_host" {
+variable "redis_primary_endpoint" {
   type    = string
-  default = "TODO UPDATE ME"
 }
 
 variable "celery_broker_url" {
