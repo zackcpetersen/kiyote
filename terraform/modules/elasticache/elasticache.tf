@@ -1,5 +1,5 @@
 # Create ElastiCache cluster with replicas defined by var.elastic_replication_nodes (cluster mode disabled)
-resource "aws_elasticache_replication_group" "redis_cluster" {
+resource "aws_elasticache_replication_group" "redis" {
   automatic_failover_enabled  = true
   preferred_cache_cluster_azs = ["${var.aws_region}a", "${var.aws_region}b"]
   replication_group_id        = "${var.name}-${var.env}-redis"
@@ -16,5 +16,5 @@ resource "aws_elasticache_replication_group" "redis_cluster" {
 
 # Output node info, including address
 output "redis_primary_endpoint" {
-  value = aws_elasticache_replication_group.redis_cluster.primary_endpoint_address
+  value = aws_elasticache_replication_group.redis.primary_endpoint_address
 }

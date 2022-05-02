@@ -21,7 +21,7 @@ module "s3" {
   tags   = var.global_tags
 }
 
-TODO refactor sg creation into VPC module instead of RDS module
+# TODO refactor sg creation into VPC module instead of RDS module
 module "rds" {
   source               = "../modules/rds"
   env                  = var.env
