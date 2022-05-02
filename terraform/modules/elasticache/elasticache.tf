@@ -18,7 +18,7 @@ resource "aws_elasticache_replication_group" "redis" {
   maintenance_window          = "sat:01:00-sat:03:00"
 }
 
-# Output node info, including address
+# Output primary endpoint to connect ECS
 output "redis_primary_endpoint" {
   value = aws_elasticache_replication_group.redis.primary_endpoint_address
 }
