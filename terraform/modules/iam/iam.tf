@@ -1,5 +1,8 @@
 data "aws_partition" "current" {}
 
+# ------------- #
+### IAM USERS ###
+# ------------- #
 # create admin group
 resource "aws_iam_group" "admins" {
   name = "admins"
@@ -28,6 +31,9 @@ resource "aws_iam_group_membership" "admin_membership" {
   group = aws_iam_group.admins.name
 }
 
+# ------------- #
+### ECS ROLES ###
+# ------------- #
 # role for ecs task execution
 resource "aws_iam_role" "ECSTaskExecutionRole" {
   name = "${var.name}ECSTaskExecutionRole"
@@ -82,6 +88,9 @@ resource "aws_iam_role_policy_attachment" "kms_decrypt" {
   policy_arn = aws_iam_policy.kms_decrypt.arn
 }
 
+# ----------- #
+### S3 USER ###
+# ----------- #
 # User to access S3 buckets from inside ECS api/worker app
 resource "aws_iam_user" "ecs_s3_access" {
   name = "${var.name}-ecs-s3-access"
@@ -122,6 +131,10 @@ resource "aws_iam_user_policy_attachment" "ecs_s3_access" {
 resource "aws_iam_access_key" "ecs_s3_access_key" {
   user = aws_iam_user.ecs_s3_access.name
 }
+
+# ----------- #
+### OUTPUTS ###
+# ----------- #
 # output access_key and secret_access_key
 output "ecs_django_static_s3_access_creds" {
   value = {
@@ -130,14 +143,12 @@ output "ecs_django_static_s3_access_creds" {
   }
   sensitive = true
 }
-
-
 # output to be used as variable in ECS module
 output "ecs_task_execution_role" {
   description = "Task execution role for Neutron ECS tasks"
   value       = aws_iam_role.ECSTaskExecutionRole.arn
 }
-
+# Output all Terraform managed IAM users
 output "iam_users" {
   value = aws_iam_user.admin_users[*].name
 }
