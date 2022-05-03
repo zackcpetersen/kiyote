@@ -1,3 +1,4 @@
+# Create VPC
 module "vpc" {
   source = "terraform-aws-modules/vpc/aws"
 
@@ -41,6 +42,29 @@ resource "aws_security_group" "elasticache_sg" {
   tags = var.tags
 }
 
+# Create security group for OpenSearch
+resource "aws_security_group" "opensearch_sg" {
+  name        = "${var.env}-opensearch-sg"
+  description = "Allow incoming traffic to port 9200 from private VPC CIDR blocks"
+  vpc_id      = module.vpc.vpc_id
+
+  ingress {
+    from_port   = 9200
+    to_port     = 9200
+    protocol    = "tcp"
+    cidr_blocks = module.vpc.private_subnets_cidr_blocks[*]
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = var.tags
+}
+
 
 # outputs for variables in other modules
 output "vpc_id" {
@@ -64,4 +88,7 @@ output "elasticache_sg_id" {
 }
 output "elasticache_subnet_group_name" {
   value = module.vpc.elasticache_subnet_group_name
+}
+output "opensearch_sg_id" {
+  value = aws_security_group.opensearch_sg.id
 }

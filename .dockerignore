@@ -10,3 +10,4 @@ examples
 .github
 .gitignore
 celerybeat-schedule
+terraform/

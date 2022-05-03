@@ -70,6 +70,18 @@ variable "elastic_replication_nodes" {
   default     = 2
 }
 
+variable "opensearch_engine_type" {
+  type        = string
+  description = "Size of opensearch engine to run - https://aws.amazon.com/opensearch-service/pricing/"
+  default     = "t3.small.search" # t3.medium.search
+}
+
+variable "opensearch_nodes" {
+  type        = number
+  description = "How many nodes to create"
+  default     = 2
+}
+
 variable "global_tags" {
   type        = map(string)
   description = "Map of tags to apply to all resources"
