@@ -48,6 +48,18 @@ module "elasticache" {
   tags                          = var.global_tags
 }
 
+module "opensearch" {
+  source                 = "../modules/opensearch"
+  name                   = var.product_name
+  env                    = var.env
+  aws_region             = var.aws_region
+  tags                   = var.global_tags
+  private_subnets        = module.vpc.private_subnets
+  opensearch_sg_id       = module.vpc.opensearch_sg_id
+  opensearch_engine_type = var.opensearch_engine_type
+  opensearch_nodes       = var.opensearch_nodes
+}
+
 module "ecs" {
   source                            = "../modules/ecs"
   env                               = var.env
