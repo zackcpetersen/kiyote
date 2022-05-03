@@ -1,9 +1,12 @@
 module "vpc" {
-  source     = "../modules/vpc"
-  name       = var.product_name
-  env        = var.env
-  aws_region = var.aws_region
-  tags       = var.global_tags
+  source           = "../modules/vpc"
+  name             = var.product_name
+  env              = var.env
+  aws_region       = var.aws_region
+  tags             = var.global_tags
+  db_port          = var.db_port
+  elasticache_port = var.elasticache_port
+  opensearch_port  = var.opensearch_port
 }
 
 module "iam" {
@@ -21,13 +24,12 @@ module "s3" {
   tags   = var.global_tags
 }
 
-# TODO refactor sg creation into VPC module instead of RDS module
 module "rds" {
   source               = "../modules/rds"
   env                  = var.env
   private_subnets      = module.vpc.private_subnets
-  private_cidr_blocks  = module.vpc.private_subnets_cidr_blocks
   vpc_id               = module.vpc.vpc_id
+  rds_sg_id            = module.vpc.rds_sg_id
   tags                 = var.global_tags
   name                 = var.product_name
   db_port              = var.db_port
@@ -41,10 +43,11 @@ module "elasticache" {
   name                          = var.product_name
   env                           = var.env
   aws_region                    = var.aws_region
-  elastic_node_type             = var.elastic_node_type
-  elastic_replication_nodes     = var.elastic_replication_nodes
+  elasticache_node_type         = var.elasticache_node_type
+  elasticache_replication_nodes = var.elasticache_replication_nodes
   elasticache_sg_id             = module.vpc.elasticache_sg_id
   elasticache_subnet_group_name = module.vpc.elasticache_subnet_group_name
+  elasticache_port              = var.elasticache_port
   tags                          = var.global_tags
 }
 

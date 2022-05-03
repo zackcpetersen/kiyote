@@ -15,3 +15,15 @@ variable "tags" {
 variable "name" {
   type = string
 }
+
+variable "db_port" {
+  type = number
+}
+
+variable "elasticache_port" {
+  type = number
+}
+
+variable "opensearch_port" {
+  type = number
+}

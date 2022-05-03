@@ -14,11 +14,11 @@ variable "tags" {
   type = map(any)
 }
 
-variable "elastic_node_type" {
+variable "elasticache_node_type" {
   type = string
 }
 
-variable "elastic_replication_nodes" {
+variable "elasticache_replication_nodes" {
   type = number
 }
 
@@ -28,4 +28,8 @@ variable "elasticache_sg_id" {
 
 variable "elasticache_subnet_group_name" {
   type = string
+}
+
+variable "elasticache_port" {
+  type = number
 }

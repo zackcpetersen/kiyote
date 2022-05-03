@@ -6,30 +6,6 @@ resource "aws_db_subnet_group" "main" {
   tags = var.tags
 }
 
-# create db security group with access to db_port
-resource "aws_security_group" "db_sg" {
-  name        = "${var.name}_db_sg_${var.env}"
-  description = "Allows incoming traffic from the VPC into port ${var.db_port}"
-  vpc_id      = var.vpc_id
-
-  ingress {
-    description = "Allow traffic from private subnets into database"
-    from_port   = var.db_port
-    to_port     = var.db_port
-    protocol    = "tcp"
-    cidr_blocks = var.private_cidr_blocks
-  }
-
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  tags = var.tags
-}
-
 # generate random password for db
 resource "random_password" "db_password" {
   length = 32
@@ -51,7 +27,7 @@ resource "aws_db_instance" "main_db" {
   auto_minor_version_upgrade = true
   backup_retention_period    = 0 # TODO 30
   db_subnet_group_name       = aws_db_subnet_group.main.name
-  vpc_security_group_ids     = [aws_security_group.db_sg.id]
+  vpc_security_group_ids     = [var.rds_sg_id]
   deletion_protection        = false # TODO true
   skip_final_snapshot        = true  # TODO false
   apply_immediately          = false # TODO false

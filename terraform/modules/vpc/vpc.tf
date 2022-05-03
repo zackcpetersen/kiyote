@@ -19,15 +19,39 @@ module "vpc" {
   tags = var.tags
 }
 
-# Create security group for ElastiCache
-resource "aws_security_group" "elasticache_sg" {
-  name        = "${var.env}-elasticache-sg"
-  description = "Allow incoming traffic to port 6379 from private VPC CIDR blocks"
+# Create security group for RDS
+resource "aws_security_group" "db_sg" {
+  name        = "${var.name}_db_sg_${var.env}"
+  description = "Allows incoming traffic from the VPC into port ${var.db_port}"
   vpc_id      = module.vpc.vpc_id
 
   ingress {
-    from_port   = 6379
-    to_port     = 6379
+    description = "Allow traffic from private subnets into database"
+    from_port   = var.db_port
+    to_port     = var.db_port
+    protocol    = "tcp"
+    cidr_blocks = module.vpc.private_subnets_cidr_blocks[*]
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = var.tags
+}
+
+# Create security group for ElastiCache
+resource "aws_security_group" "elasticache_sg" {
+  name        = "${var.env}-elasticache-sg"
+  description = "Allow incoming traffic to port ${var.elasticache_port} from private VPC CIDR blocks"
+  vpc_id      = module.vpc.vpc_id
+
+  ingress {
+    from_port   = var.elasticache_port
+    to_port     = var.elasticache_port
     protocol    = "tcp"
     cidr_blocks = [for block in module.vpc.private_subnets_cidr_blocks : block]
   }
@@ -45,12 +69,12 @@ resource "aws_security_group" "elasticache_sg" {
 # Create security group for OpenSearch
 resource "aws_security_group" "opensearch_sg" {
   name        = "${var.env}-opensearch-sg"
-  description = "Allow incoming traffic to port 9200 from private VPC CIDR blocks"
+  description = "Allow incoming traffic to port ${var.opensearch_port} from private VPC CIDR blocks"
   vpc_id      = module.vpc.vpc_id
 
   ingress {
-    from_port   = 9200
-    to_port     = 9200
+    from_port   = var.opensearch_port
+    to_port     = var.opensearch_port
     protocol    = "tcp"
     cidr_blocks = module.vpc.private_subnets_cidr_blocks[*]
   }
@@ -79,10 +103,6 @@ output "public_subnets" {
   description = "List of IDs of public subnets"
   value       = module.vpc.public_subnets
 }
-output "private_subnets_cidr_blocks" {
-  description = "CIDR blocks for private subnets"
-  value       = module.vpc.private_subnets_cidr_blocks
-}
 output "elasticache_sg_id" {
   value = aws_security_group.elasticache_sg.id
 }
@@ -91,4 +111,8 @@ output "elasticache_subnet_group_name" {
 }
 output "opensearch_sg_id" {
   value = aws_security_group.opensearch_sg.id
+}
+
+output "rds_sg_id" {
+  value = aws_security_group.db_sg.id
 }

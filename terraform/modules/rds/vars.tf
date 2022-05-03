@@ -7,9 +7,6 @@ variable "vpc_id" {
 variable "private_subnets" {
   type = list(string)
 }
-variable "private_cidr_blocks" {
-  type = list(string)
-}
 
 variable "env" {
   type = string
@@ -37,4 +34,8 @@ variable "db_max_storage" {
 
 variable "db_port" {
   type = number
+}
+
+variable "rds_sg_id" {
+  type = string
 }

@@ -54,20 +54,26 @@ variable "db_max_storage" {
 
 variable "db_port" {
   type        = number
-  description = "Port to access db"
+  description = "Port for database"
   default     = 5432
 }
 
-variable "elastic_node_type" {
+variable "elasticache_node_type" {
   type        = string
   description = "Size of nodes to spin up - https://docs.aws.amazon.com/AmazonElastiCache/latest/red-ug/CacheNodes.SupportedTypes.html"
   default     = "cache.t3.micro"
 }
 
-variable "elastic_replication_nodes" {
+variable "elasticache_replication_nodes" {
   type        = number
   description = "Number of replication nodes to create"
   default     = 2
+}
+
+variable "elasticache_port" {
+  type        = number
+  description = "Port for ElastiCache"
+  default     = 6379
 }
 
 variable "opensearch_engine_type" {
@@ -80,6 +86,12 @@ variable "opensearch_nodes" {
   type        = number
   description = "How many nodes to create"
   default     = 2
+}
+
+variable "opensearch_port" {
+  type        = number
+  description = "Port for OpenSearch"
+  default     = 9200
 }
 
 variable "global_tags" {
