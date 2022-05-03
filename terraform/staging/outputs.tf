@@ -6,9 +6,9 @@ output "iam_users" {
   value       = module.iam.iam_users
 }
 
-# # --------------- #
-# ### RDS OUTPUTS ###
-# # --------------- #
+# --------------- #
+### RDS OUTPUTS ###
+# --------------- #
 output "db_host" {
   value = module.rds.db_host
 }
