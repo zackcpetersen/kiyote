@@ -44,5 +44,5 @@ resource "aws_opensearch_domain" "main_domain" {
     ]
   })
 
-  depends_on = [aws_iam_service_linked_role.opensearch_role]
+  # depends_on = [aws_iam_service_linked_role.opensearch_role]
 }
