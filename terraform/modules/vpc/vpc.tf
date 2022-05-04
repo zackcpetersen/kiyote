@@ -112,7 +112,6 @@ output "elasticache_subnet_group_name" {
 output "opensearch_sg_id" {
   value = aws_security_group.opensearch_sg.id
 }
-
 output "rds_sg_id" {
   value = aws_security_group.db_sg.id
 }

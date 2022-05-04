@@ -292,7 +292,7 @@ resource "aws_lb_listener" "port_80" {
 #   load_balancer_arn = aws_lb.ecs_lb.arn
 #   port = "443"
 #   protocol = "HTTPS"
-#   ssl_policy = ""  # TODO add ssl policy
+#   ssl_policy = "ELBSecurityPolicy-2016-08"
 #   certificate_arn = ""  # TODO add certificate arn
 #
 #   default_action {
