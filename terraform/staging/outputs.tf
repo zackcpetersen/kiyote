@@ -16,3 +16,10 @@ output "db_host" {
 output "db_port" {
   value = module.rds.db_port
 }
+
+
+
+
+output "redis_primary_endpoint" {
+  value = module.elasticache.redis_primary_endpoint
+}

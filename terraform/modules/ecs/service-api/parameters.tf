@@ -67,27 +67,11 @@ resource "aws_ssm_parameter" "aws_secret_access_key" {
 
   tags = local.tags
 }
-resource "aws_ssm_parameter" "celery_broker_url" {
-  name        = "/${var.name}/${var.env}/CELERY_BROKER_URL"
-  description = "URL for celery broker"
-  type        = "SecureString"
-  value       = var.celery_broker_url
-
-  tags = local.tags
-}
-resource "aws_ssm_parameter" "celery_result_backend" {
-  name        = "/${var.name}/${var.env}/CELERY_RESULT_BACKEND"
-  description = "URL for celery result backend"
-  type        = "SecureString"
-  value       = var.celery_result_backend
-
-  tags = local.tags
-}
 resource "aws_ssm_parameter" "elastic_search_url" {
   name        = "/${var.name}/${var.env}/ELASTIC_SEARCH_URL"
   description = "URL for ElasticSearch"
   type        = "SecureString"
-  value       = var.elastic_search_url
+  value       = var.opensearch_endpoint
 
   tags = local.tags
 }

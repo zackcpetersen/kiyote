@@ -54,7 +54,6 @@ variable "ecr_flower_url" {
 
 variable "django_secret_key" {
   type    = string
-  default = true
 }
 
 variable "db_name" {
@@ -85,22 +84,14 @@ variable "redis_primary_endpoint" {
   type    = string
 }
 
-variable "celery_broker_url" {
-  type    = string
-  default = "TODO UPDATE ME"
+variable "redis_port" {
+  type = number
 }
 
-variable "celery_result_backend" {
+variable "opensearch_endpoint" {
   type    = string
-  default = "TODO UPDATE ME"
-}
-
-variable "elastic_search_url" {
-  type    = string
-  default = "TODO UPDATE ME"
 }
 
 variable "email_host_password" {
   type    = string
-  default = "TODO UPDATE ME"
 }

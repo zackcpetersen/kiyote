@@ -56,6 +56,22 @@ variable "redis_primary_endpoint" {
   type = string
 }
 
+variable "redis_port" {
+  type = number
+}
+
+variable "opensearch_endpoint" {
+  type = string
+}
+
 variable "tags" {
   type = map(string)
+}
+
+variable "django_secret_key" {
+  type = string
+}
+
+variable "email_host_password" {
+  type = string
 }

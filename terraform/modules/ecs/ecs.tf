@@ -32,22 +32,20 @@ resource "aws_ecr_repository" "flower" {
 
 # Create API Service
 module "service-api" {
-  source                  = "./service-api"
-  cluster_id              = aws_ecs_cluster.cluster.id
-  env                     = var.env
-  aws_region              = var.aws_region
-  name                    = var.name
-  github_repo             = var.github_repo
-  ecs_task_execution_role = var.ecs_task_execution_role
-  vpc_id                  = var.vpc_id
-  public_subnets          = var.public_subnets
-  tags                    = var.tags
-
-  ecr_web_url    = aws_ecr_repository.web.repository_url
-  ecr_nginx_url  = aws_ecr_repository.nginx.repository_url
-  ecr_worker_url = aws_ecr_repository.worker.repository_url
-  ecr_flower_url = aws_ecr_repository.flower.repository_url
-
+  source                            = "./service-api"
+  cluster_id                        = aws_ecs_cluster.cluster.id
+  env                               = var.env
+  aws_region                        = var.aws_region
+  name                              = var.name
+  github_repo                       = var.github_repo
+  ecs_task_execution_role           = var.ecs_task_execution_role
+  vpc_id                            = var.vpc_id
+  public_subnets                    = var.public_subnets
+  tags                              = var.tags
+  ecr_web_url                       = aws_ecr_repository.web.repository_url
+  ecr_nginx_url                     = aws_ecr_repository.nginx.repository_url
+  ecr_worker_url                    = aws_ecr_repository.worker.repository_url
+  ecr_flower_url                    = aws_ecr_repository.flower.repository_url
   ecs_django_static_s3_access_creds = var.ecs_django_static_s3_access_creds
   db_name                           = var.db_name
   db_user                           = var.db_user
@@ -55,5 +53,9 @@ module "service-api" {
   db_host                           = var.db_host
   db_port                           = var.db_port
   redis_primary_endpoint            = var.redis_primary_endpoint
+  redis_port                        = var.redis_port
+  opensearch_endpoint               = var.opensearch_endpoint
+  django_secret_key                 = var.django_secret_key
+  email_host_password               = var.email_host_password
 }
 

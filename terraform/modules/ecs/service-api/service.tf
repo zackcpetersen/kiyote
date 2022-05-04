@@ -98,6 +98,14 @@ resource "aws_ecs_task_definition" "api" {
         {
           "name" : "REDIS_HOST",
           "value" : var.redis_primary_endpoint
+        },
+        {
+          "name": "CELERY_RESULT_BACKEND",
+          "VALUE": "redis://${var.redis_primary_endpoint}:${var.redis_port}/2"
+        },
+        {
+          "name": "CELERY_BROKER_URL",
+          "value": "redis://${var.redis_primary_endpoint}:${var.redis_port}/1"
         }
       ],
       "mountPoints" : [],
@@ -129,14 +137,6 @@ resource "aws_ecs_task_definition" "api" {
         {
           "valueFrom" : aws_ssm_parameter.aws_secret_access_key.arn,
           "name" : aws_ssm_parameter.aws_secret_access_key.name
-        },
-        {
-          "valueFrom" : aws_ssm_parameter.celery_broker_url.arn,
-          "name" : aws_ssm_parameter.celery_broker_url.name
-        },
-        {
-          "valueFrom" : aws_ssm_parameter.celery_result_backend.arn,
-          "name" : aws_ssm_parameter.celery_result_backend.name
         },
         {
           "valueFrom" : aws_ssm_parameter.elastic_search_url.arn,

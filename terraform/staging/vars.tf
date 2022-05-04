@@ -103,4 +103,14 @@ variable "global_tags" {
   }
 }
 
+variable "DJANGO_SECRET_KEY" {
+  type = string
+  description = "Django secret key used in settings file - SENSITIVE, defined in Cloud workspace as a variable"
+}
+
+variable "EMAIL_HOST_PASSWORD" {
+  type = string
+  description = "Password to login to email host - SENSITIVE, defined in Cloud workspace as variable"
+}
+
 # TODO add global maintenance windows? apply immediately?
