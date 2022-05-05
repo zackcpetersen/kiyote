@@ -32,6 +32,10 @@ variable "ecs_django_static_s3_access_creds" {
   type = map(string)
 }
 
+variable "s3_static_bucket_name" {
+  type = string
+}
+
 variable "db_name" {
   type = string
 }

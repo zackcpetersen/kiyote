@@ -74,6 +74,7 @@ module "ecs" {
   vpc_id                            = module.vpc.vpc_id
   public_subnets                    = module.vpc.public_subnets
   ecs_django_static_s3_access_creds = module.iam.ecs_django_static_s3_access_creds
+  s3_static_bucket_name             = module.s3.s3_static_bucket_name
   db_name                           = module.rds.db_name
   db_user                           = module.rds.db_user
   db_password                       = module.rds.db_password

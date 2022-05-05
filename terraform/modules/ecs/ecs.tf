@@ -47,6 +47,7 @@ module "service-api" {
   ecr_worker_url                    = aws_ecr_repository.worker.repository_url
   ecr_flower_url                    = aws_ecr_repository.flower.repository_url
   ecs_django_static_s3_access_creds = var.ecs_django_static_s3_access_creds
+  s3_static_bucket_name             = var.s3_static_bucket_name
   db_name                           = var.db_name
   db_user                           = var.db_user
   db_password                       = var.db_password
@@ -59,3 +60,16 @@ module "service-api" {
   email_host_password               = var.email_host_password
 }
 
+# Outputs for each ECR repo
+output "web_ecr_endpoint" {
+  value = aws_ecr_repository.web.repository_url
+}
+output "nginx_ecr_endpoint" {
+  value = aws_ecr_repository.nginx.repository_url
+}
+output "worker_ecr_endpoint" {
+  value = aws_ecr_repository.worker.repository_url
+}
+output "flower_ecr_endpoint" {
+  value = aws_ecr_repository.flower.repository_url
+}

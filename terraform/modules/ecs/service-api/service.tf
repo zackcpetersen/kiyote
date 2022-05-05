@@ -85,7 +85,7 @@ resource "aws_ecs_task_definition" "api" {
         },
         {
           "name" : "AWS_STORAGE_BUCKET_NAME",
-          "value" : "production-neutron-media"
+          "value" : var.s3_static_bucket_name
         },
         {
           "name" : "AWS_QUERYSTRING_AUTH",
@@ -112,39 +112,39 @@ resource "aws_ecs_task_definition" "api" {
       "secrets" : [
         {
           "valueFrom" : aws_ssm_parameter.django_secret_key.arn,
-          "name" : aws_ssm_parameter.django_secret_key.name
+          "name" : reverse(split("/", aws_ssm_parameter.django_secret_key.name))[0]
         },
         {
           "valueFrom" : aws_ssm_parameter.db_name.arn,
-          "name" : aws_ssm_parameter.db_name.name
+          "name" : reverse(split("/", aws_ssm_parameter.db_name.name))[0]
         },
         {
           "valueFrom" : aws_ssm_parameter.db_user.arn,
-          "name" : aws_ssm_parameter.db_user.name
+          "name" : reverse(split("/", aws_ssm_parameter.db_user.name))[0]
         },
         {
           "valueFrom" : aws_ssm_parameter.db_password.arn,
-          "name" : aws_ssm_parameter.db_password.name
+          "name" : reverse(split("/", aws_ssm_parameter.db_password.name))[0]
         },
         {
           "valueFrom" : aws_ssm_parameter.db_host.arn,
-          "name" : aws_ssm_parameter.db_host.name
+          "name" : reverse(split("/", aws_ssm_parameter.db_host.name))[0]
         },
         {
           "valueFrom" : aws_ssm_parameter.aws_access_key_id.arn,
-          "name" : aws_ssm_parameter.aws_access_key_id.name
+          "name" : reverse(split("/", aws_ssm_parameter.aws_access_key_id.name))[0]
         },
         {
           "valueFrom" : aws_ssm_parameter.aws_secret_access_key.arn,
-          "name" : aws_ssm_parameter.aws_secret_access_key.name
+          "name" : reverse(split("/", aws_ssm_parameter.aws_secret_access_key.name))[0]
         },
         {
           "valueFrom" : aws_ssm_parameter.elastic_search_url.arn,
-          "name" : aws_ssm_parameter.elastic_search_url.name
+          "name" : reverse(split("/", aws_ssm_parameter.elastic_search_url.name))[0]
         },
         {
           "valueFrom" : aws_ssm_parameter.email_host_password.arn,
-          "name" : aws_ssm_parameter.email_host_password.name
+          "name" : reverse(split("/", aws_ssm_parameter.email_host_password.name))[0]
         }
       ],
       "memoryReservation" : 1792,

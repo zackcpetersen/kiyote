@@ -53,7 +53,7 @@ variable "ecr_flower_url" {
 }
 
 variable "django_secret_key" {
-  type    = string
+  type = string
 }
 
 variable "db_name" {
@@ -80,8 +80,12 @@ variable "ecs_django_static_s3_access_creds" {
   type = map(string)
 }
 
+variable "s3_static_bucket_name" {
+  type = string
+}
+
 variable "redis_primary_endpoint" {
-  type    = string
+  type = string
 }
 
 variable "redis_port" {
@@ -89,9 +93,9 @@ variable "redis_port" {
 }
 
 variable "opensearch_endpoint" {
-  type    = string
+  type = string
 }
 
 variable "email_host_password" {
-  type    = string
+  type = string
 }
