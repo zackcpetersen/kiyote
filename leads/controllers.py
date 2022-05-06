@@ -4,7 +4,7 @@ from celery import chain
 
 from leads.api.serializers import LeadDataSerializer, TransactionRelatedField
 from leads import constants as lead_constants
-from leads.models import Lead, LeadRequest, Transaction
+from leads.models import Lead, LeadRequest, Transaction, Reason
 
 # LEAVE IMPORTED STAGES EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
 from integrations.models import LeadCurrentIntegrationSearch
@@ -24,6 +24,12 @@ class LeadStageController:
     def execute_stages(self):
         if self.stages:
             self.execute_synchronous_stages()
+            if self.failed_transactions:
+                self.lead.reason, created = Reason.objects.get_or_create(
+                    name='Internal Scrub',
+                    description='One or more internal stages failed.',
+                )
+                self.lead.save()
 
         if (all(self.successful_transactions) or self.successful_transactions == []) and self.async_stages:
             self.execute_async_stages()
