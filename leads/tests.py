@@ -1387,7 +1387,7 @@ class LeadTests(FastTenantTestCase):
         formatted_offer_endpoint = '/api/formatted-offer/'
         response = self.c.get(formatted_offer_endpoint, data={'offer_contract': self.offer_contract.pk})
 
-        self.assertEqual(response.json().get('id'), self.offer_contract.id)
+        self.assertEqual(response.json().get('id'), self.offer_contract.offer.product.product_group.brand.id)
         self.assertEqual(response.json().get('product_groups')[0]['id'], campus.id)
 
         # reverting product change
