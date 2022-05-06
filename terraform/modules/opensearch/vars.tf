@@ -29,3 +29,6 @@ variable "opensearch_engine_type" {
 variable "opensearch_nodes" {
   type = number
 }
+variable "opensearch_service_linked_role" {
+  type = string
+}

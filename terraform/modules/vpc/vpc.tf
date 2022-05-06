@@ -22,7 +22,7 @@ module "vpc" {
 # Create security group for RDS
 resource "aws_security_group" "db_sg" {
   name        = "${var.name}_database_sg_${var.env}"
-  description = "Allows incoming traffic from the VPC into port ${var.db_port}"
+  description = "Allow incoming traffic to port ${var.db_port} from VPC CIDR blocks"
   vpc_id      = module.vpc.vpc_id
 
   ingress {
@@ -46,14 +46,14 @@ resource "aws_security_group" "db_sg" {
 # Create security group for ElastiCache
 resource "aws_security_group" "elasticache_sg" {
   name        = "${var.env}-elasticache-sg"
-  description = "Allow incoming traffic to port ${var.elasticache_port} from private VPC CIDR blocks"
+  description = "Allow incoming traffic to port ${var.elasticache_port} from VPC CIDR blocks"
   vpc_id      = module.vpc.vpc_id
 
   ingress {
     from_port   = var.elasticache_port
     to_port     = var.elasticache_port
     protocol    = "tcp"
-    cidr_blocks = [for block in module.vpc.private_subnets_cidr_blocks : block]
+    cidr_blocks = module.vpc.vpc_cidr_block[*]
   }
 
   egress {
@@ -69,14 +69,14 @@ resource "aws_security_group" "elasticache_sg" {
 # Create security group for OpenSearch
 resource "aws_security_group" "opensearch_sg" {
   name        = "${var.env}-opensearch-sg"
-  description = "Allow incoming traffic to port ${var.opensearch_port} from private VPC CIDR blocks"
+  description = "Allow incoming traffic to port ${var.opensearch_port} from VPC CIDR blocks"
   vpc_id      = module.vpc.vpc_id
 
   ingress {
     from_port   = var.opensearch_port
     to_port     = var.opensearch_port
     protocol    = "tcp"
-    cidr_blocks = module.vpc.private_subnets_cidr_blocks[*]
+    cidr_blocks = module.vpc.vpc_cidr_block[*]
   }
 
   egress {

@@ -132,6 +132,13 @@ resource "aws_iam_access_key" "ecs_s3_access_key" {
   user = aws_iam_user.ecs_s3_access.name
 }
 
+# Create service linked role for OpenSearch domain
+resource "aws_iam_service_linked_role" "opensearch_role" {
+  aws_service_name = "opensearchservice.amazonaws.com"
+  description      = "Allows Amazon OpenSearch to manage AWS resources for a domain on your behalf."
+}
+
+
 # ----------- #
 ### OUTPUTS ###
 # ----------- #
@@ -151,4 +158,7 @@ output "ecs_task_execution_role" {
 # Output all Terraform managed IAM users
 output "iam_users" {
   value = aws_iam_user.admin_users[*].name
+}
+output "opensearch_service_linked_role" {
+  value = aws_iam_service_linked_role.opensearch_role
 }

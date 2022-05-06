@@ -100,12 +100,12 @@ resource "aws_ecs_task_definition" "api" {
           "value" : var.redis_primary_endpoint
         },
         {
-          "name": "CELERY_RESULT_BACKEND",
-          "VALUE": "redis://${var.redis_primary_endpoint}:${var.redis_port}/2"
+          "name" : "CELERY_RESULT_BACKEND",
+          "VALUE" : "redis://${var.redis_primary_endpoint}:${var.redis_port}/2"
         },
         {
-          "name": "CELERY_BROKER_URL",
-          "value": "redis://${var.redis_primary_endpoint}:${var.redis_port}/1"
+          "name" : "CELERY_BROKER_URL",
+          "value" : "redis://${var.redis_primary_endpoint}:${var.redis_port}/1"
         }
       ],
       "mountPoints" : [],
@@ -264,11 +264,12 @@ resource "aws_lb_target_group" "ecs_lb_target_group" {
     healthy_threshold   = 3
     unhealthy_threshold = 3
     interval            = 30
-    matcher             = "200,418" # 418 is custom status code returned by nginx for DisallowedHosts errors
-    path                = "/api/"
-    port                = "traffic-port"
-    protocol            = "HTTP"
-    timeout             = 10
+    # matcher             = "200,418" # 418 is custom status code returned by nginx for DisallowedHosts errors  TODO UNCOMMENT THIS
+    matcher  = "200-499"
+    path     = "/api/"
+    port     = "traffic-port"
+    protocol = "HTTP"
+    timeout  = 10
   }
 }
 
@@ -305,14 +306,14 @@ resource "aws_lb_listener" "port_80" {
 
 # ECS service
 resource "aws_ecs_service" "ecs_api" {
-  name                  = "${var.name}_api"
-  cluster               = var.cluster_id
-  task_definition       = aws_ecs_task_definition.api.arn
-  desired_count         = 1
-  depends_on            = [var.ecs_task_execution_role, aws_lb_target_group.ecs_lb_target_group]
-  launch_type           = "FARGATE"
+  name            = "${var.name}_api"
+  cluster         = var.cluster_id
+  task_definition = aws_ecs_task_definition.api.arn
+  desired_count   = 1
+  depends_on      = [var.ecs_task_execution_role, aws_lb_target_group.ecs_lb_target_group]
+  launch_type     = "FARGATE"
   # wait_for_steady_state = true  # TODO
-  tags                  = var.tags
+  tags = var.tags
 
   load_balancer {
     target_group_arn = aws_lb_target_group.ecs_lb_target_group.arn
