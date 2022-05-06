@@ -61,7 +61,7 @@
                 },
                 {
                     "name": "AWS_STORAGE_BUCKET_NAME",
-                    "value": "production-neutron-media"
+                    "value": "prod-neutron-media"
                 },
                 {
                     "name": "AWS_QUERYSTRING_AUTH",
