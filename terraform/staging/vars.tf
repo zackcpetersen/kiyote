@@ -25,13 +25,13 @@ variable "users" {
 variable "product_name" {
   type        = string
   description = "Name of product that resources are being created for"
-  default     = "protonv2"
+  default     = "kiyote"
 }
 
 variable "github_repo" {
   type        = string
   description = "Name of GitHub repository, used for ECS container definition ENV variables"
-  default     = "neutron"
+  default     = "neutron"  # TODO update when kiyote rebrand happens
 }
 
 variable "db_instance_class" {

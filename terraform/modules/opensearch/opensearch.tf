@@ -7,6 +7,7 @@ data "aws_caller_identity" "current" {}
 # Create service linked role for domain
 resource "aws_iam_service_linked_role" "opensearch_role" {
   aws_service_name = "opensearchservice.amazonaws.com"
+  description      = "Allows Amazon OpenSearch to manage AWS resources for a domain on your behalf."
 }
 
 # Create OpenSearch domain
@@ -14,6 +15,7 @@ resource "aws_opensearch_domain" "main_domain" {
   domain_name    = local.domain_name
   engine_version = "OpenSearch_1.2"
   tags           = var.tags
+  depends_on     = [aws_iam_service_linked_role.opensearch_role]
 
   cluster_config {
     dedicated_master_count = 1
@@ -43,8 +45,6 @@ resource "aws_opensearch_domain" "main_domain" {
       }
     ]
   })
-
-  # depends_on = [aws_iam_service_linked_role.opensearch_role]
 }
 
 # Output for variables

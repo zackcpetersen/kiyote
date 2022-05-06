@@ -21,7 +21,7 @@ module "vpc" {
 
 # Create security group for RDS
 resource "aws_security_group" "db_sg" {
-  name        = "${var.name}_db_sg_${var.env}"
+  name        = "${var.name}_database_sg_${var.env}"
   description = "Allows incoming traffic from the VPC into port ${var.db_port}"
   vpc_id      = module.vpc.vpc_id
 
@@ -30,7 +30,7 @@ resource "aws_security_group" "db_sg" {
     from_port   = var.db_port
     to_port     = var.db_port
     protocol    = "tcp"
-    cidr_blocks = module.vpc.private_subnets_cidr_blocks[*]
+    cidr_blocks = module.vpc.vpc_cidr_block[*]
   }
 
   egress {
