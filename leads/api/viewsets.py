@@ -8,10 +8,11 @@ from accounts.permissions import IsAdmin
 from leads.api import serializers as lead_serializers
 from leads.controllers import LeadCreationController, LeadStageController
 from leads.exceptions import RegexPieceIntegrityError, SubmissionException
-from leads.forms import LeadDirectSubmissionForm, LeadSubmitForm, ReasonMappingRegexPieceForm, RestartStagesForm, \
-    LookupByPhoneForm
+from leads.forms import FormattedOfferForm, LeadDirectSubmissionForm, LeadSubmitForm, \
+    ReasonMappingRegexPieceForm, RestartStagesForm, LookupByPhoneForm
 from leads import models as lead_models
 from organizations.utils import is_tenant_paused
+from search.api.serializers import SearchAPISerializer
 
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
 from integrations.controllers.leadhoop.controller import LeadHoopController
@@ -54,6 +55,19 @@ class DirectSubmissionView(BaseSubmissionView):
             lead_controller = LeadCreationController(form=form, request=request,
                                                      campaign=form.cleaned_data.get('campaign'))
             return super(DirectSubmissionView, self).post(lead_controller=lead_controller)
+        return Response(status=400, data=form.errors)
+
+
+class FormattedOfferView(views.APIView):
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        form = FormattedOfferForm(request.GET)
+        if form.is_valid():
+            offer = form.cleaned_data.get('offer')
+            serializer_formatted_data = {'id': 0, 'offers': offer}
+            serializer = SearchAPISerializer(serializer_formatted_data)
+            return Response(status=200, data=serializer.data.get('offers')[0])
         return Response(status=400, data=form.errors)
 
 
