@@ -9,6 +9,7 @@ resource "aws_db_subnet_group" "main" {
 # generate random password for db
 resource "random_password" "db_password" {
   length = 32
+  override_special = "!#$%&*()-_=+[]{}<>:?"
 }
 
 # create db

@@ -160,5 +160,5 @@ output "iam_users" {
   value = aws_iam_user.admin_users[*].name
 }
 output "opensearch_service_linked_role" {
-  value = aws_iam_service_linked_role.opensearch_role
+  value = aws_iam_service_linked_role.opensearch_role.arn
 }
