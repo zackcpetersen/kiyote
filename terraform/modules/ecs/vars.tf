@@ -79,3 +79,23 @@ variable "django_secret_key" {
 variable "email_host_password" {
   type = string
 }
+
+variable "email_host" {
+  type = string
+}
+
+variable "email_port" {
+  type = number
+}
+
+variable "email_host_user" {
+  type = string
+}
+
+variable "email_use_tls" {
+  type = string
+}
+
+variable "default_from_email" {
+  type = string
+}

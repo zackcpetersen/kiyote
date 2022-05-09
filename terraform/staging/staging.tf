@@ -86,4 +86,9 @@ module "ecs" {
   opensearch_endpoint               = module.opensearch.opensearch_endpoint
   django_secret_key                 = var.DJANGO_SECRET_KEY
   email_host_password               = var.EMAIL_HOST_PASSWORD
+  email_host                        = var.email_host
+  email_port                        = var.email_port
+  email_host_user                   = var.email_host_user
+  email_use_tls                     = var.email_use_tls
+  default_from_email                = var.default_from_email
 }

@@ -26,6 +26,7 @@ DEBUG_PORT = 8000  # used for billing app xero auth - set to your django port
 ENV = get_env_variable('ENV')
 SECRET_KEY = get_env_variable('SECRET_KEY')
 CORS_ALLOWED_ORIGIN_REGEXES += get_env_variable('CORS_ALLOWED_ORIGIN_REGEXES')
+ALLOWED_HOSTS += get_env_variable('ALLOWED_HOSTS')
 SECURE_SSL_REDIRECT = eval(get_env_variable('SECURE_SSL_REDIRECT'))
 
 # Database settings

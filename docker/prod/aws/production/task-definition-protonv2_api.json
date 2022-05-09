@@ -40,8 +40,12 @@
                     "value": ""
                 },
                 {
+                    "name": "ALLOWED_HOSTS",
+                    "value": ""
+                },
+                {
                     "name": "EMAIL_HOST",
-                    "value": "'smtp.gmail.com"
+                    "value": "smtp.gmail.com"
                 },
                 {
                     "name": "EMAIL_PORT",

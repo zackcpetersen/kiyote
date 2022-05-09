@@ -103,6 +103,36 @@ variable "global_tags" {
   }
 }
 
+variable "email_host" {
+  type = string
+  description = "Host for sending emails"
+  default = "smtp.gmail.com"
+}
+
+variable "email_port" {
+  type = number
+  description = "Port for sending emails"
+  default = 587
+}
+
+variable "email_host_user" {
+  type = string
+  description = "Email username to authenticate as"
+  default = "dev@neutroninteractive.com"
+}
+
+variable "email_use_tls" {
+  type = string
+  description = "Bool in string whether to use email TLS"
+  default = "True"
+}
+
+variable "default_from_email" {
+  type = string
+  description = "Default `FROM:` email"
+  default = "dev@neutroninteractive.com"
+}
+
 variable "DJANGO_SECRET_KEY" {
   type = string
   description = "Django secret key used in settings file - SENSITIVE, defined in Cloud workspace as a variable"

@@ -60,8 +60,32 @@ resource "aws_ecs_task_definition" "api" {
           "value" : "False"
         },
         {
-          "name" : "CORS_ORIGIN_ALLOW_ALL",
-          "value" : "False"
+          "name" : "CORS_ALLOWED_ORIGIN_REGEXES",
+          "value" : "*" # TODO add domains regex here - see base.py for examples
+        },
+        {
+          "name" : "ALLOWED_HOSTS",
+          "value" : "*" # TODO add domains regex here - see base.py for examples
+        },
+        {
+          "name" : "EMAIL_HOST",
+          "value" : var.email_host
+        },
+        {
+          "name" : "EMAIL_PORT",
+          "value" : tostring(var.email_port)
+        },
+        {
+          "name" : "EMAIL_HOST_USER",
+          "value" : var.email_host_user
+        },
+        {
+          "name" : "EMAIL_USE_TLS",
+          "value" : var.email_use_tls
+        },
+        {
+          "name" : "DEFAULT_FROM_EMAIL",
+          "value" : var.default_from_email
         },
         {
           "name" : "CELERY_TASK_ALWAYS_EAGER",

@@ -58,6 +58,11 @@ module "service-api" {
   opensearch_endpoint               = var.opensearch_endpoint
   django_secret_key                 = var.django_secret_key
   email_host_password               = var.email_host_password
+  email_host                        = var.email_host
+  email_port                        = var.email_port
+  email_host_user                   = var.email_host_user
+  email_use_tls                     = var.email_use_tls
+  default_from_email                = var.default_from_email
 }
 
 # Outputs for each ECR repo
