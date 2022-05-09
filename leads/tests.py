@@ -1433,8 +1433,6 @@ class LeadTests(FastTenantTestCase):
         self.lead.revenue = 0
         self.lead.sold_at = None
         self.lead.save()
-        self.assertEqual(response.json()['created_by_data'], {'id': self.user.id, 'name': '{} {}'.format(
-            self.user.first_name, self.user.last_name)})
 
     def test_formatted_offer_endpoint(self):
         campus = Campus.objects.create(name='My campus', brand=self.brand)
