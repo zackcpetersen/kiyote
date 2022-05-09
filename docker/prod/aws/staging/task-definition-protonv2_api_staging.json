@@ -161,7 +161,7 @@
                 "name": "protonv2_api_staging",
                 "env": "staging"
             },
-            "name": "protonv2_api"
+            "name": "protonv2_web"
         },
         {
             "logConfiguration": {
@@ -189,7 +189,7 @@
             "image": "879326016709.dkr.ecr.us-west-2.amazonaws.com/protonv2_nginx:latest",
             "dependsOn": [
                 {
-                    "containerName": "protonv2_api",
+                    "containerName": "protonv2_web",
                     "condition": "HEALTHY"
                 }
             ],
