@@ -1180,6 +1180,27 @@ class LeadTests(FastTenantTestCase):
         self.lead.refresh_from_db()
         self.assertEqual(self.lead.reason, reason1)
 
+    def test_archived_deliveries(self):
+        buyer_contract = BuyerContract.objects.create(
+            status=contract_constants.STATUS_ACTIVE,
+            client=self.client, name='Archived Test', vertical=self.vertical)
+        offer_contract = OfferContract.objects.create(client=self.client,
+                                                      name='Archived Offer Contract',
+                                                      parent=buyer_contract,
+                                                      offer_data={'product_id': self.product.id})
+        offer = Offer.objects.get(name=offer_contract.name)
+        lead = Lead.objects.create(offer=offer, data={'lead_data': {'email': 'testguy@gmail.com'}})
+        base_delivery = BaseDelivery.objects.create(target='https://www.testing.com/',
+                                                    type='MockHttpPostDelivery')
+        BuyerDelivery.objects.create(base_delivery=base_delivery, buyer_contract=self.buyer_contract,
+                                     response_parser='MockResponseTestingParser', preprocessor='MockPreprocessor',
+                                     archived=True)
+        group_id = str(uuid.uuid4())
+        stage = DeliveryStage(lead.pk, group_id)
+        successful, exception = stage.process(lead.pk, group_id, stage.transactions)
+        self.assertFalse(successful)
+        self.assertEqual(exception, {'deliveries': 'No deliveries found for this contract or it\'s ancestors'})
+
     def test_duplicate_stage(self):
         email = self.lead_secondary.lead_data.get('email')
         duplicate = Lead.objects.create(offer=self.lead_secondary.offer, data={'lead_data': {'email': email}})

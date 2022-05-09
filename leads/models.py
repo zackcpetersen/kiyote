@@ -147,7 +147,7 @@ class Lead(DeletionProtectionMixin, models.Model):
         return combined_fields
 
     def get_deliveries(self, submitting_contract, delivery_contract, lead):
-        lead_data = self.data['submit_data']
+        lead_data = self.data.get('submit_data', {})
         if self.offer:
             main_contract_fields = submitting_contract.form.generate_delivery_data(lead_data)
             contract_hidden_fields = submitting_contract.form.generate_hidden_fields()
