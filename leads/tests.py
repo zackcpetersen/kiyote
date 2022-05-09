@@ -1411,7 +1411,7 @@ class LeadTests(FastTenantTestCase):
         # Bulk Update revenue on lead and make sure payout gets set if revenue set
         bulk_update_data.update({"field": 'revenue', "value": 3})
         update_revenue_response = self.c.post(self.bulk_lead_update_endpoint, bulk_update_data).json()
-        expected_revenue_response = {'leads': [1, 2], 'field': 'revenue', 'value': 3.0}
+        expected_revenue_response = {'leads': [self.lead.id, self.lead_secondary.id], 'field': 'revenue', 'value': 3.0}
         self.assertEqual(update_revenue_response, expected_revenue_response)
         self.lead.refresh_from_db()
         self.assertEqual(self.lead.revenue, 3)

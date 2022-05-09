@@ -9,7 +9,7 @@ from accounts.permissions import IsAdmin
 from leads.api import serializers as lead_serializers
 from leads.constants import ALLOWED_BULK_UPDATE_LEAD_FIELDS
 from leads.controllers import LeadCreationController, LeadStageController
-from leads.exceptions import RegexPieceIntegrityError, SubmissionException
+from leads.exceptions import RegexPieceIntegrityError, SubmissionException, ValidateException
 from leads.forms import LeadDirectSubmissionForm, LeadSubmitForm, ReasonMappingRegexPieceForm, RestartStagesForm, \
     LookupByPhoneForm, BulkUpdateLeadsForm
 from leads import models as lead_models
@@ -184,11 +184,11 @@ class BulkUpdateLeadView(views.APIView):
             leads = self.change_lead_fields(form.cleaned_data, queryset_leads)
             try:
                 lead_models.Lead.objects.bulk_update(leads, fields=[name[0] for name in
-                                                                              ALLOWED_BULK_UPDATE_LEAD_FIELDS])
+                                                                    ALLOWED_BULK_UPDATE_LEAD_FIELDS])
                 serializer = lead_serializers.BulkUpdateLeadSerializer(form.cleaned_data)
                 return Response(status=200, data=serializer.data)
             except ValidationError as e:
-                return Response(status=400, data=e)
+                raise ValidateException(e)
         return Response(status=400, data=form.errors)
 
     @staticmethod
@@ -197,7 +197,6 @@ class BulkUpdateLeadView(views.APIView):
         # Refer to signals in leads/models
         field = form_data.get('field')
         value = form_data.get('value')
-
 
         for lead in leads:
             setattr(lead, field, value)
