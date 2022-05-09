@@ -36,8 +36,28 @@
                     "value": "True"
                 },
                 {
-                    "name": "CORS_ORIGIN_ALLOW_ALL",
-                    "value": "False"
+                    "name": "CORS_ALLOWED_ORIGIN_REGEXES",
+                    "value": ""
+                },
+                {
+                    "name": "EMAIL_HOST",
+                    "value": "'smtp.gmail.com"
+                },
+                {
+                    "name": "EMAIL_PORT",
+                    "value": "587"
+                },
+                {
+                    "name": "EMAIL_HOST_USER",
+                    "value": "dev@neutroninteractive.com"
+                },
+                {
+                    "name": "EMAIL_USE_TLS",
+                    "value": "True"
+                },
+                {
+                    "name": "DEFAULT_FROM_EMAIL",
+                    "value": "dev@neutroninteractive.com"
                 },
                 {
                     "name": "CELERY_TASK_ALWAYS_EAGER",

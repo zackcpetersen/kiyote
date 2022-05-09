@@ -61,7 +61,7 @@ jobs:
           # all below env variables are required with docker.py
           DEBUG: 'False'
           ENV: 'development'
-          CORS_ORIGIN_ALLOW_ALL: 'True'
+          CORS_ALLOWED_ORIGIN_REGEXES: '*'
           CELERY_TASK_ALWAYS_EAGER: 'False'
           USE_ELASTIC: 'False'
           DEFAULT_FILE_STORAGE: 'django.core.files.storage.FileSystemStorage'
@@ -82,6 +82,11 @@ jobs:
           CELERY_BROKER_URL: 'redis://localhost:6379'
           CELERY_RESULT_BACKEND: 'redis://localhost:6379'
           ELASTIC_SEARCH_URL: 'http://localhost:9200/'
+          EMAIL_HOST: ${{ secrets.EMAIL_HOST }}
+          EMAIL_PORT: ${{ secrets.EMAIL_PORT }}
+          EMAIL_HOST_USER: ${{ secrets.EMAIL_HOST_USER }}
+          EMAIL_USE_TLS: ${{ secrets.EMAIL_USE_TLS }}
+          DEFAULT_FROM_EMAIL: ${{ secrets.DEFAULT_FROM_EMAIL }}
           EMAIL_HOST_PASSWORD: ${{ secrets.EMAIL_HOST_PASSWORD }}
         run: |
           python manage.py test -v 2

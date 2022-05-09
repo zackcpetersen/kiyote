@@ -25,7 +25,7 @@ DEBUG = eval(get_env_variable('DEBUG'))
 DEBUG_PORT = 8000  # used for billing app xero auth - set to your django port
 ENV = get_env_variable('ENV')
 SECRET_KEY = get_env_variable('SECRET_KEY')
-CORS_ORIGIN_ALLOW_ALL = eval(get_env_variable('CORS_ORIGIN_ALLOW_ALL'))
+CORS_ALLOWED_ORIGIN_REGEXES += get_env_variable('CORS_ALLOWED_ORIGIN_REGEXES')
 SECURE_SSL_REDIRECT = eval(get_env_variable('SECURE_SSL_REDIRECT'))
 
 # Database settings
@@ -75,6 +75,11 @@ ELASTICSEARCH_DSL = {
 }
 
 # Email Settings
+EMAIL_HOST = get_env_variable('EMAIL_HOST')
+EMAIL_PORT = get_env_variable('EMAIL_PORT')
+EMAIL_HOST_USER = get_env_variable('EMAIL_HOST_USER')
+EMAIL_USE_TLS = eval(get_env_variable('EMAIL_USE_TLS'))
+DEFAULT_FROM_EMAIL = get_env_variable('DEFAULT_FROM_EMAIL')
 EMAIL_HOST_PASSWORD = get_env_variable('EMAIL_HOST_PASSWORD')
 
 
