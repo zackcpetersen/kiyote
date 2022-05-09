@@ -31,5 +31,6 @@ urlpatterns = [
     path('restart-stages/', leads_views.RestartStagesView.as_view()),
     path('reason-mapping-regex-piece/', leads_views.ReasonMappingRegexPieceView.as_view()),
     path('lookup-by-phone/', leads_views.LookupByPhone.as_view()),
-    path('bulk-update-leads/', leads_views.BulkUpdateLeadView.as_view())
+    path('bulk-update-leads/', leads_views.BulkUpdateLeadView.as_view()),
+    path('formatted-offer/', leads_views.FormattedOfferView.as_view())
 ]

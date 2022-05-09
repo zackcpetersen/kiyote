@@ -32,6 +32,7 @@ from neutron.test_utils import MockRequest
 from organizations.models import Organization
 from partners.models import Campaign, Channel, PartnerContract, PricingTier, PricingTierGroup
 from products.models.core_models import Brand, Product, ProductGroup
+from products.models.education_models import Campus, EducationProduct
 from search.models import ParentSearch
 
 
@@ -310,6 +311,7 @@ class LeadTests(FastTenantTestCase):
         stage_controller = LeadStageController(
             self.lead, stages=lead_constants.INTERNAL_STAGE_ORDER, async_stages=None)
         successful, transactions = stage_controller.execute_stages()
+        self.assertEqual(self.lead.reason.name, 'Internal Scrub')
 
         transaction_pks = self.lead.transaction_set.filter(
             status__in=[lead_constants.TRANSACTION_STATUS_FAILED]).values_list('pk', flat=True)
@@ -1431,6 +1433,28 @@ class LeadTests(FastTenantTestCase):
         self.lead.revenue = 0
         self.lead.sold_at = None
         self.lead.save()
+        self.assertEqual(response.json()['created_by_data'], {'id': self.user.id, 'name': '{} {}'.format(
+            self.user.first_name, self.user.last_name)})
+
+    def test_formatted_offer_endpoint(self):
+        campus = Campus.objects.create(name='My campus', brand=self.brand)
+        edu_product = EducationProduct.objects.create(name='EDU Product',
+                                                      short_description='testing',
+                                                      product_group=campus)
+        offer = self.offer_contract.offer
+        # updating product for this test
+        prev_product = offer.product
+        offer.product = edu_product
+        offer.save()
+        formatted_offer_endpoint = '/api/formatted-offer/'
+        response = self.c.get(formatted_offer_endpoint, data={'offer_contract': self.offer_contract.pk})
+
+        self.assertEqual(response.json().get('id'), self.offer_contract.offer.product.product_group.brand.id)
+        self.assertEqual(response.json().get('product_groups')[0]['id'], campus.id)
+
+        # reverting product change
+        offer.product = prev_product
+        offer.save()
 
     @staticmethod
     def run_stage(stage, lead_pk, is_async=False, group_uuid=None):

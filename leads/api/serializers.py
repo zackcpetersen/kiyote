@@ -162,6 +162,7 @@ class LeadSerializer(serializers.ModelSerializer):
     all_uuids = serializers.ReadOnlyField()
     active_uuid = serializers.ReadOnlyField()
     comments = LeadCommentSerializer(many=True, read_only=True)
+    reason = LeadIdNameSerializer(required=False, read_only=True)
 
     class Meta:
         model = lead_models.Lead

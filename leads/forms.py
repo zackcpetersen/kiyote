@@ -86,6 +86,15 @@ class LeadSubmitForm(forms.Form):
         return custom_clean_data
 
 
+class FormattedOfferForm(forms.Form):
+    offer_contract = forms.ModelChoiceField(queryset=OfferContract.objects.filter(status=STATUS_ACTIVE))
+
+    def clean_offer_contract(self):
+        offer_contract = self.cleaned_data['offer_contract']
+        self.cleaned_data['offer'] = Offer.objects.filter(pk=offer_contract.offer.pk)
+        return offer_contract
+
+
 class RestartStagesForm(forms.Form):
     lead = forms.ModelChoiceField(queryset=lead_models.Lead.objects.all())
     transactions = forms.ModelMultipleChoiceField(queryset=lead_models.Transaction.objects.all(), required=False)
