@@ -254,7 +254,6 @@ class SearchAPITest(TenantTestCase):
 
     def test_parent_search_api(self):
         # Tests the paginate and filtering of the parent search endpoint
-
         secondary_campaign = Campaign.objects.create(
             contract=self.partner_contract, name='second',
             code='second')
@@ -277,8 +276,9 @@ class SearchAPITest(TenantTestCase):
         response = self.c.get(path=self.parent_search_endpoint, data=query_data).json()
         self.assertEqual(response['count'], 1)
         self.assertEqual(response['results'][0]['search_params']['email'], parent_search_1.search_params['email'])
-
-
+        query_data.update({'id': parent_search_2.id})
+        response = self.c.get(path=self.parent_search_endpoint, data=query_data).json()
+        self.assertEqual(response['count'], 0)
 
 class SearchFilteringTests(TenantTestCase):
     def setUp(self):
