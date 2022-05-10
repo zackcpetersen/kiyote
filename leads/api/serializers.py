@@ -162,7 +162,7 @@ class LeadSerializer(serializers.ModelSerializer):
     all_uuids = serializers.ReadOnlyField()
     active_uuid = serializers.ReadOnlyField()
     comments = LeadCommentSerializer(many=True, read_only=True)
-    reason = LeadIdNameSerializer(required=False, read_only=True)
+    reason_data = serializers.SerializerMethodField()
 
     class Meta:
         model = lead_models.Lead
@@ -207,6 +207,10 @@ class LeadSerializer(serializers.ModelSerializer):
     def get_campaign_data(self, lead):
         if hasattr(lead, 'campaign'):
             return LeadIdNameCodeSerializer(lead.campaign).data
+
+    def get_reason_data(self, lead):
+        if lead.reason:
+            return LeadIdNameSerializer().data
 
 
 class LeadPageSerializer(LeadSerializer):
