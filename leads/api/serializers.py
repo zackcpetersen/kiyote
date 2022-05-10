@@ -210,7 +210,7 @@ class LeadSerializer(serializers.ModelSerializer):
 
     def get_reason_data(self, lead):
         if lead.reason:
-            return LeadIdNameSerializer().data
+            return LeadIdNameSerializer(lead.reason).data
 
 
 class LeadPageSerializer(LeadSerializer):
