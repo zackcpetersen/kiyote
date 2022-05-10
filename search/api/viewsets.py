@@ -75,8 +75,7 @@ class ParentSearchViewSet(viewsets.ReadOnlyModelViewSet):
             campaign_query = Q(campaign=data.get('campaign')) if data.get('campaign') else Q()
             email_query = Q(search_params__email=data.get('email')) if data.get('email') else Q()
 
-            queryset = ParentSearch.objects.filter(Q(id_query, date_query, campaign_query, email_query))
-
+            queryset = ParentSearch.objects.filter(Q(id_query, date_query, campaign_query, email_query)).order_by('id')
 
             page = self.paginate_queryset(queryset)
             if page is not None:
