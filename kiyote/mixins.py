@@ -1,6 +1,6 @@
 from django.db import models
 
-from neutron.exceptions import ProtectedObjectDeleteException
+from kiyote.exceptions import ProtectedObjectDeleteException
 
 
 class AbstractModelMixin(models.Model):

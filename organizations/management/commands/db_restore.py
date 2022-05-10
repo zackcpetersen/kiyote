@@ -42,11 +42,11 @@ class Command(BaseCommand):
         seed(1)
 
     def handle(self, *args, **kwargs):
-        tenant = get_tenant_model().objects.get(schema_name='neutron')
+        tenant = get_tenant_model().objects.get(schema_name='kiyote')
         with tenant_context(tenant):
             if not Client.objects.exists():
                 User.objects.create_superuser(email='admin@neutroninteractive.com',
-                                              first_name='admin', last_name='neutron',
+                                              first_name='admin', last_name='kiyote',
                                               password='sw33tc4ndy')
                 self.create_verticals()
                 self.create_partner()

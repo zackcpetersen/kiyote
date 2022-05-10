@@ -14,9 +14,9 @@ MIDDLEWARE += [
 DATABASES = {
     'default': {
         'ENGINE': 'django_tenants.postgresql_backend',
-        'NAME': os.environ.get('DB_NAME', 'neutron'),
-        'USER': os.environ.get('DB_USER', 'neutron'),
-        'PASSWORD': os.environ.get('DB_PASSWORD', 'neutron'),
+        'NAME': os.environ.get('DB_NAME', 'kiyote'),
+        'USER': os.environ.get('DB_USER', 'kiyote'),
+        'PASSWORD': os.environ.get('DB_PASSWORD', 'kiyote'),
         'HOST': os.environ.get('DB_HOST', 'localhost'),
         'PORT': os.environ.get('DB_PORT', '5436')
     }
@@ -46,6 +46,6 @@ EMAIL_USE_TLS = True
 DEFAULT_FROM_EMAIL = 'dev@neutroninteractive.com'
 
 try:
-    from neutron.settings.dev_local import *
+    from kiyote.settings.dev_local import *
 except ImportError:
     pass

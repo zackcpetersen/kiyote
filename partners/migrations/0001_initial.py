@@ -5,7 +5,7 @@ from django.conf import settings
 from django.db import migrations, models
 import django.db.models.deletion
 import mptt.fields
-import neutron.mixins
+import kiyote.mixins
 import partners.mixins
 
 
@@ -29,7 +29,7 @@ class Migration(migrations.Migration):
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('name', models.CharField(blank=True, max_length=255, null=True)),
             ],
-            bases=(neutron.mixins.DeletionProtectionMixin, models.Model),
+            bases=(kiyote.mixins.DeletionProtectionMixin, models.Model),
         ),
         migrations.CreateModel(
             name='PricingTierGroup',
@@ -37,7 +37,7 @@ class Migration(migrations.Migration):
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('name', models.CharField(max_length=150, unique=True)),
             ],
-            bases=(neutron.mixins.DeletionProtectionMixin, models.Model),
+            bases=(kiyote.mixins.DeletionProtectionMixin, models.Model),
         ),
         migrations.CreateModel(
             name='PricingTier',
@@ -79,7 +79,7 @@ class Migration(migrations.Migration):
             options={
                 'abstract': False,
             },
-            bases=(neutron.mixins.DeletionProtectionMixin, contracts.mixins.InheritedFieldsMixin, contracts.mixins.InheritedInjectedFieldsMixin, models.Model),
+            bases=(kiyote.mixins.DeletionProtectionMixin, contracts.mixins.InheritedFieldsMixin, contracts.mixins.InheritedInjectedFieldsMixin, models.Model),
         ),
         migrations.CreateModel(
             name='CampaignCodeAlternateId',
@@ -107,7 +107,7 @@ class Migration(migrations.Migration):
             options={
                 'abstract': False,
             },
-            bases=(neutron.mixins.DeletionProtectionMixin, models.Model),
+            bases=(kiyote.mixins.DeletionProtectionMixin, models.Model),
         ),
         migrations.AddConstraint(
             model_name='pricingtier',

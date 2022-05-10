@@ -2,7 +2,7 @@
 
 from django.db import migrations, models
 import django.db.models.deletion
-import neutron.mixins
+import kiyote.mixins
 
 
 class Migration(migrations.Migration):
@@ -28,7 +28,7 @@ class Migration(migrations.Migration):
             options={
                 'abstract': False,
             },
-            bases=(neutron.mixins.DeletionProtectionMixin, models.Model),
+            bases=(kiyote.mixins.DeletionProtectionMixin, models.Model),
         ),
         migrations.CreateModel(
             name='BuyerDelivery',

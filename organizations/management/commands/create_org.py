@@ -21,7 +21,7 @@ class Command(BaseCommand):
                 'Neutron organization exists, skipping creation'))
 
     def create_neutron_schema(self):
-        org = Organization.objects.create(name='neutron', slug='neutron', schema_name='neutron')
+        org = Organization.objects.create(name='kiyote', slug='kiyote', schema_name='kiyote')
         if settings.ENV == settings.ENV_DEVELOPMENT:
             Domain.objects.create(
                 domain='127.0.0.1', tenant=org, is_primary=True)
@@ -30,13 +30,16 @@ class Command(BaseCommand):
             Domain.objects.create(
                 domain='0.0.0.0', tenant=org)
         elif settings.ENV == settings.ENV_STAGING:
+            # TODO: kiyote url
             Domain.objects.create(
                 domain='staging-protonv2.aws.nihosts.net',
                 tenant=org, is_primary=True)
         else:
+            # TODO: kiyote url
             Domain.objects.create(
                 domain='protonv2backend.neutroninteractive.com',
                 tenant=org, is_primary=True)
+            # TODO: kiyote url
             Domain.objects.create(
                 domain='protonv2.neutroninteractive.com',
                 tenant=org, is_primary=True)

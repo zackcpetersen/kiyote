@@ -17,7 +17,7 @@ from forms.models import BaseOptionField, BaseOption, \
     OptionField, Option, BaseTextField, TextField, Form
 from locations import constants as location_constants
 from locations.models import Location
-from neutron.utils import hash_obj
+from kiyote.utils import hash_obj
 from partners.models import Campaign, Channel, PartnerContract, \
     PricingTierGroup, PricingTier
 from products.constants import typeform_constants

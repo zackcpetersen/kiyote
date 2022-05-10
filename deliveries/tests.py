@@ -21,7 +21,7 @@ from leads import constants as leads_constants
 from leads.models import DeliveryTransaction
 from leads.models import Lead
 from leads.stages import DeliveryStage
-from neutron.test_utils import MockResponse
+from kiyote.test_utils import MockResponse
 from partners.models import Campaign
 from partners.models import PartnerContract
 from products.models.core_models import Brand, Product, ProductGroup

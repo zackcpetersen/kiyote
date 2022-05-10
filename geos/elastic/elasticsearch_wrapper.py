@@ -3,7 +3,7 @@ from elasticsearch.helpers import bulk
 from geos import constants as geos_constants
 from geos.elastic.elasticsearch_router import ElasticSearchConnector
 from locations.models import LocationSetHash
-from neutron.utils import chunk
+from kiyote.utils import chunk
 
 
 class ElasticSearchWrapper(object):

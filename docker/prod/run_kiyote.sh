@@ -8,4 +8,4 @@ python manage.py db_restore
 
 # Start gunicorn server at port 8000
 # To watch for code changes, pass the --reload flag to the command
-gunicorn neutron.wsgi:application -b 0.0.0.0:8000
+gunicorn kiyote.wsgi:application -b 0.0.0.0:8000

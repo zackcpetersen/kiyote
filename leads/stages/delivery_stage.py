@@ -10,7 +10,7 @@ from leads.constants import TRANSACTION_STATUS_SUCCESS, \
     TRANSACTION_DELIVERIES
 from leads.stages.base_stage import StageInterface
 from leads.models import *
-from neutron.celery import app
+from kiyote.celery import app
 
 
 class DeliveryStage(StageInterface):

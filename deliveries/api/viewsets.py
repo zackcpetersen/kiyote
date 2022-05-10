@@ -4,7 +4,7 @@ from accounts.permissions import IsAdmin
 from deliveries import DELIVERY_METHODS
 from deliveries.models import BaseDelivery, BuyerDelivery, IntegrationDelivery
 from deliveries.api.serializers import BaseDeliverySerializer, BuyerDeliverySerializer, IntegrationDeliverySerializer
-from neutron.views import ConstantsApiView
+from kiyote.views import ConstantsApiView
 
 
 class BaseDeliveriesViewSet(viewsets.ModelViewSet):

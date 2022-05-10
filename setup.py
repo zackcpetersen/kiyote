@@ -24,7 +24,7 @@ package_dirs = [
     "integrations",
     "leads",
     "locations",
-    "neutron",
+    "kiyote",
     "organizations",
     "partners",
     "products",
@@ -94,16 +94,16 @@ build_number = os.environ.get("BUILD_NUMBER")
 if job_url and build_number:
     url = "{}{}/".format(job_url, build_number)
 else:
-    url = "https://github.com/neutroninteractive/neutron"
+    url = "https://github.com/neutroninteractive/kiyote"
 
 # To generate new requirements for install_requires run pipenv lock -r > requirements.txt
 
 setup(
-    name="Neutron",
+    name="Kiyote",
     version=version,
     url=url,
-    description="Neutron",
-    author="Neutron",
+    description="Kiyote",
+    author="Kiyote",
     author_email="backend@neutroninteractive.com",
     include_package_data=True,
     packages=packages,

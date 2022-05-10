@@ -9,7 +9,7 @@ from contracts import exceptions as contract_exceptions
 from contracts.mixins import ContractNotesMixin, InheritedFieldsMixin, InheritedInjectedFieldsMixin, \
     ScheduledStartMixin, StatusMixin
 from forms.models import AdditionalFormContent, Form
-from neutron.mixins import TimestampMixin, DeletionProtectionMixin
+from kiyote.mixins import TimestampMixin, DeletionProtectionMixin
 
 
 class Vertical(DeletionProtectionMixin, UserChangeLogMixin, models.Model):

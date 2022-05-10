@@ -57,7 +57,7 @@ jobs:
 
       - name: Run Tests
         env:
-          DJANGO_SETTINGS_MODULE: neutron.settings.docker
+          DJANGO_SETTINGS_MODULE: kiyote.settings.docker
           # all below env variables are required with docker.py
           DEBUG: 'False'
           ENV: 'development'

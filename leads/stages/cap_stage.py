@@ -6,7 +6,7 @@ from leads.constants import TRANSACTION_STATUS_SUCCESS, \
     TRANSACTION_STATUS_FAILED, TRANSACTION_STATUS_INITIALIZED, TRANSACTION_CAPS
 from leads.stages.base_stage import StageInterface
 from leads.models import *
-from neutron.celery import app
+from kiyote.celery import app
 
 
 class CapStage(StageInterface):
