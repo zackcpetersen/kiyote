@@ -15,6 +15,8 @@ module "iam" {
   users                        = var.users
   tags                         = var.global_tags
   django_ecs_static_bucket_arn = module.s3.django_ecs_static_bucket_arn
+
+  depends_on = [module.s3]
 }
 
 module "s3" {
@@ -36,6 +38,8 @@ module "rds" {
   db_instance_class    = var.db_instance_class
   db_allocated_storage = var.db_allocated_storage
   db_max_storage       = var.db_max_storage
+
+  depends_on = [module.vpc]
 }
 
 module "elasticache" {
@@ -49,6 +53,8 @@ module "elasticache" {
   elasticache_subnet_group_name = module.vpc.elasticache_subnet_group_name
   elasticache_port              = var.elasticache_port
   tags                          = var.global_tags
+
+  depends_on = [module.vpc]
 }
 
 module "opensearch" {
@@ -62,6 +68,11 @@ module "opensearch" {
   opensearch_engine_type         = var.opensearch_engine_type
   opensearch_nodes               = var.opensearch_nodes
   opensearch_service_linked_role = module.iam.opensearch_service_linked_role
+
+  depends_on = [
+    module.vpc,
+    module.iam
+  ]
 }
 
 module "ecs" {
@@ -91,4 +102,13 @@ module "ecs" {
   email_host_user                   = var.email_host_user
   email_use_tls                     = var.email_use_tls
   default_from_email                = var.default_from_email
+
+  depends_on = [
+    module.iam,
+    module.elasticache,
+    module.vpc,
+    module.rds,
+    module.s3,
+    module.opensearch
+  ]
 }
