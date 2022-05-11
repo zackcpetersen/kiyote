@@ -120,6 +120,18 @@ resource "aws_ecs_task_definition" "api" {
           "value" : tostring(var.db_port)
         },
         {
+          "name" : "DB_USER",
+          "value" : var.db_user
+        },
+        {
+          "name" : "DB_NAME",
+          "value" : var.db_name
+        },
+        {
+          "name" : "DB_HOST",
+          "value" : var.db_host
+        },
+        {
           "name" : "REDIS_HOST",
           "value" : var.redis_primary_endpoint
         },
@@ -130,7 +142,11 @@ resource "aws_ecs_task_definition" "api" {
         {
           "name" : "CELERY_BROKER_URL",
           "value" : "redis://${var.redis_primary_endpoint}:${var.redis_port}/1"
-        }
+        },
+        {
+          "name": "ELASTIC_SEARCH_URL",
+          "value": var.opensearch_endpoint
+        },
       ],
       "mountPoints" : [],
       "secrets" : [
@@ -139,20 +155,8 @@ resource "aws_ecs_task_definition" "api" {
           "name" : reverse(split("/", aws_ssm_parameter.django_secret_key.name))[0]
         },
         {
-          "valueFrom" : aws_ssm_parameter.db_name.arn,
-          "name" : reverse(split("/", aws_ssm_parameter.db_name.name))[0]
-        },
-        {
-          "valueFrom" : aws_ssm_parameter.db_user.arn,
-          "name" : reverse(split("/", aws_ssm_parameter.db_user.name))[0]
-        },
-        {
           "valueFrom" : aws_ssm_parameter.db_password.arn,
           "name" : reverse(split("/", aws_ssm_parameter.db_password.name))[0]
-        },
-        {
-          "valueFrom" : aws_ssm_parameter.db_host.arn,
-          "name" : reverse(split("/", aws_ssm_parameter.db_host.name))[0]
         },
         {
           "valueFrom" : aws_ssm_parameter.aws_access_key_id.arn,
@@ -161,10 +165,6 @@ resource "aws_ecs_task_definition" "api" {
         {
           "valueFrom" : aws_ssm_parameter.aws_secret_access_key.arn,
           "name" : reverse(split("/", aws_ssm_parameter.aws_secret_access_key.name))[0]
-        },
-        {
-          "valueFrom" : aws_ssm_parameter.elastic_search_url.arn,
-          "name" : reverse(split("/", aws_ssm_parameter.elastic_search_url.name))[0]
         },
         {
           "valueFrom" : aws_ssm_parameter.email_host_password.arn,

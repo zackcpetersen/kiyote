@@ -11,45 +11,11 @@ resource "aws_ssm_parameter" "django_secret_key" {
 
   tags = local.tags
 }
-resource "aws_ssm_parameter" "db_name" {
-  name        = "/${var.name}/${var.env}/DB_NAME"
-  description = "Postgres database name"
-  type        = "SecureString"
-  value       = var.db_name
-
-  tags = local.tags
-}
-resource "aws_ssm_parameter" "db_user" {
-  name        = "/${var.name}/${var.env}/DB_USER"
-  description = "Postgres database username"
-  type        = "SecureString"
-  value       = var.db_user
-
-  tags = local.tags
-}
 resource "aws_ssm_parameter" "db_password" {
   name        = "/${var.name}/${var.env}/DB_PASSWORD"
   description = "Postgres database password"
   type        = "SecureString"
   value       = var.db_password
-
-  tags = local.tags
-}
-resource "aws_ssm_parameter" "db_host" {
-  name        = "/${var.name}/${var.env}/DB_HOST"
-  description = "Postgres database name"
-  type        = "SecureString"
-  value       = var.db_host
-
-  tags = local.tags
-}
-resource "aws_ssm_parameter" "db_port" {
-  name        = "/${var.name}/${var.env}/DB_PORT"
-  description = "Postgres database port"
-  type        = "String"
-  value       = var.db_port
-
-  tags = local.tags
 }
 resource "aws_ssm_parameter" "aws_access_key_id" {
   name        = "/${var.name}/${var.env}/AWS_ACCESS_KEY_ID"
@@ -64,14 +30,6 @@ resource "aws_ssm_parameter" "aws_secret_access_key" {
   description = "Password for AWS login"
   type        = "SecureString"
   value       = var.ecs_django_static_s3_access_creds["secret_access_key"]
-
-  tags = local.tags
-}
-resource "aws_ssm_parameter" "elastic_search_url" {
-  name        = "/${var.name}/${var.env}/ELASTIC_SEARCH_URL"
-  description = "URL for ElasticSearch"
-  type        = "SecureString"
-  value       = var.opensearch_endpoint
 
   tags = local.tags
 }
