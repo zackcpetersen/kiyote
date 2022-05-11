@@ -56,7 +56,7 @@ def sold_rejected_or_returned(sender, instance, **kwargs):
 def lead_reattribute_payout(sender, instance, **kwargs):
     if instance.pk:
         original = sender.objects.get(id=instance.pk)
-        if original.offer != instance.offer:
+        if original.offer != instance.offer or original.api_contract != instance.api_contract:
             revenue = instance.get_revenue()
             instance.revenue = revenue
             instance.calculate_rev_margin_payout(save=False)

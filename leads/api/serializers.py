@@ -318,3 +318,18 @@ class RestartStagesSerializer(serializers.Serializer):
     transactions = serializers.JSONField(read_only=True)
     async_stages = serializers.JSONField(read_only=True)
     transaction_group_uuid = serializers.CharField(read_only=True)
+
+
+class BulkUpdateLeadSerializer(serializers.Serializer):
+    leads = serializers.SerializerMethodField()
+    field = serializers.ChoiceField(choices=lead_constants.ALLOWED_BULK_UPDATE_LEAD_FIELDS)
+    value = serializers.SerializerMethodField()
+
+    def get_leads(self, data):
+        return data.get('leads').values_list('id', flat=True)
+
+    def get_value(self, data):
+        if hasattr(data.get('value'), 'id'):
+            return data.get('value').id
+        else:
+            return data.get('value')
