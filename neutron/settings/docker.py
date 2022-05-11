@@ -71,9 +71,19 @@ USE_ELASTIC = eval(get_env_variable('USE_ELASTIC'))
 ELASTIC_SEARCH_URL = get_env_variable('ELASTIC_SEARCH_URL')
 ELASTICSEARCH_DSL = {
     'default': {
-        'hosts': get_env_variable('ELASTIC_SEARCH_URL')
+        'hosts': ELASTIC_SEARCH_URL
     },
 }
+# TODO testing this out
+if ENV in ['staging', 'production']:
+    ELASTICSEARCH_DSL = {
+        'default': {
+            'hosts': ELASTIC_SEARCH_URL,
+            'timeout': 10,
+            'port': 443,
+            'use_ssl': True
+        },
+    }
 
 # Email Settings
 EMAIL_HOST = get_env_variable('EMAIL_HOST')
