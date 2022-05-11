@@ -29,3 +29,7 @@ output "flower_ecr_endpoint" {
   value = module.ecs.flower_ecr_endpoint
   description = "Endpoint to access Flower Container on ECR"
 }
+
+output "opensearch_endpoint" {
+  value = module.opensearch.opensearch_endpoint
+}

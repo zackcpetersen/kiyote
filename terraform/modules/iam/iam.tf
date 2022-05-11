@@ -134,7 +134,7 @@ resource "aws_iam_access_key" "ecs_s3_access_key" {
 
 # Create service linked role for OpenSearch domain
 resource "aws_iam_service_linked_role" "opensearch_role" {
-  aws_service_name = "opensearchservice.amazonaws.com"
+  aws_service_name = "es.amazonaws.com"
   description      = "Allows Amazon OpenSearch to manage AWS resources for a domain on your behalf."
 }
 

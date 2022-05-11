@@ -7,7 +7,7 @@ data "aws_caller_identity" "current" {}
 # Create OpenSearch domain
 resource "aws_opensearch_domain" "main_domain" {
   domain_name    = local.domain_name
-  engine_version = "OpenSearch_1.2"
+  engine_version = "Elasticsearch_7.10"
   tags           = var.tags
   depends_on = [var.opensearch_service_linked_role]
 

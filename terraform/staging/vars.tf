@@ -79,7 +79,7 @@ variable "elasticache_port" {
 variable "opensearch_engine_type" {
   type        = string
   description = "Size of opensearch engine to run - https://aws.amazon.com/opensearch-service/pricing/"
-  default     = "t3.small.search" # t3.medium.search
+  default     = "t3.small.search" # t3.medium.elasticsearch
 }
 
 variable "opensearch_nodes" {
