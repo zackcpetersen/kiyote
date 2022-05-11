@@ -122,8 +122,8 @@ class ContractDeliveriesMixin:
         ancestor_deliveries = self.get_ancestors(ascending=True, include_self=True).filter(
             deliveries__isnull=False).values_list('deliveries__pk', flat=True)
 
-        deliveries = BuyerDelivery.objects.filter(pk__in=ancestor_deliveries) if is_buyer_contract \
-            else IntegrationDelivery.objects.filter(pk__in=ancestor_deliveries)
+        deliveries = BuyerDelivery.objects.filter(pk__in=ancestor_deliveries, archived=False) if is_buyer_contract \
+            else IntegrationDelivery.objects.filter(pk__in=ancestor_deliveries, archived=False)
 
         for delivery in deliveries:
             contract = delivery.buyer_contract if is_buyer_contract else delivery.integration_contract
