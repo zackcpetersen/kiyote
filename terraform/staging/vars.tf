@@ -88,12 +88,6 @@ variable "opensearch_nodes" {
   default     = 2
 }
 
-variable "opensearch_port" {
-  type        = number
-  description = "Port for OpenSearch"
-  default     = 9200
-}
-
 variable "global_tags" {
   type        = map(string)
   description = "Map of tags to apply to all resources"

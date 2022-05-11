@@ -23,7 +23,3 @@ variable "db_port" {
 variable "elasticache_port" {
   type = number
 }
-
-variable "opensearch_port" {
-  type = number
-}

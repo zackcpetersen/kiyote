@@ -69,7 +69,7 @@ resource "aws_security_group" "elasticache_sg" {
 # Create security group for OpenSearch
 resource "aws_security_group" "opensearch_sg" {
   name        = "${var.env}-opensearch-sg"
-  description = "Allow incoming traffic to port ${var.opensearch_port} from VPC CIDR blocks"  # TODO port 443
+  description = "Allow incoming traffic to port 443 from VPC CIDR blocks"
   vpc_id      = module.vpc.vpc_id
 
   ingress {

@@ -6,7 +6,6 @@ module "vpc" {
   tags             = var.global_tags
   db_port          = var.db_port
   elasticache_port = var.elasticache_port
-  opensearch_port  = var.opensearch_port
 }
 
 module "iam" {
