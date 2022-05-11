@@ -61,7 +61,7 @@ resource "aws_ecs_task_definition" "api" {
         },
         {
           "name" : "CORS_ALLOWED_ORIGIN_REGEXES",
-          "value" : "*" # TODO add domains regex here - see base.py for examples
+          "value" : "^http://*.com$" # TODO add domains regex here - see base.py for examples
         },
         {
           "name" : "ALLOWED_HOSTS",
