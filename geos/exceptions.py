@@ -5,6 +5,7 @@ class GeoLocationNotFoundException(APIException):
     status_code = 409
 
     def __init__(self, contract, location):
+        self.title = 'Geo Location Exception'
         self.detail = 'Location {} not found in {}'.format(location,
                                                            contract)
 
