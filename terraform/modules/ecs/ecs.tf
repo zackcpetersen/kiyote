@@ -32,7 +32,7 @@ resource "aws_ecr_repository" "flower" {
 
 # Create API Service
 module "service-api" {
-  source                            = "./service-api"
+  source                            = "./services"
   cluster_id                        = aws_ecs_cluster.cluster.id
   env                               = var.env
   aws_region                        = var.aws_region
@@ -41,6 +41,7 @@ module "service-api" {
   ecs_task_execution_role           = var.ecs_task_execution_role
   vpc_id                            = var.vpc_id
   public_subnets                    = var.public_subnets
+  private_subnets                   = var.private_subnets
   tags                              = var.tags
   ecr_web_url                       = aws_ecr_repository.web.repository_url
   ecr_nginx_url                     = aws_ecr_repository.nginx.repository_url

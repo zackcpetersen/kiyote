@@ -13,7 +13,7 @@ module "vpc" {
   elasticache_subnet_group_name = "${var.name}-${var.env}-redis-subnet"
 
 
-  enable_nat_gateway = false
+  enable_nat_gateway = true
   enable_vpn_gateway = true
 
   tags = var.tags

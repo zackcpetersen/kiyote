@@ -28,6 +28,10 @@ variable "public_subnets" {
   type = list(string)
 }
 
+variable "private_subnets" {
+  type = list(string)
+}
+
 variable "ecs_django_static_s3_access_creds" {
   type = map(string)
 }
