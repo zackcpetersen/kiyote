@@ -1,4 +1,4 @@
-name: STAGING - Test ProtonV2, Build & Push Images to ESC, Deploy To ECS
+name: STAGING - Test ProtonV2, Build & Push Images to ECR, Deploy To ECS
 
 on:
   push:
