@@ -8,7 +8,7 @@ from forms.models import AdditionalFormContent, Field, Form, HiddenField
 from leads.forms import LeadDirectSubmissionForm
 from integrations.api.serializers import IntegrationSearchSerializer
 from kiyote.utils import hash_obj
-from partners.api.serializers import PartnerContractSerializer
+from partners.models import PartnerContract
 from products.api import serializers as product_serializers
 from products.models import core_models
 from products.models import education_models
@@ -388,7 +388,8 @@ class BuyerContractExceptionSerializer(serializers.Serializer):
 
     def get_buyer_contract(self, exception):
         if exception:
-            buyer_contract = exception[0].args[0] if isinstance(exception[0].args[0], BuyerContract) else exception[0].args[1]
+            buyer_contract = exception[0].args[0] if isinstance(exception[0].args[0], BuyerContract) else \
+            exception[0].args[1]
             return BuyerIdNameSerializer(buyer_contract).data
         return None
 
@@ -512,6 +513,7 @@ class InternalExceptionSerializer(serializers.Serializer):
             } for exception in exceptions.get('partner_contract')]
         return []
 
+
 class InternalOfferSerializer(serializers.Serializer):
     offer_contract = serializers.SerializerMethodField()
     ancestor_data = serializers.SerializerMethodField()
@@ -542,10 +544,20 @@ class ExternalOfferSerializer(serializers.Serializer):
         return BuyerIdNameSerializer(api_contract.client).data
 
 
-class OfferWhySerializer(serializers.Serializer):
-    def __init__(self, *args, **kwargs):
-        super(OfferWhySerializer, self).__init__(*args, **kwargs)
+class PartnerContractSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    partner_ancestor_data = serializers.SerializerMethodField()
+    partner_client_data = serializers.SerializerMethodField()
 
+    def get_partner_ancestor_data(self, partner_contract):
+        return BuyerIdNameSerializer(partner_contract.get_ancestors(), many=True).data
+
+    def get_partner_client_data(self, partner_contract):
+        return BuyerIdNameSerializer(partner_contract.client).data
+
+
+class OfferWhySerializer(serializers.Serializer):
     partner_contract = PartnerContractSerializer()
     internal_offers = InternalOfferSerializer(many=True)
     internal_exceptions = InternalExceptionSerializer()
