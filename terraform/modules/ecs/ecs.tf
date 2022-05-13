@@ -10,22 +10,22 @@ resource "aws_ecs_cluster" "cluster" {
 
 # Create Elastic Container Repositories (ECR) 
 resource "aws_ecr_repository" "web" {
-  name                 = "${var.name}_web_${var.env}"
+  name                 = "${var.name}_web"
   image_tag_mutability = "MUTABLE"
   tags                 = var.tags
 }
 resource "aws_ecr_repository" "nginx" {
-  name                 = "${var.name}_nginx_${var.env}"
+  name                 = "${var.name}_nginx"
   image_tag_mutability = "MUTABLE"
   tags                 = var.tags
 }
 resource "aws_ecr_repository" "worker" {
-  name                 = "${var.name}_worker_${var.env}"
+  name                 = "${var.name}_worker"
   image_tag_mutability = "MUTABLE"
   tags                 = var.tags
 }
 resource "aws_ecr_repository" "flower" {
-  name                 = "${var.name}_flower_${var.env}"
+  name                 = "${var.name}_flower"
   image_tag_mutability = "MUTABLE"
   tags                 = var.tags
 }
