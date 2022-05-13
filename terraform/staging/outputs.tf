@@ -9,10 +9,6 @@ output "iam_users" {
 # --------------- #
 ### ECR OUTPUTS ###
 # --------------- #
-output "base_ecr_url" {
-  value = split("/", module.ecs.web_ecr_endpoint)[0]
-  description = "Base URL for all ECR repos in this AWS account"
-}
 output "web_ecr_endpoint" {
   value = module.ecs.web_ecr_endpoint
   description = "Endpoint to access Web Container on ECR"
@@ -28,8 +24,4 @@ output "worker_ecr_endpoint" {
 output "flower_ecr_endpoint" {
   value = module.ecs.flower_ecr_endpoint
   description = "Endpoint to access Flower Container on ECR"
-}
-
-output "opensearch_endpoint" {
-  value = module.opensearch.opensearch_endpoint
 }
