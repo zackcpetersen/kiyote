@@ -9,7 +9,7 @@ resource "aws_opensearch_domain" "main_domain" {
   domain_name    = local.domain_name
   engine_version = "Elasticsearch_7.10"
   tags           = var.tags
-  depends_on = [var.opensearch_service_linked_role]
+  depends_on     = [var.opensearch_service_linked_role]
 
   cluster_config {
     dedicated_master_count = 1

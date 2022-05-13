@@ -224,7 +224,7 @@ resource "aws_security_group" "ecs_flower_lb_sg" {
     from_port   = 8888
     to_port     = 8888
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]  # TODO could do just VPC CIDR blocks
+    cidr_blocks = ["0.0.0.0/0"] # TODO could do just VPC CIDR blocks
   }
 
   egress {

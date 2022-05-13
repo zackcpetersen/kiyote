@@ -181,7 +181,7 @@ resource "aws_ecs_task_definition" "api" {
         ],
         "timeout" : 5,
         "interval" : 30,
-        "startPeriod": 60
+        "startPeriod" : 60
       },
       "essential" : true,
       "links" : [],

@@ -8,7 +8,7 @@ resource "aws_db_subnet_group" "main" {
 
 # generate random password for db
 resource "random_password" "db_password" {
-  length = 32
+  length           = 32
   override_special = "!#$%&*()-_=+[]{}<>:?"
 }
 
@@ -51,7 +51,7 @@ output "db_password" {
   sensitive = true
 }
 output "db_host" {
-  value     = aws_db_instance.main_db.address
+  value = aws_db_instance.main_db.address
 }
 output "db_port" {
   value = aws_db_instance.main_db.port

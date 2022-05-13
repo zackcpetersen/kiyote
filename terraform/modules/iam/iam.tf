@@ -29,7 +29,7 @@ resource "aws_iam_group_membership" "admin_membership" {
   name  = "admins-users"
   users = var.users
   group = aws_iam_group.admins.name
-  
+
   depends_on = [aws_iam_group.admins]
 }
 
@@ -147,7 +147,7 @@ resource "aws_iam_service_linked_role" "opensearch_role" {
 # output access_key and secret_access_key
 output "ecs_django_static_s3_access_creds" {
   value = {
-    access_key = aws_iam_access_key.ecs_s3_access_key.id
+    access_key        = aws_iam_access_key.ecs_s3_access_key.id
     secret_access_key = aws_iam_access_key.ecs_s3_access_key.secret
   }
   sensitive = true
