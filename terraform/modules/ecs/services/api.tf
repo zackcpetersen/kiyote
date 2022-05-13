@@ -229,9 +229,40 @@ resource "aws_ecs_task_definition" "api" {
   )
 }
 
+# ECS service
+resource "aws_ecs_service" "ecs_api" {
+  name            = "${var.name}_api"
+  cluster         = var.cluster_id
+  task_definition = aws_ecs_task_definition.api.arn
+  desired_count   = 1
+  depends_on      = [var.ecs_task_execution_role, aws_lb_target_group.ecs_lb_api_target_group]
+  launch_type     = "FARGATE"
+  # wait_for_steady_state = true  # TODO
+  tags = var.tags
+
+  load_balancer {
+    target_group_arn = aws_lb_target_group.ecs_lb_api_target_group.arn
+    container_name   = local.nginx_container_name
+    container_port   = 80
+  }
+
+  network_configuration {
+    subnets          = var.public_subnets
+    security_groups  = [aws_security_group.ecs_api_lb_sg.id]
+    assign_public_ip = true
+  }
+
+  lifecycle {
+    ignore_changes = [desired_count]
+  }
+
+  deployment_maximum_percent         = 100
+  deployment_minimum_healthy_percent = 0
+}
+
 # create security group for ECS loadbalancer
-resource "aws_security_group" "ecs_lb_sg" {
-  name        = "${var.name}-ecs-sg"
+resource "aws_security_group" "ecs_api_lb_sg" {
+  name        = "${var.name}-ecs-api-sg"
   description = "Allows access to port 80, 443 inside ${var.name} ECS tasks from load balancer"
   vpc_id      = var.vpc_id
   tags        = var.tags
@@ -257,12 +288,12 @@ resource "aws_security_group" "ecs_lb_sg" {
 }
 
 # create load balancer
-resource "aws_lb" "ecs_lb" {
-  name               = "${var.env}-${var.name}-ecs-lb"
+resource "aws_lb" "ecs_api_lb" {
+  name               = "${var.env}-${var.name}-ecs-api-lb"
   internal           = false
   load_balancer_type = "application"
-  security_groups    = [aws_security_group.ecs_lb_sg.id]
-  subnets            = [for subnet in var.public_subnets : subnet]
+  security_groups    = [aws_security_group.ecs_api_lb_sg.id]
+  subnets            = var.public_subnets
   # enable_deletion_protection = true
 
   # access_logs {
@@ -275,7 +306,7 @@ resource "aws_lb" "ecs_lb" {
 }
 
 # load balancer target group for ECS
-resource "aws_lb_target_group" "ecs_lb_target_group" {
+resource "aws_lb_target_group" "ecs_lb_api_target_group" {
   name        = "ecs-${var.name}-api-${var.env}"
   port        = 80
   protocol    = "HTTP"
@@ -285,27 +316,26 @@ resource "aws_lb_target_group" "ecs_lb_target_group" {
 
   health_check {
     enabled             = true
-    healthy_threshold   = 3
-    unhealthy_threshold = 3
-    interval            = 30
-    # matcher             = "200,418" # 418 is custom status code returned by nginx for DisallowedHosts errors  TODO UNCOMMENT THIS
-    matcher  = "200-499"
-    path     = "/api/"
-    port     = "traffic-port"
-    protocol = "HTTP"
-    timeout  = 10
+    healthy_threshold   = 2
+    unhealthy_threshold = 4
+    interval            = 60
+    matcher             = "200-499" # TODO "200,418" # 418 is custom status code returned by nginx for DisallowedHosts errors
+    path                = "/api/"
+    port                = "traffic-port"
+    protocol            = "HTTP"
+    timeout             = 20
   }
 }
 
 # add listener for port 80 on loadbalancer
 resource "aws_lb_listener" "port_80" {
-  load_balancer_arn = aws_lb.ecs_lb.arn
+  load_balancer_arn = aws_lb.ecs_api_lb.arn
   port              = "80"
   protocol          = "HTTP"
 
   default_action {
     type             = "forward"
-    target_group_arn = aws_lb_target_group.ecs_lb_target_group.arn
+    target_group_arn = aws_lb_target_group.ecs_lb_api_target_group.arn
   }
 
   tags = var.tags
@@ -314,7 +344,7 @@ resource "aws_lb_listener" "port_80" {
 # TODO add listener for 443 after creating ssl policy and certificate arn
 # add listener for port 443 on loadbalancer
 # resource "aws_lb_listener" "port_443" {
-#   load_balancer_arn = aws_lb.ecs_lb.arn
+#   load_balancer_arn = aws_lb.ecs_api_lb.arn
 #   port = "443"
 #   protocol = "HTTPS"
 #   ssl_policy = "ELBSecurityPolicy-2016-08"
@@ -322,39 +352,8 @@ resource "aws_lb_listener" "port_80" {
 #
 #   default_action {
 #     type = "forward"
-#     target_group_arn = aws_lb_target_group.ecs_lb_target_group.arn
+#     target_group_arn = aws_lb_target_group.ecs_lb_api_target_group.arn
 #   }
 #
 #   tags = var.tags
 # }
-
-# ECS service
-resource "aws_ecs_service" "ecs_api" {
-  name            = "${var.name}_api"
-  cluster         = var.cluster_id
-  task_definition = aws_ecs_task_definition.api.arn
-  desired_count   = 1
-  depends_on      = [var.ecs_task_execution_role, aws_lb_target_group.ecs_lb_target_group]
-  launch_type     = "FARGATE"
-  # wait_for_steady_state = true  # TODO
-  tags = var.tags
-
-  load_balancer {
-    target_group_arn = aws_lb_target_group.ecs_lb_target_group.arn
-    container_name   = local.nginx_container_name
-    container_port   = 80
-  }
-
-  network_configuration {
-    subnets          = var.public_subnets
-    security_groups  = [aws_security_group.ecs_lb_sg.id]
-    assign_public_ip = true
-  }
-
-  lifecycle {
-    ignore_changes = [desired_count]
-  }
-
-  deployment_maximum_percent         = 100
-  deployment_minimum_healthy_percent = 0
-}

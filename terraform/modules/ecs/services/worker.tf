@@ -188,7 +188,7 @@ resource "aws_ecs_service" "ecs_worker" {
 
   network_configuration {
     subnets          = var.private_subnets
-    security_groups  = [aws_security_group.ecs_lb_sg.id]
+    security_groups  = [aws_security_group.ecs_api_lb_sg.id]
     assign_public_ip = true
   }
 
