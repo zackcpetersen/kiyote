@@ -29,6 +29,8 @@ resource "aws_iam_group_membership" "admin_membership" {
   name  = "admins-users"
   users = var.users
   group = aws_iam_group.admins.name
+  
+  depends_on = [aws_iam_group.admins]
 }
 
 # ------------- #
