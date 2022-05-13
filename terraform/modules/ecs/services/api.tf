@@ -180,7 +180,8 @@ resource "aws_ecs_task_definition" "api" {
           "python manage.py check"
         ],
         "timeout" : 5,
-        "interval" : 30
+        "interval" : 30,
+        "startPeriod": 60
       },
       "essential" : true,
       "links" : [],
