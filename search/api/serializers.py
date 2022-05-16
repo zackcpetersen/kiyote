@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from buyers.models import Offer, BuyerContract
-from buyers.api.serializers import BuyerIdNameSerializer
+from buyers.api.serializers import BuyerIdNameSerializer, BuyerIdNameSlugSerializer
 from forms.api.serializers import AdditionalFormContentSerializer, FormSerializer, \
     FieldRelatedField, HiddenFieldSerializer
 from forms.models import AdditionalFormContent, Field, Form, HiddenField
@@ -402,7 +402,7 @@ class BuyerContractExceptionSerializer(serializers.Serializer):
     def get_buyer_client_data(self, exception):
         if exception:
             client = exception[0].args[0].client
-            return BuyerIdNameSerializer(client).data
+            return BuyerIdNameSlugSerializer(client).data
         return None
 
 
@@ -433,7 +433,7 @@ class OfferContractExceptionSerializer(serializers.Serializer):
     def get_client_data(self, exception):
         if exception:
             client = exception[0].args[0].client
-            return BuyerIdNameSerializer(client).data
+            return BuyerIdNameSlugSerializer(client).data
         return None
 
 
@@ -464,7 +464,7 @@ class ApiContractExceptionSerializer(serializers.Serializer):
     def get_client_data(self, exception):
         if exception:
             client = exception[0].args[1].client
-            return BuyerIdNameSerializer(client).data
+            return BuyerIdNameSlugSerializer(client).data
         return None
 
 
@@ -526,7 +526,7 @@ class InternalOfferSerializer(serializers.Serializer):
         return BuyerIdNameSerializer(offer.contract.get_ancestors(), many=True).data
 
     def get_client_data(self, offer):
-        return BuyerIdNameSerializer(offer.contract.client).data
+        return BuyerIdNameSlugSerializer(offer.contract.client).data
 
 
 class ExternalOfferSerializer(serializers.Serializer):
@@ -541,7 +541,7 @@ class ExternalOfferSerializer(serializers.Serializer):
         return BuyerIdNameSerializer(api_contract.get_ancestors(), many=True).data
 
     def get_client_data(self, api_contract):
-        return BuyerIdNameSerializer(api_contract.client).data
+        return BuyerIdNameSlugSerializer(api_contract.client).data
 
 
 class PartnerContractSerializer(serializers.Serializer):
@@ -554,7 +554,7 @@ class PartnerContractSerializer(serializers.Serializer):
         return BuyerIdNameSerializer(partner_contract.get_ancestors(), many=True).data
 
     def get_partner_client_data(self, partner_contract):
-        return BuyerIdNameSerializer(partner_contract.client).data
+        return BuyerIdNameSlugSerializer(partner_contract.client).data
 
 
 class OfferWhySerializer(serializers.Serializer):
