@@ -16,6 +16,8 @@ resource "aws_ssm_parameter" "db_password" {
   description = "Postgres database password"
   type        = "SecureString"
   value       = var.db_password
+
+  tags = local.tags
 }
 resource "aws_ssm_parameter" "aws_access_key_id" {
   name        = "/${var.name}/${var.env}/AWS_ACCESS_KEY_ID"

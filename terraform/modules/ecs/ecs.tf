@@ -30,10 +30,11 @@ resource "aws_ecr_repository" "flower" {
   tags                 = var.tags
 }
 
-# Create API Service
-module "service-api" {
+# Create API Service 
+module "services" {
   source                            = "./services"
   cluster_id                        = aws_ecs_cluster.cluster.id
+  cluster_name                      = aws_ecs_cluster.cluster.name
   env                               = var.env
   aws_region                        = var.aws_region
   name                              = var.name
