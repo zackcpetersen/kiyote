@@ -110,14 +110,12 @@ class SearchEducationForm(SearchForm):
     referrer_url = forms.CharField(max_length=255, required=False)
     city = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(
         scope=location_constants.SCOPE_CITY), to_field_name='code')
-    state = forms.ModelChoiceField(
-        queryset=Location.objects.filter(scope=location_constants.SCOPE_REGION),
-        to_field_name='code')
+    state = forms.CharField(max_length=255)
 
     def clean(self):
         if not self.errors:
             postal = Location.validate_location(
-                self.data['postal_code'], [self.data['city'], self.data['state']])
+                self.data['postal_code'], [self.data['city'], self.data['state'].lower()])
             self.cleaned_data['postal_code'] = postal
             self.cleaned_data['city'] = self.data['city']
             self.cleaned_data['state'] = self.data['state']
@@ -126,6 +124,14 @@ class SearchEducationForm(SearchForm):
         birthdate = self.cleaned_data.get('birthdate')
         if birthdate:
             return birthdate.strftime('%m/%d/%Y')
+
+    def clean_state(self):
+        state_lower = self.cleaned_data.get('state').lower()
+        state_location = Location.objects.filter(scope=location_constants.SCOPE_REGION, code=state_lower).first()
+        if state_location:
+            return state_location
+        else:
+            self.add_error('state', 'Select a valid state.')
 
 
 class SearchEmploymentForm(SearchForm):
