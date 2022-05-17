@@ -225,7 +225,8 @@ class SearchAPITest(TenantTestCase):
         self.assertEqual(len(offer_why_response.json()['internal_exceptions']['buyer_contract']), 1)
         expected_serialized_offer = {'offer_contract': {'id': self.offer.id, 'name': self.offer.name},
                                      'ancestor_data': [],
-                                     'client_data': {'id': self.client.id, 'name': self.client.name}}
+                                     'client_data': {'id': self.client.id, 'name': self.client.name,
+                                                     'slug': self.client.slug}}
         self.assertEqual(offer_why_response.json()['internal_offers'][0], expected_serialized_offer)
         expected_serialized_exception = {'exceptions': [{'title': 'Channel Exception',
                                                          'detail': 'Contract: {}, {} - Client: {} - Contract: {}, {} - Client: {}'.format(
@@ -235,8 +236,9 @@ class SearchAPITest(TenantTestCase):
                                                              self.client.name)}],
                                          'buyer_contract': {'id': channel_invalid_contract.id,
                                                             'name': channel_invalid_contract.name},
-                                         'buyer_ancestor_data': [],
-                                         'buyer_client_data': {'id': self.client.id, 'name': self.client.name}}
+                                         'ancestor_data': [],
+                                         'client_data': {'id': self.client.id, 'name': self.client.name,
+                                                         'slug': self.client.slug}}
         self.assertEqual(offer_why_response.json()['internal_exceptions']['buyer_contract'][0],
                          expected_serialized_exception)
 
