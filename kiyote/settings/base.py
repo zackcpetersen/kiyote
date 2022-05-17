@@ -159,6 +159,7 @@ LOGGING = {
 }
 # TODO: kiyote url
 CORS_ALLOWED_ORIGIN_REGEXES = ['http://localhost:8080',
+                               'http://localhost:8111',
                                'http://0.0.0.0:8080',
                                r'^https?:\/\/[a-zA-Z0-9\-\_]+\.neutroninteractive.com$',
                                r'^https?:\/\/[a-zA-Z0-9\-\_]+\.aws.nihosts.net']
