@@ -6,8 +6,8 @@ from django.dispatch import receiver
 from contracts.mixins import ContractBillingIdMixin
 from contracts.mixins import ContractFormMixin, ContractWarmCallMixin, ContractVerticalMixin, RevenueMethodMixin
 from contracts.models import Contract
-from neutron import utils as neutron_utils
-from neutron.mixins import DeletionProtectionMixin, TimestampMixin
+from kiyote import utils as kiyote_utils
+from kiyote.mixins import DeletionProtectionMixin, TimestampMixin
 from partners import constants as partners_constants
 from partners.exceptions import PricingTierLowerBoundException, \
     UniquePricingTierException, PricingTierDoesNotExist
@@ -38,7 +38,7 @@ def generate_campaign_code(sender, instance, **kwargs):
         characters = [word[0] for word in split_name]
         code_prefix = ''.join(characters)[:3]
         # combine prefix with campaign_code
-        campaign_code = neutron_utils.generate_random_value(
+        campaign_code = kiyote_utils.generate_random_value(
             partners_constants.CAMPAIGN_CODE_LENGTH)
         campaign_code_complete = '{}-{}'.format(code_prefix, campaign_code)
         # check if campaign code is unique & generate new one if not
@@ -175,7 +175,7 @@ class CampaignCodeAlternateId(models.Model):
 
     @classmethod
     def generate_random_id(cls):
-        random_id = neutron_utils.generate_random_value(
+        random_id = kiyote_utils.generate_random_value(
             partners_constants.ALTERNATE_ID_RANDOM_ID_LENGTH)
         if not cls.objects.filter(random_id=random_id).exists():
             return random_id

@@ -3,7 +3,7 @@
 import django.core.validators
 from django.db import migrations, models
 import django.db.models.deletion
-import neutron.mixins
+import kiyote.mixins
 
 
 class Migration(migrations.Migration):
@@ -40,7 +40,7 @@ class Migration(migrations.Migration):
             options={
                 'abstract': False,
             },
-            bases=(neutron.mixins.DeletionProtectionMixin, models.Model),
+            bases=(kiyote.mixins.DeletionProtectionMixin, models.Model),
         ),
         migrations.CreateModel(
             name='BaseOption',
@@ -50,7 +50,7 @@ class Migration(migrations.Migration):
                 ('value', models.CharField(default='', max_length=255)),
                 ('order', models.PositiveIntegerField(default=999)),
             ],
-            bases=(neutron.mixins.DeletionProtectionMixin, models.Model),
+            bases=(kiyote.mixins.DeletionProtectionMixin, models.Model),
         ),
         migrations.CreateModel(
             name='Form',
@@ -138,7 +138,7 @@ class Migration(migrations.Migration):
                 ('required', models.BooleanField(default=False)),
                 ('form', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='fields', to='forms.form')),
             ],
-            bases=(neutron.mixins.DeletionProtectionMixin, models.Model),
+            bases=(kiyote.mixins.DeletionProtectionMixin, models.Model),
         ),
         migrations.CreateModel(
             name='TextField',

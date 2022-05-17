@@ -25,7 +25,7 @@ from forms.models import BaseOption, BaseOptionField, BaseTextField, Option, Opt
 from leads.models import Lead
 from locations import constants as location_constants
 from locations.models import Location
-from neutron.test_utils import MockResponse
+from kiyote.test_utils import MockResponse
 from partners.models import Campaign, Channel, PartnerContract, PricingTier, \
     PricingTierGroup
 from products.models.core_models import Brand, Product, ProductGroup

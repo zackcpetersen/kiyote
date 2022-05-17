@@ -6,7 +6,7 @@ from django_currentuser.middleware import get_current_user
 from accounts.models import UserChangeLog, User
 from accounts.constants import CREATE, UPDATE, DELETE
 
-from neutron.utils import datetime_converter
+from kiyote.utils import datetime_converter
 
 
 class UserChangeLogMixin(models.Model):

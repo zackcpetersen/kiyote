@@ -16,7 +16,7 @@ from contracts.mixins import ContractBillingIdMixin, ContractDeliveriesMixin, Co
     ContractWarmCallMixin, RevenueMethodMixin, RplMixin
 from contracts.models import Contract
 from leads.models import Lead
-from neutron.mixins import DeletionProtectionMixin, TimestampMixin
+from kiyote.mixins import DeletionProtectionMixin, TimestampMixin
 from products.models.core_models import Product
 
 
