@@ -1,9 +1,8 @@
-from django_elasticsearch_dsl import Document, fields
+from django_elasticsearch_dsl import fields
 from django_elasticsearch_dsl.registries import registry
 
-from caps import constants
-
 from caps.models import Caps, MonthCap, DayCap
+from neutron.elastic.document import Document
 
 
 @registry.register_document
