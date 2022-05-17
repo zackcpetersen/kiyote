@@ -1,6 +1,6 @@
 from django.db import models
 
-from neutron.mixins import DeletionProtectionMixin, TimestampMixin
+from kiyote.mixins import DeletionProtectionMixin, TimestampMixin
 
 
 class ParentSearch(TimestampMixin, DeletionProtectionMixin, models.Model):

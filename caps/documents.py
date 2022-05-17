@@ -2,7 +2,7 @@ from django_elasticsearch_dsl import fields
 from django_elasticsearch_dsl.registries import registry
 
 from caps.models import Caps, MonthCap, DayCap
-from neutron.elastic.document import Document
+from kiyote.elastic.document import Document
 
 
 @registry.register_document

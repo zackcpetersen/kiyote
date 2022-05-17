@@ -25,8 +25,8 @@ class EmailController:
 
     @staticmethod
     def create_account_creation_subject(email):
-        return 'New Proton Account Created for {}'.format(email)
+        return 'New Kiyote Account Created for {}'.format(email)
 
     @staticmethod
     def create_forgot_pass_subject(email):
-        return 'Temporary Proton Password for {}'.format(email)
+        return 'Temporary Kiyote Password for {}'.format(email)

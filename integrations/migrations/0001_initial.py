@@ -5,7 +5,7 @@ import contracts.mixins
 from django.db import migrations, models
 import django.db.models.deletion
 import integrations.mixins
-import neutron.mixins
+import kiyote.mixins
 
 
 class Migration(migrations.Migration):
@@ -50,7 +50,7 @@ class Migration(migrations.Migration):
             options={
                 'abstract': False,
             },
-            bases=(integrations.mixins.ApiIntegrationFormValidMixin, contracts.mixins.ContractDeliveriesMixin, buyers.mixins.ContractSuppressionMixin, neutron.mixins.DeletionProtectionMixin, contracts.mixins.InheritedFieldsMixin, contracts.mixins.InheritedInjectedFieldsMixin, models.Model),
+            bases=(integrations.mixins.ApiIntegrationFormValidMixin, contracts.mixins.ContractDeliveriesMixin, buyers.mixins.ContractSuppressionMixin, kiyote.mixins.DeletionProtectionMixin, contracts.mixins.InheritedFieldsMixin, contracts.mixins.InheritedInjectedFieldsMixin, models.Model),
         ),
         migrations.CreateModel(
             name='IntegrationSearch',

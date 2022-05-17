@@ -18,7 +18,7 @@ class Command(BaseCommand):
         self.direct_submit_form = LeadDirectSubmissionForm()
 
     def handle(self, *args, **kwargs):
-        tenant = get_tenant_model().objects.get(schema_name='neutron')
+        tenant = get_tenant_model().objects.get(schema_name='kiyote')
         with tenant_context(tenant):
             self.create_form_fields()
 

@@ -25,9 +25,9 @@ jobs:
       db:
         image: postgres:12-alpine
         env:
-          POSTGRES_DB: neutron
-          POSTGRES_USER: neutron
-          POSTGRES_PASSWORD: neutron
+          POSTGRES_DB: kiyote
+          POSTGRES_USER: kiyote
+          POSTGRES_PASSWORD: kiyote
         ports:
           - 5432:5432
       redis:
@@ -57,7 +57,7 @@ jobs:
 
       - name: Run Tests
         env:
-          DJANGO_SETTINGS_MODULE: neutron.settings.docker
+          DJANGO_SETTINGS_MODULE: kiyote.settings.docker
           # all below env variables are required with docker.py
           DEBUG: 'False'
           ENV: 'development'
@@ -71,9 +71,9 @@ jobs:
           AWS_QUERYSTRING_AUTH: 'False'
           SECURE_SSL_REDIRECT: 'False'
           SECRET_KEY: ${{ secrets.PROTONV2_DEV_SECRET_KEY }}
-          DB_NAME: 'neutron'
-          DB_USER: 'neutron'
-          DB_PASSWORD: 'neutron'
+          DB_NAME: 'kiyote'
+          DB_USER: 'kiyote'
+          DB_PASSWORD: 'kiyote'
           DB_HOST: 'localhost'
           DB_PORT: 5432
           AWS_ACCESS_KEY_ID: ''

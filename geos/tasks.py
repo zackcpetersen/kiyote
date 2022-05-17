@@ -1,6 +1,6 @@
 from geos.elastic.elasticsearch_wrapper import ElasticSearchWrapper
 from geos.models import Geo
-from neutron.celery import app
+from kiyote.celery import app
 
 
 # TODO come back to this when we fix elastic

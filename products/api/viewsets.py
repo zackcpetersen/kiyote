@@ -2,7 +2,7 @@ from rest_framework import viewsets, views
 from rest_framework.response import Response
 
 from accounts.permissions import IsAdmin
-from neutron.views import ConstantsApiView
+from kiyote.views import ConstantsApiView
 from products.api import serializers as product_serializers
 from products.constants import education_constants
 from products.constants import employment_constants

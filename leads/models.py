@@ -10,7 +10,7 @@ from accounts.mixins import UserChangeLogMixin
 from deliveries.models import BuyerDelivery, IntegrationDelivery
 from leads import constants as leads_constants
 from leads import exceptions as leads_exceptions
-from neutron.mixins import TimestampMixin, DeletionProtectionMixin
+from kiyote.mixins import TimestampMixin, DeletionProtectionMixin
 from search.models import ParentSearch
 
 
