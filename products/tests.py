@@ -66,6 +66,9 @@ class ProductTests(FastTenantTestCase):
 
 
     @staticmethod
+    @override_settings(MEDIA_ROOT=os.path.join(settings.PROJECT_ROOT,
+                                               "media/test"))
+    @override_settings(MEDIA_URL='/media/test/')
     def upload_image(pk, product_group=False, banner=False):
         filepath = os.path.join(settings.PROJECT_ROOT,
                                 'products/test_image.jpg')
@@ -175,7 +178,7 @@ class ProductTests(FastTenantTestCase):
             add_brand_logo_response.json(),
             {'id': brand.logos.first().id, 'created_at': '2020-04-22T12:00:01Z',
              'updated_at': '2020-04-22T12:00:01Z',
-             'image': 'http://tenant.fast-test.com/media/test/products_brandlogo/test_image.jpg',
+             'image': 'http://tenant.fast-test.com{}'.format(brand.logos.first().image.url),
              'height': 300, 'width': 300, 'total_size': 90000,
              'alt': 'test-image', 'scale_name': 'original',
              'file_name': 'test_image.jpg', 'brand': brand.pk}
@@ -270,7 +273,7 @@ class ProductTests(FastTenantTestCase):
             add_campus_logo_response.json(),
             {'id': campus.logos.first().id, 'created_at': '2020-04-22T12:00:01Z',
              'updated_at': '2020-04-22T12:00:01Z',
-             'image': 'http://tenant.fast-test.com/media/test/products_productgrouplogo/test_image.jpg',
+             'image': 'http://tenant.fast-test.com{}'.format(campus.logos.first().image.url),
              'height': 300, 'width': 300, 'total_size': 90000,
              'alt': 'test-image', 'scale_name': 'original',
              'file_name': 'test_image.jpg', 'product_group': campus.pk}
