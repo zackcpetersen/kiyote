@@ -5,7 +5,7 @@ import itertools
 
 from elasticsearch_dsl import Q
 from buyers.models import BuyerContract, OfferContract
-from neutron.elastic.document import Document
+from kiyote.elastic.document import Document
 from partners.models import Channel
 
 

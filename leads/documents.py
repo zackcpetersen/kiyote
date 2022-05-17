@@ -2,7 +2,7 @@ from django_elasticsearch_dsl import fields
 from django_elasticsearch_dsl.registries import registry
 
 from leads.models import Lead
-from neutron.elastic.document import Document
+from kiyote.elastic.document import Document
 
 
 @registry.register_document

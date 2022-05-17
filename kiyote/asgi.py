@@ -1,5 +1,5 @@
 """
-ASGI config for neutron project.
+ASGI config for kiyote project.
 
 It exposes the ASGI callable as a module-level variable named ``application``.
 
