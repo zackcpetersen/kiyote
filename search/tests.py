@@ -280,6 +280,7 @@ class SearchAPITest(TenantTestCase):
         response = self.c.get(path=self.parent_search_endpoint, data=query_data).json()
         self.assertEqual(response['count'], 0)
 
+
 class SearchFilteringTests(TenantTestCase):
     def setUp(self):
         self.maxDiff = None
@@ -1052,6 +1053,3 @@ class SearchCompleteOfferContentTest(TenantTestCase):
         mappings = [field['mapping'] for field in complete_offer_content_response.json()['offer_form']['fields']]
         required_fields = ['email', 'offer_contract', 'campaign']
         self.assertTrue(all(required_field in mappings for required_field in required_fields))
-
-
-

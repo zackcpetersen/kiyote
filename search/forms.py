@@ -180,7 +180,7 @@ class EmploymentOfferWhyForm(SearchEmploymentForm, BaseOfferWhyForm):
 
 class ParentSearchGetForm(forms.Form):
     id = forms.ModelChoiceField(queryset=search_models.ParentSearch.objects.all(), required=False)
-    email = forms.CharField(max_length=240, required=False)
+    email = forms.EmailField(max_length=240, required=False)
     campaign = forms.ModelChoiceField(queryset=Campaign.objects.all().select_related('contract'),
                                       to_field_name='code', label='Campaign', required=False)
     start_date = forms.DateTimeField(required=False)
