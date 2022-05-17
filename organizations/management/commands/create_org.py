@@ -14,7 +14,7 @@ class Command(BaseCommand):
             self.stdout.write(self.style.ERROR(
                 'Public organization exists, skipping creation'))
 
-        if not Organization.objects.filter(schema_name='neutron').exists():
+        if not Organization.objects.filter(schema_name='kiyote').exists():
             self.create_neutron_schema()
         else:
             self.stdout.write(self.style.ERROR(
