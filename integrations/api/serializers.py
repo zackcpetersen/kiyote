@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from caps.api.serializers import CapsSerializer
+from buyers.api.serializers import BuyerIdNameSlugSerializer
 from contracts.api.serializers import TagSerializer
 from forms.api.serializers import FormSerializer
 from integrations import models as integration_models
@@ -63,6 +64,17 @@ class ApiIntegrationContractSerializer(ApiIntegrationContractBaseSerializer):
 
 
 class IntegrationSearchSerializer(serializers.ModelSerializer):
+    client_data = serializers.SerializerMethodField(read_only=True)
+    contract_data = serializers.SerializerMethodField(read_only=True)
+
     class Meta:
         model = integration_models.IntegrationSearch
         fields = '__all__'
+
+    def get_client_data(self, search):
+        return BuyerIdNameSlugSerializer(search.integration.contract.client).data
+
+    def get_contract_data(self, search):
+        contract_data = search.integration.contract
+        return {'id': contract_data.id,
+                'name': contract_data.name}
