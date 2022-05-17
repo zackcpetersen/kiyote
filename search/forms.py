@@ -1,4 +1,6 @@
 import copy
+import datetime
+import pytz
 
 from django import forms
 from django.core.validators import RegexValidator
@@ -174,3 +176,26 @@ class EducationOfferWhyForm(SearchEducationForm, BaseOfferWhyForm):
 
 class EmploymentOfferWhyForm(SearchEmploymentForm, BaseOfferWhyForm):
     pass
+
+
+class ParentSearchGetForm(forms.Form):
+    id = forms.ModelChoiceField(queryset=search_models.ParentSearch.objects.all(), required=False)
+    email = forms.EmailField(max_length=240, required=False)
+    campaign = forms.ModelChoiceField(queryset=Campaign.objects.all().select_related('contract'),
+                                      to_field_name='code', label='Campaign', required=False)
+    start_date = forms.DateTimeField(required=False)
+    end_date = forms.DateTimeField(required=False)
+
+    def clean(self):
+        today = datetime.datetime.now(tz=pytz.UTC)
+        if not self.data.get('start_date'):
+            self.cleaned_data['start_date'] = today
+        if not self.data.get('end_date'):
+            self.cleaned_data['end_date'] = today + datetime.timedelta(days=1)
+
+        if self.cleaned_data['start_date'] > self.cleaned_data['end_date']:
+            self.add_error('start_date', 'Start date must be before end date')
+
+    def clean_end_date(self):
+        if self.cleaned_data.get('end_date'):
+            return self.cleaned_data['end_date'] + datetime.timedelta(days=1)

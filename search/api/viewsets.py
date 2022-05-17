@@ -2,6 +2,7 @@ import copy
 import json
 
 from django.conf import settings
+from django.db.models import Q
 from rest_framework import views, viewsets
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -15,8 +16,9 @@ from kiyote.utils import dict_to_query_dict
 from organizations.utils import is_tenant_paused
 from search.api import serializers as search_serializers
 from search.controllers.controllers import SearchController, TypeFormMappingController
-from search.forms import CompleteOfferContentForm, SearchForm
+from search.forms import CompleteOfferContentForm, SearchForm, ParentSearchGetForm
 from search.models import InternalSearch, ParentSearch
+from search.pagination import ParentSearchResultsSetPagination
 
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
 # from integrations.controllers.leadhoop.controller import LeadHoopController
@@ -62,6 +64,27 @@ class ParentSearchViewSet(viewsets.ReadOnlyModelViewSet):
 
     queryset = ParentSearch.objects.all()
     serializer_class = search_serializers.ParentSearchSerializer
+    pagination_class = ParentSearchResultsSetPagination
+
+    def list(self, request, *args, **kwargs):
+        form = ParentSearchGetForm(data=request.GET)
+        if form.is_valid():
+            data = form.cleaned_data
+            id_query = Q(id=data.get('id', {}).id) if data.get('id') else Q()
+            date_query = Q(created_at__range=(data.get('start_date'), data.get('end_date')))
+            campaign_query = Q(campaign=data.get('campaign')) if data.get('campaign') else Q()
+            email_query = Q(search_params__email=data.get('email')) if data.get('email') else Q()
+
+            queryset = ParentSearch.objects.filter(Q(id_query, date_query, campaign_query, email_query)).order_by('id')
+
+            page = self.paginate_queryset(queryset)
+            if page is not None:
+                serializer = self.get_serializer(page, many=True)
+                return self.get_paginated_response(serializer.data)
+
+            serializer = self.get_serializer(queryset, many=True)
+            return Response(serializer.data)
+        return Response(status=400, data=form.errors)
 
 
 class InternalSearchViewSet(viewsets.ReadOnlyModelViewSet):
