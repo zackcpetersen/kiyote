@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from buyers.models import Offer, BuyerContract
+from buyers.models import Offer, BuyerContract, OfferContract
 from buyers.api.serializers import BuyerIdNameSerializer, BuyerIdNameSlugSerializer
 from forms.api.serializers import AdditionalFormContentSerializer, FormSerializer, \
     FieldRelatedField, HiddenFieldSerializer
@@ -374,11 +374,8 @@ class ParentSearchSerializer(serializers.ModelSerializer):
                   'internal_searches', 'integration_searches']
 
 
-class BuyerContractExceptionSerializer(serializers.Serializer):
+class BaseExceptionSerializer(serializers.Serializer):
     exceptions = serializers.SerializerMethodField()
-    buyer_contract = serializers.SerializerMethodField()
-    buyer_ancestor_data = serializers.SerializerMethodField()
-    buyer_client_data = serializers.SerializerMethodField()
 
     def get_exceptions(self, exceptions):
         return [{
@@ -386,37 +383,43 @@ class BuyerContractExceptionSerializer(serializers.Serializer):
             'detail': exception.detail if hasattr(exception, 'detail') else None
         } for exception in exceptions]
 
-    def get_buyer_contract(self, exception):
-        if exception:
-            buyer_contract = exception[0].args[0] if isinstance(exception[0].args[0], BuyerContract) else \
-            exception[0].args[1]
-            return BuyerIdNameSerializer(buyer_contract).data
-        return None
 
-    def get_buyer_ancestor_data(self, exception):
+class ClientAncestorExceptionSerializer(BaseExceptionSerializer):
+    ancestor_data = serializers.SerializerMethodField()
+    client_data = serializers.SerializerMethodField()
+
+    def get_ancestor_data(self, exception):
         if exception:
-            ancestors = exception[0].args[0].get_ancestors()
+            if isinstance(exception[0].args[0], BuyerContract) or isinstance(exception[0].args[0], OfferContract):
+                ancestors = exception[0].args[0].get_ancestors()
+            else:
+                ancestors = exception[0].args[1].get_ancestors()
             return BuyerIdNameSerializer(ancestors, many=True).data
         return None
 
-    def get_buyer_client_data(self, exception):
+    def get_client_data(self, exception):
         if exception:
-            client = exception[0].args[0].client
+            if isinstance(exception[0].args[0], BuyerContract) or isinstance(exception[0].args[0], OfferContract):
+                client = exception[0].args[0].client
+            else:
+                client = exception[0].args[1].client
             return BuyerIdNameSlugSerializer(client).data
         return None
 
 
-class OfferContractExceptionSerializer(serializers.Serializer):
-    exceptions = serializers.SerializerMethodField()
-    offer_contract = serializers.SerializerMethodField()
-    ancestor_data = serializers.SerializerMethodField()
-    client_data = serializers.SerializerMethodField()
+class BuyerContractExceptionSerializer(ClientAncestorExceptionSerializer):
+    buyer_contract = serializers.SerializerMethodField()
 
-    def get_exceptions(self, exceptions):
-        return [{
-            'title': exception.title if hasattr(exception, 'title') else None,
-            'detail': exception.detail if hasattr(exception, 'detail') else None
-        } for exception in exceptions]
+    def get_buyer_contract(self, exception):
+        if exception:
+            buyer_contract = exception[0].args[0] if isinstance(exception[0].args[0], BuyerContract) else \
+                exception[0].args[1]
+            return BuyerIdNameSerializer(buyer_contract).data
+        return None
+
+
+class OfferContractExceptionSerializer(ClientAncestorExceptionSerializer):
+    offer_contract = serializers.SerializerMethodField()
 
     def get_offer_contract(self, exception):
         if exception:
@@ -424,30 +427,9 @@ class OfferContractExceptionSerializer(serializers.Serializer):
             return BuyerIdNameSerializer(offer_contract).data
         return None
 
-    def get_ancestor_data(self, exception):
-        if exception:
-            ancestors = exception[0].args[0].get_ancestors()
-            return BuyerIdNameSerializer(ancestors, many=True).data
-        return None
 
-    def get_client_data(self, exception):
-        if exception:
-            client = exception[0].args[0].client
-            return BuyerIdNameSlugSerializer(client).data
-        return None
-
-
-class ApiContractExceptionSerializer(serializers.Serializer):
-    exceptions = serializers.SerializerMethodField()
+class ApiContractExceptionSerializer(ClientAncestorExceptionSerializer):
     api_contract = serializers.SerializerMethodField()
-    ancestor_data = serializers.SerializerMethodField()
-    client_data = serializers.SerializerMethodField()
-
-    def get_exceptions(self, exceptions):
-        return [{
-            'title': exception.title if hasattr(exception, 'title') else None,
-            'detail': exception.detail if hasattr(exception, 'detail') else None
-        } for exception in exceptions]
 
     def get_api_contract(self, exception):
         if exception:
@@ -455,30 +437,11 @@ class ApiContractExceptionSerializer(serializers.Serializer):
             return BuyerIdNameSerializer(api_contract).data
         return None
 
-    def get_ancestor_data(self, exception):
-        if exception:
-            ancestors = exception[0].args[1].get_ancestors()
-            return BuyerIdNameSerializer(ancestors, many=True).data
-        return None
 
-    def get_client_data(self, exception):
-        if exception:
-            client = exception[0].args[1].client
-            return BuyerIdNameSlugSerializer(client).data
-        return None
-
-
-class ProductExceptionSerializer(serializers.Serializer):
-    exceptions = serializers.SerializerMethodField()
+class ProductExceptionSerializer(BaseExceptionSerializer):
     product = serializers.SerializerMethodField()
     product_group = serializers.SerializerMethodField()
     brand = serializers.SerializerMethodField()
-
-    def get_exceptions(self, exceptions):
-        return [{
-            'title': exception.title if hasattr(exception, 'title') else None,
-            'detail': exception.detail if hasattr(exception, 'detail') else None
-        } for exception in exceptions]
 
     def get_product(self, exception):
         if exception:
