@@ -17,7 +17,7 @@
                     "containerPort": 8000
                 }
             ],
-            "cpu": 0,
+            "cpu": 768,
             "environment": [
                 {
                     "name": "DEBUG",
@@ -61,7 +61,7 @@
                 },
                 {
                     "name": "AWS_STORAGE_BUCKET_NAME",
-                    "value": "production-neutron-media"
+                    "value": "prod-neutron-media"
                 },
                 {
                     "name": "AWS_QUERYSTRING_AUTH",
@@ -123,7 +123,7 @@
                     "name": "EMAIL_HOST_PASSWORD"
                 }
             ],
-            "memoryReservation": 512,
+            "memoryReservation": 1792,
             "volumesFrom": [],
             "image": "879326016709.dkr.ecr.us-west-2.amazonaws.com/protonv2:latest",
             "healthCheck": {
@@ -179,13 +179,13 @@
         }
     ],
     "placementConstraints": [],
-    "memory": "1024",
+    "memory": "2048",
     "taskRoleArn": "arn:aws:iam::879326016709:role/neutronECSTaskExecutionRole",
     "family": "protonv2_api",
     "requiresCompatibilities": [
         "FARGATE"
     ],
     "networkMode": "awsvpc",
-    "cpu": "512",
+    "cpu": "1024",
     "volumes": []
 }

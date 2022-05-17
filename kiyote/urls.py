@@ -1,4 +1,4 @@
-"""neutron URL Configuration
+"""Kiyote URL Configuration
 
 The `urlpatterns` list routes URLs to views. For more information please see:
     https://docs.djangoproject.com/en/3.0/topics/http/urls/
@@ -84,7 +84,7 @@ urlpatterns = [
                   path('admin/', admin.site.urls),
                   path('api/', include(api_url_patterns)),
                   path('api-auth/', include('rest_framework.urls', namespace='rest_framework')),
-                  path('openapi', get_schema_view(title="Neutron API Docs", version="1.0.0"),
+                  path('openapi', get_schema_view(title="Kiyote API Docs", version="1.0.0"),
                        name='openapi-schema'),
                   path('swagger-ui/', TemplateView.as_view(
                       template_name='swagger-ui.html',

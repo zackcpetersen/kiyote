@@ -18,7 +18,7 @@ class Command(BaseCommand):
             self.create_neutron_schema()
         else:
             self.stdout.write(self.style.ERROR(
-                'Neutron organization exists, skipping creation'))
+                'kiyote organization exists, skipping creation'))
 
     def create_neutron_schema(self):
         org = Organization.objects.create(name='kiyote', slug='kiyote', schema_name='kiyote')
@@ -45,7 +45,7 @@ class Command(BaseCommand):
                 tenant=org, is_primary=True)
 
         self.stdout.write(self.style.SUCCESS(
-            'Successfully created new Org and Domain for neutron tenant'))
+            'Successfully created new Org and Domain for kiyote tenant'))
 
     def create_public_schema(self):
         if settings.ENV == settings.ENV_PRODUCTION:
