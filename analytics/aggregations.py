@@ -1,7 +1,7 @@
 from django.db.models import Count, Sum, Q
 from django.db.models.functions.comparison import NullIf
 
-from neutron.controllers.aggregation_controller import BaseAggregationController
+from kiyote.controllers.aggregation_controller import BaseAggregationController
 
 
 class AnalyticsAggregationController(BaseAggregationController):

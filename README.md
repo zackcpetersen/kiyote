@@ -1,20 +1,20 @@
-# Neutron
+# Kiyote
 
-### 1. Clone the Neutron git repository.
-Clone the Neutron git repository [here](https://github.com/neutroninteractive/neutron) using the ssh link inside your Projects directory. Click on the green Code button and there you'll find the option to copy ssh link to clone the repo.
+### 1. Clone the Kiyote git repository.
+Clone the Kiyote git repository [here](https://github.com/neutroninteractive/kiyote) using the ssh link inside your Projects directory. Click on the green Code button and there you'll find the option to copy ssh link to clone the repo.
 
-`git clone git@github.com:neutroninteractive/neutron.git`
+`git clone git@github.com:neutroninteractive/kiyote.git`
 
 ### 2. Fork the repository into your local branch.
-Fork the Neutron repository into your branch using the Fork button at the top right hand corner. It should ask you where to fork neutron: select your git username. 
+Fork the Kiyote repository into your branch using the Fork button at the top right hand corner. It should ask you where to fork kiyote: select your git username. 
 
 ### 3. Connect to your forked repository using the git add command.
-Copy the ssh link from your cloned repo. Cd into your neutron directory and run
+Copy the ssh link from your cloned repo. Cd into your kiyote directory and run
 
-`git remote add <<your git username>> <<ssh link from your forked neutron>>`
+`git remote add <<your git username>> <<ssh link from your forked kiyote>>`
 
-### 4. Prune your database for Neutron.
-Navigate to your Neutron directory from the terminal and make sure you're starting from a fresh new database.
+### 4. Prune your database for Kiyote.
+Navigate to your Kiyote directory from the terminal and make sure you're starting from a fresh new database.
 
 NOTE: Be careful with the prune commands, they may remove volumes that are not currently running (think proton or positron). If your other databases are not running, you may skip this step.
 
@@ -54,4 +54,4 @@ Activate pipenv shell and create new migrations:
 
 ### 7. PyCharm Django Configuration
 
-To get to the interpreter do Pycharm Preferences -> Project -> Python Interpreter . Your interpreter path should look something like this Python 3.8 (neutron-BZX5NaLL) ~/.local/share/virtualenvs/neutron-BZX5NaLL/bin/python.
+To get to the interpreter do Pycharm Preferences -> Project -> Python Interpreter . Your interpreter path should look something like this Python 3.8 (kiyote-BZX5NaLL) ~/.local/share/virtualenvs/kiyote-BZX5NaLL/bin/python.

@@ -16,7 +16,7 @@ from contracts import exceptions as contract_exceptions
 from contracts.models import ContractRelation, Tag, Vertical
 from deliveries.models import BuyerDelivery, BaseDelivery
 from leads.models import Lead
-from neutron.exceptions import ProtectedObjectDeleteException
+from kiyote.exceptions import ProtectedObjectDeleteException
 from partners.models import Campaign, PartnerContract, PricingTierGroup, \
     PricingTier, Channel
 from products.models.core_models import Brand, Product, ProductGroup

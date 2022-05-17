@@ -3,7 +3,7 @@
 from decimal import Decimal
 from django.db import migrations, models
 import django.db.models.deletion
-import neutron.mixins
+import kiyote.mixins
 
 
 class Migration(migrations.Migration):
@@ -33,7 +33,7 @@ class Migration(migrations.Migration):
                 ('campaign', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='partners.campaign')),
                 ('offer', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='buyers.offer')),
             ],
-            bases=(neutron.mixins.DeletionProtectionMixin, models.Model),
+            bases=(kiyote.mixins.DeletionProtectionMixin, models.Model),
         ),
         migrations.CreateModel(
             name='Reason',
@@ -45,7 +45,7 @@ class Migration(migrations.Migration):
             options={
                 'ordering': ['name'],
             },
-            bases=(neutron.mixins.DeletionProtectionMixin, models.Model),
+            bases=(kiyote.mixins.DeletionProtectionMixin, models.Model),
         ),
         migrations.CreateModel(
             name='ReasonMapping',
@@ -54,7 +54,7 @@ class Migration(migrations.Migration):
                 ('delivery', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.PROTECT, to='deliveries.deliveries')),
                 ('reason', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to='leads.reason')),
             ],
-            bases=(neutron.mixins.DeletionProtectionMixin, models.Model),
+            bases=(kiyote.mixins.DeletionProtectionMixin, models.Model),
         ),
         migrations.CreateModel(
             name='Transaction',

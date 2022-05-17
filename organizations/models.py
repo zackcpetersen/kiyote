@@ -1,7 +1,7 @@
 from django.db import models
 from django_tenants.models import TenantMixin, DomainMixin
 
-from neutron.mixins import TimestampMixin
+from kiyote.mixins import TimestampMixin
 
 
 class Organization(TimestampMixin, TenantMixin):

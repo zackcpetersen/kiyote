@@ -10,8 +10,8 @@ from accounts.permissions import IsAdmin
 from buyers.models import BuyerContract, Offer
 from contracts import constants as contract_constants
 from integrations.models import ApiIntegrationContract
-from neutron.controllers.email_controller import EmailController
-from neutron.utils import dict_to_query_dict
+from kiyote.controllers.email_controller import EmailController
+from kiyote.utils import dict_to_query_dict
 from organizations.utils import is_tenant_paused
 from search.api import serializers as search_serializers
 from search.controllers.controllers import SearchController, TypeFormMappingController

@@ -20,7 +20,7 @@ from geos.elastic.elasticsearch_wrapper import ElasticSearchWrapper
 from geos.models import Geo
 from locations import constants as location_constants
 from locations.models import Location
-# from neutron.utils import chunk
+# from kiyote.utils import chunk
 from partners.models import Campaign, Channel, PartnerContract, \
     PricingTierGroup, PricingTier
 from products.constants import education_constants

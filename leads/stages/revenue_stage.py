@@ -7,7 +7,7 @@ from leads.constants import TRANSACTION_STATUS_SUCCESS, \
     TRANSACTION_STATUS_SKIPPED, TRANSACTION_REVENUE
 from leads.stages.base_stage import StageInterface
 from leads.models import *
-from neutron.celery import app
+from kiyote.celery import app
 
 
 class RevenueStage(StageInterface):  # TODO we want to rename this stage

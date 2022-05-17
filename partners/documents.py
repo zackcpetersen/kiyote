@@ -1,7 +1,7 @@
 from django_elasticsearch_dsl import fields
 from django_elasticsearch_dsl.registries import registry
 from buyers.models import BuyerContract
-from neutron.elastic.document import Document
+from kiyote.elastic.document import Document
 from partners.models import Channel, PartnerContract
 
 

@@ -28,7 +28,7 @@ from leads.models import CapTransaction, DeliveryTransaction, Lead, Reason, Rege
 from leads.stages import *
 from locations.constants import SCOPE_POSTAL_CODE
 from locations.models import Location
-from neutron.test_utils import MockRequest
+from kiyote.test_utils import MockRequest
 from organizations.models import Organization
 from partners.models import Campaign, Channel, PartnerContract, PricingTier, PricingTierGroup
 from products.models.core_models import Brand, Product, ProductGroup

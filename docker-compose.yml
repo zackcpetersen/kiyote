@@ -27,9 +27,9 @@ services:
     volumes:
        - postgres-data:/var/lib/postgresql/data/
     environment:
-      - POSTGRES_USER=neutron
-      - POSTGRES_PASSWORD=neutron
-      - POSTGRES_DB=neutron
+      - POSTGRES_USER=kiyote
+      - POSTGRES_PASSWORD=kiyote
+      - POSTGRES_DB=kiyote
     networks:
       - backend
 

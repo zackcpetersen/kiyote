@@ -3,8 +3,8 @@
   "info" : {
     "description" : "Api Docs for search and submit. First, hit our search endpoint to see if there are any available offers for that lead. If so use the search id given back in the response, and an offer hash of an offer within the response. You may have to send custom questions if any are returned in the search response. Then in a post request to submit, send the search id, offer hash, and custom questions(if applicable).",
     "version" : "1.0.0-oas3",
-    "title" : "Neutron Interactive Search Education Docs",
-    "termsOfService" : "www.neutronterms.com",
+    "title" : "Kiyote Search Education Docs",
+    "termsOfService" : "www.kiyote.com/terms",
     "contact" : {
       "email" : "admin@neutroninteractive.com"
     },

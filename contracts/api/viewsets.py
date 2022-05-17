@@ -15,7 +15,7 @@ from contracts.forms import BulkUpdateSuppressionsForm, ContractRelationCapsForm
     CopyPartnerContractSuppressionForm, CopyIntegrationContractSuppressionForm, WatchedContractsForm
 from contracts.models import ContractRelation, Vertical, Tag
 from integrations.models import ApiIntegrationContract
-from neutron.views import ConstantsApiView
+from kiyote.views import ConstantsApiView
 from partners.models import PartnerContract
 
 

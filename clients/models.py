@@ -1,7 +1,7 @@
 from django.db import models
 
 from accounts.mixins import UserChangeLogMixin
-from neutron.mixins import TimestampMixin, DeletionProtectionMixin
+from kiyote.mixins import TimestampMixin, DeletionProtectionMixin
 
 
 class Client(TimestampMixin, DeletionProtectionMixin, UserChangeLogMixin, models.Model):

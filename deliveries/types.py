@@ -6,7 +6,7 @@ from deliveries import constants
 from buyers.preprocessors import *
 from buyers.response_parsers import *
 from integrations.response_parsers import *
-from neutron.controllers.email_controller import EmailController
+from kiyote.controllers.email_controller import EmailController
 
 
 class BaseDelivery:

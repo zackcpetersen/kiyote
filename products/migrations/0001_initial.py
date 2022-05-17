@@ -2,7 +2,7 @@
 
 from django.db import migrations, models
 import django.db.models.deletion
-import neutron.mixins
+import kiyote.mixins
 import products.models.core_models
 
 
@@ -28,7 +28,7 @@ class Migration(migrations.Migration):
             options={
                 'abstract': False,
             },
-            bases=(neutron.mixins.DeletionProtectionMixin, models.Model),
+            bases=(kiyote.mixins.DeletionProtectionMixin, models.Model),
         ),
         migrations.CreateModel(
             name='Product',
@@ -42,7 +42,7 @@ class Migration(migrations.Migration):
             options={
                 'abstract': False,
             },
-            bases=(neutron.mixins.DeletionProtectionMixin, models.Model),
+            bases=(kiyote.mixins.DeletionProtectionMixin, models.Model),
         ),
         migrations.CreateModel(
             name='ProductGroup',
@@ -57,7 +57,7 @@ class Migration(migrations.Migration):
             options={
                 'abstract': False,
             },
-            bases=(neutron.mixins.DeletionProtectionMixin, models.Model),
+            bases=(kiyote.mixins.DeletionProtectionMixin, models.Model),
         ),
         migrations.CreateModel(
             name='Campus',

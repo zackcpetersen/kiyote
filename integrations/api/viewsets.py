@@ -14,7 +14,7 @@ from integrations.forms import ApiIntegrationContractCapsForm, ApiIntegrationCon
     ApiIntegrationContractOrderForm
 from integrations import models as api_models
 from integrations.response_parsers import INTEGRATION_RESPONSE_PARSERS
-from neutron.views import ConstantsApiView
+from kiyote.views import ConstantsApiView
 
 
 class LeadHoopIntegrationViewSet(viewsets.ModelViewSet):

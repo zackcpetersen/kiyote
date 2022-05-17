@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from billing.integration_controllers.base_controller import BaseBillingIntegrationController, BillingIntegrationError
 from billing.integration_controllers.xero import constants as xero_constants
 from billing.integration_controllers.xero import serializers as xero_serializers
-from neutron.utils import base64_encode
+from kiyote.utils import base64_encode
 
 
 class XeroIntegrationController(BaseBillingIntegrationController):

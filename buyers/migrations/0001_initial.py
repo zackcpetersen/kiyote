@@ -5,7 +5,7 @@ import contracts.mixins
 from django.db import migrations, models
 import django.db.models.deletion
 import mptt.fields
-import neutron.mixins
+import kiyote.mixins
 
 
 class Migration(migrations.Migration):
@@ -43,7 +43,7 @@ class Migration(migrations.Migration):
             options={
                 'abstract': False,
             },
-            bases=(contracts.mixins.ContractDeliveriesMixin, buyers.mixins.ContractSuppressionMixin, buyers.mixins.SisterBrandMixin, neutron.mixins.DeletionProtectionMixin, contracts.mixins.InheritedFieldsMixin, contracts.mixins.InheritedInjectedFieldsMixin, models.Model),
+            bases=(contracts.mixins.ContractDeliveriesMixin, buyers.mixins.ContractSuppressionMixin, buyers.mixins.SisterBrandMixin, kiyote.mixins.DeletionProtectionMixin, contracts.mixins.InheritedFieldsMixin, contracts.mixins.InheritedInjectedFieldsMixin, models.Model),
         ),
         migrations.CreateModel(
             name='BuyerGroup',
@@ -56,7 +56,7 @@ class Migration(migrations.Migration):
             options={
                 'abstract': False,
             },
-            bases=(neutron.mixins.DeletionProtectionMixin, models.Model),
+            bases=(kiyote.mixins.DeletionProtectionMixin, models.Model),
         ),
         migrations.CreateModel(
             name='Offer',
@@ -69,7 +69,7 @@ class Migration(migrations.Migration):
             options={
                 'abstract': False,
             },
-            bases=(neutron.mixins.DeletionProtectionMixin, models.Model),
+            bases=(kiyote.mixins.DeletionProtectionMixin, models.Model),
         ),
         migrations.CreateModel(
             name='Portal',
@@ -119,6 +119,6 @@ class Migration(migrations.Migration):
             options={
                 'abstract': False,
             },
-            bases=(buyers.mixins.ContractSuppressionMixin, buyers.mixins.SisterBrandMixin, neutron.mixins.DeletionProtectionMixin, contracts.mixins.InheritedFieldsMixin, contracts.mixins.InheritedInjectedFieldsMixin, models.Model),
+            bases=(buyers.mixins.ContractSuppressionMixin, buyers.mixins.SisterBrandMixin, kiyote.mixins.DeletionProtectionMixin, contracts.mixins.InheritedFieldsMixin, contracts.mixins.InheritedInjectedFieldsMixin, models.Model),
         ),
     ]
