@@ -1,5 +1,5 @@
 """
-WSGI config for neutron project.
+WSGI config for kiyote project.
 
 It exposes the WSGI callable as a module-level variable named ``application``.
 
