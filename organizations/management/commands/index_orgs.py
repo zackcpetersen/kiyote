@@ -1,22 +1,18 @@
 import copy
 from django.core.management.base import BaseCommand, CommandError
 from django.conf import settings
-from django_elasticsearch_dsl.management.commands.search_index import Command as ElasticCommand
 from django_tenants.utils import get_tenant_model, tenant_context
 
 from django_elasticsearch_dsl.registries import registry
 
-from organizations.models import Domain, Organization
-
-from elasticsearch import Elasticsearch, exceptions
-
-es = Elasticsearch(settings.ELASTIC_SEARCH_URL)
+from elasticsearch import Elasticsearch
 
 
 class Command(BaseCommand):
     help = "Creates elastic indexes for each organization."
 
     def handle(self, *args, **kwargs):
+        es = Elasticsearch(settings.ELASTIC_SEARCH_URL)
         tenants = get_tenant_model().objects.all()
         tenant_indexes = [indice._name for indice in registry.get_indices()]
         es_indices = es.indices.get('*')
@@ -30,7 +26,6 @@ class Command(BaseCommand):
                     es.indices.delete(index=indice_name, ignore=[400, 404])
                 es.indices.create(index=indice_name)
                 print('Creating index {}'.format(indice_name))
-
 
             with tenant_context(tenant):
                 for document in copy.deepcopy(registry.get_documents()):
