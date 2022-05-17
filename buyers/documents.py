@@ -1,10 +1,11 @@
-from django_elasticsearch_dsl import Document, fields
+from django_elasticsearch_dsl import fields
 from django_elasticsearch_dsl.registries import registry
 import operator
 import itertools
 
 from elasticsearch_dsl import Q
 from buyers.models import BuyerContract, OfferContract
+from kiyote.elastic.document import Document
 from partners.models import Channel
 
 
@@ -109,7 +110,7 @@ class BuyerContractDocument(Document):
 
         descendants_to_remove = [contract.id for contract in contracts_to_remove]
         for remove_contract in contracts_to_remove:
-            if remove_contract.is_leaf_node():
+            if BuyerContractDocument(**remove_contract.to_dict()).is_leaf_node():
                 continue
             for tree_list in sorted_list:
                 # This is so we don't loop over contracts that are not in the same tree as the remove_contract
