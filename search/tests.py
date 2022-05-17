@@ -1,5 +1,6 @@
 import copy
 import datetime
+import pytz
 
 from organizations.management.commands.index_orgs import Command
 from django_tenants.test.cases import TenantTestCase
@@ -115,6 +116,8 @@ class SearchAPITest(TenantTestCase):
             offer_data={'product_id': self.product.id})
         self.offer = Offer.objects.get(name=self.offer_contract.name)
 
+        self.parent_search_endpoint = '/api/parent-searches/'
+
         # Create User
         self.user = User.objects.create_user(email='test_admin@gmail.com',
                                              first_name='admin',
@@ -220,6 +223,24 @@ class SearchAPITest(TenantTestCase):
         })
         self.assertEqual(len(offer_why_response.json()['internal_offers']), 1)
         self.assertEqual(len(offer_why_response.json()['internal_exceptions']['buyer_contract']), 1)
+        expected_serialized_offer = {'offer_contract': {'id': self.offer.id, 'name': self.offer.name},
+                                     'ancestor_data': [],
+                                     'client_data': {'id': self.client.id, 'name': self.client.name,
+                                                     'slug': self.client.slug}}
+        self.assertEqual(offer_why_response.json()['internal_offers'][0], expected_serialized_offer)
+        expected_serialized_exception = {'exceptions': [{'title': 'Channel Exception',
+                                                         'detail': 'Contract: {}, {} - Client: {} - Contract: {}, {} - Client: {}'.format(
+                                                             self.partner_contract.name, self.partner_contract.id,
+                                                             self.client.name,
+                                                             channel_invalid_contract.name, channel_invalid_contract.id,
+                                                             self.client.name)}],
+                                         'buyer_contract': {'id': channel_invalid_contract.id,
+                                                            'name': channel_invalid_contract.name},
+                                         'ancestor_data': [],
+                                         'client_data': {'id': self.client.id, 'name': self.client.name,
+                                                         'slug': self.client.slug}}
+        self.assertEqual(offer_why_response.json()['internal_exceptions']['buyer_contract'][0],
+                         expected_serialized_exception)
 
         # OfferWhy error testing
         offer_why_response = self.c.get(offer_why_endpoint, {'parent_search': '$'})
@@ -248,6 +269,34 @@ class SearchAPITest(TenantTestCase):
         response = self.c.get('/api/search/offer-why/', self.search_data)
         day_cap.delete()
         self.assertFalse(response.json().get('internal_offers'))
+
+    def test_parent_search_api(self):
+        # Tests the paginate and filtering of the parent search endpoint
+        secondary_campaign = Campaign.objects.create(
+            contract=self.partner_contract, name='second',
+            code='second')
+        parent_search_1 = search_models.ParentSearch.objects.create(
+            vertical=self.vertical,
+            search_params={'email': 'first@gmail.com'},
+            campaign=self.campaign)
+        parent_search_2 = search_models.ParentSearch.objects.create(
+            vertical=self.vertical,
+            search_params={'email': 'second@gmail.com'},
+            campaign=secondary_campaign)
+
+        query_data = {
+            'start_date': datetime.datetime.now(tz=pytz.UTC) - datetime.timedelta(minutes=20)
+        }
+
+        response = self.c.get(path=self.parent_search_endpoint, data=query_data).json()
+        self.assertEqual(response['count'], 2)
+        query_data.update({'email': 'first@gmail.com'})
+        response = self.c.get(path=self.parent_search_endpoint, data=query_data).json()
+        self.assertEqual(response['count'], 1)
+        self.assertEqual(response['results'][0]['search_params']['email'], parent_search_1.search_params['email'])
+        query_data.update({'id': parent_search_2.id})
+        response = self.c.get(path=self.parent_search_endpoint, data=query_data).json()
+        self.assertEqual(response['count'], 0)
 
 
 class SearchFilteringTests(TenantTestCase):
