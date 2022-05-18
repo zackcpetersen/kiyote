@@ -387,3 +387,7 @@ resource "aws_appautoscaling_policy" "api_scaling_policy" {
     }
   }
 }
+
+output "api_testing_lb_url" {
+  value = aws_lb.ecs_api_lb.dns_name
+}

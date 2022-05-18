@@ -25,3 +25,7 @@ output "flower_ecr_endpoint" {
   value = module.ecs.flower_ecr_endpoint
   description = "Endpoint to access Flower Container on ECR"
 }
+output "api_testing_lb_url" {
+  value = module.ecs.api_testing_lb_url
+  description = "Load balancer url to add as domain in docker images for testing"
+}

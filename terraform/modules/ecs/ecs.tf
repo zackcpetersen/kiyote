@@ -80,3 +80,6 @@ output "worker_ecr_endpoint" {
 output "flower_ecr_endpoint" {
   value = aws_ecr_repository.flower.repository_url
 }
+output "api_testing_lb_url" {
+  value = module.services.api_testing_lb_url
+}
