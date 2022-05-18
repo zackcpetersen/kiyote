@@ -25,7 +25,7 @@ class ApiIntegrationFormValidMixin:
         form = eval(self.apiintegration.integration_type.form)(data)
         if form.is_valid():
             return True, []
-        return False, [integration_exceptions.FormInvalidException(form.errors)]
+        return False, [integration_exceptions.FormInvalidException(self, form.errors)]
 
     def integration_custom_form_is_valid(self, data):
         form = self.form.generate_scrub_form(data)

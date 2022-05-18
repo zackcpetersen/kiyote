@@ -7,6 +7,7 @@ from forms.api.serializers import AdditionalFormContentSerializer, FormSerialize
 from forms.models import AdditionalFormContent, Field, Form, HiddenField
 from leads.forms import LeadDirectSubmissionForm
 from integrations.api.serializers import IntegrationSearchSerializer
+from integrations.models import ApiIntegrationContract
 from kiyote.utils import hash_obj
 from partners.models import PartnerContract
 from products.api import serializers as product_serializers
@@ -392,17 +393,20 @@ class ClientAncestorExceptionSerializer(BaseExceptionSerializer):
         if exception:
             if isinstance(exception[0].args[0], BuyerContract) or isinstance(exception[0].args[0], OfferContract):
                 ancestors = exception[0].args[0].get_ancestors()
-            else:
+            elif isinstance(exception[0].args[0], ApiIntegrationContract):
+                return []
+            elif isinstance(exception[0].args[1], PartnerContract):
                 ancestors = exception[0].args[1].get_ancestors()
+            else:
+                return None
             return BuyerIdNameSerializer(ancestors, many=True).data
-        return None
 
     def get_client_data(self, exception):
         if exception:
-            if isinstance(exception[0].args[0], BuyerContract) or isinstance(exception[0].args[0], OfferContract):
-                client = exception[0].args[0].client
-            else:
+            if isinstance(exception[0].args[1], PartnerContract):
                 client = exception[0].args[1].client
+            else:
+                client = exception[0].args[0].client
             return BuyerIdNameSlugSerializer(client).data
         return None
 
@@ -433,7 +437,7 @@ class ApiContractExceptionSerializer(ClientAncestorExceptionSerializer):
 
     def get_api_contract(self, exception):
         if exception:
-            api_contract = exception[0].args[1]
+            api_contract = exception[0].args[0]
             return BuyerIdNameSerializer(api_contract).data
         return None
 

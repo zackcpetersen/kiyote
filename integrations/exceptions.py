@@ -21,5 +21,6 @@ class DuplicateOrderException(APIException):
 class FormInvalidException(APIException):
     status_code = 409
 
-    def __init__(self, form_errors):
-        self.detail = form_errors
+    def __init__(self, contract, form_errors):
+        self.title = 'Form Exception'
+        self.detail = '{} - {}'.format(contract, form_errors)
