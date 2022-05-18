@@ -20,4 +20,4 @@ RUN pip install -r dev_reqs.txt
 COPY . .
 
 # run run_protonv2_dev.sh on container start
-ENTRYPOINT ["/usr/src/app/docker/dev/run_protonv2_dev.sh"]
+ENTRYPOINT ["/usr/src/app/docker/dev/run_kiyote_dev.sh"]

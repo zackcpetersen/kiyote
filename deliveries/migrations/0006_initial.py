@@ -2,7 +2,7 @@
 
 from django.db import migrations, models
 import django.db.models.deletion
-import neutron.mixins
+import kiyote.mixins
 
 
 class Migration(migrations.Migration):
@@ -26,7 +26,7 @@ class Migration(migrations.Migration):
                 ('test_target', models.CharField(blank=True, max_length=255, null=True)),
                 ('type', models.CharField(choices=[('HttpPostDelivery', 'HttpPostDelivery'), ('RawJsonHttpPostDelivery', 'RawJsonHttpPostDelivery'), ('EmailDelivery', 'EmailDelivery'), ('MockHttpPostDelivery', 'MockHttpPostDelivery')], max_length=255)),
             ],
-            bases=(neutron.mixins.DeletionProtectionMixin, models.Model),
+            bases=(kiyote.mixins.DeletionProtectionMixin, models.Model),
         ),
         migrations.CreateModel(
             name='IntegrationDelivery',

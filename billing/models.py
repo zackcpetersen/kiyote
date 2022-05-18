@@ -9,7 +9,7 @@ from django.contrib.contenttypes.models import ContentType
 from accounts.mixins import UserChangeLogMixin
 from billing import constants as billing_constants
 from billing.integration_controllers.xero import constants as xero_constants
-from neutron.mixins import TimestampMixin
+from kiyote.mixins import TimestampMixin
 from organizations.models import Domain
 from partners.constants import PATH_CHOICES
 

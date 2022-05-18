@@ -8,7 +8,7 @@ from django.dispatch import receiver
 
 from forms import constants as forms_constants
 from forms import exceptions as form_exceptions
-from neutron.mixins import DeletionProtectionMixin, TimestampMixin
+from kiyote.mixins import DeletionProtectionMixin, TimestampMixin
 
 
 @receiver(pre_save, sender='forms.OptionField')

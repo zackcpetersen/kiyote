@@ -36,17 +36,18 @@ class Command(BaseCommand):
 
     def __init__(self, *args, **kwargs):
         super(Command, self).__init__(*args, **kwargs)
+        self.bulk_leads_list = []
         self.start_date = datetime.datetime.now(
             tz=pytz.UTC) - datetime.timedelta(days=30)
         self.end_date = datetime.datetime.now(tz=pytz.UTC)
         seed(1)
 
     def handle(self, *args, **kwargs):
-        tenant = get_tenant_model().objects.get(schema_name='neutron')
+        tenant = get_tenant_model().objects.get(schema_name='kiyote')
         with tenant_context(tenant):
             if not Client.objects.exists():
                 User.objects.create_superuser(email='admin@neutroninteractive.com',
-                                              first_name='admin', last_name='neutron',
+                                              first_name='admin', last_name='kiyote',
                                               password='sw33tc4ndy')
                 self.create_verticals()
                 self.create_partner()
@@ -456,6 +457,7 @@ class Command(BaseCommand):
                                    self.offer_contract_descendant2,
                                    self.offer_contract_deep_descendant1]:
                 self.create_leads(campaign, offer_contract=offer_contract)
+        Lead.objects.bulk_create(self.bulk_leads_list)
 
     def create_leads(self, campaign, integration=None, offer_contract=None):
         first_names = ['Alexa', 'Kayden', 'Janiyah', 'Alden', 'Amara', 'Julianna', 'Teresa', 'Mark', 'Cason', 'Phoenix',
@@ -477,7 +479,8 @@ class Command(BaseCommand):
             payout = randint(10, 15)
             margin = revenue - payout
             address = str(randint(100, 9999)) + ' ' + choice(street_names)
-            lead = Lead.objects.create(
+            self.bulk_leads_list.append(Lead(
+                created_at=day,
                 revenue=revenue,
                 payout=payout,
                 margin=margin,
@@ -496,9 +499,7 @@ class Command(BaseCommand):
                 campaign=campaign,
                 api_contract=integration if integration else None,
                 offer=offer_contract.offer if offer_contract else None,
-                sold_at=day)
-            lead.created_at = day
-            lead.save()
+                sold_at=day))
 
     @staticmethod
     def date_range(start, end):

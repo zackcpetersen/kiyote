@@ -8,7 +8,7 @@ django-debug-toolbar = "*"
 coverage = "*"
 
 [packages]
-django = "*"
+django = "<4.0"
 django-mptt = "*"
 djangorestframework = "*"
 django-currentuser="*"

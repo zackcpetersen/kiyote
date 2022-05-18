@@ -7,7 +7,7 @@ from buyers.response_parsers import BUYER_RESPONSE_PARSERS
 from buyers.preprocessors import BUYER_PREPROCESSORS
 from deliveries import DELIVERY_METHODS
 from integrations.response_parsers import INTEGRATION_RESPONSE_PARSERS
-from neutron.mixins import DeletionProtectionMixin, TimestampMixin
+from kiyote.mixins import DeletionProtectionMixin, TimestampMixin
 
 
 @receiver(pre_save, sender='deliveries.IntegrationDelivery')

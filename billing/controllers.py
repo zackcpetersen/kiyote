@@ -8,8 +8,8 @@ from billing import models as billing_models
 from buyers.models import OfferContract
 from clients.models import Client
 from leads.models import Lead
-from neutron.controllers.aggregation_controller import BaseLeadFilterController
-from neutron.controllers.csv_controller import GenerateCSVController
+from kiyote.controllers.aggregation_controller import BaseLeadFilterController
+from kiyote.controllers.csv_controller import GenerateCSVController
 
 
 class BillingBaseController(BaseLeadFilterController):

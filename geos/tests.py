@@ -5,7 +5,7 @@ import time
 from datetime import datetime
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django_elasticsearch_dsl.management.commands.search_index import Command
+from organizations.management.commands.index_orgs import Command
 from django_tenants.test.cases import FastTenantTestCase
 from django_tenants.test.client import TenantClient
 # from elasticmock import elasticmock
@@ -20,7 +20,7 @@ from geos.elastic.elasticsearch_wrapper import ElasticSearchWrapper
 from geos.models import Geo
 from locations import constants as location_constants
 from locations.models import Location
-# from neutron.utils import chunk
+# from kiyote.utils import chunk
 from partners.models import Campaign, Channel, PartnerContract, \
     PricingTierGroup, PricingTier
 from products.constants import education_constants
@@ -219,10 +219,9 @@ class GeoVendabilityTests(FastTenantTestCase):
         }
 
         # ElasticSearch
-        es_command = Command()
-        es_command.handle(action='rebuild',
-                          models=['buyers.BuyerContract', 'partners.Channel', 'contracts.ContractRelation'],
-                          force=True, parallel=False, count=[], refresh=[])
+        if settings.USE_ELASTIC:
+            es_command = Command()
+            es_command.handle()
 
     def test_failed_geo_vendability(self):
         new_york_state = Location.objects.create(

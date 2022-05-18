@@ -2,6 +2,7 @@ import copy
 import json
 
 from django.conf import settings
+from django.db.models import Q
 from rest_framework import views, viewsets
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -10,13 +11,14 @@ from accounts.permissions import IsAdmin
 from buyers.models import BuyerContract, Offer
 from contracts import constants as contract_constants
 from integrations.models import ApiIntegrationContract
-from neutron.controllers.email_controller import EmailController
-from neutron.utils import dict_to_query_dict
+from kiyote.controllers.email_controller import EmailController
+from kiyote.utils import dict_to_query_dict
 from organizations.utils import is_tenant_paused
 from search.api import serializers as search_serializers
 from search.controllers.controllers import SearchController, TypeFormMappingController
-from search.forms import CompleteOfferContentForm, SearchForm
+from search.forms import CompleteOfferContentForm, SearchForm, ParentSearchGetForm
 from search.models import InternalSearch, ParentSearch
+from search.pagination import ParentSearchResultsSetPagination
 
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
 # from integrations.controllers.leadhoop.controller import LeadHoopController
@@ -62,6 +64,27 @@ class ParentSearchViewSet(viewsets.ReadOnlyModelViewSet):
 
     queryset = ParentSearch.objects.all()
     serializer_class = search_serializers.ParentSearchSerializer
+    pagination_class = ParentSearchResultsSetPagination
+
+    def list(self, request, *args, **kwargs):
+        form = ParentSearchGetForm(data=request.GET)
+        if form.is_valid():
+            data = form.cleaned_data
+            id_query = Q(id=data.get('id', {}).id) if data.get('id') else Q()
+            date_query = Q(created_at__range=(data.get('start_date'), data.get('end_date')))
+            campaign_query = Q(campaign=data.get('campaign')) if data.get('campaign') else Q()
+            email_query = Q(search_params__email=data.get('email')) if data.get('email') else Q()
+
+            queryset = ParentSearch.objects.filter(Q(id_query, date_query, campaign_query, email_query)).order_by('id')
+
+            page = self.paginate_queryset(queryset)
+            if page is not None:
+                serializer = self.get_serializer(page, many=True)
+                return self.get_paginated_response(serializer.data)
+
+            serializer = self.get_serializer(queryset, many=True)
+            return Response(serializer.data)
+        return Response(status=400, data=form.errors)
 
 
 class InternalSearchViewSet(viewsets.ReadOnlyModelViewSet):
@@ -110,11 +133,22 @@ class OfferWhyView(SerializeExceptions, SearchView):
                     internal_offers, internal_exceptions = controller.find_internal_offers(buyer_contracts,
                                                                                            exit_on_exception=False)
                     external_offers, external_exceptions = controller.find_api_offers()
-                response = {'internal_offers': internal_offers.values('id', 'name'),
-                            'internal_exceptions': self.serialize_exceptions(internal_exceptions),
-                            'external_offers': external_offers.values('id', 'name'),
-                            'external_exceptions': self.serialize_exceptions(external_exceptions)}
-                return Response(status=200, data=response)
+                else:
+                    internal_exceptions = {
+                        'partner_contract': internal_exceptions,
+                        'buyer_contract': [],
+                        'offer_contract': [],
+                        'product': []
+                    }
+                data = {
+                    'partner_contract': vertical_offer_why_form.cleaned_data.get('campaign').contract,
+                    'internal_offers': internal_offers,
+                    'internal_exceptions': internal_exceptions,
+                    'external_offers': external_offers,
+                    'external_exceptions': external_exceptions
+                }
+                serializer = search_serializers.OfferWhySerializer(data)
+                return Response(status=200, data=serializer.data)
             return Response(status=400, data=vertical_offer_why_form.errors)
         return Response(status=400, data=form.errors)
 

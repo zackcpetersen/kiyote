@@ -4,7 +4,7 @@ from django.db import models
 from PIL import Image as PILImage
 from tempfile import NamedTemporaryFile
 
-from neutron.mixins import DeletionProtectionMixin, TimestampMixin
+from kiyote.mixins import DeletionProtectionMixin, TimestampMixin
 from products.constants import product_constants
 
 

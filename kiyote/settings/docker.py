@@ -1,6 +1,6 @@
 from django.core.exceptions import ImproperlyConfigured
 
-from neutron.settings.base import *
+from kiyote.settings.base import *
 
 
 def get_env_variable(var_name):

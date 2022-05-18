@@ -2,7 +2,7 @@ from django.core.management.base import BaseCommand
 
 from buyers.models import BuyerContract, OfferContract
 from geos.elastic.elasticsearch_wrapper import ElasticSearchWrapper
-from neutron.utils import chunk
+from kiyote.utils import chunk
 
 
 class Command(BaseCommand):

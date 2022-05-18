@@ -12,7 +12,7 @@ from locations.api.serializers import InheritedLocationContractSerializer, \
     ValidInvalidWrongContractLocationsSerializer, \
     FoundNotFoundInvalidLocationsSerializer
 from locations.models import Location
-from neutron.controllers.csv_controller import GenerateCSVController
+from kiyote.controllers.csv_controller import GenerateCSVController
 
 
 class GeoView(views.APIView):
