@@ -1,9 +1,3 @@
-variable "profile" {
-  type        = string
-  description = "Profile linking to login creds for terraform to create AWS resources"
-  default     = "neutron_terraform"
-}
-
 variable "env" {
   type        = string
   description = "Environment currently working in"
