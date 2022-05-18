@@ -4,7 +4,7 @@ from rest_framework.exceptions import APIException
 class ApiIntegrationChannelRestrictedException(APIException):
     status_code = 409
 
-    def __init__(self, partner_contract, integration_contract):
+    def __init__(self, integration_contract, partner_contract):
         self.title = 'Partner Contract Channel Exception'
         self.detail = 'Partner Contract {} is not associated with a channel for {}'.format(
             partner_contract, integration_contract)
