@@ -31,7 +31,7 @@ variable "product_name" {
 variable "github_repo" {
   type        = string
   description = "Name of GitHub repository, used for ECS container definition ENV variables"
-  default     = "neutron"  # TODO update when kiyote rebrand happens
+  default     = "kiyote"
 }
 
 variable "db_instance_class" {

@@ -194,7 +194,7 @@ resource "aws_ecs_service" "ecs_flower" {
   tags = var.tags
 
   load_balancer {
-    target_group_arn = aws_lb_target_group.ecs_lb_api_target_group.arn
+    target_group_arn = aws_lb_target_group.ecs_lb_flower_target_group.arn
     container_name   = "${var.name}_flower"
     container_port   = 8888
   }
