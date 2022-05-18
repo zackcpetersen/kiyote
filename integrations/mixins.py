@@ -17,7 +17,7 @@ class ApiIntegrationContractChannelMixin(models.Model):
         if self.channels.filter(partnercontract=partner_contract).exists():
             return True, []
         return False, [integration_exceptions.ApiIntegrationChannelRestrictedException(
-            partner_contract, self)]
+            self, partner_contract)]
 
 
 class ApiIntegrationFormValidMixin:

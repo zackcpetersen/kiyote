@@ -403,10 +403,12 @@ class ClientAncestorExceptionSerializer(BaseExceptionSerializer):
 
     def get_client_data(self, exception):
         if exception:
-            if isinstance(exception[0].args[1], PartnerContract):
-                client = exception[0].args[1].client
-            else:
+            if isinstance(exception[0].args[0], BuyerContract)\
+                    or isinstance(exception[0].args[0], OfferContract)\
+                    or isinstance(exception[0].args[0], ApiIntegrationContract):
                 client = exception[0].args[0].client
+            else:
+                client = exception[0].args[1].client
             return BuyerIdNameSlugSerializer(client).data
         return None
 
