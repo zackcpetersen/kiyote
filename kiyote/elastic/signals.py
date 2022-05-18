@@ -6,6 +6,8 @@ cause things to index.
 
 from __future__ import absolute_import
 
+import logging
+
 from django_elasticsearch_dsl.signals import RealTimeSignalProcessor
 
 
@@ -18,10 +20,10 @@ class ElasticSignalProcessor(RealTimeSignalProcessor):
         try:
             super(ElasticSignalProcessor, self).handle_save(sender, instance, **kwargs)
         except Exception as e:
-            print('Elastic Save Error', e)
+            logging.error('Elastic Save Error', e)
 
     def handle_delete(self, sender, instance, **kwargs):
         try:
             super(ElasticSignalProcessor, self).handle_delete(sender, instance, **kwargs)
         except Exception as e:
-            print('Elastic Delete Error', e)
+            logging.error('Elastic Delete Error', e)
