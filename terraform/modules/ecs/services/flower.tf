@@ -275,3 +275,17 @@ resource "aws_lb_target_group" "ecs_lb_flower_target_group" {
     timeout             = 10
   }
 }
+
+# add listener for port 8888 on loadbalancer
+resource "aws_lb_listener" "port_8888" {
+  load_balancer_arn = aws_lb.ecs_flower_lb.arn
+  port              = "8888"
+  protocol          = "HTTP"
+
+  default_action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.ecs_lb_flower_target_group.arn
+  }
+
+  tags = var.tags
+}
