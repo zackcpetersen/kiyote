@@ -199,10 +199,7 @@ class InheritedFieldsMixin:
             inherited_fields = inherited_fields
         elif 'Offer' in class_name and self.form.fields.exists():
             inherited_fields |= self.form.fields.all()
-        return inherited_fields.order_by('order').select_related(
-            'textfield__base_field', 'optionfield__base_field',
-            'hiddenfield__base_field', 'booleanfield__base_field'
-        ).prefetch_related('optionfield__options', 'optionfield__options__base_option')
+        return inherited_fields.order_by('order').prefetch_related('optionfield__options', 'optionfield__options__base_option')
 
 
 class InheritedInjectedFieldsMixin:

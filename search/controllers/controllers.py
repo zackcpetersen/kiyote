@@ -172,7 +172,7 @@ class SearchController:
         active_integration_contracts = ApiIntegrationContract.objects.filter(
             status=contract_constants.STATUS_ACTIVE,
             apiintegration__isnull=False,
-            vertical=self.vertical_form.cleaned_data.get('vertical')).select_related('apiintegration')
+            vertical=self.vertical_form.cleaned_data.get('vertical')).select_related('apiintegration', 'form')
         vendable_integration_contract_pks = []
         vendability_exceptions = []
         for integration_contract in active_integration_contracts:
