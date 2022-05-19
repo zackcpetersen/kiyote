@@ -92,7 +92,7 @@ resource "aws_ecs_task_definition" "api" {
         },
         {
           "name" : "USE_ELASTIC",
-          "value" : "False"
+          "value" : "True"
         },
         {
           "name" : "DEFAULT_FILE_STORAGE",

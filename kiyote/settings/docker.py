@@ -84,6 +84,7 @@ if ENV in ['staging', 'production']:
             'use_ssl': True
         },
     }
+    ELASTIC_SEARCH_URL = [{'host': ELASTIC_SEARCH_URL, 'port': 443, 'use_ssl': True}]
 
 # Email Settings
 EMAIL_HOST = get_env_variable('EMAIL_HOST')
