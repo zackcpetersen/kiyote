@@ -205,7 +205,7 @@ class BuyerContractFormMixin(models.Model):
                     form_score += (option_field.weight * field_score)
 
             if form_score < self.inherited_minimum_score:
-                return False, [buyer_exceptions.FormScoreException(form_score, self.minimum_score)]
+                return False, [buyer_exceptions.FormScoreException(self, form_score)]
         return True, []
 
     def search_form_is_valid(self, data):
@@ -367,7 +367,7 @@ class BuyerContractChannelMixin(models.Model):
         if partner_contract.inherited_channel in self.inherited_channels:
             return True, []
         return False, [buyer_exceptions.BuyerChannelRestrictedException(
-            partner_contract, self)]
+            self, partner_contract)]
 
 
 class SisterBrandMixin:
