@@ -34,8 +34,12 @@ class ContractCapsMixin(models.Model):
         exceptions = []
 
         contract, class_name = self.get_contract_type()
-        ancestors = contract.get_ancestors(include_self=True).select_related('caps').prefetch_related(
-            'caps__monthcap_set', 'caps__daycap_set')
+        existing_relevant_cap_filter = (
+                Q(caps__monthcap__date__month=date.month, caps__monthcap__date__year=date.year) |
+                Q(caps__monthcap__date__month=date.month, caps__daycap__date__day=date.day,
+                  caps__daycap__date__year=date.year)
+        )
+        ancestors = contract.get_ancestors(include_self=True).filter(existing_relevant_cap_filter)
 
         if class_name == 'OfferContract' and self.caps:
             month_results, month_exceptions = self.month_cap_is_capped(date=date)
@@ -112,9 +116,9 @@ class ContractCapsMixin(models.Model):
                     campaign__contract__in=self.partner_contract.get_descendants(
                         include_self=True))
             elif self.integration_contract:
-                return Q(api_contract=self.integration_contract, 
-                    campaign__contract__in=self.partner_contract.get_descendants(
-                        include_self=True))
+                return Q(api_contract=self.integration_contract,
+                         campaign__contract__in=self.partner_contract.get_descendants(
+                             include_self=True))
 
     # count of all leads from a given month cap
     def month_cap_leads_count(self, month_cap):

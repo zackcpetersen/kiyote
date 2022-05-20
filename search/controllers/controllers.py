@@ -315,7 +315,7 @@ class SiftController:
         offer_contracts = OfferContract.objects.filter(geo_code_check, parent__in=buyer_ids)
 
         offer_contracts = self.caps_form_check(
-            offer_contracts.select_related('caps', 'form').prefetch_related('form__fields',
+            offer_contracts.select_related('caps', 'form', 'parent').prefetch_related('form__fields',
                                                                             'caps__daycap_set', 'caps__monthcap_set'))
 
         return offer_contracts
