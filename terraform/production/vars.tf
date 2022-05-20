@@ -55,7 +55,7 @@ variable "db_port" {
 variable "elasticache_node_type" {
   type        = string
   description = "Size of nodes to spin up - https://docs.aws.amazon.com/AmazonElastiCache/latest/red-ug/CacheNodes.SupportedTypes.html"
-  default     = "cache.t3.micro"
+  default     = "cache.t3.medium"
 }
 
 variable "elasticache_replication_nodes" {

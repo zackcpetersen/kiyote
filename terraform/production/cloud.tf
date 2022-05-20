@@ -3,7 +3,7 @@ terraform {
     organization = "kiyote"
 
     workspaces {
-      name = "staging"
+      name = "production"
     }
   }
 
