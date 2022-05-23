@@ -36,7 +36,7 @@ class ContractCapsMixin(models.Model):
         contract, class_name = self.get_contract_type()
         existing_relevant_cap_filter = (
                 Q(caps__monthcap__date__month=date.month, caps__monthcap__date__year=date.year) |
-                Q(caps__monthcap__date__month=date.month, caps__daycap__date__day=date.day,
+                Q(caps__daycap__date__month=date.month, caps__daycap__date__day=date.day,
                   caps__daycap__date__year=date.year)
         )
         ancestors = contract.get_ancestors(include_self=True).filter(existing_relevant_cap_filter)
