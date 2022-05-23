@@ -1,4 +1,4 @@
-name: STAGING - Test ProtonV2, Build & Push Images to ECR, Deploy To ECS
+name: STAGING - Test Kiyote, Build & Push Images to ECR, Deploy To ECS
 
 on:
   push:
@@ -18,7 +18,7 @@ on:
 
 jobs:
   test:
-    name: Test ProtonV2
+    name: Test Kiyote
     runs-on: ubuntu-latest
 
     services:
@@ -92,6 +92,8 @@ jobs:
         run: |
           python manage.py test -v 2
 
+  # TODO copy everything below into production.yml and update secrets to have staging/production
+  #  will have to push to separate repos/task definitions for staging/prod
   deploy:
     name: Build Images to ECR & Deploy to ECS
     runs-on: ubuntu-latest
@@ -160,6 +162,7 @@ jobs:
           docker push ${{ secrets.FLOWER_IMAGE_REPO }} -a
           echo "::set-output name=image::${{ secrets.FLOWER_IMAGE_REPO }}:$IMAGE_SHA"
 
+      # TODO how to push to task definition managed in Terraform? no longer a JSON file
       - name: STAGING/WEB - Fill New Image ID for Task Definition
         id: task-def-web
         uses: aws-actions/amazon-ecs-render-task-definition@v1
