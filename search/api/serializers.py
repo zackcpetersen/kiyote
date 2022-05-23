@@ -485,11 +485,15 @@ class InternalExceptionSerializer(serializers.Serializer):
 
 class InternalOfferSerializer(serializers.Serializer):
     offer_contract = serializers.SerializerMethodField()
+    buyer_contract = serializers.SerializerMethodField()
     ancestor_data = serializers.SerializerMethodField()
     client_data = serializers.SerializerMethodField()
 
     def get_offer_contract(self, offer):
         return BuyerIdNameSerializer(offer.contract).data
+
+    def get_buyer_contract(self, offer):
+        return BuyerIdNameSerializer(offer.contract.parent).data
 
     def get_ancestor_data(self, offer):
         return BuyerIdNameSerializer(offer.contract.get_ancestors(), many=True).data
