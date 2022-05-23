@@ -215,7 +215,7 @@ class BuyerContractFormMixin(models.Model):
         return self.form_is_valid(data, 'generate_scrub_form')
 
     def form_is_valid(self, data, form_type):
-        for ancestor in self.get_ancestors(include_self=True):
+        for ancestor in self.get_ancestors(include_self=True).select_related('form'):
             form = eval("ancestor.form." + form_type)(data)
             if not form.is_valid():
                 return False, [buyer_exceptions.ContractFormException(
