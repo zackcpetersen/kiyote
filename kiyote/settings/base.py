@@ -302,6 +302,9 @@ CELERY_RESULT_BACKEND = 'redis://localhost:6379'
 
 # Elasticsearch
 USE_ELASTIC = False
+ELASTICSEARCH_DSL_AUTOSYNC = USE_ELASTIC
+
+ELASTICSEARCH_DSL_SIGNAL_PROCESSOR = 'kiyote.elastic.signals.ElasticSignalProcessor'
 ELASTIC_SEARCH_URL = 'http://localhost:9200/'
 ELASTICSEARCH_DSL = {
     'default': {

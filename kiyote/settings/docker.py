@@ -68,6 +68,7 @@ CELERY_TASK_ALWAYS_EAGER = eval(get_env_variable('CELERY_TASK_ALWAYS_EAGER'))
 
 # Elasticsearch
 USE_ELASTIC = eval(get_env_variable('USE_ELASTIC'))
+ELASTICSEARCH_DSL_AUTOSYNC = USE_ELASTIC
 ELASTIC_SEARCH_URL = get_env_variable('ELASTIC_SEARCH_URL')
 ELASTICSEARCH_DSL = {
     'default': {
