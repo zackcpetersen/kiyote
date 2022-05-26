@@ -37,6 +37,56 @@ jobs:
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v1
 
+      # TODO uncomment this
+#      - name: WEB - Build, Tag, and Push Image to Amazon ECR
+#        id: build-image-web
+#        env:
+#          LATEST_TAG: latest
+#          IMAGE_SHA: ${{ github.sha }}
+#        run: |
+#          docker build . -f ./docker/prod/Dockerfile \
+#            --tag ${{ secrets.PRODUCTION_WEB_IMAGE_REPO }}:$LATEST_TAG \
+#            --tag ${{ secrets.PRODUCTION_WEB_IMAGE_REPO }}:$IMAGE_SHA
+#          docker push ${{ secrets.PRODUCTION_WEB_IMAGE_REPO }} -a
+#          echo "::set-output name=image::${{ secrets.PRODUCTION_WEB_IMAGE_REPO }}:$IMAGE_SHA"
+#
+#      - name: NGINX - Build, Tag, and Push Image to Amazon ECR
+#        id: build-image-nginx
+#        env:
+#          LATEST_TAG: latest
+#          IMAGE_SHA: ${{ github.sha }}
+#        run: |
+#          docker build . -f ./docker/prod/Dockerfile \
+#            --tag ${{ secrets.PRODUCTION_NGINX_IMAGE_REPO }}:$LATEST_TAG \
+#            --tag ${{ secrets.PRODUCTION_NGINX_IMAGE_REPO }}:$IMAGE_SHA
+#          docker push ${{ secrets.PRODUCTION_NGINX_IMAGE_REPO }} -a
+#          echo "::set-output name=image::${{ secrets.PRODUCTION_NGINX_IMAGE_REPO }}:$IMAGE_SHA"
+#
+#      - name: WORKER - Build, Tag, and Push Image to Amazon ECR
+#        id: build-image-worker
+#        env:
+#          LATEST_TAG: latest
+#          IMAGE_SHA: ${{ github.sha }}
+#        run: |
+#          docker build . -f ./docker/prod/worker/Dockerfile \
+#            --tag ${{ secrets.PRODUCTION_WORKER_IMAGE_REPO }}:$LATEST_TAG \
+#            --tag ${{ secrets.PRODUCTION_WORKER_IMAGE_REPO }}:$IMAGE_SHA
+#          docker push ${{ secrets.PRODUCTION_WORKER_IMAGE_REPO }} -a
+#          echo "::set-output name=image::${{ secrets.PRODUCTION_WORKER_IMAGE_REPO }}:$IMAGE_SHA"
+#
+#      - name: FLOWER - Build, Tag, and Push Image to Amazon ECR
+#        id: build-image-flower
+#        env:
+#          LATEST_TAG: latest
+#          IMAGE_SHA: ${{ github.sha }}
+#        run: |
+#          docker build . -f ./docker/prod/flower/Dockerfile \
+#            --tag ${{ secrets.PRODUCTION_FLOWER_IMAGE_REPO }}:$LATEST_TAG \
+#            --tag ${{ secrets.PRODUCTION_FLOWER_IMAGE_REPO }}:$IMAGE_SHA
+#          docker push ${{ secrets.PRODUCTION_FLOWER_IMAGE_REPO }} -a
+#          echo "::set-output name=image::${{ secrets.PRODUCTION_FLOWER_IMAGE_REPO }}:$IMAGE_SHA"
+
+      # TODO remove this
       - name: PRODUCTION/WEB - Fill New Image ID for Task Definition
         id: task-def-web
         uses: aws-actions/amazon-ecs-render-task-definition@v1
@@ -89,3 +139,20 @@ jobs:
           task-definition: ${{ steps.task-def-flower.outputs.task-definition }}
           service: protonv2_flower
           cluster: production-neutron
+
+      # TODO replace with this
+#      - name: Setup Terraform
+#        uses: hashicorp/setup-terraform@v1
+#        with:
+#          cli_config_credentials_token: ${{ secrets.TF_PRODUCTION_API_TOKEN }}
+#      - name: Terraform Format
+#        id: fmt
+#        run: terraform fmt -check
+#      - name: Terraform Init
+#        id: init
+#        run: terraform init
+#      - name: Terraform Plan
+#        id: plan
+#        run: terraform plan -no-color
+#      - name: Terraform Apply
+#        run: terraform apply -auto-approve

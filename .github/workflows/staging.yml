@@ -95,7 +95,7 @@ jobs:
   # TODO copy everything below into production.yml and update secrets to have staging/production
   #  will have to push to separate repos/task definitions for staging/prod
   deploy:
-    name: Build Images to ECR & Deploy to ECS
+    name: Build Images to ECR & Deploy to ECS on staging environment
     runs-on: ubuntu-latest
     needs: test
 
@@ -114,6 +114,7 @@ jobs:
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v1
 
+      # TODO change all of these to {{ secrets.STAGING_{}_IMAGE_REPO }}
       - name: WEB - Build, Tag, and Push Image to Amazon ECR
         id: build-image-web
         env:
@@ -121,10 +122,10 @@ jobs:
           IMAGE_SHA: ${{ github.sha }}
         run: |
           docker build . -f ./docker/prod/Dockerfile \
-            --tag ${{ secrets.WEB_IMAGE_REPO }}:$LATEST_TAG \
-            --tag ${{ secrets.WEB_IMAGE_REPO }}:$IMAGE_SHA
-          docker push ${{ secrets.WEB_IMAGE_REPO }} -a
-          echo "::set-output name=image::${{ secrets.WEB_IMAGE_REPO }}:$IMAGE_SHA"
+            --tag ${{ secrets.PRODUCTION_WEB_IMAGE_REPO }}:$LATEST_TAG \
+            --tag ${{ secrets.PRODUCTION_WEB_IMAGE_REPO }}:$IMAGE_SHA
+          docker push ${{ secrets.PRODUCTION_WEB_IMAGE_REPO }} -a
+          echo "::set-output name=image::${{ secrets.PRODUCTION_WEB_IMAGE_REPO }}:$IMAGE_SHA"
 
       - name: NGINX - Build, Tag, and Push Image to Amazon ECR
         id: build-image-nginx
@@ -133,10 +134,10 @@ jobs:
           IMAGE_SHA: ${{ github.sha }}
         run: |
           docker build . -f ./docker/prod/Dockerfile \
-            --tag ${{ secrets.NGINX_IMAGE_REPO }}:$LATEST_TAG \
-            --tag ${{ secrets.NGINX_IMAGE_REPO }}:$IMAGE_SHA
-          docker push ${{ secrets.NGINX_IMAGE_REPO }} -a
-          echo "::set-output name=image::${{ secrets.NGINX_IMAGE_REPO }}:$IMAGE_SHA"
+            --tag ${{ secrets.PRODUCTION_NGINX_IMAGE_REPO }}:$LATEST_TAG \
+            --tag ${{ secrets.PRODUCTION_NGINX_IMAGE_REPO }}:$IMAGE_SHA
+          docker push ${{ secrets.PRODUCTION_NGINX_IMAGE_REPO }} -a
+          echo "::set-output name=image::${{ secrets.PRODUCTION_NGINX_IMAGE_REPO }}:$IMAGE_SHA"
 
       - name: WORKER - Build, Tag, and Push Image to Amazon ECR
         id: build-image-worker
@@ -145,10 +146,10 @@ jobs:
           IMAGE_SHA: ${{ github.sha }}
         run: |
           docker build . -f ./docker/prod/worker/Dockerfile \
-            --tag ${{ secrets.WORKER_IMAGE_REPO }}:$LATEST_TAG \
-            --tag ${{ secrets.WORKER_IMAGE_REPO }}:$IMAGE_SHA
-          docker push ${{ secrets.WORKER_IMAGE_REPO }} -a
-          echo "::set-output name=image::${{ secrets.WORKER_IMAGE_REPO }}:$IMAGE_SHA"
+            --tag ${{ secrets.PRODUCTION_WORKER_IMAGE_REPO }}:$LATEST_TAG \
+            --tag ${{ secrets.PRODUCTION_WORKER_IMAGE_REPO }}:$IMAGE_SHA
+          docker push ${{ secrets.PRODUCTION_WORKER_IMAGE_REPO }} -a
+          echo "::set-output name=image::${{ secrets.PRODUCTION_WORKER_IMAGE_REPO }}:$IMAGE_SHA"
 
       - name: FLOWER - Build, Tag, and Push Image to Amazon ECR
         id: build-image-flower
@@ -157,10 +158,10 @@ jobs:
           IMAGE_SHA: ${{ github.sha }}
         run: |
           docker build . -f ./docker/prod/flower/Dockerfile \
-            --tag ${{ secrets.FLOWER_IMAGE_REPO }}:$LATEST_TAG \
-            --tag ${{ secrets.FLOWER_IMAGE_REPO }}:$IMAGE_SHA
-          docker push ${{ secrets.FLOWER_IMAGE_REPO }} -a
-          echo "::set-output name=image::${{ secrets.FLOWER_IMAGE_REPO }}:$IMAGE_SHA"
+            --tag ${{ secrets.PRODUCTION_FLOWER_IMAGE_REPO }}:$LATEST_TAG \
+            --tag ${{ secrets.PRODUCTION_FLOWER_IMAGE_REPO }}:$IMAGE_SHA
+          docker push ${{ secrets.PRODUCTION_FLOWER_IMAGE_REPO }} -a
+          echo "::set-output name=image::${{ secrets.PRODUCTION_FLOWER_IMAGE_REPO }}:$IMAGE_SHA"
 
       # TODO how to push to task definition managed in Terraform? no longer a JSON file
       - name: STAGING/WEB - Fill New Image ID for Task Definition
@@ -218,3 +219,20 @@ jobs:
           service: protonv2_flower_staging
           cluster: staging-neutron
           wait-for-service-stability: true
+
+      # TODO replace with this - https://faun.pub/ci-cd-for-cloud-run-with-terraform-4b656eafa645
+#      - name: Setup Terraform
+#        uses: hashicorp/setup-terraform@v1
+#        with:
+#          cli_config_credentials_token: ${{ secrets.TF_STAGING_API_TOKEN }}
+#      - name: Terraform Format
+#        id: fmt
+#        run: terraform fmt -check
+#      - name: Terraform Init
+#        id: init
+#        run: terraform init
+#      - name: Terraform Plan
+#        id: plan
+#        run: terraform plan -no-color
+#      - name: Terraform Apply
+#        run: terraform apply -auto-approve
