@@ -1,3 +1,12 @@
+data "aws_ecr_image" "flower" {
+  repository_name = var.ecr_flower_repo_name
+  image_tag = var.latest_tag
+}
+
+data "aws_ecr_repository" "flower" {
+  name = var.ecr_flower_repo_name
+}
+
 # create task definition
 # TODOS
 #  - update DEBUG to False
@@ -160,7 +169,7 @@ resource "aws_ecs_task_definition" "flower" {
       ],
       "memoryReservation" : 1792,
       "volumesFrom" : [],
-      "image" : "${var.ecr_flower_url}:latest",
+      "image": "${data.aws_ecr_repository.flower.repository_url}:${var.latest_tag}@${data.aws_ecr_image.flower.image_digest}"
       "healthCheck" : {
         "retries" : 3,
         "command" : [
@@ -191,6 +200,7 @@ resource "aws_ecs_service" "ecs_flower" {
   depends_on      = [var.ecs_task_execution_role]
   launch_type     = "FARGATE"
   # wait_for_steady_state = true  # TODO
+  force_new_deployment = true
   tags = var.tags
 
   load_balancer {

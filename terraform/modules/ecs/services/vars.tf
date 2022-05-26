@@ -44,19 +44,23 @@ variable "private_subnets" {
   type = list(string)
 }
 
-variable "ecr_web_url" {
+variable "ecr_web_repo_name" {
   type = string
 }
 
-variable "ecr_nginx_url" {
+variable "ecr_nginx_repo_name" {
   type = string
 }
 
-variable "ecr_worker_url" {
+variable "ecr_worker_repo_name" {
   type = string
 }
 
-variable "ecr_flower_url" {
+variable "ecr_flower_repo_name" {
+  type = string
+}
+
+variable "latest_tag" {
   type = string
 }
 

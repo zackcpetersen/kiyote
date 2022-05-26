@@ -4,6 +4,24 @@ locals {
   ports                = [80, 443]
 }
 
+data "aws_ecr_image" "web" {
+  repository_name = var.ecr_web_repo_name
+  image_tag = var.latest_tag
+}
+
+data "aws_ecr_image" "nginx" {
+  repository_name = var.ecr_nginx_repo_name
+  image_tag = var.latest_tag
+}
+
+data "aws_ecr_repository" "web" {
+  name = var.ecr_web_repo_name
+}
+
+data "aws_ecr_repository" "nginx" {
+  name = var.ecr_nginx_repo_name
+}
+
 # Configure logging for service
 resource "aws_cloudwatch_log_group" "ecs_logs" {
   name              = "${var.name}_${var.env}"
@@ -172,7 +190,7 @@ resource "aws_ecs_task_definition" "api" {
       ],
       "memoryReservation" : 1792,
       "volumesFrom" : [],
-      "image" : "${var.ecr_web_url}:latest",
+      "image" : "${data.aws_ecr_repository.web.repository_url}:${var.latest_tag}@${data.aws_ecr_image.web.image_digest}",
       "healthCheck" : {
         "retries" : 3,
         "command" : [
@@ -214,7 +232,7 @@ resource "aws_ecs_task_definition" "api" {
       "mountPoints" : [],
       "memoryReservation" : 256,
       "volumesFrom" : [],
-      "image" : "${var.ecr_nginx_url}:latest",
+      "image" : "${data.aws_ecr_repository.nginx.repository_url}:${var.latest_tag}@${data.aws_ecr_image.nginx.image_digest}",
       "dependsOn" : [
         {
           "containerName" : local.web_container_name,
@@ -238,6 +256,7 @@ resource "aws_ecs_service" "ecs_api" {
   depends_on      = [var.ecs_task_execution_role, aws_lb_target_group.ecs_lb_api_target_group]
   launch_type     = "FARGATE"
   # wait_for_steady_state = true  # TODO
+  force_new_deployment = true
   tags = var.tags
 
   load_balancer {

@@ -44,10 +44,11 @@ module "services" {
   public_subnets                    = var.public_subnets
   private_subnets                   = var.private_subnets
   tags                              = var.tags
-  ecr_web_url                       = aws_ecr_repository.web.repository_url
-  ecr_nginx_url                     = aws_ecr_repository.nginx.repository_url
-  ecr_worker_url                    = aws_ecr_repository.worker.repository_url
-  ecr_flower_url                    = aws_ecr_repository.flower.repository_url
+  ecr_web_repo_name                 = aws_ecr_repository.web.name
+  ecr_nginx_repo_name               = aws_ecr_repository.nginx.name
+  ecr_worker_repo_name              = aws_ecr_repository.worker.name
+  ecr_flower_repo_name              = aws_ecr_repository.flower.name
+  latest_tag                        = "latest"
   ecs_django_static_s3_access_creds = var.ecs_django_static_s3_access_creds
   s3_static_bucket_name             = var.s3_static_bucket_name
   db_name                           = var.db_name
