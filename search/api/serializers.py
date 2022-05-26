@@ -1,12 +1,15 @@
 from rest_framework import serializers
 
-from buyers.models import Offer
+from buyers.models import Offer, BuyerContract, OfferContract
+from buyers.api.serializers import BuyerIdNameSerializer, BuyerIdNameSlugSerializer
 from forms.api.serializers import AdditionalFormContentSerializer, FormSerializer, \
     FieldRelatedField, HiddenFieldSerializer
 from forms.models import AdditionalFormContent, Field, Form, HiddenField
 from leads.forms import LeadDirectSubmissionForm
 from integrations.api.serializers import IntegrationSearchSerializer
+from integrations.models import ApiIntegrationContract
 from kiyote.utils import hash_obj
+from partners.models import PartnerContract
 from products.api import serializers as product_serializers
 from products.models import core_models
 from products.models import education_models
@@ -370,3 +373,166 @@ class ParentSearchSerializer(serializers.ModelSerializer):
         model = ParentSearch
         fields = ['id', 'created_at', 'vertical', 'campaign', 'search_params',
                   'internal_searches', 'integration_searches']
+
+
+class BaseExceptionSerializer(serializers.Serializer):
+    exceptions = serializers.SerializerMethodField()
+
+    def get_exceptions(self, exceptions):
+        return [{
+            'title': exception.title if hasattr(exception, 'title') else None,
+            'detail': exception.detail if hasattr(exception, 'detail') else None
+        } for exception in exceptions]
+
+
+class ClientAncestorExceptionSerializer(BaseExceptionSerializer):
+    ancestor_data = serializers.SerializerMethodField()
+    client_data = serializers.SerializerMethodField()
+
+    def get_ancestor_data(self, exception):
+        if exception:
+            if isinstance(exception[0].args[0], BuyerContract) or isinstance(exception[0].args[0], OfferContract):
+                ancestors = exception[0].args[0].get_ancestors()
+            elif isinstance(exception[0].args[0], ApiIntegrationContract):
+                return []
+            elif isinstance(exception[0].args[1], PartnerContract):
+                ancestors = exception[0].args[1].get_ancestors()
+            else:
+                return None
+            return BuyerIdNameSerializer(ancestors, many=True).data
+
+    def get_client_data(self, exception):
+        if exception:
+            if isinstance(exception[0].args[0], BuyerContract)\
+                    or isinstance(exception[0].args[0], OfferContract)\
+                    or isinstance(exception[0].args[0], ApiIntegrationContract):
+                client = exception[0].args[0].client
+            else:
+                client = exception[0].args[1].client
+            return BuyerIdNameSlugSerializer(client).data
+        return None
+
+
+class BuyerContractExceptionSerializer(ClientAncestorExceptionSerializer):
+    buyer_contract = serializers.SerializerMethodField()
+
+    def get_buyer_contract(self, exception):
+        if exception:
+            buyer_contract = exception[0].args[0] if isinstance(exception[0].args[0], BuyerContract) else \
+                exception[0].args[1]
+            return BuyerIdNameSerializer(buyer_contract).data
+        return None
+
+
+class OfferContractExceptionSerializer(ClientAncestorExceptionSerializer):
+    offer_contract = serializers.SerializerMethodField()
+
+    def get_offer_contract(self, exception):
+        if exception:
+            offer_contract = exception[0].args[0]
+            return BuyerIdNameSerializer(offer_contract).data
+        return None
+
+
+class ApiContractExceptionSerializer(ClientAncestorExceptionSerializer):
+    api_contract = serializers.SerializerMethodField()
+
+    def get_api_contract(self, exception):
+        if exception:
+            api_contract = exception[0].args[0]
+            return BuyerIdNameSerializer(api_contract).data
+        return None
+
+
+class ProductExceptionSerializer(BaseExceptionSerializer):
+    product = serializers.SerializerMethodField()
+    product_group = serializers.SerializerMethodField()
+    brand = serializers.SerializerMethodField()
+
+    def get_product(self, exception):
+        if exception:
+            product = exception[0].args[0]
+            return BuyerIdNameSerializer(product).data
+        return None
+
+    def get_product_group(self, exception):
+        if exception:
+            product_group = exception[0].args[0].product_group
+            return BuyerIdNameSerializer(product_group).data
+        return None
+
+    def get_brand(self, exception):
+        if exception:
+            brand = exception[0].args[0].product_group.brand
+            return BuyerIdNameSerializer(brand).data
+        return None
+
+
+class InternalExceptionSerializer(serializers.Serializer):
+    partner_contract = serializers.SerializerMethodField()
+    buyer_contract = BuyerContractExceptionSerializer(many=True)
+    offer_contract = OfferContractExceptionSerializer(many=True)
+    product = ProductExceptionSerializer(many=True)
+
+    def get_partner_contract(self, exceptions):
+        if exceptions.get('partner_contract'):
+            return [{
+                'title': exception.title if hasattr(exception, 'title') else None,
+                'detail': exception.detail if hasattr(exception, 'detail') else None
+            } for exception in exceptions.get('partner_contract')]
+        return []
+
+
+class InternalOfferSerializer(serializers.Serializer):
+    offer_contract = serializers.SerializerMethodField()
+    buyer_contract = serializers.SerializerMethodField()
+    ancestor_data = serializers.SerializerMethodField()
+    client_data = serializers.SerializerMethodField()
+
+    def get_offer_contract(self, offer):
+        return BuyerIdNameSerializer(offer.contract).data
+
+    def get_buyer_contract(self, offer):
+        return BuyerIdNameSerializer(offer.contract.parent).data
+
+    def get_ancestor_data(self, offer):
+        return BuyerIdNameSerializer(offer.contract.get_ancestors(), many=True).data
+
+    def get_client_data(self, offer):
+        return BuyerIdNameSlugSerializer(offer.contract.client).data
+
+
+class ExternalOfferSerializer(serializers.Serializer):
+    api_contract = serializers.SerializerMethodField()
+    ancestor_data = serializers.SerializerMethodField()
+    client_data = serializers.SerializerMethodField()
+
+    def get_api_contract(self, api_contract):
+        return BuyerIdNameSerializer(api_contract).data
+
+    def get_ancestor_data(self, api_contract):
+        return BuyerIdNameSerializer(api_contract.get_ancestors(), many=True).data
+
+    def get_client_data(self, api_contract):
+        return BuyerIdNameSlugSerializer(api_contract.client).data
+
+
+class PartnerContractSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    partner_ancestor_data = serializers.SerializerMethodField()
+    partner_client_data = serializers.SerializerMethodField()
+
+    def get_partner_ancestor_data(self, partner_contract):
+        return BuyerIdNameSerializer(partner_contract.get_ancestors(), many=True).data
+
+    def get_partner_client_data(self, partner_contract):
+        return BuyerIdNameSlugSerializer(partner_contract.client).data
+
+
+class OfferWhySerializer(serializers.Serializer):
+    partner_contract = PartnerContractSerializer()
+    internal_offers = InternalOfferSerializer(many=True)
+    internal_exceptions = InternalExceptionSerializer()
+    external_offers = ExternalOfferSerializer(many=True)
+    external_exceptions = ApiContractExceptionSerializer(many=True)

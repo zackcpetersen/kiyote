@@ -5,6 +5,7 @@ class ContractIsSuppressedException(APIException):
     status_code = 409
 
     def __init__(self, contract, partner_contract):
+        self.title = 'Suppressed Exception'
         self.detail = '{} - {}'.format(contract, partner_contract)
 
 
@@ -12,6 +13,7 @@ class ContractFormException(APIException):
     status_code = 409
 
     def __init__(self, contract, form_errors):
+        self.title = 'Form Exception'
         self.detail = '{} - {}'.format(contract, form_errors)
 
 
@@ -25,6 +27,7 @@ class ContractGeoNotAllowedException(APIException):
 
 class ContractIsSisterBrand(Exception):
     def __init__(self, contract):
+        self.title = 'Sister Brand Exception'
         self.contract = contract
 
     def __str__(self):
@@ -34,6 +37,7 @@ class ContractIsSisterBrand(Exception):
 
 class ContractIsBelowMinimumRpl(Exception):
     def __init__(self, contract):
+        self.title = 'Below Minimum Rpl Exception'
         self.contract = contract
 
     def __str__(self):
@@ -45,6 +49,7 @@ class BuyerGroupDuplicateLeadException(APIException):
     status_code = 409
 
     def __init__(self, buyer_group, buyer_contract, email, matching_leads):
+        self.title = 'Buyer Group Duplicate Lead Exception'
         self.detail = 'Lead \'{}\' already exists in Buyer Group {}. Buyer Contract: {}. ' \
                       'All Matching Leads: {}'.format(email,
                                                       buyer_group,
@@ -55,7 +60,8 @@ class BuyerGroupDuplicateLeadException(APIException):
 class BuyerChannelRestrictedException(APIException):
     status_code = 409
 
-    def __init__(self, partner_contract, buyer_contract):
+    def __init__(self, buyer_contract, partner_contract):
+        self.title = 'Channel Exception'
         self.detail = '{} - {}'.format(partner_contract, buyer_contract)
 
 
@@ -78,27 +84,29 @@ class OfferDataRequiredException(APIException):
     status_code = 409
 
     def __init__(self, offer_contract):
-        self.detail = '{} must have a product_id integer in the offer_data!'.format(offer_contract.name)
+        self.detail = '{} must have a product_id integer in the offer_data.'.format(offer_contract.name)
 
 
 class ValidProductRequiredException(APIException):
     status_code = 409
 
     def __init__(self, product_id):
-        self.detail = '{} is not a valid product'.format(product_id)
+        self.detail = '{} is not a valid product.'.format(product_id)
+
 
 class AncestorInheritGeosException(APIException):
     status_code = 409
 
     def __init__(self):
-        self.detail = 'Cannot set inherit_geos to True if an ancestor has inherit_geos False'
+        self.detail = 'Cannot set inherit_geos to True if an ancestor has inherit_geos False.'
 
 
 class FormScoreException(APIException):
     status_code = 409
 
-    def __init__(self, form_score, minimum_score):
-        self.detail = 'Score: {} is less than required minimum score: {}'.format(form_score, minimum_score)
+    def __init__(self, offer_contract, form_score):
+        self.title = 'Form Score Exception'
+        self.detail = 'Score: {} is less than required minimum score: {}.'.format(form_score, offer_contract.minimum_score)
 
 
 class MinimumScoreException(APIException):

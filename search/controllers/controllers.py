@@ -1,5 +1,6 @@
 import copy
 import datetime
+import logging
 import pytz
 
 from django.conf import settings
@@ -40,12 +41,17 @@ class SearchController:
             partner_contract=self.vertical_form.cleaned_data.get('campaign').contract)
         if partner_vendable:
             if self.use_elastic:
-                elastic_controller = ElasticSearchController(self.vertical_form, SiftController)
-                vendable_offer_contracts = elastic_controller.search()
-                self.internal_offers, exceptions = self.find_offers(
-                    vertical_form_data=self.vertical_form.cleaned_data,
-                    offer_contracts=vendable_offer_contracts)
-
+                try:
+                    elastic_controller = ElasticSearchController(self.vertical_form, SiftController)
+                    vendable_offer_contracts = elastic_controller.search()
+                    self.internal_offers, exceptions = self.find_offers(
+                        vertical_form_data=self.vertical_form.cleaned_data,
+                        offer_contracts=vendable_offer_contracts)
+                except Exception as e:
+                    logging.error('Elastic Search Error', e)
+                    parent_buyer_contracts = BuyerContract.objects.filter(
+                        parent__isnull=True, status=contract_constants.STATUS_ACTIVE)
+                    self.internal_offers, exceptions = self.find_internal_offers(parent_buyer_contracts)
             elif self.use_db:
                 sift_controller = SiftController(self.vertical_form)
                 vendable_offer_contracts = sift_controller.sift_contracts()
@@ -172,7 +178,7 @@ class SearchController:
         active_integration_contracts = ApiIntegrationContract.objects.filter(
             status=contract_constants.STATUS_ACTIVE,
             apiintegration__isnull=False,
-            vertical=self.vertical_form.cleaned_data.get('vertical')).select_related('apiintegration')
+            vertical=self.vertical_form.cleaned_data.get('vertical')).select_related('apiintegration', 'form')
         vendable_integration_contract_pks = []
         vendability_exceptions = []
         for integration_contract in active_integration_contracts:
@@ -315,7 +321,7 @@ class SiftController:
         offer_contracts = OfferContract.objects.filter(geo_code_check, parent__in=buyer_ids)
 
         offer_contracts = self.caps_form_check(
-            offer_contracts.select_related('caps', 'form').prefetch_related('form__fields',
+            offer_contracts.select_related('caps', 'form', 'parent').prefetch_related('form__fields',
                                                                             'caps__daycap_set', 'caps__monthcap_set'))
 
         return offer_contracts

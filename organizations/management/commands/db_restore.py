@@ -43,7 +43,7 @@ class Command(BaseCommand):
         seed(1)
 
     def handle(self, *args, **kwargs):
-        tenant = get_tenant_model().objects.get(schema_name='neutron')  # TODO will need to update this with db restore
+        tenant = get_tenant_model().objects.get(schema_name='kiyote')
         with tenant_context(tenant):
             if not Client.objects.exists():
                 User.objects.create_superuser(email='admin@neutroninteractive.com',

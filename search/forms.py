@@ -1,4 +1,6 @@
 import copy
+import datetime
+import pytz
 
 from django import forms
 from django.core.validators import RegexValidator
@@ -17,7 +19,7 @@ from search import models as search_models
 
 class SearchForm(forms.Form):
     email = forms.EmailField(max_length=255, label='Email')
-    campaign = forms.ModelChoiceField(queryset=Campaign.objects.all().select_related('contract'),
+    campaign = forms.ModelChoiceField(queryset=Campaign.objects.all().select_related('contract', 'contract__client'),
                                       to_field_name='code', label='Campaign')
     vertical = forms.ModelChoiceField(queryset=Vertical.objects.all(), to_field_name='name',
                                       label='Vertical')
@@ -108,14 +110,12 @@ class SearchEducationForm(SearchForm):
     referrer_url = forms.CharField(max_length=255, required=False)
     city = forms.ModelMultipleChoiceField(queryset=Location.objects.filter(
         scope=location_constants.SCOPE_CITY), to_field_name='code')
-    state = forms.ModelChoiceField(
-        queryset=Location.objects.filter(scope=location_constants.SCOPE_REGION),
-        to_field_name='code')
+    state = forms.CharField(max_length=255)
 
     def clean(self):
         if not self.errors:
             postal = Location.validate_location(
-                self.data['postal_code'], [self.data['city'], self.data['state']])
+                self.data['postal_code'], [self.data['city'], self.data['state'].lower()])
             self.cleaned_data['postal_code'] = postal
             self.cleaned_data['city'] = self.data['city']
             self.cleaned_data['state'] = self.data['state']
@@ -124,6 +124,14 @@ class SearchEducationForm(SearchForm):
         birthdate = self.cleaned_data.get('birthdate')
         if birthdate:
             return birthdate.strftime('%m/%d/%Y')
+
+    def clean_state(self):
+        state_lower = self.cleaned_data.get('state').lower()
+        state_location = Location.objects.filter(scope=location_constants.SCOPE_REGION, code=state_lower).first()
+        if state_location:
+            return state_location
+        else:
+            self.add_error('state', 'Select a valid state.')
 
 
 class SearchEmploymentForm(SearchForm):
@@ -174,3 +182,26 @@ class EducationOfferWhyForm(SearchEducationForm, BaseOfferWhyForm):
 
 class EmploymentOfferWhyForm(SearchEmploymentForm, BaseOfferWhyForm):
     pass
+
+
+class ParentSearchGetForm(forms.Form):
+    id = forms.ModelChoiceField(queryset=search_models.ParentSearch.objects.all(), required=False)
+    email = forms.EmailField(max_length=240, required=False)
+    campaign = forms.ModelChoiceField(queryset=Campaign.objects.all().select_related('contract'),
+                                      to_field_name='code', label='Campaign', required=False)
+    start_date = forms.DateTimeField(required=False)
+    end_date = forms.DateTimeField(required=False)
+
+    def clean(self):
+        today = datetime.datetime.now(tz=pytz.UTC)
+        if not self.data.get('start_date'):
+            self.cleaned_data['start_date'] = today
+        if not self.data.get('end_date'):
+            self.cleaned_data['end_date'] = today + datetime.timedelta(days=1)
+
+        if self.cleaned_data['start_date'] > self.cleaned_data['end_date']:
+            self.add_error('start_date', 'Start date must be before end date')
+
+    def clean_end_date(self):
+        if self.cleaned_data.get('end_date'):
+            return self.cleaned_data['end_date'] + datetime.timedelta(days=1)
