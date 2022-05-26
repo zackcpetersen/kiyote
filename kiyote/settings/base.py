@@ -44,9 +44,9 @@ TYPEFORM_EMAIL_RECIPIENTS = ['felicia@neutroninteractive.com',
                              'adamf@neutroninteractive.com',
                              'kevin@neutroninteractive.com']
 
-# .neutroninteractive.com will match all subdomains of neutroninteractive.com
-# TODO: kiyote url
-ALLOWED_HOSTS = ['127.0.0.1', 'localhost', '0.0.0.0', '.neutroninteractive.com', '.aws.nihosts.net']
+# .kiyote.com will match all subdomains of kiyote.com
+ALLOWED_HOSTS = ['127.0.0.1', 'localhost', '0.0.0.0',
+                 '.kiyote.com', '.neutroninteractive.com', '.aws.nihosts.net']
 
 # Django Tenants Database Settings
 
@@ -160,6 +160,8 @@ LOGGING = {
 # TODO: kiyote url
 CORS_ALLOWED_ORIGIN_REGEXES = ['http://localhost:8080',
                                'http://0.0.0.0:8080',
+                               r'^https?:\/\/kiyote.com$',
+                               r'^https?:\/\/[a-zA-Z0-9\-\_]+\.kiyote.com$'
                                r'^https?:\/\/[a-zA-Z0-9\-\_]+\.neutroninteractive.com$',
                                r'^https?:\/\/[a-zA-Z0-9\-\_]+\.aws.nihosts.net']
 
