@@ -85,6 +85,26 @@ class Command(BaseCommand):
             name='Automotive Technician', product_group=self.campus_main,
             area_of_interest=education_constants.AREAS_OF_INTEREST[12][0],
             degree_level=education_constants.DEGREE_LEVEL[0][0])
+        self.education_product_automotive_repair = education_models.EducationProduct.objects.create(
+            name='Automotive Repair', product_group=self.campus_main,
+            area_of_interest=education_constants.AREAS_OF_INTEREST[12][0],
+            degree_level=education_constants.DEGREE_LEVEL[0][0])
+        self.education_product_motorcycle_repair = education_models.EducationProduct.objects.create(
+            name='Motorcycle Repair', product_group=self.campus_main,
+            area_of_interest=education_constants.AREAS_OF_INTEREST[12][0],
+            degree_level=education_constants.DEGREE_LEVEL[0][0])
+        self.education_product_motorcycle_engineer = education_models.EducationProduct.objects.create(
+            name='Motorcycle Engineer', product_group=self.campus_main,
+            area_of_interest=education_constants.AREAS_OF_INTEREST[12][0],
+            degree_level=education_constants.DEGREE_LEVEL[0][0])
+        self.education_product_masters_medical = education_models.EducationProduct.objects.create(
+            name='Masters in Medical Assitanting', product_group=self.campus_main,
+            area_of_interest=education_constants.AREAS_OF_INTEREST[9][0],
+            degree_level=education_constants.DEGREE_LEVEL[4][0])
+        self.education_product_doctorate_medical = education_models.EducationProduct.objects.create(
+            name='Doctorate in Medical Assistanting', product_group=self.campus_main,
+            area_of_interest=education_constants.AREAS_OF_INTEREST[9][0],
+            degree_level=education_constants.DEGREE_LEVEL[5][0])
 
         self.employment_location = employment_models.EmploymentLocation.objects.create(
             name='Greater Salt Lake', brand=self.brand_employment)
@@ -262,24 +282,26 @@ class Command(BaseCommand):
         self.offer_contract_child1b = OfferContract.objects.create(
             client=self.buyer_client, name='Automotive Repair',
             status=contract_constants.STATUS_ACTIVE, offer_data={
-                'product_id': self.education_product_secondary.pk},
+                'product_id': self.education_product_automotive_repair.pk},
             parent=self.buyer_contract_child1)
         self.offer_contract_descendant1a = OfferContract.objects.create(
             client=self.buyer_client, name='Motorcycle Repair',
             status=contract_constants.STATUS_ACTIVE, offer_data={
-                'product_id': self.education_product_secondary.pk},
+                'product_id': self.education_product_motorcycle_repair.pk},
             parent=self.buyer_contract_descendant1)
         self.offer_contract_descendant1b = OfferContract.objects.create(
             client=self.buyer_client, name='Motorcycle Engineer',
             status=contract_constants.STATUS_ACTIVE, offer_data={
-                'product_id': self.education_product_secondary.pk},
+                'product_id': self.education_product_motorcycle_engineer.pk},
             parent=self.buyer_contract_descendant1)
         self.offer_contract_descendant2 = OfferContract.objects.create(
             client=self.buyer_client, name='Masters in Medical Assistanting', status=contract_constants.STATUS_ACTIVE,
-            offer_data={'product_id': self.education_product_main.pk}, parent=self.buyer_contract_descendant2)
+            offer_data={'product_id': self.education_product_masters_medical.pk},
+            parent=self.buyer_contract_descendant2)
         self.offer_contract_deep_descendant1 = OfferContract.objects.create(
             client=self.buyer_client, name='Doctorate in Medical Assistanting', status=contract_constants.STATUS_ACTIVE,
-            offer_data={'product_id': self.education_product_main.pk}, parent=self.buyer_contract_deep_descendant1)
+            offer_data={'product_id': self.education_product_doctorate_medical.pk},
+            parent=self.buyer_contract_deep_descendant1)
 
     def create_api_integrations(self):
         self.api_client = Client.objects.create(name='API Contracts', slug='api-contracts')
