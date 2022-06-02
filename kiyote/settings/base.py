@@ -163,7 +163,7 @@ CORS_ALLOWED_ORIGIN_REGEXES = ['http://localhost:8080',
                                r'^https?:\/\/kiyote.com$',
                                r'^https?:\/\/[a-zA-Z0-9\-\_]+\.kiyote.com$',
                                r'^https?:\/\/[a-zA-Z0-9\-\_]+\.neutroninteractive.com$',
-                               r'^https?:\/\/[a-zA-Z0-9\-\_]+\.aws.nihosts.net']
+                               r'^https?:\/\/[a-zA-Z0-9\-\_]+\.aws.nihosts.net$']
 
 ROOT_URLCONF = 'kiyote.urls'
 
