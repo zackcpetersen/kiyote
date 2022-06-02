@@ -128,23 +128,15 @@ class OfferWhyView(SerializeExceptions, SearchView):
 
                 internal_offers = Offer.objects.none()
                 external_offers, external_exceptions = ApiIntegrationContract.objects.none(), []
-                if partner_vendable:
-                    buyer_contracts = self.find_buyers(vertical_offer_why_form)
-                    internal_offers, internal_exceptions = controller.find_internal_offers(buyer_contracts,
+                buyer_contracts = self.find_buyers(vertical_offer_why_form)
+                internal_offers, internal_exceptions = controller.find_internal_offers(buyer_contracts,
                                                                                            exit_on_exception=False)
-                    external_offers, external_exceptions = controller.find_api_offers()
-                else:
-                    internal_exceptions = {
-                        'partner_contract': internal_exceptions,
-                        'buyer_contract': [],
-                        'offer_contract': [],
-                        'product': []
-                    }
+                external_offers, external_exceptions = controller.find_api_offers()
                 data = {
                     'partner_contract': vertical_offer_why_form.cleaned_data.get('campaign').contract,
-                    'internal_offers': internal_offers,
+                    'internal_offers': internal_offers if partner_vendable else Offer.objects.none(),
                     'internal_exceptions': internal_exceptions,
-                    'external_offers': external_offers,
+                    'external_offers': external_offers if partner_vendable else ApiIntegrationContract.objects.none(),
                     'external_exceptions': external_exceptions
                 }
                 serializer = search_serializers.OfferWhySerializer(data)
