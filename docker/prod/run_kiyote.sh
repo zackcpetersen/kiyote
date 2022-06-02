@@ -5,6 +5,7 @@ python manage.py migrate_schemas
 python manage.py collectstatic --noinput
 python manage.py create_org
 python manage.py db_restore
+python manage.py index_orgs
 
 # Start gunicorn server at port 8000
 # To watch for code changes, pass the --reload flag to the command
