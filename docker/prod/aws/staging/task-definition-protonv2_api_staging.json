@@ -199,7 +199,7 @@
             ],
             "essential": true,
             "links": [],
-            "name": "protonv2_nginx"
+            "name": "protonv2_staging_nginx"
         }
     ],
     "placementConstraints": [],
