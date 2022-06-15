@@ -11,8 +11,8 @@ from clients.models import Client
 from contracts.constants import *
 from integrations.models import ApiIntegrationContract
 from leads.models import Lead
-from neutron.controllers.aggregation_controller import BaseLeadFilterController
-from neutron.controllers.csv_controller import GenerateCSVController
+from kiyote.controllers.aggregation_controller import BaseLeadFilterController
+from kiyote.controllers.csv_controller import GenerateCSVController
 from partners.models import Campaign, PartnerContract
 
 

@@ -14,8 +14,8 @@ from partners.api.serializers import CampaignSerializer, ChannelSerializer, \
     PricingTierGroupSerializer, PricingTierSerializer, \
     SchedulePartnerContractSerializer, CampaignCodeAlternateIdSerializer, \
     PartnerContractBaseSerializer
-from partners.forms import PartnerContractCapsForm, PartnerContractStatusForm, \
-    SchedulePartnerContractForm, AlternateIdStatusForm
+from partners.forms import AlternateIdStatusForm, CampaignByPartnerContractForm, \
+    PartnerContractCapsForm, PartnerContractStatusForm, SchedulePartnerContractForm
 from partners.models import Campaign, Channel, PartnerContract
 from partners.models import PricingTierGroup, \
     PricingTier
@@ -154,5 +154,15 @@ class UpdateAlternateIdStatus(views.APIView):
             alternate_id.enabled = enabled
             alternate_id.save()
             serializer = CampaignCodeAlternateIdSerializer(alternate_id)
+            return Response(status=200, data=serializer.data)
+        return Response(status=400, data=form.errors)
+
+
+class CampaignByPartnerContractView(views.APIView):
+    def post(self, request):
+        form = CampaignByPartnerContractForm(request.data)
+        if form.is_valid():
+            campaigns = form.cleaned_data.get('campaigns')
+            serializer = CampaignSerializer(campaigns, many=True)
             return Response(status=200, data=serializer.data)
         return Response(status=400, data=form.errors)

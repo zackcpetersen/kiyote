@@ -51,8 +51,8 @@ COPY --from=builder /usr/src/app/requirements.txt .
 RUN pip install --no-cache /wheels/*
 
 # copy run_protonv2.sh
-COPY ./docker/prod/run_protonv2.sh .
-RUN chmod +x $APP_HOME/run_protonv2.sh
+COPY ./docker/prod/run_kiyote.sh .
+RUN chmod +x $APP_HOME/run_kiyote.sh
 
 # copy project
 COPY . $APP_HOME
@@ -64,4 +64,4 @@ RUN chown -R app:app $APP_HOME
 USER app
 
 # run migrate and start gunicorn when container starts
-ENTRYPOINT ["/home/app/web/run_protonv2.sh"]
+ENTRYPOINT ["/home/app/web/run_kiyote.sh"]

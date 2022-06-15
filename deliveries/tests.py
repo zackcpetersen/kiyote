@@ -21,6 +21,7 @@ from leads import constants as leads_constants
 from leads.models import DeliveryTransaction
 from leads.models import Lead
 from leads.stages import DeliveryStage
+from kiyote.test_utils import MockResponse
 from partners.models import Campaign
 from partners.models import PartnerContract
 from products.models.core_models import Brand, Product, ProductGroup
@@ -156,8 +157,7 @@ class DeliveryTests(FastTenantTestCase):
 
     def test_proton_response_parser(self):
         response_parser = eval('Proton')()
-        json_data = ResponseDict()
-        json_data.content = json.dumps(delivery_constants.response)
+        json_data = MockResponse(request=delivery_constants.response)
         parsed_response = response_parser.parse(json_data)
 
         self.assertEqual(parsed_response, delivery_constants.response)
@@ -190,6 +190,29 @@ class DeliveryTests(FastTenantTestCase):
         fail_resp = self.c.post(self.base_delivery_endpoint, data)
 
         self.assertEqual(fail_resp.json(), {'non_field_errors': ['The fields target, type must make a unique set.']})
+
+    def test_delivery_archived_revenue_method(self):
+        """
+        Test that an archived delivery cannot be set as revenue method
+        """
+        delivery = self.buyer_contract.revenue_method
+        delivery.archived = True
+        delivery.save()
+
+        self.buyer_contract.refresh_from_db()
+        self.assertFalse(self.buyer_contract.revenue_method)
+
+        # update delivery to hit signal again, should not set itself as revenue method
+        delivery.buyer_contract = self.delivery_buyer_contract
+        delivery.save()
+
+        self.delivery_buyer_contract.refresh_from_db()
+        self.assertFalse(self.delivery_buyer_contract.revenue_method)
+        self.assertFalse(bool(self.delivery_buyer_contract.revenue_method == delivery))
+
+        # reset delivery.buyer_contract
+        delivery.buyer_contract = self.buyer_contract
+        delivery.save()
 
 
 class ResponseDict(dict):

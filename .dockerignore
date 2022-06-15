@@ -10,3 +10,5 @@ examples
 .github
 .gitignore
 celerybeat-schedule
+terraform/
+locations-fixture.json

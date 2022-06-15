@@ -1,6 +1,6 @@
 from integrations.controllers.base_controller import BaseIntegrationController
 from integrations.controllers.leadhoop import constants as leadhoop_constants
-from neutron.utils import base64_encode
+from kiyote.utils import base64_encode
 
 
 class LeadHoopController(BaseIntegrationController):

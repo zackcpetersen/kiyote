@@ -1,11 +1,10 @@
 import uuid
 
 from celery import chain
-from django.http import QueryDict
 
-from leads.api.serializers import LeadDataSerializer
+from leads.api.serializers import LeadDataSerializer, TransactionRelatedField
 from leads import constants as lead_constants
-from leads.models import Lead, LeadRequest
+from leads.models import Lead, LeadRequest, Transaction, Reason
 
 # LEAVE IMPORTED STAGES EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW
 from integrations.models import LeadCurrentIntegrationSearch
@@ -25,6 +24,12 @@ class LeadStageController:
     def execute_stages(self):
         if self.stages:
             self.execute_synchronous_stages()
+            if self.failed_transactions:
+                self.lead.reason, created = Reason.objects.get_or_create(
+                    name='Internal Scrub',
+                    description='One or more internal stages failed.',
+                )
+                self.lead.save()
 
         if (all(self.successful_transactions) or self.successful_transactions == []) and self.async_stages:
             self.execute_async_stages()
@@ -56,10 +61,16 @@ class LeadStageController:
         initialized_stages = [eval(stage[3])(lead_pk=self.lead.pk, transaction_group_uuid=self.transaction_group_uuid)
                               for stage in self.async_stages]
 
+        # adding serialized transaction data in response for initialized transactions above
+        self.transaction_objects.extend(
+            [TransactionRelatedField(transaction).data for stage in
+             initialized_stages for transaction in stage.initialized_transactions])
+
         chain([stage.process.si(
             lead_pk=self.lead.pk,
-            transaction_group_uuid=self.transaction_group_uuid, transaction_ids=stage.transactions)
-            for stage in initialized_stages]).apply_async()
+            transaction_group_uuid=self.transaction_group_uuid,
+            transaction_ids=stage.transactions
+        ) for stage in initialized_stages]).apply_async()
 
 
 class LeadCreationController:

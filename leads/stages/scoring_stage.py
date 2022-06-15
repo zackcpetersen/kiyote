@@ -7,7 +7,7 @@ from leads.constants import TRANSACTION_STATUS_SUCCESS, \
     TRANSACTION_STATUS_SKIPPED, TRANSACTION_SCORING
 from leads.models import Lead, ScoringTransaction
 from leads.stages.base_stage import StageInterface
-from neutron.celery import app
+from kiyote.celery import app
 
 
 class ScoringStage(StageInterface):

@@ -14,7 +14,7 @@ from contracts import constants as contract_constants
 from contracts.models import Vertical
 from integrations.models import ApiIntegrationContract
 from leads.models import Lead
-from neutron.utils import csv_parse_to_dict
+from kiyote.utils import csv_parse_to_dict
 from partners.models import Campaign, PartnerContract
 from products.models.core_models import Brand, Product
 from products.models.education_models import Campus

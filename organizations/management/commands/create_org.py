@@ -14,14 +14,14 @@ class Command(BaseCommand):
             self.stdout.write(self.style.ERROR(
                 'Public organization exists, skipping creation'))
 
-        if not Organization.objects.filter(schema_name='neutron').exists():
+        if not Organization.objects.filter(schema_name='kiyote').exists():
             self.create_neutron_schema()
         else:
             self.stdout.write(self.style.ERROR(
-                'Neutron organization exists, skipping creation'))
+                'kiyote organization exists, skipping creation'))
 
     def create_neutron_schema(self):
-        org = Organization.objects.create(name='neutron', slug='neutron', schema_name='neutron')
+        org = Organization.objects.create(name='kiyote', slug='kiyote', schema_name='kiyote')
         if settings.ENV == settings.ENV_DEVELOPMENT:
             Domain.objects.create(
                 domain='127.0.0.1', tenant=org, is_primary=True)
@@ -30,19 +30,22 @@ class Command(BaseCommand):
             Domain.objects.create(
                 domain='0.0.0.0', tenant=org)
         elif settings.ENV == settings.ENV_STAGING:
+            # TODO: kiyote url
             Domain.objects.create(
                 domain='staging-protonv2.aws.nihosts.net',
                 tenant=org, is_primary=True)
         else:
+            # TODO: kiyote url
             Domain.objects.create(
                 domain='protonv2backend.neutroninteractive.com',
                 tenant=org, is_primary=True)
+            # TODO: kiyote url
             Domain.objects.create(
                 domain='protonv2.neutroninteractive.com',
                 tenant=org, is_primary=True)
 
         self.stdout.write(self.style.SUCCESS(
-            'Successfully created new Org and Domain for neutron tenant'))
+            'Successfully created new Org and Domain for kiyote tenant'))
 
     def create_public_schema(self):
         if settings.ENV == settings.ENV_PRODUCTION:

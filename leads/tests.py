@@ -28,10 +28,11 @@ from leads.models import CapTransaction, DeliveryTransaction, Lead, Reason, Rege
 from leads.stages import *
 from locations.constants import SCOPE_POSTAL_CODE
 from locations.models import Location
-from neutron.test_utils import MockRequest
+from kiyote.test_utils import MockRequest
 from organizations.models import Organization
 from partners.models import Campaign, Channel, PartnerContract, PricingTier, PricingTierGroup
 from products.models.core_models import Brand, Product, ProductGroup
+from products.models.education_models import Campus, EducationProduct
 from search.models import ParentSearch
 
 
@@ -140,6 +141,14 @@ class LeadTests(FastTenantTestCase):
             status=contract_constants.STATUS_ACTIVE,
             offer_data={'product_id': self.product.id})
         self.offer = Offer.objects.get(name=self.offer_contract.name)
+        self.offer_contract_secondary = OfferContract.objects.create(
+            client=self.client,
+            name='Secondary Offer Contract',
+            parent=self.buyer_contract,
+            status=contract_constants.STATUS_ACTIVE,
+            offer_data={'product_id': self.product.id}
+        )
+        self.offer_secondary = Offer.objects.get(name=self.offer_contract_secondary.name)
 
         self.lead = Lead.objects.create(
             campaign=self.campaign, offer=self.offer, data={'fusion_file_id': '10',
@@ -210,7 +219,7 @@ class LeadTests(FastTenantTestCase):
 
         # Caps Stage Test setup
         self.caps_buyer = BuyerContract.objects.create(client=self.client, name='Descendant Caps Buyer',
-                                                       vertical=self.vertical,
+                                                       vertical=self.vertical, rpl=2.00,
                                                        parent=self.buyer_contract, buyer_group=self.buyer_group)
         self.caps_offer_contract = OfferContract.objects.create(client=self.client,
                                                                 name='Descendant Caps Offer Contract',
@@ -295,11 +304,14 @@ class LeadTests(FastTenantTestCase):
         self.direct_submit_url = '/api/direct-submit/'
         self.lead_endpoint = '/api/leads/'
         self.custom_reason_mapping_url = '/api/reason-mapping-regex-piece/'
+        self.lead_comment_endpoint = '/api/lead-comments/'
+        self.bulk_lead_update_endpoint = '/api/bulk-update-leads/'
 
     def test_restart_stages(self):
         stage_controller = LeadStageController(
             self.lead, stages=lead_constants.INTERNAL_STAGE_ORDER, async_stages=None)
         successful, transactions = stage_controller.execute_stages()
+        self.assertEqual(self.lead.reason.name, 'Internal Scrub')
 
         transaction_pks = self.lead.transaction_set.filter(
             status__in=[lead_constants.TRANSACTION_STATUS_FAILED]).values_list('pk', flat=True)
@@ -362,17 +374,6 @@ class LeadTests(FastTenantTestCase):
 
         self.assertEqual(expected, lead_constants.INTERNAL_STAGE_ORDER)
 
-    def test_revenue_payout_margin_exception(self):
-        lead = Lead.objects.create()
-        with self.assertRaises(lead_exceptions.RevenueRequiredException):
-            lead.calculate_margin()
-
-        revenue = Decimal(10.00)
-        lead.revenue = revenue
-        lead.margin = lead.calculate_margin()
-        lead.save()
-        self.assertEqual(lead.margin, revenue)
-
     def test_get_revenue(self):
         # Integration contract RPL
         self.integration_contract.rpl = Decimal(10.0)
@@ -429,6 +430,8 @@ class LeadTests(FastTenantTestCase):
         # Set metrics
         self.buyer_contract.rpl = Decimal(10.0)
         self.buyer_contract.save()
+        revenue = self.lead.get_revenue()
+        self.lead.revenue = revenue
         self.lead.calculate_rev_margin_payout()
 
         self.assertEqual(self.lead.revenue, Decimal(10.0))
@@ -450,6 +453,8 @@ class LeadTests(FastTenantTestCase):
         self.contract_relation.save()
 
         # Set metrics
+        revenue = self.lead.get_revenue()
+        self.lead.revenue = revenue
         self.lead.calculate_rev_margin_payout()
 
         self.assertEqual(self.lead.revenue, Decimal(175.0))
@@ -477,7 +482,7 @@ class LeadTests(FastTenantTestCase):
         DeliveryTransaction.objects.create(
             type=lead_constants.TRANSACTION_DELIVERIES,
             status=lead_constants.TRANSACTION_STATUS_SUCCESS,
-            group_uuid=group_uuid)
+            group_uuid=group_uuid, lead=self.lead)
 
         rev_stage = RevenueStage(self.lead.pk, group_uuid)
         success, transaction = rev_stage.process(self.lead.pk, group_uuid, rev_stage.transactions)
@@ -496,7 +501,7 @@ class LeadTests(FastTenantTestCase):
         DeliveryTransaction.objects.create(
             type=lead_constants.TRANSACTION_DELIVERIES,
             status=lead_constants.TRANSACTION_STATUS_SUCCESS,
-            group_uuid=group_uuid)
+            group_uuid=group_uuid, lead=self.lead)
 
         success, transaction = rev_stage.process(self.lead.pk, group_uuid, rev_stage.transactions)
         self.lead.refresh_from_db()
@@ -527,7 +532,7 @@ class LeadTests(FastTenantTestCase):
         DeliveryTransaction.objects.create(
             type=lead_constants.TRANSACTION_DELIVERIES,
             status=lead_constants.TRANSACTION_STATUS_SUCCESS,
-            group_uuid=group_uuid)
+            group_uuid=group_uuid, lead=new_lead)
 
         success, transaction = rev_stage.process(new_lead.pk, group_uuid, rev_stage.transactions)
         new_lead.refresh_from_db()
@@ -589,6 +594,24 @@ class LeadTests(FastTenantTestCase):
         success, transaction = self.run_stage(stage, self.caps_lead.pk)
         self.assertTrue(success)
 
+    def test_partner_caps_stage(self):
+        stage = CapStage()
+
+        # set buyer cap above threshold, assert caps is successful
+        self.caps_monthcap.limit = 2
+        self.caps_monthcap.save()
+        success, exceptions = self.run_stage(stage, self.caps_lead.pk)
+        self.assertTrue(success)
+
+        # create partner monthcap, assert cap stage is unsuccessful
+        partner_cap = self.caps_lead.campaign.contract.caps
+        day_cap = MonthCap.objects.create(parent=partner_cap, date=datetime.now(tz=pytz.UTC), limit=0)
+
+        success, exceptions = self.run_stage(stage, self.caps_lead.pk)
+        self.assertFalse(success)
+
+        day_cap.delete()
+
     def test_buyer_group_stage(self):
         stage = BuyerGroupStage()
 
@@ -630,7 +653,7 @@ class LeadTests(FastTenantTestCase):
         DeliveryTransaction.objects.create(
             type=lead_constants.TRANSACTION_DELIVERIES,
             status=lead_constants.TRANSACTION_STATUS_SUCCESS,
-            group_uuid=group_uuid)
+            group_uuid=group_uuid, lead=self.pingback_lead)
         stage = PingBackStage(self.pingback_lead.pk, group_uuid)
 
         success, transaction = self.run_stage(stage, self.pingback_lead.pk, True, group_uuid)
@@ -1166,6 +1189,27 @@ class LeadTests(FastTenantTestCase):
         self.lead.refresh_from_db()
         self.assertEqual(self.lead.reason, reason1)
 
+    def test_archived_deliveries(self):
+        buyer_contract = BuyerContract.objects.create(
+            status=contract_constants.STATUS_ACTIVE,
+            client=self.client, name='Archived Test', vertical=self.vertical)
+        offer_contract = OfferContract.objects.create(client=self.client,
+                                                      name='Archived Offer Contract',
+                                                      parent=buyer_contract,
+                                                      offer_data={'product_id': self.product.id})
+        offer = Offer.objects.get(name=offer_contract.name)
+        lead = Lead.objects.create(offer=offer, data={'lead_data': {'email': 'testguy@gmail.com'}})
+        base_delivery = BaseDelivery.objects.create(target='https://www.testing.com/',
+                                                    type='MockHttpPostDelivery')
+        BuyerDelivery.objects.create(base_delivery=base_delivery, buyer_contract=self.buyer_contract,
+                                     response_parser='MockResponseTestingParser', preprocessor='MockPreprocessor',
+                                     archived=True)
+        group_id = str(uuid.uuid4())
+        stage = DeliveryStage(lead.pk, group_id)
+        successful, exception = stage.process(lead.pk, group_id, stage.transactions)
+        self.assertFalse(successful)
+        self.assertEqual(exception, {'deliveries': 'No deliveries found for this contract or it\'s ancestors'})
+
     def test_duplicate_stage(self):
         email = self.lead_secondary.lead_data.get('email')
         duplicate = Lead.objects.create(offer=self.lead_secondary.offer, data={'lead_data': {'email': email}})
@@ -1282,6 +1326,154 @@ class LeadTests(FastTenantTestCase):
         self.offer_contract.save()
         self.partner_contract.status = contract_constants.STATUS_ACTIVE
         self.partner_contract.save()
+
+    def set_revenue(self, lead, revenue):
+        expected_revenue = revenue
+        lead.revenue = expected_revenue
+        expected_payout = lead.calculate_payout()
+        expected_margin = lead.revenue - expected_payout
+        lead.save()
+
+        self.assertEqual(lead.revenue, expected_revenue)
+        self.assertEqual(lead.payout, expected_payout)
+        self.assertEqual(lead.margin, expected_margin)
+
+    def test_recalculate_revenue(self):
+        """
+        Test `recalculate_revenue` pre_save signal
+        """
+        self.assertFalse(self.lead.revenue)
+        self.assertFalse(self.lead.payout)
+        self.assertFalse(self.lead.margin)
+
+        self.set_revenue(self.lead, 10)
+        self.set_revenue(self.lead, 0)
+
+    def test_lead_reattribute_payout(self):
+        """
+        Test `lead_reattribute_payout` signal
+        """
+        new_campaign = Campaign.objects.create(
+            contract=self.partner_contract,
+            name='New Guy',
+            code='new_guy')
+
+        self.assertEqual(self.lead.payout, 0)
+        self.assertEqual(self.lead.margin, 0)
+        self.lead.campaign = new_campaign
+        self.lead.save()
+        self.assertEqual(self.lead.payout, 2.50)
+        self.assertEqual(self.lead.margin, -2.50)
+
+        self.lead.offer = self.caps_offer
+        self.assertEqual(self.lead.revenue, 0)
+        self.lead.save()
+        self.assertEqual(self.lead.revenue, self.caps_buyer.rpl)
+
+    def test_returned_lead(self):
+        """
+        Test `returned_lead` pre_save signal
+        Should set sold_at to null if returned_at set
+        """
+        lead = Lead.objects.create(campaign=self.campaign, offer=self.forms_offer,
+                                   sold_at=datetime.now(tz=pytz.UTC), data={
+                'lead_data': {}
+            })
+        current_time = datetime.now(tz=pytz.UTC)
+        lead.returned_at = current_time
+        lead.save()
+        self.assertEqual(lead.returned_at, current_time)
+        self.assertFalse(lead.sold_at)
+
+    def test_set_lead_exception(self):
+        lead_data = {
+            "returned_at": datetime.now(tz=pytz.UTC),
+            "sold_at": datetime.now(tz=pytz.UTC)
+        }
+        response = self.c.patch('{}{}/'.format(self.lead_endpoint, self.lead.id), data=lead_data,
+                                content_type="application/json")
+        self.assertEqual(lead_exceptions.MultipleDateSet().detail, response.json()['detail'])
+
+    def test_lead_comment(self):
+        comment_data = {
+            "description": 'lead comment guy',
+            "lead": self.lead.id,
+            "created_by": self.user.id
+        }
+        response = self.c.post(self.lead_comment_endpoint, comment_data)
+        self.assertEqual(response.json()['created_by_data'],
+                         {'id': self.user.id, 'name': '{} {}'.format(self.user.first_name, self.user.last_name)})
+
+    def test_bulk_lead_update_endpoint(self):
+        # Tests multiple different use cases for the Bulk Lead Update Endpoint
+
+        # Validate a form error is returned if offer does not exist
+        bulk_update_data = {
+            "leads": [self.lead.id, self.lead_secondary.id],
+            "field": "offer",
+            "value": "1000000"
+        }
+        error_response = self.c.post(self.bulk_lead_update_endpoint, bulk_update_data).json()
+        self.assertEqual({'value': ['A offer with that id does not exist']}, error_response)
+
+        bulk_update_data.update({"value": "test"})
+        bad_val_response = self.c.post(self.bulk_lead_update_endpoint, bulk_update_data).json()
+        expected_bad_val_response = {'value': ['Field: `offer` expects an id but got value: `test`']}
+        self.assertEqual(expected_bad_val_response, bad_val_response)
+
+        bulk_update_data.update({"value": self.offer_secondary.id})
+        # Make sure the lead doesn't have offer_secondary's id on it.
+        self.assertNotEqual(self.lead.offer.id, self.offer_secondary.id)
+
+        # Bulk Update Offer
+        response = self.c.post(self.bulk_lead_update_endpoint, bulk_update_data).json()
+        expected_response = {'leads': [self.lead.id, self.lead_secondary.id], 'field': 'offer',
+                             'value': self.offer_secondary.id}
+        self.assertEqual(response, expected_response)
+
+        # Bulk Update revenue on lead and make sure payout gets set if revenue set
+        bulk_update_data.update({"field": 'revenue', "value": 3})
+        update_revenue_response = self.c.post(self.bulk_lead_update_endpoint, bulk_update_data).json()
+        expected_revenue_response = {'leads': [self.lead.id, self.lead_secondary.id], 'field': 'revenue', 'value': 3.0}
+        self.assertEqual(update_revenue_response, expected_revenue_response)
+        self.lead.refresh_from_db()
+        self.assertEqual(self.lead.revenue, 3)
+
+        Lead.objects.filter(id__in=[self.lead.id, self.lead_secondary.id]).update(returned_at=datetime.now(tz=pytz.UTC))
+
+        # Test that setting sold at will set returned_at to None
+        current_time = datetime.now(tz=pytz.UTC)
+        bulk_update_data.update({"field": 'sold_at', "value": current_time})
+        self.c.post(self.bulk_lead_update_endpoint, bulk_update_data).json()
+        self.lead.refresh_from_db()
+        self.assertIsNone(self.lead.returned_at)
+        self.assertEqual(current_time, self.lead.sold_at)
+
+        # Reset lead to state before test
+        self.lead.offer = self.offer
+        self.lead.revenue = 0
+        self.lead.sold_at = None
+        self.lead.save()
+
+    def test_formatted_offer_endpoint(self):
+        campus = Campus.objects.create(name='My campus', brand=self.brand)
+        edu_product = EducationProduct.objects.create(name='EDU Product',
+                                                      short_description='testing',
+                                                      product_group=campus)
+        offer = self.offer_contract.offer
+        # updating product for this test
+        prev_product = offer.product
+        offer.product = edu_product
+        offer.save()
+        formatted_offer_endpoint = '/api/formatted-offer/'
+        response = self.c.get(formatted_offer_endpoint, data={'offer_contract': self.offer_contract.pk})
+
+        self.assertEqual(response.json().get('id'), self.offer_contract.offer.product.product_group.brand.id)
+        self.assertEqual(response.json().get('product_groups')[0]['id'], campus.id)
+
+        # reverting product change
+        offer.product = prev_product
+        offer.save()
 
     @staticmethod
     def run_stage(stage, lead_pk, is_async=False, group_uuid=None):

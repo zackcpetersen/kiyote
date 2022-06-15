@@ -5,11 +5,10 @@ verify_ssl = true
 
 [dev-packages]
 django-debug-toolbar = "*"
-pipenv-setup = "*"
 coverage = "*"
 
 [packages]
-django = "*"
+django = "<4.0"
 django-mptt = "*"
 djangorestframework = "*"
 django-currentuser="*"
@@ -27,10 +26,10 @@ pillow = "*"
 freezegun = "*"
 PyYAML = "*"
 uritemplate = "*"
-pipenv = "*"
 boto3 = "*"
 django-storages = "*"
 django-celery-beat = "*"
+elasticsearch = "<7.14.0"
 django_elasticsearch_dsl = '*'
 ElasticMock = "*"
 ipython = "==7.31.0"

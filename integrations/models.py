@@ -9,8 +9,8 @@ from integrations import constants as integration_constants
 from integrations.controllers.serializers import SearchStandardizedResultSerializer
 from integrations.controllers.leadhoop import constants as leadhoop_constants
 from integrations import mixins as integration_mixins
-from neutron.mixins import TimestampMixin
-from neutron.utils import hash_obj
+from kiyote.mixins import TimestampMixin
+from kiyote.utils import hash_obj
 from search import response_controllers
 
 # LEAVE IMPORTED CONTROLLERS EVEN THOUGH THEY APPEAR TO NOT BE USED - SEE `eval()` BELOW

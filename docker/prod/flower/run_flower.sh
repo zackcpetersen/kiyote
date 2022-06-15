@@ -1,4 +1,4 @@
 #!/bin/sh
 
 # run celery flower
-celery -A neutron flower --port=8888
+celery -A kiyote flower --port=8888

@@ -150,3 +150,7 @@ media/
 
 # docker
 *.env
+
+# terraform
+*.tfstate*
+.terraform/

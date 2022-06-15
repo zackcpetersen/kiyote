@@ -12,7 +12,7 @@ from django.dispatch import receiver
 
 from accounts.exceptions import ClientRequiredException
 from accounts import constants as account_constants
-from neutron.controllers.email_controller import EmailController
+from kiyote.controllers.email_controller import EmailController
 from products.models.core_models import BaseScalingImage
 
 

@@ -1,21 +1,25 @@
 import copy
+import datetime
+import pytz
 
-from django_elasticsearch_dsl.management.commands.search_index import Command
+from organizations.management.commands.index_orgs import Command
 from django_tenants.test.cases import TenantTestCase
 from django_tenants.test.client import TenantClient
 
 from accounts.models import User
 from buyers.models import BuyerContract, Offer, OfferContract, BuyerGroup
+from caps.models import DayCap
 from clients.models import Client as ClientModel
 from contracts import constants as contract_constants
 from contracts.models import ContractRelation, Tag, Vertical
+from django.conf import settings
 from deliveries.models import BuyerDelivery, BaseDelivery
 from forms import constants as form_constants
 from forms.models import BaseOptionField, BaseOption, \
     OptionField, Option, BaseTextField, TextField, Form
 from locations import constants as location_constants
 from locations.models import Location
-from neutron.utils import hash_obj
+from kiyote.utils import hash_obj
 from partners.models import Campaign, Channel, PartnerContract, \
     PricingTierGroup, PricingTier
 from products.constants import typeform_constants
@@ -112,6 +116,8 @@ class SearchAPITest(TenantTestCase):
             offer_data={'product_id': self.product.id})
         self.offer = Offer.objects.get(name=self.offer_contract.name)
 
+        self.parent_search_endpoint = '/api/parent-searches/'
+
         # Create User
         self.user = User.objects.create_user(email='test_admin@gmail.com',
                                              first_name='admin',
@@ -146,10 +152,9 @@ class SearchAPITest(TenantTestCase):
         }
 
         # ElasticSearch
-        es_command = Command()
-        es_command.handle(action='rebuild',
-                          models=['buyers.BuyerContract', 'contracts.ContractRelation', 'partners.Channel'], force=True,
-                          parallel=False, count=[], refresh=[])
+        if settings.USE_ELASTIC:
+            es_command = Command()
+            es_command.handle()
 
     def test_search_api_suppressions(self):
         """Test SearchAPI For ContractSuppressionMixin.is_suppressed"""
@@ -218,6 +223,26 @@ class SearchAPITest(TenantTestCase):
         })
         self.assertEqual(len(offer_why_response.json()['internal_offers']), 1)
         self.assertEqual(len(offer_why_response.json()['internal_exceptions']['buyer_contract']), 1)
+        expected_serialized_offer = {'offer_contract': {'id': self.offer.id, 'name': self.offer.name},
+                                     'ancestor_data': [],
+                                     'buyer_contract': {'id': self.offer.contract.parent.id,
+                                                        'name': self.offer.contract.parent.name},
+                                     'client_data': {'id': self.client.id, 'name': self.client.name,
+                                                     'slug': self.client.slug}}
+        self.assertEqual(offer_why_response.json()['internal_offers'][0], expected_serialized_offer)
+        expected_serialized_exception = {'exceptions': [{'title': 'Channel Exception',
+                                                         'detail': 'Contract: {}, {} - Client: {} - Contract: {}, {} - Client: {}'.format(
+                                                             self.partner_contract.name, self.partner_contract.id,
+                                                             self.client.name,
+                                                             channel_invalid_contract.name, channel_invalid_contract.id,
+                                                             self.client.name)}],
+                                         'buyer_contract': {'id': channel_invalid_contract.id,
+                                                            'name': channel_invalid_contract.name},
+                                         'ancestor_data': [],
+                                         'client_data': {'id': self.client.id, 'name': self.client.name,
+                                                         'slug': self.client.slug}}
+        self.assertEqual(offer_why_response.json()['internal_exceptions']['buyer_contract'][0],
+                         expected_serialized_exception)
 
         # OfferWhy error testing
         offer_why_response = self.c.get(offer_why_endpoint, {'parent_search': '$'})
@@ -234,6 +259,46 @@ class SearchAPITest(TenantTestCase):
         data['form_response']['hidden']['campaign'] = self.campaign.code
         response = self.c.post('/api/search/typeform/', data, content_type='application/json')
         self.assertEqual(response.status_code, 200)
+
+    def test_partner_capped(self):
+        day_cap = DayCap.objects.create(parent=self.partner_contract.caps, date=datetime.date.today(), limit=0)
+        response = self.c.get('/api/search/', self.search_data)
+        day_cap.delete()
+        self.assertFalse(response.json().get('offers'))
+
+    def test_partner_capped_offer_why(self):
+        day_cap = DayCap.objects.create(parent=self.partner_contract.caps, date=datetime.date.today(), limit=0)
+        response = self.c.get('/api/search/offer-why/', self.search_data)
+        day_cap.delete()
+        self.assertFalse(response.json().get('internal_offers'))
+
+    def test_parent_search_api(self):
+        # Tests the paginate and filtering of the parent search endpoint
+        secondary_campaign = Campaign.objects.create(
+            contract=self.partner_contract, name='second',
+            code='second')
+        parent_search_1 = search_models.ParentSearch.objects.create(
+            vertical=self.vertical,
+            search_params={'email': 'first@gmail.com'},
+            campaign=self.campaign)
+        parent_search_2 = search_models.ParentSearch.objects.create(
+            vertical=self.vertical,
+            search_params={'email': 'second@gmail.com'},
+            campaign=secondary_campaign)
+
+        query_data = {
+            'start_date': datetime.datetime.now(tz=pytz.UTC) - datetime.timedelta(minutes=20)
+        }
+
+        response = self.c.get(path=self.parent_search_endpoint, data=query_data).json()
+        self.assertEqual(response['count'], 2)
+        query_data.update({'email': 'first@gmail.com'})
+        response = self.c.get(path=self.parent_search_endpoint, data=query_data).json()
+        self.assertEqual(response['count'], 1)
+        self.assertEqual(response['results'][0]['search_params']['email'], parent_search_1.search_params['email'])
+        query_data.update({'id': parent_search_2.id})
+        response = self.c.get(path=self.parent_search_endpoint, data=query_data).json()
+        self.assertEqual(response['count'], 0)
 
 
 class SearchFilteringTests(TenantTestCase):
@@ -429,6 +494,62 @@ class SearchFilteringTests(TenantTestCase):
 
         self.assertEqual(len(exception), 1)
         self.assertEqual(len(all_exceptions), 2)
+
+    def test_inherited_partner_contract_channel(self):
+        new_channel = Channel.objects.create(name='new channel')
+        # Create secondary partner contract/campaign - inherits from self.partner_contract
+        partner_contract_secondary = PartnerContract.objects.create(
+            client=self.client,
+            name='Secondary Contract',
+            vertical=self.vertical,
+            channel=new_channel)
+        campaign_secondary = Campaign.objects.create(
+            contract=partner_contract_secondary,
+            name='child of meatheads')
+        # assert that buyer_contract_secondary has no channels
+        self.assertFalse(self.buyer_contract_secondary.channels.all())
+
+        # search should have no results at this point
+        search_data = copy.deepcopy(self.search_data)
+        search_data.update({'campaign': campaign_secondary.code})
+        response = self.c.get(self.search_endpoint, search_data)
+        self.assertFalse(response.json().get('offers'))
+
+        # make child for partner_contract_secondary
+        partner_contract_secondary_child = PartnerContract.objects.create(
+            client=self.client,
+            name='Child of secondary contract',
+            vertical=self.vertical,
+            parent=partner_contract_secondary)
+        # assert that partner_contract_secondary has inherited channel
+        self.assertEqual(partner_contract_secondary_child.inherited_channel,
+                         partner_contract_secondary.channel)
+        self.assertEqual(partner_contract_secondary_child.inherited_channel, new_channel)
+
+        # add channel to buyer_contract_secondary
+        self.buyer_contract_secondary.channels.add(
+            partner_contract_secondary_child.inherited_channel)
+
+        # assert channel exists in buyer
+        self.buyer_contract_secondary.refresh_from_db()
+        self.assertEqual(self.buyer_contract_secondary.channels.first(),
+                         partner_contract_secondary_child.inherited_channel)
+
+        # create offer_contract for buyer_contract_secondary
+        my_offer_contract = OfferContract.objects.create(
+            client=self.client,
+            name='my offer',
+            parent=self.buyer_contract_secondary,
+            offer_data={'product_id': self.product.id})
+
+        # hit search endpoint - buyer contract secondary should now be vendable
+        response = self.c.get(self.search_endpoint, search_data)
+        json_response = response.json()
+        returned_product_id = json_response.get(
+            'offers', [])[0].get(
+            'product_groups', [])[0].get(
+            'products', [])[0].get('id')
+        self.assertEqual(returned_product_id, self.product.id)
 
 
 class SearchFullTest(TenantTestCase):

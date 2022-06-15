@@ -1,0 +1,24 @@
+from django.db import models
+
+from kiyote.exceptions import ProtectedObjectDeleteException
+
+
+class AbstractModelMixin(models.Model):
+    class Meta:
+        abstract = True
+
+
+class TimestampMixin(models.Model):
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        abstract = True
+
+
+class DeletionProtectionMixin:
+    def delete(self, *args, **kwargs):
+        try:
+            super(DeletionProtectionMixin, self).delete(*args, **kwargs)
+        except models.ProtectedError as e:
+            raise ProtectedObjectDeleteException(self, e)

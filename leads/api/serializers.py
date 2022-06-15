@@ -98,10 +98,17 @@ class PingBackTransactionSerializer(serializers.ModelSerializer):
 class DeliveryTransactionSerializer(serializers.ModelSerializer):
     mapping_id = serializers.SerializerMethodField()
     delivery = serializers.SerializerMethodField()
+    revenue_method = serializers.SerializerMethodField()
 
     class Meta:
         model = lead_models.DeliveryTransaction
         fields = '__all__'
+
+    def get_revenue_method(self, transaction):
+        if transaction.lead.offer and transaction.buyer_delivery:
+            return bool(transaction.lead.offer.contract.parent.revenue_method == transaction.buyer_delivery)
+        elif transaction.lead.api_contract and transaction.integration_delivery:
+            return bool(transaction.lead.api_contract.revenue_method == transaction.integration_delivery)
 
     def get_mapping_id(self, delivery):
         return delivery.mapping_id
@@ -126,6 +133,20 @@ class TestEmailTransactionSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
+class LeadCommentSerializer(serializers.ModelSerializer):
+    created_by_data = serializers.SerializerMethodField()
+
+    class Meta:
+        model = lead_models.LeadComment
+        fields = '__all__'
+
+    @staticmethod
+    def get_created_by_data(comment):
+        user = comment.created_by
+        return {'id': user.id,
+                'name': '{} {}'.format(user.first_name, user.last_name)}
+
+
 class LeadSerializer(serializers.ModelSerializer):
     integration_client_data = serializers.SerializerMethodField()
     integration_contract_data = serializers.SerializerMethodField()
@@ -140,6 +161,8 @@ class LeadSerializer(serializers.ModelSerializer):
     transaction_set = TransactionRelatedField(many=True, read_only=True)
     all_uuids = serializers.ReadOnlyField()
     active_uuid = serializers.ReadOnlyField()
+    comments = LeadCommentSerializer(many=True, read_only=True)
+    reason_data = serializers.SerializerMethodField()
 
     class Meta:
         model = lead_models.Lead
@@ -184,6 +207,10 @@ class LeadSerializer(serializers.ModelSerializer):
     def get_campaign_data(self, lead):
         if hasattr(lead, 'campaign'):
             return LeadIdNameCodeSerializer(lead.campaign).data
+
+    def get_reason_data(self, lead):
+        if lead.reason:
+            return LeadIdNameSerializer(lead.reason).data
 
 
 class LeadPageSerializer(LeadSerializer):
@@ -295,3 +322,18 @@ class RestartStagesSerializer(serializers.Serializer):
     transactions = serializers.JSONField(read_only=True)
     async_stages = serializers.JSONField(read_only=True)
     transaction_group_uuid = serializers.CharField(read_only=True)
+
+
+class BulkUpdateLeadSerializer(serializers.Serializer):
+    leads = serializers.SerializerMethodField()
+    field = serializers.ChoiceField(choices=lead_constants.ALLOWED_BULK_UPDATE_LEAD_FIELDS)
+    value = serializers.SerializerMethodField()
+
+    def get_leads(self, data):
+        return data.get('leads').values_list('id', flat=True)
+
+    def get_value(self, data):
+        if hasattr(data.get('value'), 'id'):
+            return data.get('value').id
+        else:
+            return data.get('value')

@@ -16,7 +16,7 @@ from contracts.mixins import ContractBillingIdMixin, ContractDeliveriesMixin, Co
     ContractWarmCallMixin, RevenueMethodMixin, RplMixin
 from contracts.models import Contract
 from leads.models import Lead
-from neutron.mixins import DeletionProtectionMixin, TimestampMixin
+from kiyote.mixins import DeletionProtectionMixin, TimestampMixin
 from products.models.core_models import Product
 
 
@@ -190,31 +190,9 @@ class BuyerContract(BuyerContractChannelMixin, ContractDeliveriesMixin, Contract
             },
         ]
 
-        exceptions = []
-
-        # Run through checks here
-        for vendable in vendable_method_checks:
-            arguments = vendable.get('args', [])
-            if arguments:
-                response, exception = vendable['method'](*arguments)
-            else:
-                response, exception = vendable['method']()
-
-            if exception and exit_on_exception:
-                # Return the most recent exception
-                return False, exception
-            else:
-                exceptions.extend(exception)
-
-        # This checks if exit_on_exception is set to False, we return vendability
-        # with all the exceptions
-        if not exit_on_exception and exceptions:
-            return False, exceptions
-        elif not exit_on_exception:
-            return True, exceptions
-
-        # If the function makes it here, the Contract was vendable
-        return True, exceptions
+        return self.vendability_check(
+            vendable_method_checks=vendable_method_checks,
+            exit_on_exception=exit_on_exception)
 
     def get_contract_relation_caps(self, partner_contract):
         try:

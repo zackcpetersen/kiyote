@@ -22,8 +22,8 @@ from contracts import constants as contract_constants
 from contracts.mixins import ListViewMixin
 from forms import models as form_models
 from leads.forms import LeadDirectSubmissionForm
-from neutron.controllers.csv_controller import GenerateCSVController
-from neutron.views import ConstantsApiView
+from kiyote.controllers.csv_controller import GenerateCSVController
+from kiyote.views import ConstantsApiView
 from organizations.models import Domain
 
 

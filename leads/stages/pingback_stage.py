@@ -7,16 +7,25 @@ from leads.constants import TRANSACTION_STATUS_SUCCESS, \
     TRANSACTION_STATUS_SKIPPED, TRANSACTION_PING_BACK
 from leads.stages.base_stage import StageInterface
 from leads.models import *
-from neutron.celery import app
+from kiyote.celery import app
 
 
 class PingBackStage(StageInterface):
     def __init__(self, lead_pk, transaction_group_uuid, *args, **kwargs):
+        """
+        The following code exists to create PingBackTransactions with a status of
+        `initialized` before being queued to celery.
+
+        Celery then takes the transactions created here and continues
+        the stage with them.
+        """
         super(PingBackStage, self).__init__(*args, **kwargs)
-        self.transactions = PingBackTransaction.objects.create(type=TRANSACTION_PING_BACK,
-                                                               lead=Lead.objects.get(pk=lead_pk),
-                                                               status=TRANSACTION_STATUS_INITIALIZED,
-                                                               group_uuid=transaction_group_uuid).id
+        self.initialized_transactions = [PingBackTransaction.objects.create(
+            type=TRANSACTION_PING_BACK,
+            lead=Lead.objects.get(pk=lead_pk),
+            status=TRANSACTION_STATUS_INITIALIZED,
+            group_uuid=transaction_group_uuid)]
+        self.transactions = self.initialized_transactions[0].id
 
     @staticmethod
     @app.task(name="leads.stages.PingBackStage.process")
@@ -33,11 +42,11 @@ class PingBackStage(StageInterface):
                                               group_uuid=transaction_group_uuid)
 
         # Must have successful deliveries for ping back
-        if DeliveryTransaction.objects.filter(group_uuid=transaction_group_uuid,
-                                              status=TRANSACTION_STATUS_SUCCESS).exists():
+        if lead.transaction_set.filter(deliverytransaction__status=TRANSACTION_STATUS_SUCCESS).exists():
             try:
                 ping_back, response = partner_contract.ping_back(lead)
             except Exception as e:
+                transaction.ping_back_url = partner_contract.ping_back_url
                 transaction.response = str(e)
                 transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
                 transaction.status = TRANSACTION_STATUS_FAILED
@@ -45,6 +54,7 @@ class PingBackStage(StageInterface):
                 return False, PingBackTransactionSerializer(transaction).data
 
             if ping_back:
+                transaction.ping_back_url = partner_contract.ping_back_url
                 transaction.response = str(response)
                 transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
                 transaction.status = TRANSACTION_STATUS_SUCCESS

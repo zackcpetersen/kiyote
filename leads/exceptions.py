@@ -22,9 +22,16 @@ class SubmissionException(APIException):
         self.detail = str(message)
 
 
-class RevenueRequiredException(APIException):
+class MultipleDateSet(APIException):
     status_code = 409
 
-    def __init__(self, lead_pk):
-        self.detail = 'Revenue and payout are required to calculate margin. Lead: {}'.format(lead_pk)
+    def __init__(self):
+        self.detail = 'Can only set sold_at, rejected_at, or returned_at one at a time.'
+
+
+class ValidateException(APIException):
+    status_code = 409
+
+    def __init__(self, message):
+        self.detail = message
 

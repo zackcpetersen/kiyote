@@ -2,7 +2,7 @@ from rest_framework import viewsets, views
 from rest_framework.response import Response
 
 from accounts.permissions import IsAdmin
-from neutron.views import ConstantsApiView
+from kiyote.views import ConstantsApiView
 from products.api import serializers as product_serializers
 from products.constants import education_constants
 from products.constants import employment_constants
@@ -10,6 +10,7 @@ from products.forms import BannerProductGroupImageBulkDeleteForm
 from products.models import core_models
 from products.models import education_models
 from products.models import employment_models
+from search import constants as search_constants
 
 
 # ---- Generic Views ---- #
@@ -115,6 +116,48 @@ class DegreeLevelView(ConstantsApiView):
 
     def get(self, request):
         return self.format_constants(education_constants.DEGREE_LEVEL)
+
+
+class EducationLevelView(ConstantsApiView):
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        return self.format_constants(education_constants.EDUCATION_LEVEL)
+
+
+class HighSchoolGradYearView(ConstantsApiView):
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        return self.format_constants(search_constants.HS_GRAD_YEAR_CHOICES)
+
+
+class GenderView(ConstantsApiView):
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        return self.format_constants(search_constants.GENDER)
+
+
+class LearningLocationPreferenceView(ConstantsApiView):
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        return self.format_constants(education_constants.LEARNING_LOCATION_PREFERENCE)
+
+
+class StartDateView(ConstantsApiView):
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        return self.format_constants(education_constants.START_DATE)
+
+
+class HowLikelyToEnrollView(ConstantsApiView):
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        return self.format_constants(education_constants.HOW_LIKELY_TO_ENROLL)
 
 
 class WorkTypeView(ConstantsApiView):

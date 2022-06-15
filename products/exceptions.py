@@ -12,4 +12,5 @@ class ProductException(APIException):
     status_code = 409
 
     def __init__(self, product, attr, value):
-        self.detail = f'{product} does not have {attr} value {value}'
+        self.title = 'Value does not match product attribute'
+        self.detail = f'Does not have {attr} value {value}'

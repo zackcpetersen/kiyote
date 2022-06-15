@@ -22,6 +22,7 @@ router.register(r'suppression-transactions', leads_views.SuppressionTransactionV
 router.register(r'revenue-transactions', leads_views.RevenueTransactionViewset)
 router.register(r'test-email-transactions', leads_views.TestLeadTransactionViewset)
 router.register(r'transactions', leads_views.TransactionViewSet)
+router.register(r'lead-comments', leads_views.LeadCommentViewset)
 
 
 urlpatterns = [
@@ -29,5 +30,7 @@ urlpatterns = [
     path('direct-submit/', leads_views.DirectSubmissionView.as_view()),
     path('restart-stages/', leads_views.RestartStagesView.as_view()),
     path('reason-mapping-regex-piece/', leads_views.ReasonMappingRegexPieceView.as_view()),
-    path('lookup-by-phone/', leads_views.LookupByPhone.as_view())
+    path('lookup-by-phone/', leads_views.LookupByPhone.as_view()),
+    path('bulk-update-leads/', leads_views.BulkUpdateLeadView.as_view()),
+    path('formatted-offer/', leads_views.FormattedOfferView.as_view())
 ]

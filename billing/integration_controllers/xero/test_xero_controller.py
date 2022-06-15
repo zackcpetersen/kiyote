@@ -1,7 +1,7 @@
 from billing.integration_controllers.xero.xero_controller import XeroIntegrationController
 from billing.integration_controllers.xero import test_constants
 from billing.integration_controllers.xero import constants
-from neutron.test_utils import MockResponse
+from kiyote.test_utils import MockResponse
 
 
 class TestXeroController(XeroIntegrationController):

@@ -53,6 +53,15 @@ class OfferContractBaseSerializer(serializers.ModelSerializer):
 
 class OfferContractBaseWithFormSerializer(OfferContractBaseSerializer):
     form = FormSerializer(read_only=True)
+    buyer_ancestors = serializers.SerializerMethodField()
+    parent_data = serializers.SerializerMethodField()
+
+    def get_parent_data(self, offercontract):
+        return BuyerIdNameSerializer(offercontract.parent).data
+
+    def get_buyer_ancestors(self, offercontract):
+        return BuyerIdNameSerializer(offercontract.parent.get_ancestors(
+            include_self=True), many=True).data
 
 
 class BuyerContractGroupSerializer(serializers.ModelSerializer):

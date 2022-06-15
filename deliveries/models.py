@@ -7,7 +7,7 @@ from buyers.response_parsers import BUYER_RESPONSE_PARSERS
 from buyers.preprocessors import BUYER_PREPROCESSORS
 from deliveries import DELIVERY_METHODS
 from integrations.response_parsers import INTEGRATION_RESPONSE_PARSERS
-from neutron.mixins import DeletionProtectionMixin, TimestampMixin
+from kiyote.mixins import DeletionProtectionMixin, TimestampMixin
 
 
 @receiver(pre_save, sender='deliveries.IntegrationDelivery')
@@ -17,7 +17,12 @@ def auto_add_integration_delivery_target(sender, instance, **kwargs):
 
 
 def set_revenue_method(contract, delivery):
-    if not contract.get_ancestors(include_self=True).filter(revenue_method__isnull=False).exists():
+    # archived delivery cannot be revenue method
+    if delivery.archived and contract.revenue_method == delivery:
+        contract.revenue_method = None
+        contract.save()
+    if not contract.get_ancestors(include_self=True).filter(
+            revenue_method__isnull=False).exists() and not delivery.archived:
         contract.revenue_method = delivery
         contract.save()
 
@@ -50,29 +55,35 @@ class BaseDelivery(TimestampMixin, DeletionProtectionMixin, UserChangeLogMixin, 
             models.UniqueConstraint(fields=['target', 'type'],
                                     name='unique_target_type_constraint')
         ]
+        verbose_name_plural = 'Base Deliveries'
 
 
-class BuyerDelivery(UserChangeLogMixin, models.Model):
+class BaseAbstractDelivery(UserChangeLogMixin, models.Model):
     base_delivery = models.ForeignKey('deliveries.BaseDelivery', on_delete=models.PROTECT)
+    headers = models.JSONField(blank=True, null=True, help_text='For request headers on HttpPost or Subject for Email')
+    archived = models.BooleanField(default=False)
+
+    class Meta:
+        abstract = True
+
+
+class BuyerDelivery(BaseAbstractDelivery):
     buyer_contract = models.ForeignKey('buyers.BuyerContract',
                                        on_delete=models.PROTECT,
                                        related_name='deliveries')
     response_parser = models.CharField(max_length=255, choices=BUYER_RESPONSE_PARSERS)
     preprocessor = models.CharField(max_length=255, blank=True, null=True,
                                     choices=BUYER_PREPROCESSORS)
-    headers = models.JSONField(blank=True, null=True, help_text='For request headers on HttpPost or Subject for Email')
 
     class Meta:
         verbose_name_plural = 'Buyer Deliveries'
 
 
-class IntegrationDelivery(UserChangeLogMixin, models.Model):
-    base_delivery = models.ForeignKey('deliveries.BaseDelivery', on_delete=models.PROTECT)
+class IntegrationDelivery(BaseAbstractDelivery):
     integration_contract = models.ForeignKey('integrations.ApiIntegrationContract',
                                              on_delete=models.PROTECT,
                                              related_name='deliveries')
     response_parser = models.CharField(max_length=255, choices=INTEGRATION_RESPONSE_PARSERS)
-    headers = models.JSONField(blank=True, null=True, help_text='For request headers on HttpPost or Subject for Email')
 
     class Meta:
         verbose_name_plural = 'Integration Deliveries'
