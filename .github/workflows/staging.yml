@@ -133,7 +133,7 @@ jobs:
           LATEST_TAG: latest
           IMAGE_SHA: ${{ github.sha }}
         run: |
-          docker build . -f ./docker/prod/Dockerfile \
+          docker build . -f ./docker/prod/nginx/Dockerfile \
             --tag ${{ secrets.PRODUCTION_NGINX_IMAGE_REPO }}:$LATEST_TAG \
             --tag ${{ secrets.PRODUCTION_NGINX_IMAGE_REPO }}:$IMAGE_SHA
           docker push ${{ secrets.PRODUCTION_NGINX_IMAGE_REPO }} -a
@@ -177,7 +177,7 @@ jobs:
         uses: aws-actions/amazon-ecs-render-task-definition@v1
         with:
           task-definition: docker/prod/aws/staging/task-definition-protonv2_api_staging.json
-          container-name: protonv2_nginx
+          container-name: protonv2_staging_nginx
           image: ${{ steps.build-image-nginx.outputs.image }}
 
       - name: STAGING/WORKER - Fill New Image ID for Task Definition

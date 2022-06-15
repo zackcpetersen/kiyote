@@ -93,7 +93,7 @@ jobs:
         with:
           task-definition: docker/prod/aws/production/task-definition-protonv2_api.json
           container-name: protonv2_web
-          image: "${{ secrets.WEB_IMAGE_REPO }}:latest"
+          image: "${{ secrets.PRODUCTION_WEB_IMAGE_REPO }}:latest"
 
       - name: PRODUCTION/NGINX - Fill New Image ID for Task Definition
         id: task-def-nginx
@@ -101,7 +101,7 @@ jobs:
         with:
           task-definition: docker/prod/aws/production/task-definition-protonv2_api.json
           container-name: protonv2_nginx
-          image: "${{ secrets.NGINX_IMAGE_REPO }}:latest"
+          image: "${{ secrets.PRODUCTION_NGINX_IMAGE_REPO }}:latest"
 
       - name: PRODUCTION/WORKER - Fill New Image ID for Task Definition
         id: task-def-worker
@@ -109,7 +109,7 @@ jobs:
         with:
           task-definition: docker/prod/aws/production/task-definition-protonv2_worker.json
           container-name: protonv2_worker
-          image: "${{ secrets.WORKER_IMAGE_REPO }}:latest"
+          image: "${{ secrets.PRODUCTION_WORKER_IMAGE_REPO }}:latest"
 
       - name: PRODUCTION/FLOWER - Fill New Image ID for Task Definition
         id: task-def-flower
@@ -117,7 +117,7 @@ jobs:
         with:
           task-definition: docker/prod/aws/production/task-definition-protonv2_flower.json
           container-name: protonv2_flower
-          image: "${{ secrets.FLOWER_IMAGE_REPO }}:latest"
+          image: "${{ secrets.PRODUCTION_FLOWER_IMAGE_REPO }}:latest"
 
       - name: API - Deploy Amazon ECS Task Definition
         uses: aws-actions/amazon-ecs-deploy-task-definition@v1
