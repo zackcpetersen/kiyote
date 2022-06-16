@@ -328,8 +328,10 @@ class FpiDownloadView(views.APIView):
 
     def fpi_csv(self, contract_fields, contract):
         # TODO domain may have to change
+        current_tenant_id = self.request.tenant.id
+        tenant_domains = Domain.objects.filter(tenant_id=current_tenant_id)
         required_fields = self.format_required_fields()
-        posting_url = '{}/api/direct-submit/'.format(Domain.objects.get(is_primary=True).domain)
+        posting_url = '{}/api/direct-submit/'.format(tenant_domains.get(is_primary=True).domain)
         rows = [['Post URL', posting_url], [''],
                 ['Please request campaign code from account executive'], [''],
                 required_fields, ['']]
