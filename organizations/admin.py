@@ -9,5 +9,9 @@ class OrganizationAdmin(TenantAdminMixin, admin.ModelAdmin):
     pass
 
 
+class DomainAdmin(TenantAdminMixin, admin.ModelAdmin):
+    pass
+
+
 admin.site.register(Organization, OrganizationAdmin)
-admin.site.register(Domain)
+admin.site.register(Domain, DomainAdmin)
