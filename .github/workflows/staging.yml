@@ -106,8 +106,8 @@ jobs:
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v1
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-access-key-id: ${{ secrets.STAGING_AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.STAGING_AWS_SECRET_ACCESS_KEY }}
           aws-region: us-west-2
 
       - name: Login to Amazon ECR
@@ -122,10 +122,10 @@ jobs:
           IMAGE_SHA: ${{ github.sha }}
         run: |
           docker build . -f ./docker/prod/Dockerfile \
-            --tag ${{ secrets.PRODUCTION_WEB_IMAGE_REPO }}:$LATEST_TAG \
-            --tag ${{ secrets.PRODUCTION_WEB_IMAGE_REPO }}:$IMAGE_SHA
-          docker push ${{ secrets.PRODUCTION_WEB_IMAGE_REPO }} -a
-          echo "::set-output name=image::${{ secrets.PRODUCTION_WEB_IMAGE_REPO }}:$IMAGE_SHA"
+            --tag ${{ secrets.STAGING_WEB_IMAGE_REPO }}:$LATEST_TAG \
+            --tag ${{ secrets.STAGING_WEB_IMAGE_REPO }}:$IMAGE_SHA
+          docker push ${{ secrets.STAGING_WEB_IMAGE_REPO }} -a
+          echo "::set-output name=image::${{ secrets.STAGING_WEB_IMAGE_REPO }}:$IMAGE_SHA"
 
       - name: NGINX - Build, Tag, and Push Image to Amazon ECR
         id: build-image-nginx
@@ -134,10 +134,10 @@ jobs:
           IMAGE_SHA: ${{ github.sha }}
         run: |
           docker build . -f ./docker/prod/nginx/Dockerfile \
-            --tag ${{ secrets.PRODUCTION_NGINX_IMAGE_REPO }}:$LATEST_TAG \
-            --tag ${{ secrets.PRODUCTION_NGINX_IMAGE_REPO }}:$IMAGE_SHA
-          docker push ${{ secrets.PRODUCTION_NGINX_IMAGE_REPO }} -a
-          echo "::set-output name=image::${{ secrets.PRODUCTION_NGINX_IMAGE_REPO }}:$IMAGE_SHA"
+            --tag ${{ secrets.STAGING_NGINX_IMAGE_REPO }}:$LATEST_TAG \
+            --tag ${{ secrets.STAGING_NGINX_IMAGE_REPO }}:$IMAGE_SHA
+          docker push ${{ secrets.STAGING_NGINX_IMAGE_REPO }} -a
+          echo "::set-output name=image::${{ secrets.STAGING_NGINX_IMAGE_REPO }}:$IMAGE_SHA"
 
       - name: WORKER - Build, Tag, and Push Image to Amazon ECR
         id: build-image-worker
@@ -146,10 +146,10 @@ jobs:
           IMAGE_SHA: ${{ github.sha }}
         run: |
           docker build . -f ./docker/prod/worker/Dockerfile \
-            --tag ${{ secrets.PRODUCTION_WORKER_IMAGE_REPO }}:$LATEST_TAG \
-            --tag ${{ secrets.PRODUCTION_WORKER_IMAGE_REPO }}:$IMAGE_SHA
-          docker push ${{ secrets.PRODUCTION_WORKER_IMAGE_REPO }} -a
-          echo "::set-output name=image::${{ secrets.PRODUCTION_WORKER_IMAGE_REPO }}:$IMAGE_SHA"
+            --tag ${{ secrets.STAGING_WORKER_IMAGE_REPO }}:$LATEST_TAG \
+            --tag ${{ secrets.STAGING_WORKER_IMAGE_REPO }}:$IMAGE_SHA
+          docker push ${{ secrets.STAGING_WORKER_IMAGE_REPO }} -a
+          echo "::set-output name=image::${{ secrets.STAGING_WORKER_IMAGE_REPO }}:$IMAGE_SHA"
 
       - name: FLOWER - Build, Tag, and Push Image to Amazon ECR
         id: build-image-flower
@@ -158,81 +158,81 @@ jobs:
           IMAGE_SHA: ${{ github.sha }}
         run: |
           docker build . -f ./docker/prod/flower/Dockerfile \
-            --tag ${{ secrets.PRODUCTION_FLOWER_IMAGE_REPO }}:$LATEST_TAG \
-            --tag ${{ secrets.PRODUCTION_FLOWER_IMAGE_REPO }}:$IMAGE_SHA
-          docker push ${{ secrets.PRODUCTION_FLOWER_IMAGE_REPO }} -a
-          echo "::set-output name=image::${{ secrets.PRODUCTION_FLOWER_IMAGE_REPO }}:$IMAGE_SHA"
+            --tag ${{ secrets.STAGING_FLOWER_IMAGE_REPO }}:$LATEST_TAG \
+            --tag ${{ secrets.STAGING_FLOWER_IMAGE_REPO }}:$IMAGE_SHA
+          docker push ${{ secrets.STAGING_FLOWER_IMAGE_REPO }} -a
+          echo "::set-output name=image::${{ secrets.STAGING_FLOWER_IMAGE_REPO }}:$IMAGE_SHA"
 
-      # TODO how to push to task definition managed in Terraform? no longer a JSON file
-      - name: STAGING/WEB - Fill New Image ID for Task Definition
-        id: task-def-web
-        uses: aws-actions/amazon-ecs-render-task-definition@v1
-        with:
-          task-definition: docker/prod/aws/staging/task-definition-protonv2_api_staging.json
-          container-name: protonv2_web
-          image: ${{ steps.build-image-web.outputs.image }}
-
-      - name: STAGING/NGINX - Fill New Image ID for Task Definition
-        id: task-def-nginx
-        uses: aws-actions/amazon-ecs-render-task-definition@v1
-        with:
-          task-definition: docker/prod/aws/staging/task-definition-protonv2_api_staging.json
-          container-name: protonv2_staging_nginx
-          image: ${{ steps.build-image-nginx.outputs.image }}
-
-      - name: STAGING/WORKER - Fill New Image ID for Task Definition
-        id: task-def-worker
-        uses: aws-actions/amazon-ecs-render-task-definition@v1
-        with:
-          task-definition: docker/prod/aws/staging/task-definition-protonv2_worker_staging.json
-          container-name: protonv2_worker
-          image: ${{ steps.build-image-worker.outputs.image }}
-
-      - name: STAGING/FLOWER - Fill New Image ID for Task Definition
-        id: task-def-flower
-        uses: aws-actions/amazon-ecs-render-task-definition@v1
-        with:
-          task-definition: docker/prod/aws/staging/task-definition-protonv2_flower_staging.json
-          container-name: protonv2_flower
-          image: ${{ steps.build-image-flower.outputs.image }}
-
-      - name: API - Deploy Amazon ECS Task Definition
-        uses: aws-actions/amazon-ecs-deploy-task-definition@v1
-        with:
-          task-definition: ${{ steps.task-def-nginx.outputs.task-definition }}
-          service: protonv2_api_staging
-          cluster: staging-neutron
-          wait-for-service-stability: true
-
-      - name: WORKER - Deploy Amazon ECS Task Definition
-        uses: aws-actions/amazon-ecs-deploy-task-definition@v1
-        with:
-          task-definition: ${{ steps.task-def-worker.outputs.task-definition }}
-          service: protonv2_worker_staging
-          cluster: staging-neutron
-          wait-for-service-stability: true
-
-      - name: FLOWER - Deploy Amazon ECS Task Definition
-        uses: aws-actions/amazon-ecs-deploy-task-definition@v1
-        with:
-          task-definition: ${{ steps.task-def-flower.outputs.task-definition }}
-          service: protonv2_flower_staging
-          cluster: staging-neutron
-          wait-for-service-stability: true
-
-      # TODO replace with this - https://faun.pub/ci-cd-for-cloud-run-with-terraform-4b656eafa645
-#      - name: Setup Terraform
-#        uses: hashicorp/setup-terraform@v1
+#      # TODO how to push to task definition managed in Terraform? no longer a JSON file
+#      - name: STAGING/WEB - Fill New Image ID for Task Definition
+#        id: task-def-web
+#        uses: aws-actions/amazon-ecs-render-task-definition@v1
 #        with:
-#          cli_config_credentials_token: ${{ secrets.TF_STAGING_API_TOKEN }}
-#      - name: Terraform Format
-#        id: fmt
-#        run: terraform fmt -check
-#      - name: Terraform Init
-#        id: init
-#        run: terraform init
-#      - name: Terraform Plan
-#        id: plan
-#        run: terraform plan -no-color
-#      - name: Terraform Apply
-#        run: terraform apply -auto-approve
+#          task-definition: docker/prod/aws/staging/task-definition-protonv2_api_staging.json
+#          container-name: protonv2_web
+#          image: ${{ steps.build-image-web.outputs.image }}
+#
+#      - name: STAGING/NGINX - Fill New Image ID for Task Definition
+#        id: task-def-nginx
+#        uses: aws-actions/amazon-ecs-render-task-definition@v1
+#        with:
+#          task-definition: docker/prod/aws/staging/task-definition-protonv2_api_staging.json
+#          container-name: protonv2_staging_nginx
+#          image: ${{ steps.build-image-nginx.outputs.image }}
+#
+#      - name: STAGING/WORKER - Fill New Image ID for Task Definition
+#        id: task-def-worker
+#        uses: aws-actions/amazon-ecs-render-task-definition@v1
+#        with:
+#          task-definition: docker/prod/aws/staging/task-definition-protonv2_worker_staging.json
+#          container-name: protonv2_worker
+#          image: ${{ steps.build-image-worker.outputs.image }}
+#
+#      - name: STAGING/FLOWER - Fill New Image ID for Task Definition
+#        id: task-def-flower
+#        uses: aws-actions/amazon-ecs-render-task-definition@v1
+#        with:
+#          task-definition: docker/prod/aws/staging/task-definition-protonv2_flower_staging.json
+#          container-name: protonv2_flower
+#          image: ${{ steps.build-image-flower.outputs.image }}
+#
+#      - name: API - Deploy Amazon ECS Task Definition
+#        uses: aws-actions/amazon-ecs-deploy-task-definition@v1
+#        with:
+#          task-definition: ${{ steps.task-def-nginx.outputs.task-definition }}
+#          service: protonv2_api_staging
+#          cluster: staging-neutron
+#          wait-for-service-stability: true
+#
+#      - name: WORKER - Deploy Amazon ECS Task Definition
+#        uses: aws-actions/amazon-ecs-deploy-task-definition@v1
+#        with:
+#          task-definition: ${{ steps.task-def-worker.outputs.task-definition }}
+#          service: protonv2_worker_staging
+#          cluster: staging-neutron
+#          wait-for-service-stability: true
+#
+#      - name: FLOWER - Deploy Amazon ECS Task Definition
+#        uses: aws-actions/amazon-ecs-deploy-task-definition@v1
+#        with:
+#          task-definition: ${{ steps.task-def-flower.outputs.task-definition }}
+#          service: protonv2_flower_staging
+#          cluster: staging-neutron
+#          wait-for-service-stability: true
+
+       TODO replace with this - https://faun.pub/ci-cd-for-cloud-run-with-terraform-4b656eafa645
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v1
+        with:
+          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
+      - name: Terraform Format
+        id: fmt
+        run: terraform fmt -check
+      - name: Terraform Init
+        id: init
+        run: terraform init
+      - name: Terraform Plan
+        id: plan
+        run: terraform plan -no-color
+      - name: Terraform Apply
+        run: terraform apply -auto-approve

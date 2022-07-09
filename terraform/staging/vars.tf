@@ -131,4 +131,14 @@ variable "EMAIL_HOST_PASSWORD" {
   description = "Password to login to email host - SENSITIVE, defined in Cloud workspace as variable"
 }
 
+variable "AWS_ACCESS_KEY_ID" {
+  type = string
+  description = "AWS account access id to login via IAM"
+}
+
+variable "AWS_SECRET_ACCESS_KEY" {
+  type = string
+  description = "AWS login password"
+}
+
 # TODO add global maintenance windows? apply immediately?
