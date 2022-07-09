@@ -222,6 +222,8 @@ jobs:
 #          wait-for-service-stability: true
 
 #       TODO replace with this - https://faun.pub/ci-cd-for-cloud-run-with-terraform-4b656eafa645
+      - name: Navigate to Terraform directory
+        run: cd terraform/staging
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v1
         with:
