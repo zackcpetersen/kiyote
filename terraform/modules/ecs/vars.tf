@@ -16,6 +16,10 @@ variable "github_repo" {
   type = string
 }
 
+variable "debug" {
+  type = string
+}
+
 variable "ecs_task_execution_role" {
   type = string
 }

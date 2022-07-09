@@ -36,6 +36,7 @@ module "services" {
   cluster_id                        = aws_ecs_cluster.cluster.id
   cluster_name                      = aws_ecs_cluster.cluster.name
   env                               = var.env
+  debug = var.debug
   aws_region                        = var.aws_region
   name                              = var.name
   github_repo                       = var.github_repo

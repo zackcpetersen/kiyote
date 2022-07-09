@@ -12,6 +12,10 @@ variable "env" {
   type = string
 }
 
+variable "debug" {
+  type = string
+}
+
 variable "tags" {
   type = map(string)
 }

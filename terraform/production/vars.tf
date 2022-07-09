@@ -28,6 +28,12 @@ variable "github_repo" {
   default     = "kiyote"
 }
 
+variable "debug" {
+  type        = string
+  description = "Turn on/off debug for apps"
+  default     = "False"
+}
+
 variable "db_instance_class" {
   type        = string
   description = "Determines size of database to be created - https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.DBInstanceClass.html"
@@ -92,43 +98,43 @@ variable "global_tags" {
 }
 
 variable "email_host" {
-  type = string
+  type        = string
   description = "Host for sending emails"
-  default = "smtp.gmail.com"
+  default     = "smtp.gmail.com"
 }
 
 variable "email_port" {
-  type = number
+  type        = number
   description = "Port for sending emails"
-  default = 587
+  default     = 587
 }
 
 # TODO update email settings
 variable "email_host_user" {
-  type = string
+  type        = string
   description = "Email username to authenticate as"
-  default = "dev@neutroninteractive.com"
+  default     = "dev@neutroninteractive.com"
 }
 
 variable "email_use_tls" {
-  type = string
+  type        = string
   description = "Bool in string whether to use email TLS"
-  default = "True"
+  default     = "True"
 }
 
 variable "default_from_email" {
-  type = string
+  type        = string
   description = "Default `FROM:` email"
-  default = "dev@neutroninteractive.com"
+  default     = "dev@neutroninteractive.com"
 }
 
 variable "DJANGO_SECRET_KEY" {
-  type = string
+  type        = string
   description = "Django secret key used in settings file - SENSITIVE, defined in Cloud workspace as a variable"
 }
 
 variable "EMAIL_HOST_PASSWORD" {
-  type = string
+  type        = string
   description = "Password to login to email host - SENSITIVE, defined in Cloud workspace as variable"
 }
 

@@ -41,7 +41,7 @@ resource "aws_ecs_task_definition" "flower" {
       "environment" : [
         {
           "name" : "DEBUG",
-          "value" : "True"
+          "value" : var.debug
         },
         {
           "name" : "ENV",

@@ -62,7 +62,7 @@ resource "aws_ecs_task_definition" "api" {
       "environment" : [
         {
           "name" : "DEBUG",
-          "value" : "True"
+          "value" : var.debug
         },
         {
           "name" : "ENV",

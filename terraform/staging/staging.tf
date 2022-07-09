@@ -77,6 +77,7 @@ module "opensearch" {
 module "ecs" {
   source                            = "../modules/ecs"
   env                               = var.env
+  debug                             = var.debug
   aws_region                        = var.aws_region
   name                              = var.product_name
   github_repo                       = var.github_repo

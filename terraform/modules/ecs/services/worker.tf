@@ -34,7 +34,7 @@ resource "aws_ecs_task_definition" "worker" {
       "environment" : [
         {
           "name" : "DEBUG",
-          "value" : "True"
+          "value" : var.debug
         },
         {
           "name" : "ENV",
