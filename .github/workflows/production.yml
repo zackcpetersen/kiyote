@@ -37,7 +37,6 @@ jobs:
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v1
 
-      # TODO uncomment this
       - name: WEB - Build, Tag, and Push Image to Amazon ECR
         id: build-image-web
         env:
@@ -86,73 +85,18 @@ jobs:
           docker push ${{ secrets.PRODUCTION_FLOWER_IMAGE_REPO }} -a
           echo "::set-output name=image::${{ secrets.PRODUCTION_FLOWER_IMAGE_REPO }}:$IMAGE_SHA"
 
-      # TODO remove this
-#      - name: PRODUCTION/WEB - Fill New Image ID for Task Definition
-#        id: task-def-web
-#        uses: aws-actions/amazon-ecs-render-task-definition@v1
-#        with:
-#          task-definition: docker/prod/aws/production/task-definition-protonv2_api.json
-#          container-name: protonv2_web
-#          image: "${{ secrets.PRODUCTION_WEB_IMAGE_REPO }}:latest"
-#
-#      - name: PRODUCTION/NGINX - Fill New Image ID for Task Definition
-#        id: task-def-nginx
-#        uses: aws-actions/amazon-ecs-render-task-definition@v1
-#        with:
-#          task-definition: docker/prod/aws/production/task-definition-protonv2_api.json
-#          container-name: protonv2_nginx
-#          image: "${{ secrets.PRODUCTION_NGINX_IMAGE_REPO }}:latest"
-#
-#      - name: PRODUCTION/WORKER - Fill New Image ID for Task Definition
-#        id: task-def-worker
-#        uses: aws-actions/amazon-ecs-render-task-definition@v1
-#        with:
-#          task-definition: docker/prod/aws/production/task-definition-protonv2_worker.json
-#          container-name: protonv2_worker
-#          image: "${{ secrets.PRODUCTION_WORKER_IMAGE_REPO }}:latest"
-#
-#      - name: PRODUCTION/FLOWER - Fill New Image ID for Task Definition
-#        id: task-def-flower
-#        uses: aws-actions/amazon-ecs-render-task-definition@v1
-#        with:
-#          task-definition: docker/prod/aws/production/task-definition-protonv2_flower.json
-#          container-name: protonv2_flower
-#          image: "${{ secrets.PRODUCTION_FLOWER_IMAGE_REPO }}:latest"
-#
-#      - name: API - Deploy Amazon ECS Task Definition
-#        uses: aws-actions/amazon-ecs-deploy-task-definition@v1
-#        with:
-#          task-definition: ${{ steps.task-def-nginx.outputs.task-definition }}
-#          service: protonv2_api
-#          cluster: production-neutron
-#
-#      - name: WORKER - Deploy Amazon ECS Task Definition
-#        uses: aws-actions/amazon-ecs-deploy-task-definition@v1
-#        with:
-#          task-definition: ${{ steps.task-def-worker.outputs.task-definition }}
-#          service: protonv2_worker
-#          cluster: production-neutron
-#
-#      - name: FLOWER - Deploy Amazon ECS Task Definition
-#        uses: aws-actions/amazon-ecs-deploy-task-definition@v1
-#        with:
-#          task-definition: ${{ steps.task-def-flower.outputs.task-definition }}
-#          service: protonv2_flower
-#          cluster: production-neutron
-
-      # TODO replace with this
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v1
         with:
           cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
       - name: Terraform Format
         id: fmt
-        run: terraform fmt -check
+        run: cd terraform/production && terraform fmt -check
       - name: Terraform Init
         id: init
-        run: terraform init
+        run: cd terraform/production && terraform init
       - name: Terraform Plan
         id: plan
         run: terraform plan -no-color
       - name: Terraform Apply
-        run: terraform apply -auto-approve
+        run: cd terraform/production && terraform apply -auto-approve

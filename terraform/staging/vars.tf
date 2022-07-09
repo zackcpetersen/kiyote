@@ -124,7 +124,7 @@ variable "email_use_tls" {
 variable "default_from_email" {
   type        = string
   description = "Default `FROM:` email"
-  default     = "dev@neutroninteractive.com"
+  default     = "dev@indigoinnovationsinc.com"
 }
 
 variable "DJANGO_SECRET_KEY" {

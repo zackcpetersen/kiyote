@@ -79,7 +79,7 @@ variable "elasticache_port" {
 variable "opensearch_engine_type" {
   type        = string
   description = "Size of opensearch engine to run - https://aws.amazon.com/opensearch-service/pricing/"
-  default     = "t3.medium.elasticsearch"
+  default     = "t3.medium.search"
 }
 
 variable "opensearch_nodes" {
@@ -125,7 +125,7 @@ variable "email_use_tls" {
 variable "default_from_email" {
   type        = string
   description = "Default `FROM:` email"
-  default     = "dev@neutroninteractive.com"
+  default     = "dev@indigoinnovationsinc.com"
 }
 
 variable "DJANGO_SECRET_KEY" {
