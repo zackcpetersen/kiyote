@@ -38,7 +38,7 @@ class Command(BaseCommand):
                 domain='prod-backend.kiyote.com',
                 tenant=org, is_primary=True)
         self.stdout.write(self.style.SUCCESS(
-            f'Domains existing {Domain.objects.values_list("domain")}'))
+            f'Domains existing {Domain.objects.values_list("domain", "tenant__name")}'))
         self.stdout.write(self.style.SUCCESS(
             'Successfully created new Org and Domain for kiyote tenant'))
 
