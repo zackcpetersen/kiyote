@@ -221,21 +221,19 @@ jobs:
 #          cluster: staging-neutron
 #          wait-for-service-stability: true
 
-#       TODO replace with this - https://faun.pub/ci-cd-for-cloud-run-with-terraform-4b656eafa645
-      - name: Navigate to Terraform directory
-        run: cd terraform/staging
+#     https://faun.pub/ci-cd-for-cloud-run-with-terraform-4b656eafa645
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v1
         with:
           cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
       - name: Terraform Format
         id: fmt
-        run: terraform fmt -check
+        run: cd terraform/staging && terraform fmt -check
       - name: Terraform Init
         id: init
-        run: terraform init
+        run: cd terraform/staging && terraform init
 #      - name: Terraform Plan
 #        id: plan
 #        run: terraform plan -no-color
       - name: Terraform Apply
-        run: terraform apply -auto-approve
+        run: cd terraform/staging && terraform apply -auto-approve
