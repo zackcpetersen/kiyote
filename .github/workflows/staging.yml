@@ -115,111 +115,55 @@ jobs:
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v1
 
-      # TODO change all of these to {{ secrets.STAGING_{}_IMAGE_REPO }}
-      - name: WEB - Build, Tag, and Push Image to Amazon ECR
-        id: build-image-web
-        env:
-          LATEST_TAG: latest
-          IMAGE_SHA: ${{ github.sha }}
-        run: |
-          docker build . -f ./docker/prod/Dockerfile \
-            --tag ${{ secrets.STAGING_WEB_IMAGE_REPO }}:$LATEST_TAG \
-            --tag ${{ secrets.STAGING_WEB_IMAGE_REPO }}:$IMAGE_SHA
-          docker push ${{ secrets.STAGING_WEB_IMAGE_REPO }} -a
-          echo "::set-output name=image::${{ secrets.STAGING_WEB_IMAGE_REPO }}:$IMAGE_SHA"
+      # TODO UNCOMMENT BUILDS!!
+#      - name: WEB - Build, Tag, and Push Image to Amazon ECR
+#        id: build-image-web
+#        env:
+#          LATEST_TAG: latest
+#          IMAGE_SHA: ${{ github.sha }}
+#        run: |
+#          docker build . -f ./docker/prod/Dockerfile \
+#            --tag ${{ secrets.STAGING_WEB_IMAGE_REPO }}:$LATEST_TAG \
+#            --tag ${{ secrets.STAGING_WEB_IMAGE_REPO }}:$IMAGE_SHA
+#          docker push ${{ secrets.STAGING_WEB_IMAGE_REPO }} -a
+#          echo "::set-output name=image::${{ secrets.STAGING_WEB_IMAGE_REPO }}:$IMAGE_SHA"
+#
+#      - name: NGINX - Build, Tag, and Push Image to Amazon ECR
+#        id: build-image-nginx
+#        env:
+#          LATEST_TAG: latest
+#          IMAGE_SHA: ${{ github.sha }}
+#        run: |
+#          docker build . -f ./docker/prod/nginx/Dockerfile \
+#            --tag ${{ secrets.STAGING_NGINX_IMAGE_REPO }}:$LATEST_TAG \
+#            --tag ${{ secrets.STAGING_NGINX_IMAGE_REPO }}:$IMAGE_SHA
+#          docker push ${{ secrets.STAGING_NGINX_IMAGE_REPO }} -a
+#          echo "::set-output name=image::${{ secrets.STAGING_NGINX_IMAGE_REPO }}:$IMAGE_SHA"
+#
+#      - name: WORKER - Build, Tag, and Push Image to Amazon ECR
+#        id: build-image-worker
+#        env:
+#          LATEST_TAG: latest
+#          IMAGE_SHA: ${{ github.sha }}
+#        run: |
+#          docker build . -f ./docker/prod/worker/Dockerfile \
+#            --tag ${{ secrets.STAGING_WORKER_IMAGE_REPO }}:$LATEST_TAG \
+#            --tag ${{ secrets.STAGING_WORKER_IMAGE_REPO }}:$IMAGE_SHA
+#          docker push ${{ secrets.STAGING_WORKER_IMAGE_REPO }} -a
+#          echo "::set-output name=image::${{ secrets.STAGING_WORKER_IMAGE_REPO }}:$IMAGE_SHA"
+#
+#      - name: FLOWER - Build, Tag, and Push Image to Amazon ECR
+#        id: build-image-flower
+#        env:
+#          LATEST_TAG: latest
+#          IMAGE_SHA: ${{ github.sha }}
+#        run: |
+#          docker build . -f ./docker/prod/flower/Dockerfile \
+#            --tag ${{ secrets.STAGING_FLOWER_IMAGE_REPO }}:$LATEST_TAG \
+#            --tag ${{ secrets.STAGING_FLOWER_IMAGE_REPO }}:$IMAGE_SHA
+#          docker push ${{ secrets.STAGING_FLOWER_IMAGE_REPO }} -a
+#          echo "::set-output name=image::${{ secrets.STAGING_FLOWER_IMAGE_REPO }}:$IMAGE_SHA"
 
-      - name: NGINX - Build, Tag, and Push Image to Amazon ECR
-        id: build-image-nginx
-        env:
-          LATEST_TAG: latest
-          IMAGE_SHA: ${{ github.sha }}
-        run: |
-          docker build . -f ./docker/prod/nginx/Dockerfile \
-            --tag ${{ secrets.STAGING_NGINX_IMAGE_REPO }}:$LATEST_TAG \
-            --tag ${{ secrets.STAGING_NGINX_IMAGE_REPO }}:$IMAGE_SHA
-          docker push ${{ secrets.STAGING_NGINX_IMAGE_REPO }} -a
-          echo "::set-output name=image::${{ secrets.STAGING_NGINX_IMAGE_REPO }}:$IMAGE_SHA"
-
-      - name: WORKER - Build, Tag, and Push Image to Amazon ECR
-        id: build-image-worker
-        env:
-          LATEST_TAG: latest
-          IMAGE_SHA: ${{ github.sha }}
-        run: |
-          docker build . -f ./docker/prod/worker/Dockerfile \
-            --tag ${{ secrets.STAGING_WORKER_IMAGE_REPO }}:$LATEST_TAG \
-            --tag ${{ secrets.STAGING_WORKER_IMAGE_REPO }}:$IMAGE_SHA
-          docker push ${{ secrets.STAGING_WORKER_IMAGE_REPO }} -a
-          echo "::set-output name=image::${{ secrets.STAGING_WORKER_IMAGE_REPO }}:$IMAGE_SHA"
-
-      - name: FLOWER - Build, Tag, and Push Image to Amazon ECR
-        id: build-image-flower
-        env:
-          LATEST_TAG: latest
-          IMAGE_SHA: ${{ github.sha }}
-        run: |
-          docker build . -f ./docker/prod/flower/Dockerfile \
-            --tag ${{ secrets.STAGING_FLOWER_IMAGE_REPO }}:$LATEST_TAG \
-            --tag ${{ secrets.STAGING_FLOWER_IMAGE_REPO }}:$IMAGE_SHA
-          docker push ${{ secrets.STAGING_FLOWER_IMAGE_REPO }} -a
-          echo "::set-output name=image::${{ secrets.STAGING_FLOWER_IMAGE_REPO }}:$IMAGE_SHA"
-
-#      # TODO how to push to task definition managed in Terraform? no longer a JSON file
-#      - name: STAGING/WEB - Fill New Image ID for Task Definition
-#        id: task-def-web
-#        uses: aws-actions/amazon-ecs-render-task-definition@v1
-#        with:
-#          task-definition: docker/prod/aws/staging/task-definition-protonv2_api_staging.json
-#          container-name: protonv2_web
-#          image: ${{ steps.build-image-web.outputs.image }}
-#
-#      - name: STAGING/NGINX - Fill New Image ID for Task Definition
-#        id: task-def-nginx
-#        uses: aws-actions/amazon-ecs-render-task-definition@v1
-#        with:
-#          task-definition: docker/prod/aws/staging/task-definition-protonv2_api_staging.json
-#          container-name: protonv2_staging_nginx
-#          image: ${{ steps.build-image-nginx.outputs.image }}
-#
-#      - name: STAGING/WORKER - Fill New Image ID for Task Definition
-#        id: task-def-worker
-#        uses: aws-actions/amazon-ecs-render-task-definition@v1
-#        with:
-#          task-definition: docker/prod/aws/staging/task-definition-protonv2_worker_staging.json
-#          container-name: protonv2_worker
-#          image: ${{ steps.build-image-worker.outputs.image }}
-#
-#      - name: STAGING/FLOWER - Fill New Image ID for Task Definition
-#        id: task-def-flower
-#        uses: aws-actions/amazon-ecs-render-task-definition@v1
-#        with:
-#          task-definition: docker/prod/aws/staging/task-definition-protonv2_flower_staging.json
-#          container-name: protonv2_flower
-#          image: ${{ steps.build-image-flower.outputs.image }}
-#
-#      - name: API - Deploy Amazon ECS Task Definition
-#        uses: aws-actions/amazon-ecs-deploy-task-definition@v1
-#        with:
-#          task-definition: ${{ steps.task-def-nginx.outputs.task-definition }}
-#          service: protonv2_api_staging
-#          cluster: staging-neutron
-#          wait-for-service-stability: true
-#
-#      - name: WORKER - Deploy Amazon ECS Task Definition
-#        uses: aws-actions/amazon-ecs-deploy-task-definition@v1
-#        with:
-#          task-definition: ${{ steps.task-def-worker.outputs.task-definition }}
-#          service: protonv2_worker_staging
-#          cluster: staging-neutron
-#          wait-for-service-stability: true
-#
-#      - name: FLOWER - Deploy Amazon ECS Task Definition
-#        uses: aws-actions/amazon-ecs-deploy-task-definition@v1
-#        with:
-#          task-definition: ${{ steps.task-def-flower.outputs.task-definition }}
-#          service: protonv2_flower_staging
-#          cluster: staging-neutron
-#          wait-for-service-stability: true
 
 #     https://faun.pub/ci-cd-for-cloud-run-with-terraform-4b656eafa645
       - name: Setup Terraform
