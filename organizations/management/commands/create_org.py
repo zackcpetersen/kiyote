@@ -28,6 +28,8 @@ class Command(BaseCommand):
             domain='production-kiyote-ecs-api-lb-1130484989.us-west-2.elb.amazonaws.com',
             tenant=org,
             is_primary=True)
+        self.stdout.write(self.style.SUCCESS(
+            'Added loadbalancer domain to kiyote org'))
         # if settings.ENV == settings.ENV_DEVELOPMENT:
         #     Domain.objects.create(
         #         domain='127.0.0.1', tenant=org, is_primary=True)
