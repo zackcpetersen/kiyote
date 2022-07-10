@@ -97,6 +97,6 @@ jobs:
         run: cd terraform/production && terraform init
       - name: Terraform Plan
         id: plan
-        run: terraform plan -no-color
+        run: cd terraform/production && terraform plan -no-color
       - name: Terraform Apply
         run: cd terraform/production && terraform apply -auto-approve
