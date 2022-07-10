@@ -49,41 +49,41 @@ jobs:
           docker push ${{ secrets.PRODUCTION_WEB_IMAGE_REPO }} -a
           echo "::set-output name=image::${{ secrets.PRODUCTION_WEB_IMAGE_REPO }}:$IMAGE_SHA"
 
-      - name: NGINX - Build, Tag, and Push Image to Amazon ECR
-        id: build-image-nginx
-        env:
-          LATEST_TAG: latest
-          IMAGE_SHA: ${{ github.sha }}
-        run: |
-          docker build . -f ./docker/prod/Dockerfile \
-            --tag ${{ secrets.PRODUCTION_NGINX_IMAGE_REPO }}:$LATEST_TAG \
-            --tag ${{ secrets.PRODUCTION_NGINX_IMAGE_REPO }}:$IMAGE_SHA
-          docker push ${{ secrets.PRODUCTION_NGINX_IMAGE_REPO }} -a
-          echo "::set-output name=image::${{ secrets.PRODUCTION_NGINX_IMAGE_REPO }}:$IMAGE_SHA"
-
-      - name: WORKER - Build, Tag, and Push Image to Amazon ECR
-        id: build-image-worker
-        env:
-          LATEST_TAG: latest
-          IMAGE_SHA: ${{ github.sha }}
-        run: |
-          docker build . -f ./docker/prod/worker/Dockerfile \
-            --tag ${{ secrets.PRODUCTION_WORKER_IMAGE_REPO }}:$LATEST_TAG \
-            --tag ${{ secrets.PRODUCTION_WORKER_IMAGE_REPO }}:$IMAGE_SHA
-          docker push ${{ secrets.PRODUCTION_WORKER_IMAGE_REPO }} -a
-          echo "::set-output name=image::${{ secrets.PRODUCTION_WORKER_IMAGE_REPO }}:$IMAGE_SHA"
-
-      - name: FLOWER - Build, Tag, and Push Image to Amazon ECR
-        id: build-image-flower
-        env:
-          LATEST_TAG: latest
-          IMAGE_SHA: ${{ github.sha }}
-        run: |
-          docker build . -f ./docker/prod/flower/Dockerfile \
-            --tag ${{ secrets.PRODUCTION_FLOWER_IMAGE_REPO }}:$LATEST_TAG \
-            --tag ${{ secrets.PRODUCTION_FLOWER_IMAGE_REPO }}:$IMAGE_SHA
-          docker push ${{ secrets.PRODUCTION_FLOWER_IMAGE_REPO }} -a
-          echo "::set-output name=image::${{ secrets.PRODUCTION_FLOWER_IMAGE_REPO }}:$IMAGE_SHA"
+#      - name: NGINX - Build, Tag, and Push Image to Amazon ECR
+#        id: build-image-nginx
+#        env:
+#          LATEST_TAG: latest
+#          IMAGE_SHA: ${{ github.sha }}
+#        run: |
+#          docker build . -f ./docker/prod/Dockerfile \
+#            --tag ${{ secrets.PRODUCTION_NGINX_IMAGE_REPO }}:$LATEST_TAG \
+#            --tag ${{ secrets.PRODUCTION_NGINX_IMAGE_REPO }}:$IMAGE_SHA
+#          docker push ${{ secrets.PRODUCTION_NGINX_IMAGE_REPO }} -a
+#          echo "::set-output name=image::${{ secrets.PRODUCTION_NGINX_IMAGE_REPO }}:$IMAGE_SHA"
+#
+#      - name: WORKER - Build, Tag, and Push Image to Amazon ECR
+#        id: build-image-worker
+#        env:
+#          LATEST_TAG: latest
+#          IMAGE_SHA: ${{ github.sha }}
+#        run: |
+#          docker build . -f ./docker/prod/worker/Dockerfile \
+#            --tag ${{ secrets.PRODUCTION_WORKER_IMAGE_REPO }}:$LATEST_TAG \
+#            --tag ${{ secrets.PRODUCTION_WORKER_IMAGE_REPO }}:$IMAGE_SHA
+#          docker push ${{ secrets.PRODUCTION_WORKER_IMAGE_REPO }} -a
+#          echo "::set-output name=image::${{ secrets.PRODUCTION_WORKER_IMAGE_REPO }}:$IMAGE_SHA"
+#
+#      - name: FLOWER - Build, Tag, and Push Image to Amazon ECR
+#        id: build-image-flower
+#        env:
+#          LATEST_TAG: latest
+#          IMAGE_SHA: ${{ github.sha }}
+#        run: |
+#          docker build . -f ./docker/prod/flower/Dockerfile \
+#            --tag ${{ secrets.PRODUCTION_FLOWER_IMAGE_REPO }}:$LATEST_TAG \
+#            --tag ${{ secrets.PRODUCTION_FLOWER_IMAGE_REPO }}:$IMAGE_SHA
+#          docker push ${{ secrets.PRODUCTION_FLOWER_IMAGE_REPO }} -a
+#          echo "::set-output name=image::${{ secrets.PRODUCTION_FLOWER_IMAGE_REPO }}:$IMAGE_SHA"
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v1
