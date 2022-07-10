@@ -55,7 +55,7 @@ jobs:
           LATEST_TAG: latest
           IMAGE_SHA: ${{ github.sha }}
         run: |
-          docker build . -f ./docker/prod/Dockerfile \
+          docker build . -f ./docker/prod/nginx/Dockerfile \
             --tag ${{ secrets.PRODUCTION_NGINX_IMAGE_REPO }}:$LATEST_TAG \
             --tag ${{ secrets.PRODUCTION_NGINX_IMAGE_REPO }}:$IMAGE_SHA
           docker push ${{ secrets.PRODUCTION_NGINX_IMAGE_REPO }} -a
