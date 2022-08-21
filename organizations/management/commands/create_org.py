@@ -25,7 +25,7 @@ class Command(BaseCommand):
         # org = Organization.objects.create(name='kiyote', slug='kiyote', schema_name='kiyote')
         org = Organization.objects.get_or_create(name='kiyote', slug='kiyote', schema_name='kiyote')[0]
         Domain.objects.get_or_create(
-            domain='production-kiyote-ecs-api-lb-1130484989.us-west-2.elb.amazonaws.com',
+            domain='production-kiyote-ecs-api-lb-431010988.us-west-2.elb.amazonaws.com',
             tenant=org,
             is_primary=True)
         self.stdout.write(self.style.SUCCESS(
