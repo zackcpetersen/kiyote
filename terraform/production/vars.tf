@@ -113,7 +113,7 @@ variable "email_port" {
 variable "email_host_user" {
   type        = string
   description = "Email username to authenticate as"
-  default     = "dev@neutroninteractive.com"
+  default     = "dev@indigoinnovationsinc.com"
 }
 
 variable "email_use_tls" {
