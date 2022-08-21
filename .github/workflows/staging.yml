@@ -93,10 +93,8 @@ jobs:
 #        run: |
 #          python manage.py test -v 2
 
-  # TODO copy everything below into production.yml and update secrets to have staging/production
-  #  will have to push to separate repos/task definitions for staging/prod
-  deploy:
-    name: Build Images to ECR & Deploy to ECS on staging environment
+  build-web:
+    name: Build WEB Image to ECR
     runs-on: ubuntu-latest
 #    needs: test
 
@@ -127,6 +125,26 @@ jobs:
           docker push ${{ secrets.STAGING_WEB_IMAGE_REPO }} -a
           echo "::set-output name=image::${{ secrets.STAGING_WEB_IMAGE_REPO }}:$IMAGE_SHA"
 
+  build-nginx:
+    name: Build NGINX Image to ECR
+    runs-on: ubuntu-latest
+    #    needs: test
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v2
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v1
+        with:
+          aws-access-key-id: ${{ secrets.STAGING_AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.STAGING_AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-west-2
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v1
+
       - name: NGINX - Build, Tag, and Push Image to Amazon ECR
         id: build-image-nginx
         env:
@@ -138,6 +156,26 @@ jobs:
             --tag ${{ secrets.STAGING_NGINX_IMAGE_REPO }}:$IMAGE_SHA
           docker push ${{ secrets.STAGING_NGINX_IMAGE_REPO }} -a
           echo "::set-output name=image::${{ secrets.STAGING_NGINX_IMAGE_REPO }}:$IMAGE_SHA"
+
+  build-worker:
+    name: Build WORKER Image to ECR
+    runs-on: ubuntu-latest
+    #    needs: test
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v2
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v1
+        with:
+          aws-access-key-id: ${{ secrets.STAGING_AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.STAGING_AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-west-2
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v1
 
       - name: WORKER - Build, Tag, and Push Image to Amazon ECR
         id: build-image-worker
@@ -151,6 +189,26 @@ jobs:
           docker push ${{ secrets.STAGING_WORKER_IMAGE_REPO }} -a
           echo "::set-output name=image::${{ secrets.STAGING_WORKER_IMAGE_REPO }}:$IMAGE_SHA"
 
+  build-flower:
+    name: Build FLOWER Image to ECR
+    runs-on: ubuntu-latest
+    #    needs: test
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v2
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v1
+        with:
+          aws-access-key-id: ${{ secrets.STAGING_AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.STAGING_AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-west-2
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v1
+
       - name: FLOWER - Build, Tag, and Push Image to Amazon ECR
         id: build-image-flower
         env:
@@ -163,6 +221,15 @@ jobs:
           docker push ${{ secrets.STAGING_FLOWER_IMAGE_REPO }} -a
           echo "::set-output name=image::${{ secrets.STAGING_FLOWER_IMAGE_REPO }}:$IMAGE_SHA"
 
+  deploy-images:
+    name: Deploy build images via terraform
+    runs-on: ubuntu-latest
+    needs: [build-web, build-nginx, build-worker, build-flower]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v2
+
 #     https://faun.pub/ci-cd-for-cloud-run-with-terraform-4b656eafa645
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v1
@@ -174,8 +241,8 @@ jobs:
       - name: Terraform Init
         id: init
         run: cd terraform/staging && terraform init
-#      - name: Terraform Plan
-#        id: plan
-#        run: terraform plan -no-color
+      - name: Terraform Plan
+        id: plan
+        run: terraform plan -no-color
       - name: Terraform Apply
         run: cd terraform/staging && terraform apply -auto-approve

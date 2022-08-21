@@ -1,4 +1,4 @@
-name: PRODUCTION - Deploy To ECS
+name: PRODUCTION - Build Images and Deploy To ECS
 
 on:
   release:
@@ -18,8 +18,8 @@ on:
         - debug
 
 jobs:
-  build-api:
-    name: Build API Image, add to ECR & Deploy to ECS
+  build-web:
+    name: Build WEB Image, add to ECR
     runs-on: ubuntu-latest
 
     steps:
@@ -50,7 +50,7 @@ jobs:
           echo "::set-output name=image::${{ secrets.PRODUCTION_WEB_IMAGE_REPO }}:$IMAGE_SHA"
 
   build-nginx:
-    name: Build NGINX Image, add to ECR & Deploy to ECS
+    name: Build NGINX Image, add to ECR
     runs-on: ubuntu-latest
 
     steps:
@@ -81,7 +81,7 @@ jobs:
           echo "::set-output name=image::${{ secrets.PRODUCTION_NGINX_IMAGE_REPO }}:$IMAGE_SHA"
 
   build-worker:
-    name: Build WORKER Image, add to ECR & Deploy to ECS
+    name: Build WORKER Image, add to ECR
     runs-on: ubuntu-latest
 
     steps:
@@ -112,7 +112,7 @@ jobs:
           echo "::set-output name=image::${{ secrets.PRODUCTION_WORKER_IMAGE_REPO }}:$IMAGE_SHA"
 
   build-flower:
-    name: Build FLOWER Image, add to ECR & Deploy to ECS
+    name: Build FLOWER Image, add to ECR
     runs-on: ubuntu-latest
 
     steps:
@@ -143,7 +143,7 @@ jobs:
           echo "::set-output name=image::${{ secrets.PRODUCTION_FLOWER_IMAGE_REPO }}:$IMAGE_SHA"
 
   deploy-images:
-    name: Build NGINX Image, add to ECR & Deploy to ECS
+    name: Deploy Images via Terraform
     runs-on: ubuntu-latest
     needs: [build-api, build-nginx, build-flower, build-worker]
 
