@@ -53,15 +53,15 @@ resource "aws_ecs_task_definition" "flower" {
         },
         {
           "name" : "SECURE_SSL_REDIRECT",
-          "value" : "False"
+          "value" : var.ssl_redirect
         },
         {
           "name" : "CORS_ALLOWED_ORIGIN_REGEXES",
-          "value" : "^http://*.com$" # TODO add domains regex here - see base.py for examples
+          "value" : var.cors_allowed_regexes
         },
         {
           "name" : "ALLOWED_HOSTS",
-          "value" : "*" # TODO add domains regex here - see base.py for examples
+          "value" : var.allowed_hosts
         },
         {
           "name" : "EMAIL_HOST",
@@ -199,7 +199,7 @@ resource "aws_ecs_service" "ecs_flower" {
   desired_count   = 1
   depends_on      = [var.ecs_task_execution_role]
   launch_type     = "FARGATE"
-  # wait_for_steady_state = true  # TODO
+  wait_for_steady_state = true
   force_new_deployment = true
   tags = var.tags
 
@@ -234,7 +234,7 @@ resource "aws_security_group" "ecs_flower_lb_sg" {
     from_port   = 8888
     to_port     = 8888
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"] # TODO could do just VPC CIDR blocks
+    cidr_blocks = ["0.0.0.0/0"]
   }
 
   egress {

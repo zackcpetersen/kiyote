@@ -2,10 +2,10 @@
 resource "aws_ecs_cluster" "cluster" {
   name = "${var.name}-${var.env}"
 
-  # setting {  # TODO reactivate this
-  #   name  = "containerInsights"
-  #   value = "enabled"
-  # }
+   setting {
+     name  = "containerInsights"
+     value = "enabled"
+   }
 }
 
 # Create Elastic Container Repositories (ECR) 
@@ -48,7 +48,7 @@ module "services" {
   ecr_web_repo_name                 = aws_ecr_repository.web.name
   ecr_nginx_repo_name               = aws_ecr_repository.nginx.name
   ecr_worker_repo_name              = aws_ecr_repository.worker.name
-  ecr_flower_repo_name              = aws_ecr_repository.flower.name
+  ecr_flower_repo_name               = aws_ecr_repository.flower.name
   latest_tag                        = "latest"
   ecs_django_static_s3_access_creds = var.ecs_django_static_s3_access_creds
   s3_static_bucket_name             = var.s3_static_bucket_name

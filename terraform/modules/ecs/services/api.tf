@@ -313,11 +313,11 @@ resource "aws_lb" "ecs_api_lb" {
   subnets            = var.public_subnets
   # enable_deletion_protection = true
 
-  # access_logs {
-  #   bucket = ""  # TODO create bucket for all ECS logs
-  #   prefix = "${var.env}-${var.name}-ecs-lb"
-  #   enabled = true
-  # }
+#   access_logs {
+#     bucket = ""  # TODO create bucket for all ECS logs
+#     prefix = "${var.env}-${var.name}-ecs-lb"
+#     enabled = true
+#   }
 
   tags = var.tags
 }
@@ -358,22 +358,21 @@ resource "aws_lb_listener" "port_80" {
   tags = var.tags
 }
 
-# TODO add listener for 443 after creating ssl policy and certificate arn
 # add listener for port 443 on loadbalancer
-# resource "aws_lb_listener" "port_443" {
-#   load_balancer_arn = aws_lb.ecs_api_lb.arn
-#   port = "443"
-#   protocol = "HTTPS"
-#   ssl_policy = "ELBSecurityPolicy-2016-08"
-#   certificate_arn = ""  # TODO add certificate arn
-#
-#   default_action {
-#     type = "forward"
-#     target_group_arn = aws_lb_target_group.ecs_lb_api_target_group.arn
-#   }
-#
-#   tags = var.tags
-# }
+ resource "aws_lb_listener" "port_443" {
+   load_balancer_arn = aws_lb.ecs_api_lb.arn
+   port = "443"
+   protocol = "HTTPS"
+   ssl_policy = "ELBSecurityPolicy-2016-08"
+   certificate_arn = "arn:aws:acm:us-west-2:253104389312:certificate/dc5098e7-e45a-41a9-ab5b-c0de03c27165"
+
+   default_action {
+     type = "forward"
+     target_group_arn = aws_lb_target_group.ecs_lb_api_target_group.arn
+   }
+
+   tags = var.tags
+ }
 
 # Add Application Autoscaling for ECS Service
 resource "aws_appautoscaling_target" "api_scaling_target" {

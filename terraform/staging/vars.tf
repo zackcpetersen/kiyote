@@ -25,7 +25,6 @@ variable "product_name" {
 variable "debug" {
   type        = string
   description = "Turn on/off debug for apps"
-  default     = "True" # TODO TURN THIS TO FALSE
 }
 
 variable "github_repo" {
