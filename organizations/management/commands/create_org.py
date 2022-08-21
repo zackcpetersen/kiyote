@@ -21,28 +21,21 @@ class Command(BaseCommand):
         #         'kiyote organization exists, skipping creation'))
 
     def create_kiyote_schema(self):
-        kiyote_org = Organization.objects.filter(schema_name='kiyote')
-        if kiyote_org.exists():
-            kiyote_org.delete()
         org = Organization.objects.get(schema_name='neutron')
-        org.name = 'kiyote'
-        org.schema_name = 'kiyote'
-        org.slug = 'kiyote'
-        org.save()
         # kiyote_org = Organization.objects.create(name='kiyote', slug='kiyote', schema_name='kiyote')
-        if settings.ENV == settings.ENV_DEVELOPMENT:
-            Domain.objects.create(
-                domain='127.0.0.1', tenant=org, is_primary=True)
-            Domain.objects.create(
-                domain='localhost', tenant=org)
-            Domain.objects.create(
-                domain='0.0.0.0', tenant=org)
-        elif settings.ENV == settings.ENV_STAGING:
-            Domain.objects.create(
-                domain='staging-backend.kiyote.com',
-                tenant=org, is_primary=True)
-        else:
-            Domain.objects.get_or_create(domain='backend.kiyote.com', tenant=org, is_primary=True)
+        # if settings.ENV == settings.ENV_DEVELOPMENT:
+        #     Domain.objects.create(
+        #         domain='127.0.0.1', tenant=org, is_primary=True)
+        #     Domain.objects.create(
+        #         domain='localhost', tenant=org)
+        #     Domain.objects.create(
+        #         domain='0.0.0.0', tenant=org)
+        # elif settings.ENV == settings.ENV_STAGING:
+        #     Domain.objects.create(
+        #         domain='staging-backend.kiyote.com',
+        #         tenant=org, is_primary=True)
+        # else:
+        Domain.objects.get_or_create(domain='backend.kiyote.com', tenant=org, is_primary=True)
         self.stdout.write(self.style.SUCCESS(
             'Successfully created new Org and Domain for kiyote tenant'))
 
