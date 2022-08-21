@@ -36,7 +36,7 @@ module "services" {
   cluster_id                        = aws_ecs_cluster.cluster.id
   cluster_name                      = aws_ecs_cluster.cluster.name
   env                               = var.env
-  debug = var.debug
+  debug                             = var.debug
   aws_region                        = var.aws_region
   name                              = var.name
   github_repo                       = var.github_repo
@@ -54,7 +54,6 @@ module "services" {
   s3_static_bucket_name             = var.s3_static_bucket_name
   db_name                           = var.db_name
   db_user                           = var.db_user
-  db_password                       = var.db_password
   db_host                           = var.db_host
   db_port                           = var.db_port
   redis_primary_endpoint            = var.redis_primary_endpoint
@@ -67,6 +66,10 @@ module "services" {
   email_host_user                   = var.email_host_user
   email_use_tls                     = var.email_use_tls
   default_from_email                = var.default_from_email
+  ssl_redirect                      = var.ssl_redirect
+  cors_allowed_regexes              = var.cors_allowed_regexes
+  allowed_hosts                     = var.allowed_hosts
+  use_elastic                       = var.use_elastic
 }
 
 # Outputs for each ECR repo

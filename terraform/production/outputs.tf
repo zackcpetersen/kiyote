@@ -29,3 +29,6 @@ output "api_testing_lb_url" {
   value       = module.ecs.api_testing_lb_url
   description = "Load balancer url to add as domain in docker images for testing"
 }
+output "db_host" {
+  value = module.rds.db_host
+}

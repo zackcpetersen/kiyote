@@ -52,10 +52,6 @@ variable "db_user" {
   type = string
 }
 
-variable "db_password" {
-  type = string
-}
-
 variable "db_host" {
   type = string
 }
@@ -105,5 +101,21 @@ variable "email_use_tls" {
 }
 
 variable "default_from_email" {
+  type = string
+}
+
+variable "ssl_redirect" {
+  type = string
+}
+
+variable "cors_allowed_regexes" {
+  type = string
+}
+
+variable "allowed_hosts" {
+  type = string
+}
+
+variable "use_elastic" {
   type = string
 }

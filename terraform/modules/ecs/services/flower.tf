@@ -151,8 +151,8 @@ resource "aws_ecs_task_definition" "flower" {
           "name" : reverse(split("/", aws_ssm_parameter.django_secret_key.name))[0]
         },
         {
-          "valueFrom" : aws_ssm_parameter.db_password.arn,
-          "name" : reverse(split("/", aws_ssm_parameter.db_password.name))[0]
+          "valueFrom" : data.aws_ssm_parameter.db_password.arn,
+          "name" : reverse(split("/", data.aws_ssm_parameter.db_password.name))[0]
         },
         {
           "valueFrom" : aws_ssm_parameter.aws_access_key_id.arn,
