@@ -255,8 +255,9 @@ resource "aws_ecs_service" "ecs_api" {
   desired_count   = 1
   depends_on      = [var.ecs_task_execution_role, aws_lb_target_group.ecs_lb_api_target_group]
   launch_type     = "FARGATE"
-  # wait_for_steady_state = true  # TODO
+  wait_for_steady_state = true
   force_new_deployment = true
+  deployment_minimum_healthy_percent = 100
   tags = var.tags
 
   load_balancer {
@@ -274,9 +275,6 @@ resource "aws_ecs_service" "ecs_api" {
   lifecycle {
     ignore_changes = [desired_count]
   }
-
-  deployment_maximum_percent         = 100
-  deployment_minimum_healthy_percent = 0
 }
 
 # create security group for ECS loadbalancer
