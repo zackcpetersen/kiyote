@@ -23,13 +23,15 @@ class Command(BaseCommand):
 
     def create_kiyote_schema(self):
         # org = Organization.objects.create(name='kiyote', slug='kiyote', schema_name='kiyote')
-        org = Organization.objects.get_or_create(name='kiyote', slug='kiyote', schema_name='kiyote')[0]
-        Domain.objects.get_or_create(
-            domain='production-kiyote-ecs-api-lb-431010988.us-west-2.elb.amazonaws.com',
-            tenant=org,
-            is_primary=True)
+        neutron_org = Organization.objects.get(name='neutron')
+        Domain.objects.create(domain='backend.kiyote.com', tenant=neutron_org, is_primary=True)
+        # org = Organization.objects.get_or_create(name='kiyote', slug='kiyote', schema_name='kiyote')[0]
+        # Domain.objects.get_or_create(
+        #     domain='production-kiyote-ecs-api-lb-431010988.us-west-2.elb.amazonaws.com',
+        #     tenant=org,
+        #     is_primary=True)
         self.stdout.write(self.style.SUCCESS(
-            'Added loadbalancer domain to kiyote org'))
+            'Added backend.kiyote.com domain to kiyote org'))
         # if settings.ENV == settings.ENV_DEVELOPMENT:
         #     Domain.objects.create(
         #         domain='127.0.0.1', tenant=org, is_primary=True)
