@@ -145,7 +145,7 @@ jobs:
   deploy-images:
     name: Deploy Images via Terraform
     runs-on: ubuntu-latest
-    needs: [build-api, build-nginx, build-flower, build-worker]
+    needs: [build-web, build-nginx, build-flower, build-worker]
 
     steps:
       - name: Checkout
