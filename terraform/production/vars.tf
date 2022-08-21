@@ -139,39 +139,39 @@ variable "EMAIL_HOST_PASSWORD" {
 }
 
 variable "ssl_redirect" {
-  type = string
+  type    = string
   default = "False"
 }
 
 variable "cors_allowed_regexes" {
-  type = string
+  type        = string
   description = "Add additional cors origins here - check settings.base.py CORS_ALLOWED_ORIGIN_REGEXES to see formatting"
-  default = ""
+  default     = ""
 }
 
 variable "allowed_hosts" {
-  type = string
+  type        = string
   description = "Add additional cors origins here - check settings.base.py ALLOWED_HOSTS to see formatting"
-  default = ""
+  default     = ""
 }
 
 variable "use_elastic" {
-  type = string
+  type    = string
   default = "True"
 }
 
 variable "db_name" {
-  type = string
+  type        = string
   description = "Defined in Cloud workspace"
 }
 
 variable "db_user" {
-  type = string
+  type        = string
   description = "Defined in Cloud workspace"
 }
 
 variable "db_snapshot_name" {
-  type = string
+  type        = string
   description = "Defined in Cloud workspace"
 }
 
