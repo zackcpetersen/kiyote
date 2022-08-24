@@ -34,7 +34,7 @@ resource "aws_ecs_task_definition" "worker" {
       "environment" : [
         {
           "name" : "DEBUG",
-          "value" : "True"
+          "value" : var.debug
         },
         {
           "name" : "ENV",
@@ -46,15 +46,15 @@ resource "aws_ecs_task_definition" "worker" {
         },
         {
           "name" : "SECURE_SSL_REDIRECT",
-          "value" : "False"
+          "value" : var.ssl_redirect
         },
         {
           "name" : "CORS_ALLOWED_ORIGIN_REGEXES",
-          "value" : "^http://*.com$" # TODO add domains regex here - see base.py for examples
+          "value" : var.cors_allowed_regexes
         },
         {
           "name" : "ALLOWED_HOSTS",
-          "value" : "*" # TODO add domains regex here - see base.py for examples
+          "value" : var.allowed_hosts
         },
         {
           "name" : "EMAIL_HOST",
@@ -144,8 +144,8 @@ resource "aws_ecs_task_definition" "worker" {
           "name" : reverse(split("/", aws_ssm_parameter.django_secret_key.name))[0]
         },
         {
-          "valueFrom" : aws_ssm_parameter.db_password.arn,
-          "name" : reverse(split("/", aws_ssm_parameter.db_password.name))[0]
+          "valueFrom" : data.aws_ssm_parameter.db_password.arn,
+          "name" : reverse(split("/", data.aws_ssm_parameter.db_password.name))[0]
         },
         {
           "valueFrom" : aws_ssm_parameter.aws_access_key_id.arn,
@@ -192,7 +192,7 @@ resource "aws_ecs_service" "ecs_worker" {
   desired_count   = 1
   depends_on      = [var.ecs_task_execution_role]
   launch_type     = "FARGATE"
-  # wait_for_steady_state = true  # TODO
+  wait_for_steady_state = true
   force_new_deployment = true
   tags = var.tags
 

@@ -62,7 +62,7 @@ resource "aws_ecs_task_definition" "api" {
       "environment" : [
         {
           "name" : "DEBUG",
-          "value" : "True"
+          "value" : var.debug
         },
         {
           "name" : "ENV",
@@ -74,15 +74,15 @@ resource "aws_ecs_task_definition" "api" {
         },
         {
           "name" : "SECURE_SSL_REDIRECT",
-          "value" : "False"
+          "value" : var.ssl_redirect
         },
         {
           "name" : "CORS_ALLOWED_ORIGIN_REGEXES",
-          "value" : "^http://*.com$" # TODO add domains regex here - see base.py for examples
+          "value" : var.cors_allowed_regexes
         },
         {
           "name" : "ALLOWED_HOSTS",
-          "value" : "*" # TODO add domains regex here - see base.py for examples
+          "value" : var.allowed_hosts
         },
         {
           "name" : "EMAIL_HOST",
@@ -110,7 +110,7 @@ resource "aws_ecs_task_definition" "api" {
         },
         {
           "name" : "USE_ELASTIC",
-          "value" : "True"
+          "value" : var.use_elastic
         },
         {
           "name" : "DEFAULT_FILE_STORAGE",
@@ -172,8 +172,8 @@ resource "aws_ecs_task_definition" "api" {
           "name" : reverse(split("/", aws_ssm_parameter.django_secret_key.name))[0]
         },
         {
-          "valueFrom" : aws_ssm_parameter.db_password.arn,
-          "name" : reverse(split("/", aws_ssm_parameter.db_password.name))[0]
+          "valueFrom" : data.aws_ssm_parameter.db_password.arn,
+          "name" : reverse(split("/", data.aws_ssm_parameter.db_password.name))[0]
         },
         {
           "valueFrom" : aws_ssm_parameter.aws_access_key_id.arn,
@@ -255,8 +255,9 @@ resource "aws_ecs_service" "ecs_api" {
   desired_count   = 1
   depends_on      = [var.ecs_task_execution_role, aws_lb_target_group.ecs_lb_api_target_group]
   launch_type     = "FARGATE"
-  # wait_for_steady_state = true  # TODO
+  wait_for_steady_state = true
   force_new_deployment = true
+  deployment_minimum_healthy_percent = 100
   tags = var.tags
 
   load_balancer {
@@ -274,9 +275,6 @@ resource "aws_ecs_service" "ecs_api" {
   lifecycle {
     ignore_changes = [desired_count]
   }
-
-  deployment_maximum_percent         = 100
-  deployment_minimum_healthy_percent = 0
 }
 
 # create security group for ECS loadbalancer
@@ -315,11 +313,11 @@ resource "aws_lb" "ecs_api_lb" {
   subnets            = var.public_subnets
   # enable_deletion_protection = true
 
-  # access_logs {
-  #   bucket = ""  # TODO create bucket for all ECS logs
-  #   prefix = "${var.env}-${var.name}-ecs-lb"
-  #   enabled = true
-  # }
+#   access_logs {
+#     bucket = ""  # TODO create bucket for all ECS logs
+#     prefix = "${var.env}-${var.name}-ecs-lb"
+#     enabled = true
+#   }
 
   tags = var.tags
 }
@@ -360,22 +358,21 @@ resource "aws_lb_listener" "port_80" {
   tags = var.tags
 }
 
-# TODO add listener for 443 after creating ssl policy and certificate arn
 # add listener for port 443 on loadbalancer
-# resource "aws_lb_listener" "port_443" {
-#   load_balancer_arn = aws_lb.ecs_api_lb.arn
-#   port = "443"
-#   protocol = "HTTPS"
-#   ssl_policy = "ELBSecurityPolicy-2016-08"
-#   certificate_arn = ""  # TODO add certificate arn
-#
-#   default_action {
-#     type = "forward"
-#     target_group_arn = aws_lb_target_group.ecs_lb_api_target_group.arn
-#   }
-#
-#   tags = var.tags
-# }
+ resource "aws_lb_listener" "port_443" {
+   load_balancer_arn = aws_lb.ecs_api_lb.arn
+   port = "443"
+   protocol = "HTTPS"
+   ssl_policy = "ELBSecurityPolicy-2016-08"
+   certificate_arn = "arn:aws:acm:us-west-2:253104389312:certificate/dc5098e7-e45a-41a9-ab5b-c0de03c27165"
+
+   default_action {
+     type = "forward"
+     target_group_arn = aws_lb_target_group.ecs_lb_api_target_group.arn
+   }
+
+   tags = var.tags
+ }
 
 # Add Application Autoscaling for ECS Service
 resource "aws_appautoscaling_target" "api_scaling_target" {
