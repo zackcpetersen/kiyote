@@ -205,7 +205,7 @@ class BuyerContractFormMixin(models.Model):
                     form_score += (option_field.weight * field_score)
 
             if form_score < self.inherited_minimum_score:
-                return False, [buyer_exceptions.FormScoreException(form_score, self.minimum_score)]
+                return False, [buyer_exceptions.FormScoreException(self, form_score)]
         return True, []
 
     def search_form_is_valid(self, data):
@@ -215,7 +215,7 @@ class BuyerContractFormMixin(models.Model):
         return self.form_is_valid(data, 'generate_scrub_form')
 
     def form_is_valid(self, data, form_type):
-        for ancestor in self.get_ancestors(include_self=True):
+        for ancestor in self.get_ancestors(include_self=True).select_related('form'):
             form = eval("ancestor.form." + form_type)(data)
             if not form.is_valid():
                 return False, [buyer_exceptions.ContractFormException(
@@ -367,7 +367,7 @@ class BuyerContractChannelMixin(models.Model):
         if partner_contract.inherited_channel in self.inherited_channels:
             return True, []
         return False, [buyer_exceptions.BuyerChannelRestrictedException(
-            partner_contract, self)]
+            self, partner_contract)]
 
 
 class SisterBrandMixin:

@@ -25,7 +25,8 @@ DEBUG = eval(get_env_variable('DEBUG'))
 DEBUG_PORT = 8000  # used for billing app xero auth - set to your django port
 ENV = get_env_variable('ENV')
 SECRET_KEY = get_env_variable('SECRET_KEY')
-CORS_ORIGIN_ALLOW_ALL = eval(get_env_variable('CORS_ORIGIN_ALLOW_ALL'))
+CORS_ALLOWED_ORIGIN_REGEXES.append(get_env_variable('CORS_ALLOWED_ORIGIN_REGEXES'))
+ALLOWED_HOSTS.append(get_env_variable('ALLOWED_HOSTS'))
 SECURE_SSL_REDIRECT = eval(get_env_variable('SECURE_SSL_REDIRECT'))
 
 # Database settings
@@ -67,14 +68,31 @@ CELERY_TASK_ALWAYS_EAGER = eval(get_env_variable('CELERY_TASK_ALWAYS_EAGER'))
 
 # Elasticsearch
 USE_ELASTIC = eval(get_env_variable('USE_ELASTIC'))
+ELASTICSEARCH_DSL_AUTOSYNC = USE_ELASTIC
 ELASTIC_SEARCH_URL = get_env_variable('ELASTIC_SEARCH_URL')
 ELASTICSEARCH_DSL = {
     'default': {
-        'hosts': get_env_variable('ELASTIC_SEARCH_URL')
+        'hosts': ELASTIC_SEARCH_URL
     },
 }
+# TODO testing this out
+if ENV in ['staging', 'production']:
+    ELASTICSEARCH_DSL = {
+        'default': {
+            'hosts': ELASTIC_SEARCH_URL,
+            'timeout': 10,
+            'port': 443,
+            'use_ssl': True
+        },
+    }
+    ELASTIC_SEARCH_URL = [{'host': ELASTIC_SEARCH_URL, 'port': 443, 'use_ssl': True}]
 
 # Email Settings
+EMAIL_HOST = get_env_variable('EMAIL_HOST')
+EMAIL_PORT = get_env_variable('EMAIL_PORT')
+EMAIL_HOST_USER = get_env_variable('EMAIL_HOST_USER')
+EMAIL_USE_TLS = eval(get_env_variable('EMAIL_USE_TLS'))
+DEFAULT_FROM_EMAIL = get_env_variable('DEFAULT_FROM_EMAIL')
 EMAIL_HOST_PASSWORD = get_env_variable('EMAIL_HOST_PASSWORD')
 
 

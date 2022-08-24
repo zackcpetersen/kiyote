@@ -45,7 +45,14 @@ class RevenueStage(StageInterface):  # TODO we want to rename this stage
                 revenue = lead.get_revenue()
                 lead.revenue = revenue
                 lead.calculate_rev_margin_payout()
-            if lead.revenue:
+            if lead.revenue < lead.payout:
+                transaction.status = TRANSACTION_STATUS_FAILED
+                transaction.response = 'Lead has a negative margin, Revenue: {} Payout: {} Margin: {}'.format(
+                    lead.revenue, lead.payout, lead.margin)
+                transaction.completed_at = datetime.datetime.now(tz=pytz.UTC)
+                transaction.save()
+                return False, RevenueTransactionSerializer(transaction).data
+            elif lead.revenue:
                 transaction.response = 'Revenue: {} Payout: {} Margin: {}'.format(
                     lead.revenue, lead.payout, lead.margin)
                 transaction.revenue = lead.revenue

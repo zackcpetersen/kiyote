@@ -225,6 +225,8 @@ class SearchAPITest(TenantTestCase):
         self.assertEqual(len(offer_why_response.json()['internal_exceptions']['buyer_contract']), 1)
         expected_serialized_offer = {'offer_contract': {'id': self.offer.id, 'name': self.offer.name},
                                      'ancestor_data': [],
+                                     'buyer_contract': {'id': self.offer.contract.parent.id,
+                                                        'name': self.offer.contract.parent.name},
                                      'client_data': {'id': self.client.id, 'name': self.client.name,
                                                      'slug': self.client.slug}}
         self.assertEqual(offer_why_response.json()['internal_offers'][0], expected_serialized_offer)

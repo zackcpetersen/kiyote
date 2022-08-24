@@ -19,7 +19,7 @@ from search import models as search_models
 
 class SearchForm(forms.Form):
     email = forms.EmailField(max_length=255, label='Email')
-    campaign = forms.ModelChoiceField(queryset=Campaign.objects.all().select_related('contract'),
+    campaign = forms.ModelChoiceField(queryset=Campaign.objects.all().select_related('contract', 'contract__client'),
                                       to_field_name='code', label='Campaign')
     vertical = forms.ModelChoiceField(queryset=Vertical.objects.all(), to_field_name='name',
                                       label='Vertical')

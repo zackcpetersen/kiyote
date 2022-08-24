@@ -660,6 +660,54 @@ class LeadTests(FastTenantTestCase):
         self.assertTrue(success)
         self.assertEqual(transaction['response'], str({'testing': True}))
 
+    def test_revenue_stage_fails(self):
+        buyer_contract = BuyerContract.objects.create(
+            status=contract_constants.STATUS_ACTIVE,
+            client=self.client, name='Transaction Test', vertical=self.vertical, rpl=0.01)
+        offer_contract = OfferContract.objects.create(client=self.client,
+                                                      status=contract_constants.STATUS_ACTIVE,
+                                                      name='Transaction Test',
+                                                      parent=buyer_contract,
+                                                      offer_data={'product_id': self.product.id})
+        partner_contract = PartnerContract.objects.create(
+            channel=self.channel,
+            client=self.client, name='Transaction Test',
+            pricing_tier_group=self.tier_j, vertical=self.vertical, ping_back_url='http://www.google.com',
+            status=contract_constants.STATUS_ACTIVE,
+            response_parser='TestMockResponseParser', preprocessor='MockPreprocessor')
+        campaign = Campaign.objects.create(
+            contract=partner_contract,
+            name='Transaction Campaign',
+            code='transaction')
+        buyer_contract.channels.add(self.channel)
+
+        post_data = {'offer_contract': offer_contract.id,
+                     'email': 'notduplicatetestemail@gmail.com',
+                     'postal_code': '84102',
+                     'first_name': 'Sunny',
+                     'last_name': 'Timmy',
+                     'campaign': campaign.code,
+                     'city': 'Salt Lake City',
+                     'state': 'Utah'
+                     }
+        direct_submit_response = self.c.post(self.direct_submit_url, post_data).json()
+        lead = Lead.objects.get(id=direct_submit_response['lead_id'])
+        self.assertTrue(direct_submit_response['successful'])
+
+        # DeliveryTransaction is required for revenue stage to run
+        group_uuid = str(uuid.uuid4())
+        DeliveryTransaction.objects.create(
+            type=lead_constants.TRANSACTION_DELIVERIES,
+            status=lead_constants.TRANSACTION_STATUS_SUCCESS,
+            group_uuid=group_uuid, lead=lead)
+        rev_stage = RevenueStage(lead.pk, group_uuid)
+        success, transaction = rev_stage.process(lead.pk, group_uuid, rev_stage.transactions)
+        expected_failed_response = 'Lead has a negative margin, Revenue: {} Payout: {} Margin: {}'.format(lead.revenue,
+                                                                                                          lead.payout,
+                                                                                                          lead.margin)
+        self.assertFalse(success)
+        self.assertEqual(transaction['response'], expected_failed_response)
+
     def test_transaction_reason_mapping(self):
         # create reason
         reason_url = '/api/reasons/'
