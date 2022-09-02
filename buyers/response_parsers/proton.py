@@ -1,5 +1,3 @@
-import json
-
 from contracts.response_parsers.base_response_parser import BaseResponseParser
 
 
