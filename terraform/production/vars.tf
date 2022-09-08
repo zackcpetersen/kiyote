@@ -37,7 +37,7 @@ variable "debug" {
 variable "db_instance_class" {
   type        = string
   description = "Determines size of database to be created - https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.DBInstanceClass.html"
-  default     = "db.t3.medium"
+  default     = "db.t3.small"
 }
 
 variable "db_allocated_storage" {
@@ -109,7 +109,6 @@ variable "email_port" {
   default     = 587
 }
 
-# TODO update email settings
 variable "email_host_user" {
   type        = string
   description = "Email username to authenticate as"
@@ -140,7 +139,7 @@ variable "EMAIL_HOST_PASSWORD" {
 
 variable "ssl_redirect" {
   type    = string
-  default = "False"
+  default = "False" // TODO
 }
 
 variable "cors_allowed_regexes" {
@@ -157,7 +156,7 @@ variable "allowed_hosts" {
 
 variable "use_elastic" {
   type    = string
-  default = "True"
+  default = "False"
 }
 
 variable "db_name" {

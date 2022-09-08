@@ -26,8 +26,8 @@ resource "aws_db_instance" "main_db" {
   vpc_security_group_ids     = [var.rds_sg_id]
   storage_encrypted          = true
   deletion_protection        = true
-  skip_final_snapshot         = true  # TODO false
-  apply_immediately          = true # TODO false
+  skip_final_snapshot         = false
+  apply_immediately          = false
   #   enabled_cloudwatch_logs_exports = true
   #   multi_az = true
   # performance_insights_enabled = true
