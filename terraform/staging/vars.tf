@@ -165,7 +165,7 @@ variable "allowed_hosts" {
 
 variable "use_elastic" {
   type    = string
-  default = "True"
+  default = "False"
 }
 
 variable "db_name" {
