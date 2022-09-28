@@ -95,7 +95,7 @@ module "ecs" {
   db_port                           = module.rds.db_port
   redis_primary_endpoint            = module.elasticache.redis_primary_endpoint
   redis_port                        = module.elasticache.redis_port
-  opensearch_endpoint               = module.opensearch.opensearch_endpoint
+#  opensearch_endpoint               = module.opensearch.opensearch_endpoint
   django_secret_key                 = var.DJANGO_SECRET_KEY
   email_host_password               = var.EMAIL_HOST_PASSWORD
   email_host                        = var.email_host
@@ -114,6 +114,6 @@ module "ecs" {
     module.vpc,
     module.rds,
     module.s3,
-    module.opensearch
+#    module.opensearch
   ]
 }

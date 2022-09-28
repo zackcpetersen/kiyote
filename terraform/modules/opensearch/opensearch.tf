@@ -42,6 +42,6 @@ resource "aws_opensearch_domain" "main_domain" {
 }
 
 # Output for variables
-output "opensearch_endpoint" {
-  value = aws_opensearch_domain.main_domain.endpoint
-}
+#output "opensearch_endpoint" {
+#  value = aws_opensearch_domain.main_domain.endpoint
+#}

@@ -58,7 +58,7 @@ module "services" {
   db_port                           = var.db_port
   redis_primary_endpoint            = var.redis_primary_endpoint
   redis_port                        = var.redis_port
-  opensearch_endpoint               = var.opensearch_endpoint
+#  opensearch_endpoint               = var.opensearch_endpoint
   django_secret_key                 = var.django_secret_key
   email_host_password               = var.email_host_password
   email_host                        = var.email_host

@@ -68,9 +68,9 @@ variable "redis_port" {
   type = number
 }
 
-variable "opensearch_endpoint" {
-  type = string
-}
+#variable "opensearch_endpoint" {
+#  type = string
+#}
 
 variable "tags" {
   type = map(string)

@@ -104,9 +104,9 @@ variable "redis_port" {
   type = number
 }
 
-variable "opensearch_endpoint" {
-  type = string
-}
+#variable "opensearch_endpoint" {
+#  type = string
+#}
 
 variable "email_host_password" {
   type = string

@@ -67,27 +67,27 @@ resource "aws_security_group" "elasticache_sg" {
 }
 
 # Create security group for OpenSearch
-resource "aws_security_group" "opensearch_sg" {
-  name        = "${var.env}-opensearch-sg"
-  description = "Allow incoming traffic to port 443 from VPC CIDR blocks"
-  vpc_id      = module.vpc.vpc_id
-
-  ingress {
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
-    cidr_blocks = module.vpc.vpc_cidr_block[*]
-  }
-
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  tags = var.tags
-}
+#resource "aws_security_group" "opensearch_sg" {
+#  name        = "${var.env}-opensearch-sg"
+#  description = "Allow incoming traffic to port 443 from VPC CIDR blocks"
+#  vpc_id      = module.vpc.vpc_id
+#
+#  ingress {
+#    from_port   = 443
+#    to_port     = 443
+#    protocol    = "tcp"
+#    cidr_blocks = module.vpc.vpc_cidr_block[*]
+#  }
+#
+#  egress {
+#    from_port   = 0
+#    to_port     = 0
+#    protocol    = "tcp"
+#    cidr_blocks = ["0.0.0.0/0"]
+#  }
+#
+#  tags = var.tags
+#}
 
 
 # outputs for variables in other modules
@@ -109,9 +109,9 @@ output "elasticache_sg_id" {
 output "elasticache_subnet_group_name" {
   value = module.vpc.elasticache_subnet_group_name
 }
-output "opensearch_sg_id" {
-  value = aws_security_group.opensearch_sg.id
-}
+#output "opensearch_sg_id" {
+#  value = aws_security_group.opensearch_sg.id
+#}
 output "rds_sg_id" {
   value = aws_security_group.db_sg.id
 }

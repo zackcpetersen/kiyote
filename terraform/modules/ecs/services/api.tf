@@ -160,10 +160,10 @@ resource "aws_ecs_task_definition" "api" {
           "name" : "CELERY_BROKER_URL",
           "value" : "redis://${var.redis_primary_endpoint}:${var.redis_port}/1"
         },
-        {
-          "name" : "ELASTIC_SEARCH_URL",
-          "value" : var.opensearch_endpoint
-        },
+#        {
+#          "name" : "ELASTIC_SEARCH_URL",
+#          "value" : var.opensearch_endpoint
+#        },
       ],
       "mountPoints" : [],
       "secrets" : [
