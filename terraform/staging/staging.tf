@@ -57,23 +57,23 @@ module "elasticache" {
   depends_on = [module.vpc]
 }
 
-#module "opensearch" {
-#  source                         = "../modules/opensearch"
-#  name                           = var.product_name
-#  env                            = var.env
-#  aws_region                     = var.aws_region
-#  tags                           = var.global_tags
-#  private_subnets                = module.vpc.private_subnets
-#  opensearch_sg_id               = module.vpc.opensearch_sg_id
-#  opensearch_engine_type         = var.opensearch_engine_type
-#  opensearch_nodes               = var.opensearch_nodes
-#  opensearch_service_linked_role = module.iam.opensearch_service_linked_role
-#
-#  depends_on = [
-#    module.vpc,
-#    module.iam
-#  ]
-#}
+module "opensearch" {
+  source                         = "../modules/opensearch"
+  name                           = var.product_name
+  env                            = var.env
+  aws_region                     = var.aws_region
+  tags                           = var.global_tags
+  private_subnets                = module.vpc.private_subnets
+  opensearch_sg_id               = module.vpc.opensearch_sg_id
+  opensearch_engine_type         = var.opensearch_engine_type
+  opensearch_nodes               = var.opensearch_nodes
+  opensearch_service_linked_role = module.iam.opensearch_service_linked_role
+
+  depends_on = [
+    module.vpc,
+    module.iam
+  ]
+}
 
 module "ecs" {
   source                            = "../modules/ecs"
