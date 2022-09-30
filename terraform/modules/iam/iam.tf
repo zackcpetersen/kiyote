@@ -135,10 +135,10 @@ resource "aws_iam_access_key" "ecs_s3_access_key" {
 }
 
 # Create service linked role for OpenSearch domain
-resource "aws_iam_service_linked_role" "opensearch_role" {
-  aws_service_name = "es.amazonaws.com"
-  description      = "Allows Amazon OpenSearch to manage AWS resources for a domain on your behalf."
-}
+#resource "aws_iam_service_linked_role" "opensearch_role" {
+#  aws_service_name = "es.amazonaws.com"
+#  description      = "Allows Amazon OpenSearch to manage AWS resources for a domain on your behalf."
+#}
 
 
 # ----------- #
@@ -161,6 +161,6 @@ output "ecs_task_execution_role" {
 output "iam_users" {
   value = aws_iam_user.admin_users[*].name
 }
-output "opensearch_service_linked_role" {
-  value = aws_iam_service_linked_role.opensearch_role.arn
-}
+#output "opensearch_service_linked_role" {
+#  value = aws_iam_service_linked_role.opensearch_role.arn
+#}

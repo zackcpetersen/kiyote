@@ -10,7 +10,7 @@ resource "aws_elasticache_replication_group" "redis" {
   node_type                   = var.elasticache_node_type
   num_cache_clusters          = var.elasticache_replication_nodes
   port                        = var.elasticache_port
-  apply_immediately           = true # TODO false
+  apply_immediately           = false
   security_group_ids          = [var.elasticache_sg_id]
   subnet_group_name           = var.elasticache_subnet_group_name
   snapshot_retention_limit    = 5

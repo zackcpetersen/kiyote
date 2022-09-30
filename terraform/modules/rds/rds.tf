@@ -6,32 +6,28 @@ resource "aws_db_subnet_group" "main" {
   tags = var.tags
 }
 
-# generate random password for db
-resource "random_password" "db_password" {
-  length           = 32
-  override_special = "!#$%&*()-_=+[]{}<>:?"
-}
-
 # create db
 resource "aws_db_instance" "main_db" {
-  allocated_storage          = var.db_allocated_storage
+  snapshot_identifier         = var.db_snapshot_name
+#  allocated_storage          = var.db_allocated_storage
   max_allocated_storage      = var.db_max_storage
   engine                     = "postgres"
   engine_version             = "12.8" # TODO upgrade to 13?
   instance_class             = var.db_instance_class
-  identifier                 = "${var.name}-${var.env}-db"
-  db_name                    = var.name
-  username                   = var.name
-  password                   = random_password.db_password.result
-  port                       = var.db_port
+  identifier                  = "${var.name}-${var.env}-db"
+#  db_name                    = var.name
+#  username                   = var.name
+#  password                   = random_password.db_password.result
+#  port                       = var.db_port
   parameter_group_name       = "default.postgres12" # TODO upgrade to 13?
   auto_minor_version_upgrade = true
-  backup_retention_period    = 0 # TODO 30
+  backup_retention_period    = 30
   db_subnet_group_name       = aws_db_subnet_group.main.name
   vpc_security_group_ids     = [var.rds_sg_id]
-  deletion_protection        = false # TODO true
-  skip_final_snapshot        = true  # TODO false
-  apply_immediately          = false # TODO false
+  storage_encrypted          = true
+  deletion_protection        = true
+  skip_final_snapshot         = false
+  apply_immediately          = false
   #   enabled_cloudwatch_logs_exports = true
   #   multi_az = true
   # performance_insights_enabled = true
@@ -40,16 +36,6 @@ resource "aws_db_instance" "main_db" {
 
 
 # outputs for use in ECS module
-output "db_name" {
-  value = aws_db_instance.main_db.name
-}
-output "db_user" {
-  value = aws_db_instance.main_db.username
-}
-output "db_password" {
-  value     = random_password.db_password.result
-  sensitive = true
-}
 output "db_host" {
   value = aws_db_instance.main_db.address
 }

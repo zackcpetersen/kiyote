@@ -28,10 +28,16 @@ variable "github_repo" {
   default     = "kiyote"
 }
 
+variable "debug" {
+  type        = string
+  description = "Turn on/off debug for apps"
+  default     = "False"
+}
+
 variable "db_instance_class" {
   type        = string
   description = "Determines size of database to be created - https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.DBInstanceClass.html"
-  default     = "db.t3.medium"
+  default     = "db.t3.small"
 }
 
 variable "db_allocated_storage" {
@@ -55,7 +61,7 @@ variable "db_port" {
 variable "elasticache_node_type" {
   type        = string
   description = "Size of nodes to spin up - https://docs.aws.amazon.com/AmazonElastiCache/latest/red-ug/CacheNodes.SupportedTypes.html"
-  default     = "cache.t3.medium"
+  default     = "cache.t3.micro"
 }
 
 variable "elasticache_replication_nodes" {
@@ -70,17 +76,17 @@ variable "elasticache_port" {
   default     = 6379
 }
 
-variable "opensearch_engine_type" {
-  type        = string
-  description = "Size of opensearch engine to run - https://aws.amazon.com/opensearch-service/pricing/"
-  default     = "t3.medium.elasticsearch"
-}
+#variable "opensearch_engine_type" {
+#  type        = string
+#  description = "Size of opensearch engine to run - https://aws.amazon.com/opensearch-service/pricing/"
+#  default     = "t3.medium.search"
+#}
 
-variable "opensearch_nodes" {
-  type        = number
-  description = "How many nodes to create"
-  default     = 2
-}
+#variable "opensearch_nodes" {
+#  type        = number
+#  description = "How many nodes to create"
+#  default     = 2
+#}
 
 variable "global_tags" {
   type        = map(string)
@@ -92,44 +98,80 @@ variable "global_tags" {
 }
 
 variable "email_host" {
-  type = string
+  type        = string
   description = "Host for sending emails"
-  default = "smtp.gmail.com"
+  default     = "smtp.gmail.com"
 }
 
 variable "email_port" {
-  type = number
+  type        = number
   description = "Port for sending emails"
-  default = 587
+  default     = 587
 }
 
-# TODO update email settings
 variable "email_host_user" {
-  type = string
+  type        = string
   description = "Email username to authenticate as"
-  default = "dev@neutroninteractive.com"
+  default     = "dev@indigoinnovationsinc.com"
 }
 
 variable "email_use_tls" {
-  type = string
+  type        = string
   description = "Bool in string whether to use email TLS"
-  default = "True"
+  default     = "True"
 }
 
 variable "default_from_email" {
-  type = string
+  type        = string
   description = "Default `FROM:` email"
-  default = "dev@neutroninteractive.com"
+  default     = "dev@indigoinnovationsinc.com"
 }
 
 variable "DJANGO_SECRET_KEY" {
-  type = string
+  type        = string
   description = "Django secret key used in settings file - SENSITIVE, defined in Cloud workspace as a variable"
 }
 
 variable "EMAIL_HOST_PASSWORD" {
-  type = string
+  type        = string
   description = "Password to login to email host - SENSITIVE, defined in Cloud workspace as variable"
+}
+
+variable "ssl_redirect" {
+  type    = string
+  default = "False" // TODO
+}
+
+variable "cors_allowed_regexes" {
+  type        = string
+  description = "Add additional cors origins here - check settings.base.py CORS_ALLOWED_ORIGIN_REGEXES to see formatting"
+  default     = ""
+}
+
+variable "allowed_hosts" {
+  type        = string
+  description = "Add additional cors origins here - check settings.base.py ALLOWED_HOSTS to see formatting"
+  default     = ""
+}
+
+variable "use_elastic" {
+  type    = string
+  default = "False"
+}
+
+variable "db_name" {
+  type        = string
+  description = "Defined in Cloud workspace"
+}
+
+variable "db_user" {
+  type        = string
+  description = "Defined in Cloud workspace"
+}
+
+variable "db_snapshot_name" {
+  type        = string
+  description = "Defined in Cloud workspace"
 }
 
 # TODO add global maintenance windows? apply immediately?
