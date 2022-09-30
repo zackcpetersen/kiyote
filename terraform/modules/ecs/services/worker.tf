@@ -30,7 +30,7 @@ resource "aws_ecs_task_definition" "worker" {
           "awslogs-stream-prefix" : "ecs"
         }
       },
-      "cpu" : 768,
+      "cpu" : 128,
       "environment" : [
         {
           "name" : "DEBUG",
@@ -160,7 +160,7 @@ resource "aws_ecs_task_definition" "worker" {
           "name" : reverse(split("/", aws_ssm_parameter.email_host_password.name))[0]
         }
       ],
-      "memoryReservation" : 1792,
+      "memoryReservation" : 256,
       "volumesFrom" : [],
       "image" : "${data.aws_ecr_repository.worker.repository_url}:${var.latest_tag}@${data.aws_ecr_image.worker.image_digest}",
       "healthCheck" : {

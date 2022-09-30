@@ -58,7 +58,7 @@ resource "aws_ecs_task_definition" "api" {
           "containerPort" : 8000
         }
       ],
-      "cpu" : 768,
+      "cpu" : 128,
       "environment" : [
         {
           "name" : "DEBUG",
@@ -188,7 +188,7 @@ resource "aws_ecs_task_definition" "api" {
           "name" : reverse(split("/", aws_ssm_parameter.email_host_password.name))[0]
         }
       ],
-      "memoryReservation" : 1792,
+      "memoryReservation" : 256,
       "volumesFrom" : [],
       "image" : "${data.aws_ecr_repository.web.repository_url}:${var.latest_tag}@${data.aws_ecr_image.web.image_digest}",
       "healthCheck" : {

@@ -37,7 +37,7 @@ resource "aws_ecs_task_definition" "flower" {
           "containerPort" : 8888
         }
       ],
-      "cpu" : 768,
+      "cpu" : 128,
       "environment" : [
         {
           "name" : "DEBUG",
@@ -167,7 +167,7 @@ resource "aws_ecs_task_definition" "flower" {
           "name" : reverse(split("/", aws_ssm_parameter.email_host_password.name))[0]
         }
       ],
-      "memoryReservation" : 1792,
+      "memoryReservation" : 256,
       "volumesFrom" : [],
       "image": "${data.aws_ecr_repository.flower.repository_url}:${var.latest_tag}@${data.aws_ecr_image.flower.image_digest}"
       "healthCheck" : {
