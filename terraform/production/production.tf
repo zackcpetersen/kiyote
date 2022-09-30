@@ -95,18 +95,18 @@ module "ecs" {
   db_port                           = module.rds.db_port
   redis_primary_endpoint            = module.elasticache.redis_primary_endpoint
   redis_port                        = module.elasticache.redis_port
-#  opensearch_endpoint               = module.opensearch.opensearch_endpoint
-  django_secret_key                 = var.DJANGO_SECRET_KEY
-  email_host_password               = var.EMAIL_HOST_PASSWORD
-  email_host                        = var.email_host
-  email_port                        = var.email_port
-  email_host_user                   = var.email_host_user
-  email_use_tls                     = var.email_use_tls
-  default_from_email                = var.default_from_email
-  ssl_redirect                      = var.ssl_redirect
-  cors_allowed_regexes              = var.cors_allowed_regexes
-  allowed_hosts                     = var.allowed_hosts
-  use_elastic                       = var.use_elastic
+  #  opensearch_endpoint               = module.opensearch.opensearch_endpoint
+  django_secret_key    = var.DJANGO_SECRET_KEY
+  email_host_password  = var.EMAIL_HOST_PASSWORD
+  email_host           = var.email_host
+  email_port           = var.email_port
+  email_host_user      = var.email_host_user
+  email_use_tls        = var.email_use_tls
+  default_from_email   = var.default_from_email
+  ssl_redirect         = var.ssl_redirect
+  cors_allowed_regexes = var.cors_allowed_regexes
+  allowed_hosts        = var.allowed_hosts
+  use_elastic          = var.use_elastic
 
   depends_on = [
     module.iam,
@@ -114,6 +114,6 @@ module "ecs" {
     module.vpc,
     module.rds,
     module.s3,
-#    module.opensearch
+    #    module.opensearch
   ]
 }
