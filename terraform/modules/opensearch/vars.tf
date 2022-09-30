@@ -18,9 +18,9 @@ variable "private_subnets" {
   type = list(string)
 }
 
-variable "opensearch_sg_id" {
-  type = string
-}
+//variable "opensearch_sg_id" {
+//  type = string
+//}
 
 variable "opensearch_engine_type" {
   type = string
