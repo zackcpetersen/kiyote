@@ -69,12 +69,12 @@ CELERY_TASK_ALWAYS_EAGER = eval(get_env_variable('CELERY_TASK_ALWAYS_EAGER'))
 # Elasticsearch
 USE_ELASTIC = eval(get_env_variable('USE_ELASTIC'))
 ELASTICSEARCH_DSL_AUTOSYNC = USE_ELASTIC
-ELASTIC_SEARCH_URL = get_env_variable('ELASTIC_SEARCH_URL')
-ELASTICSEARCH_DSL = {
-    'default': {
-        'hosts': ELASTIC_SEARCH_URL
-    },
-}
+# ELASTIC_SEARCH_URL = get_env_variable('ELASTIC_SEARCH_URL')
+# ELASTICSEARCH_DSL = {
+#     'default': {
+#         'hosts': ELASTIC_SEARCH_URL
+#     },
+# }
 # TODO testing this out
 if ENV in ['staging', 'production']:
     ELASTICSEARCH_DSL = {
