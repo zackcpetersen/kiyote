@@ -4,6 +4,7 @@ from contracts.response_parsers.mock_response_parser import *
 from buyers.response_parsers.proton import *
 from buyers.response_parsers.sparkroom import *
 from buyers.response_parsers.email import *
+from buyers.response_parsers.zapier import *
 from contracts.response_parsers.base_response_parser import BaseResponseParser, BaseXMLResponseParser
 
 BUYER_RESPONSE_PARSERS = [
