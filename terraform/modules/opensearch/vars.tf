@@ -22,13 +22,13 @@ variable "private_subnets" {
 //  type = string
 //}
 
-variable "opensearch_engine_type" {
-  type = string
-}
-
-variable "opensearch_nodes" {
-  type = number
-}
-variable "opensearch_service_linked_role" {
-  type = string
-}
+//variable "opensearch_engine_type" {
+//  type = string
+//}
+//
+//variable "opensearch_nodes" {
+//  type = number
+//}
+//variable "opensearch_service_linked_role" {
+//  type = string
+//}

@@ -2,7 +2,8 @@ name: STAGING - Test Kiyote, Build & Push Images to ECR, Deploy To ECS
 
 on:
   push:
-    branches: [ master ]
+#    branches: [ master ]
+    branches: []
   workflow_dispatch:
     # this allows the workflow to be run manually
     inputs:
