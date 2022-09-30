@@ -65,9 +65,9 @@ module "opensearch" {
   tags                           = var.global_tags
   private_subnets                = module.vpc.private_subnets
 //  opensearch_sg_id               = module.vpc.opensearch_sg_id
-  opensearch_engine_type         = var.opensearch_engine_type
-  opensearch_nodes               = var.opensearch_nodes
-  opensearch_service_linked_role = module.iam.opensearch_service_linked_role
+//  opensearch_engine_type         = var.opensearch_engine_type
+//  opensearch_nodes               = var.opensearch_nodes
+//  opensearch_service_linked_role = module.iam.opensearch_service_linked_role
 
   depends_on = [
     module.vpc,
