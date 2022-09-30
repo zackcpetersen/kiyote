@@ -3,7 +3,7 @@
 # Migrate
 python manage.py migrate_schemas
 python manage.py collectstatic --noinput
-python manage.py create_org
+#python manage.py create_org
 python manage.py db_restore
 #python manage.py upload_leads  # TODO only run this once
 #python manage.py index_orgs
