@@ -92,7 +92,6 @@ jobs:
             EMAIL_HOST_PASSWORD: ${{ secrets.EMAIL_HOST_PASSWORD }}
           run: |
             python manage.py test -v 2
-
   build-web:
     needs: [test]
     name: Build WEB Image, add to ECR
