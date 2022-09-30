@@ -2,20 +2,16 @@ locals {
   tags = merge(var.tags, { Name : "ECS" })
 }
 
+data "aws_ssm_parameter" "db_password" {
+  name = "/kiyote/production/manual/DB_PASSWORD"
+}
+
 # Create SSM Parameters
 resource "aws_ssm_parameter" "django_secret_key" {
   name        = "/${var.name}/${var.env}/SECRET_KEY"
   description = "Django secret key"
   type        = "SecureString"
   value       = var.django_secret_key
-
-  tags = local.tags
-}
-resource "aws_ssm_parameter" "db_password" {
-  name        = "/${var.name}/${var.env}/DB_PASSWORD"
-  description = "Postgres database password"
-  type        = "SecureString"
-  value       = var.db_password
 
   tags = local.tags
 }

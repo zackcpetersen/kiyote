@@ -22,6 +22,11 @@ variable "product_name" {
   default     = "kiyote"
 }
 
+variable "debug" {
+  type        = string
+  description = "Turn on/off debug for apps"
+}
+
 variable "github_repo" {
   type        = string
   description = "Name of GitHub repository, used for ECS container definition ENV variables"
@@ -70,17 +75,17 @@ variable "elasticache_port" {
   default     = 6379
 }
 
-variable "opensearch_engine_type" {
-  type        = string
-  description = "Size of opensearch engine to run - https://aws.amazon.com/opensearch-service/pricing/"
-  default     = "t3.small.search" # t3.medium.elasticsearch
-}
+#variable "opensearch_engine_type" {
+#  type        = string
+#  description = "Size of opensearch engine to run - https://aws.amazon.com/opensearch-service/pricing/"
+#  default     = "t3.small.search" # t3.medium.elasticsearch
+#}
 
-variable "opensearch_nodes" {
-  type        = number
-  description = "How many nodes to create"
-  default     = 2
-}
+#variable "opensearch_nodes" {
+#  type        = number
+#  description = "How many nodes to create"
+#  default     = 2
+#}
 
 variable "global_tags" {
   type        = map(string)
@@ -92,53 +97,90 @@ variable "global_tags" {
 }
 
 variable "email_host" {
-  type = string
+  type        = string
   description = "Host for sending emails"
-  default = "smtp.gmail.com"
+  default     = "smtp.gmail.com"
 }
 
 variable "email_port" {
-  type = number
+  type        = number
   description = "Port for sending emails"
-  default = 587
+  default     = 587
 }
 
 variable "email_host_user" {
-  type = string
+  type        = string
   description = "Email username to authenticate as"
-  default = "dev@neutroninteractive.com"
+  default     = "dev@indigoinnovationsinc.com"
 }
 
 variable "email_use_tls" {
-  type = string
+  type        = string
   description = "Bool in string whether to use email TLS"
-  default = "True"
+  default     = "True"
 }
 
 variable "default_from_email" {
-  type = string
+  type        = string
   description = "Default `FROM:` email"
-  default = "dev@neutroninteractive.com"
+  default     = "dev@indigoinnovationsinc.com"
 }
 
 variable "DJANGO_SECRET_KEY" {
-  type = string
+  type        = string
   description = "Django secret key used in settings file - SENSITIVE, defined in Cloud workspace as a variable"
 }
 
 variable "EMAIL_HOST_PASSWORD" {
-  type = string
+  type        = string
   description = "Password to login to email host - SENSITIVE, defined in Cloud workspace as variable"
 }
 
 variable "AWS_ACCESS_KEY_ID" {
-  type = string
+  type        = string
   description = "AWS account access id to login via IAM"
 }
 
 variable "AWS_SECRET_ACCESS_KEY" {
-  type = string
+  type        = string
   description = "AWS login password"
+}
+
+variable "ssl_redirect" {
+  type    = string
+  default = "False"
+}
+
+variable "cors_allowed_regexes" {
+  type        = string
+  description = "Add additional cors origins here - check settings.base.py CORS_ALLOWED_ORIGIN_REGEXES to see formatting"
+  default     = ""
+}
+
+variable "allowed_hosts" {
+  type        = string
+  description = "Add additional cors origins here - check settings.base.py ALLOWED_HOSTS to see formatting"
+  default     = ""
+}
+
+variable "use_elastic" {
+  type    = string
+  default = "False"
+}
+
+variable "db_name" {
+  type        = string
+  description = "Defined in Cloud workspace"
+}
+
+variable "db_user" {
+  type        = string
+  description = "Defined in Cloud workspace"
+}
+
+variable "db_snapshot_name" {
+  type        = string
+  description = "Defined in Cloud workspace"
 }
 
 # TODO add global maintenance windows? apply immediately?

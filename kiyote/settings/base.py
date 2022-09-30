@@ -157,7 +157,7 @@ LOGGING = {
         }
     },
 }
-# TODO: kiyote url
+
 CORS_ALLOWED_ORIGIN_REGEXES = ['http://localhost:8080',
                                'http://0.0.0.0:8080',
                                r'^https?:\/\/kiyote.com$',

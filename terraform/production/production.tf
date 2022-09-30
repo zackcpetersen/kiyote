@@ -37,6 +37,7 @@ module "rds" {
   db_instance_class    = var.db_instance_class
   db_allocated_storage = var.db_allocated_storage
   db_max_storage       = var.db_max_storage
+  db_snapshot_name     = var.db_snapshot_name
 
   depends_on = [module.vpc]
 }
@@ -56,27 +57,28 @@ module "elasticache" {
   depends_on = [module.vpc]
 }
 
-module "opensearch" {
-  source                         = "../modules/opensearch"
-  name                           = var.product_name
-  env                            = var.env
-  aws_region                     = var.aws_region
-  tags                           = var.global_tags
-  private_subnets                = module.vpc.private_subnets
-  opensearch_sg_id               = module.vpc.opensearch_sg_id
-  opensearch_engine_type         = var.opensearch_engine_type
-  opensearch_nodes               = var.opensearch_nodes
-  opensearch_service_linked_role = module.iam.opensearch_service_linked_role
-
-  depends_on = [
-    module.vpc,
-    module.iam
-  ]
-}
+//module "opensearch" {
+//  source                         = "../modules/opensearch"
+//  name                           = var.product_name
+//  env                            = var.env
+//  aws_region                     = var.aws_region
+//  tags                           = var.global_tags
+//  private_subnets                = module.vpc.private_subnets
+//  //  opensearch_sg_id               = module.vpc.opensearch_sg_id
+//  //  opensearch_engine_type         = var.opensearch_engine_type
+//  //  opensearch_nodes               = var.opensearch_nodes
+//  //  opensearch_service_linked_role = module.iam.opensearch_service_linked_role
+//
+//  depends_on = [
+//    module.vpc,
+//    module.iam
+//  ]
+//}
 
 module "ecs" {
   source                            = "../modules/ecs"
   env                               = var.env
+  debug                             = var.debug
   aws_region                        = var.aws_region
   name                              = var.product_name
   github_repo                       = var.github_repo
@@ -87,21 +89,24 @@ module "ecs" {
   private_subnets                   = module.vpc.private_subnets
   ecs_django_static_s3_access_creds = module.iam.ecs_django_static_s3_access_creds
   s3_static_bucket_name             = module.s3.s3_static_bucket_name
-  db_name                           = module.rds.db_name
-  db_user                           = module.rds.db_user
-  db_password                       = module.rds.db_password
+  db_name                           = var.db_name
+  db_user                           = var.db_user
   db_host                           = module.rds.db_host
   db_port                           = module.rds.db_port
   redis_primary_endpoint            = module.elasticache.redis_primary_endpoint
   redis_port                        = module.elasticache.redis_port
-  opensearch_endpoint               = module.opensearch.opensearch_endpoint
-  django_secret_key                 = var.DJANGO_SECRET_KEY
-  email_host_password               = var.EMAIL_HOST_PASSWORD
-  email_host                        = var.email_host
-  email_port                        = var.email_port
-  email_host_user                   = var.email_host_user
-  email_use_tls                     = var.email_use_tls
-  default_from_email                = var.default_from_email
+  #  opensearch_endpoint               = module.opensearch.opensearch_endpoint
+  django_secret_key    = var.DJANGO_SECRET_KEY
+  email_host_password  = var.EMAIL_HOST_PASSWORD
+  email_host           = var.email_host
+  email_port           = var.email_port
+  email_host_user      = var.email_host_user
+  email_use_tls        = var.email_use_tls
+  default_from_email   = var.default_from_email
+  ssl_redirect         = var.ssl_redirect
+  cors_allowed_regexes = var.cors_allowed_regexes
+  allowed_hosts        = var.allowed_hosts
+  use_elastic          = var.use_elastic
 
   depends_on = [
     module.iam,
@@ -109,6 +114,6 @@ module "ecs" {
     module.vpc,
     module.rds,
     module.s3,
-    module.opensearch
+    #    module.opensearch
   ]
 }

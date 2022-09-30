@@ -39,3 +39,7 @@ variable "db_port" {
 variable "rds_sg_id" {
   type = string
 }
+
+variable "db_snapshot_name" {
+  type = string
+}
