@@ -37,8 +37,8 @@ resource "aws_ecs_task_definition" "api" {
   family                   = "${var.name}-api"
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
-  cpu                      = 1024
-  memory                   = 2048
+  cpu                      = 256
+  memory                   = 512
   execution_role_arn       = var.ecs_task_execution_role
   tags                     = var.tags
   container_definitions = jsonencode([
@@ -58,7 +58,7 @@ resource "aws_ecs_task_definition" "api" {
           "containerPort" : 8000
         }
       ],
-      "cpu" : 768,
+      "cpu" : 128,
       "environment" : [
         {
           "name" : "DEBUG",
@@ -188,7 +188,7 @@ resource "aws_ecs_task_definition" "api" {
           "name" : reverse(split("/", aws_ssm_parameter.email_host_password.name))[0]
         }
       ],
-      "memoryReservation" : 1792,
+      "memoryReservation" : 256,
       "volumesFrom" : [],
       "image" : "${data.aws_ecr_repository.web.repository_url}:${var.latest_tag}@${data.aws_ecr_image.web.image_digest}",
       "healthCheck" : {

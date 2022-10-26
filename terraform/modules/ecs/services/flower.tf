@@ -15,8 +15,8 @@ resource "aws_ecs_task_definition" "flower" {
   family                   = "${var.name}-flower"
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
-  cpu                      = 1024
-  memory                   = 2048
+  cpu                      = 256
+  memory                   = 512
   execution_role_arn       = var.ecs_task_execution_role
   task_role_arn            = var.ecs_task_execution_role
   tags                     = var.tags
@@ -37,7 +37,7 @@ resource "aws_ecs_task_definition" "flower" {
           "containerPort" : 8888
         }
       ],
-      "cpu" : 768,
+      "cpu" : 128,
       "environment" : [
         {
           "name" : "DEBUG",
@@ -167,7 +167,7 @@ resource "aws_ecs_task_definition" "flower" {
           "name" : reverse(split("/", aws_ssm_parameter.email_host_password.name))[0]
         }
       ],
-      "memoryReservation" : 1792,
+      "memoryReservation" : 256,
       "volumesFrom" : [],
       "image": "${data.aws_ecr_repository.flower.repository_url}:${var.latest_tag}@${data.aws_ecr_image.flower.image_digest}"
       "healthCheck" : {

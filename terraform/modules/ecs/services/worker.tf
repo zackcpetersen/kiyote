@@ -15,8 +15,8 @@ resource "aws_ecs_task_definition" "worker" {
   family                   = "${var.name}-worker"
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
-  cpu                      = 1024
-  memory                   = 2048
+  cpu                      = 256
+  memory                   = 512
   execution_role_arn       = var.ecs_task_execution_role
   task_role_arn            = var.ecs_task_execution_role
   tags                     = var.tags
@@ -30,7 +30,7 @@ resource "aws_ecs_task_definition" "worker" {
           "awslogs-stream-prefix" : "ecs"
         }
       },
-      "cpu" : 768,
+      "cpu" : 128,
       "environment" : [
         {
           "name" : "DEBUG",
@@ -160,7 +160,7 @@ resource "aws_ecs_task_definition" "worker" {
           "name" : reverse(split("/", aws_ssm_parameter.email_host_password.name))[0]
         }
       ],
-      "memoryReservation" : 1792,
+      "memoryReservation" : 256,
       "volumesFrom" : [],
       "image" : "${data.aws_ecr_repository.worker.repository_url}:${var.latest_tag}@${data.aws_ecr_image.worker.image_digest}",
       "healthCheck" : {
