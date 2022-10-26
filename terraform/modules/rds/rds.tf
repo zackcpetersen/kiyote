@@ -12,7 +12,7 @@ resource "aws_db_instance" "main_db" {
 #  allocated_storage          = var.db_allocated_storage
   max_allocated_storage      = var.db_max_storage
   engine                     = "postgres"
-  engine_version             = "12.8" # TODO upgrade to 13?
+  engine_version             = "12.11" # TODO upgrade to 13?
   instance_class             = var.db_instance_class
   identifier                  = "${var.name}-${var.env}-db"
 #  db_name                    = var.name
